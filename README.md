@@ -67,6 +67,24 @@ XWayland. `overlay-save <file.png>` saves what it shows. From another client:
 (`connected`, `pair-request … key=…`, `paired`, `ping`, `clipboard`, `battery`, …) come out on
 stdout, one per line.
 
+### Mirroring and controlling your phone over USB
+
+Plug a paired phone into the computer with a cable and its screen opens in a window you can
+use with the mouse and keyboard (scrcpy). The phone does not need to be on the same Wi-Fi.
+Install `adb` and `scrcpy` (for example `sudo apt install adb scrcpy`), turn on **USB
+debugging** in the phone's Developer options, and accept the "Allow USB debugging?" prompt the
+first time. The client watches for phones and matches each one to its paired device by Wi-Fi
+address, then by name; a match by address is remembered for the next time. Unplugging closes
+the window, and a window you close stays closed until the phone is plugged in again.
+
+`--mirror auto|manual|off` (default `auto`: mirror as soon as it is plugged in; `manual`:
+only report it), `--adb PATH`, `--scrcpy PATH`, `--scrcpy-arg ARG` (repeatable; replaces the
+default `--stay-awake`, for example `--scrcpy-arg --max-size=1280`). Commands: `usb` lists USB
+phones, `mirror [device|name|serial] [scrcpy args]` opens a window, `mirror-stop`,
+`usb-link <serial> <device>` says which paired device an unmatched phone is, and
+`usb-input <device> key home|back|app_switch|power|... | text <text> | tap <x> <y> | swipe <x1> <y1> <x2> <y2> [ms]`
+drives the phone without a window. `e2e/mirror.sh` tests it with stand-ins for adb and scrcpy.
+
 ## Reproduce
 
 The recordings in each crate's `cases.jsonl` are replayed against the Rust port; the original

@@ -256,3 +256,33 @@ E2E: `e2e/messages.sh` against desktop 23.08: the address book gets our cards on
 new one on resync; the desktop lists conversations (group and attachment included), loads a
 thread, downloads an attachment, replies, starts a conversation with an attachment and sees each
 change pushed back, sees an incoming message, and types into an X window with acknowledgements.
+
+## ADR-018: Android screen mirroring and control over USB with scrcpy
+Status: accepted (2026-12-18)
+Context: Navi wants the phone's screen on the computer, with remote interaction, through scrcpy
+and adb USB debugging when the phone is wired, which also works without a shared Wi-Fi network.
+KDE Connect has no such plugin, so this is new code on this computer and nothing on the wire.
+Decision:
+- `mirror.rs`, a `more::Plugin` with a watcher thread that polls `adb devices -l` every 1.5 s
+  (only USB transports: no emulators, no adb over TCP). An unauthorized phone is reported and
+  left alone until it accepts the computer's key.
+- An authorized phone is matched to a paired device: a pinned serial (`usb.json` in the config
+  folder), then an IP address the phone reports (`ip -o addr`) equal to the device's link
+  address, then a name (Settings device name, Bluetooth name, manufacturer + model, adb model),
+  compared without case, spaces or punctuation. A match by address is pinned, so the next
+  plug-in matches without Wi-Fi. Several name matches are not guessed (`usb-ambiguous`);
+  `usb-link` pins one by hand.
+- `--mirror auto` (default) opens `scrcpy --serial S --window-title "<name> (KDE Connect)"
+  --stay-awake` for a matched phone; scrcpy's control (keyboard, mouse, clipboard) is on.
+  `--scrcpy-arg` replaces the defaults. scrcpy's stdout is dropped (stdout carries events).
+  Unplugging kills the window; a window the user closes is not reopened until the next plug-in;
+  `quit` closes every window. `manual` reports only; `off` starts no watcher.
+- `usb-input` sends `adb shell input` key, text, tap and swipe, for scripts without a window.
+- Plugins learn the paired devices and their link addresses through a new `Plugin::devices`
+  hook, called at start and when a device is paired, unpaired, reached or lost; commands that
+  act on this computer only return the new `Target::Local`.
+Checked: unit tests (adb output, phone facts, matching, input arguments) and `e2e/mirror.sh`
+(plug-in unauthorized then authorized, match by name, mirror, input, unplug, closed by hand,
+unknown phone linked, quit) with stand-ins for adb and scrcpy; real scrcpy 1.25 accepts the
+arguments. Not checked here: a real phone (no USB in the test machine).
+

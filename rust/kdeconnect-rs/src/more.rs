@@ -11,6 +11,17 @@ pub enum Target {
     AllPaired,
     /// One device, by id or unique id prefix.
     Device(String),
+    /// Nothing to send over the network: the command acts on this computer.
+    Local,
+}
+
+/// A paired device as plugins see it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PairedDevice {
+    pub id: String,
+    pub name: String,
+    /// Where its link comes from, while it is reachable.
+    pub address: Option<std::net::IpAddr>,
 }
 
 /// What a plugin wants done: packets to send and event lines to print.
@@ -47,6 +58,8 @@ pub trait Plugin: Send {
     }
     /// `onDestroy`.
     fn unloaded(&mut self, _device: &str) {}
+    /// The paired devices, at start and whenever one is paired, unpaired, reached or lost.
+    fn devices(&mut self, _paired: &[PairedDevice]) {}
     /// `onPacketReceived` for a packet of one of [incoming]'s types: replies go to [device].
     fn packet(&mut self, device: &str, np: &NetworkPacket) -> Out;
     /// A command line this plugin owns, or `None` when the word is not one of its commands.
@@ -70,5 +83,6 @@ pub fn all() -> Vec<Box<dyn Plugin>> {
     list.extend(crate::present::plugins());
     list.extend(crate::remote::plugins());
     list.extend(crate::messages::plugins());
+    list.extend(crate::mirror::plugins());
     list
 }

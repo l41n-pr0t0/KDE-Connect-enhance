@@ -285,6 +285,7 @@ impl Core {
         mut links: mpsc::UnboundedReceiver<LinkEvent>,
         mut commands: mpsc::UnboundedReceiver<Command>,
     ) {
+        self.more_devices();
         loop {
             tokio::select! {
                 Some(event) = links.recv() => self.link_event(event),
@@ -336,6 +337,9 @@ impl Core {
         }
         if unloaded {
             self.more_unloaded(id);
+        }
+        if before != self.devices.get(id).map_or(PairState::NotPaired, |d| d.pairing.state) {
+            self.more_devices();
         }
     }
 
@@ -395,8 +399,26 @@ impl Core {
                 }
             }
             LinkEvent::Packet { device_id, link_id: _, np, payload } => {
-                self.packet_received(&device_id, np, payload)
+                return self.packet_received(&device_id, np, payload);
             }
+        }
+        self.more_devices();
+    }
+
+    /// Tells the plugins which devices are paired and where they are.
+    fn more_devices(&mut self) {
+        let paired: Vec<more::PairedDevice> = self
+            .devices
+            .values()
+            .filter(|d| d.pairing.state == PairState::Paired)
+            .map(|d| more::PairedDevice {
+                id: d.identity.id.clone(),
+                name: d.identity.name.clone(),
+                address: d.link.as_ref().and(d.address).map(|a| a.ip()),
+            })
+            .collect();
+        for plugin in &mut self.more {
+            plugin.devices(&paired);
         }
     }
 
@@ -645,6 +667,13 @@ impl Core {
                 let n = self.paired_links().len();
                 self.apply(None, out);
                 emit(format!("ok {word} ({n} paired device(s))"));
+            }
+            Some(Ok((Target::Local, out))) => {
+                let ok = out.events.is_empty();
+                self.apply(None, out);
+                if ok {
+                    emit(format!("ok {word}"));
+                }
             }
             Some(Ok((Target::Device(q), out))) => {
                 if let Some((id, _)) = self.paired_link(&q) {

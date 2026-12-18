@@ -34,7 +34,8 @@ const SMS_MESSAGE_PACKET_VERSION: i64 = 2;
 pub const PACKET_TYPE_CONTACTS_REQUEST_ALL_UIDS_TIMESTAMPS: &str =
     "kdeconnect.contacts.request_all_uids_timestamps";
 pub const PACKET_TYPE_CONTACTS_REQUEST_VCARDS_BY_UIDS: &str = "kdeconnect.contacts.request_vcards_by_uid";
-pub const PACKET_TYPE_CONTACTS_RESPONSE_UIDS_TIMESTAMPS: &str = "kdeconnect.contacts.response_uids_timestamps";
+pub const PACKET_TYPE_CONTACTS_RESPONSE_UIDS_TIMESTAMPS: &str =
+    "kdeconnect.contacts.response_uids_timestamps";
 pub const PACKET_TYPE_CONTACTS_RESPONSE_VCARDS: &str = "kdeconnect.contacts.response_vcards";
 const PACKET_UIDS_KEY: &str = "uids";
 
@@ -213,7 +214,13 @@ impl Store {
     }
 
     /// `getMessagesInRange`: newest first; whole groups of equal dates until `number` is reached.
-    pub fn in_range(&self, thread: Option<i64>, start: i64, number: Option<i64>, older: bool) -> Vec<Message> {
+    pub fn in_range(
+        &self,
+        thread: Option<i64>,
+        start: i64,
+        number: Option<i64>,
+        older: bool,
+    ) -> Vec<Message> {
         let mut found: Vec<&Message> = self
             .messages
             .iter()
@@ -720,7 +727,11 @@ impl Plugin for Contacts {
             PACKET_TYPE_CONTACTS_REQUEST_VCARDS_BY_UIDS => match vcards_packet(&cards, np, device) {
                 Some(reply) => {
                     let n = reply.get_string_list(PACKET_UIDS_KEY).map_or(0, |l| l.len());
-                    Out { send: vec![reply], events: vec![format!("contacts-sent {device} {n}")], ..Out::default() }
+                    Out {
+                        send: vec![reply],
+                        events: vec![format!("contacts-sent {device} {n}")],
+                        ..Out::default()
+                    }
                 }
                 None => Out::default(),
             },
@@ -743,7 +754,8 @@ impl Plugin for Contacts {
                     return Some(Err("no contacts folder: start with --contacts or use contacts-dir".into()));
                 };
                 let Some((name, numbers)) = rest.split_once(" | ") else { return Some(Err(USAGE.into())) };
-                let numbers: Vec<&str> = numbers.split(',').map(str::trim).filter(|n| !n.is_empty()).collect();
+                let numbers: Vec<&str> =
+                    numbers.split(',').map(str::trim).filter(|n| !n.is_empty()).collect();
                 if name.trim().is_empty() || numbers.is_empty() {
                     return Some(Err(USAGE.into()));
                 }
