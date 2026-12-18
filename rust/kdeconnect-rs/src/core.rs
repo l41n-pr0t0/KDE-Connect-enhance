@@ -101,6 +101,31 @@ fn emit(line: String) {
     println!("{line}");
 }
 
+/// Writes a plugin's incoming payload to `path` (through a temporary file), then prints `done`.
+async fn save_payload(mut payload: IncomingPayload, path: PathBuf, size: i64, done: String) {
+    let tmp = path.with_extension("part");
+    let result = async {
+        if let Some(dir) = path.parent() {
+            tokio::fs::create_dir_all(dir).await?;
+        }
+        let mut out = tokio::fs::File::create(&tmp).await?;
+        let n = crate::share::copy_until_closed(&mut payload, &mut out).await?;
+        tokio::io::AsyncWriteExt::flush(&mut out).await?;
+        if size >= 0 && i64::try_from(n).unwrap_or(i64::MAX) < size {
+            return Err(std::io::Error::other(format!("received {n} of {size} bytes")));
+        }
+        tokio::fs::rename(&tmp, &path).await
+    }
+    .await;
+    match result {
+        Ok(()) => emit(done),
+        Err(e) => {
+            let _ = tokio::fs::remove_file(&tmp).await;
+            emit(format!("error payload {}", json(&e.to_string())));
+        }
+    }
+}
+
 fn json(s: &str) -> String {
     serde_json::to_string(s).unwrap_or_default()
 }
@@ -151,6 +176,9 @@ pub struct Core {
     clipboard: Clipboard,
     timer_tx: mpsc::UnboundedSender<(String, u64)>,
     timer_rx: mpsc::UnboundedReceiver<(String, u64)>,
+    /// Messages from the plugins' background tasks, by plugin index.
+    local_tx: mpsc::UnboundedSender<(usize, more::LocalMsg)>,
+    local_rx: mpsc::UnboundedReceiver<(usize, more::LocalMsg)>,
 }
 
 /// The `onCreate` of the plugins that send something when they load for a paired device.
@@ -246,6 +274,7 @@ impl Core {
         sftp_storage: Option<Storage>,
     ) -> Self {
         let (timer_tx, timer_rx) = mpsc::unbounded_channel();
+        let (local_tx, local_rx) = mpsc::unbounded_channel();
         let mut core = Core {
             downloads,
             sftp_storage,
@@ -259,6 +288,8 @@ impl Core {
             timer_tx,
             timer_rx,
             refreshers: Vec::new(),
+            local_tx,
+            local_rx,
         };
         // Paired devices are known before they are reachable.
         for t in core.config.trusted_devices() {
@@ -300,8 +331,17 @@ impl Core {
         mut commands: mpsc::UnboundedReceiver<Command>,
     ) {
         self.more_devices();
+        for (index, plugin) in self.more.iter_mut().enumerate() {
+            plugin.start(more::Local { index, tx: self.local_tx.clone() });
+        }
         loop {
             tokio::select! {
+                Some((index, msg)) = self.local_rx.recv() => {
+                    if let Some(plugin) = self.more.get_mut(index) {
+                        let out = plugin.local(msg);
+                        self.apply(None, out);
+                    }
+                }
                 Some(event) = links.recv() => self.link_event(event),
                 Some((id, generation)) = self.timer_rx.recv() => self.timer_fired(&id, generation),
                 command = commands.recv() => match command {
@@ -498,6 +538,12 @@ impl Core {
             return;
         }
         if let Some(plugin) = self.more.iter_mut().find(|p| p.incoming().contains(&np.r#type.as_str())) {
+            if np.has_payload()
+                && let Some(payload) = payload
+                && let Some((path, done)) = plugin.payload_to(id, &np)
+            {
+                tokio::spawn(save_payload(payload, path, np.payload_size(), done));
+            }
             let out = plugin.packet(id, &np);
             self.apply(Some(id), out);
             return;

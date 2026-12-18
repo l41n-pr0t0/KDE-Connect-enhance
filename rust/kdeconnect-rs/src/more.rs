@@ -47,6 +47,23 @@ impl Out {
     }
 }
 
+/// A message from a plugin's own background task (a D-Bus watcher, say), handed back to the
+/// plugin on the core's task through [Plugin::local].
+pub type LocalMsg = Box<dyn std::any::Any + Send>;
+
+/// Where a plugin's background tasks send their messages.
+#[derive(Clone)]
+pub struct Local {
+    pub(crate) index: usize,
+    pub(crate) tx: tokio::sync::mpsc::UnboundedSender<(usize, LocalMsg)>,
+}
+
+impl Local {
+    pub fn send(&self, msg: impl std::any::Any + Send) -> bool {
+        self.tx.send((self.index, Box::new(msg))).is_ok()
+    }
+}
+
 pub trait Plugin: Send {
     /// `Plugin.supportedPacketTypes`.
     fn incoming(&self) -> &'static [&'static str];
@@ -66,6 +83,18 @@ pub trait Plugin: Send {
     fn command(&mut self, word: &str, rest: &str) -> Option<Result<(Target, Out), String>>;
     /// The command words and their arguments, for `help`.
     fn usage(&self) -> &'static [&'static str];
+    /// Called once, inside the runtime, before any device loads: background tasks go here.
+    fn start(&mut self, _local: Local) {}
+    /// A message from this plugin's background task. `send` goes nowhere here: use
+    /// `broadcast` or `to`.
+    fn local(&mut self, _msg: LocalMsg) -> Out {
+        Out::default()
+    }
+    /// Where to save the payload of a packet this plugin is about to receive, and the event to
+    /// print once it is saved. The payload is dropped when this is `None`.
+    fn payload_to(&mut self, _device: &str, _np: &NetworkPacket) -> Option<(std::path::PathBuf, String)> {
+        None
+    }
 }
 
 /// Splits "a b c" into its first word and the rest.
@@ -84,5 +113,6 @@ pub fn all() -> Vec<Box<dyn Plugin>> {
     list.extend(crate::remote::plugins());
     list.extend(crate::messages::plugins());
     list.extend(crate::mirror::plugins());
+    list.extend(crate::media::plugins());
     list
 }

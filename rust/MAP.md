@@ -27,10 +27,11 @@ Goal: a Rust KDE Connect protocol core and CLI client, wire-compatible with the 
 | 6 | USB mirroring and control (`mirror.rs`) | new (ADR-018); scrcpy over adb | done: unit tests, `e2e/mirror.sh` with stand-in adb and scrcpy |
 | 7 | Hotspots, other networks, mDNS, remembered addresses (`lan.rs`, `discovery.rs`) | desktop `LanLinkProvider` broadcasts and `deviceDiscovered`, `MdnsDiscovery.kt` (ADR-019) | done: unit tests, `e2e/connectivity.sh` |
 | 7 | Relay (`relay.rs`, `kdeconnect-relay`) | new (ADR-019) | done: unit tests, `e2e/connectivity.sh` |
+| 6 | Media control and system volume, both sides (`media.rs`, `mprisbus.rs`, `videourls.rs`) | `plugins/mpris`, `plugins/mprisreceiver`, `plugins/systemvolume`, `helpers/VideoUrlsHelper.kt` | done: ported by reading, unit tests from the originals, `e2e/media.sh` vs desktop 23.08 and Rust-to-Rust (ADR-020) |
 
 ## Out of scope
 
-Android UI, the phone's own SMS/MMS provider and address book (a local store and vCard folder stand in, ADR-017), SFTP over SAF (the client serves plain folders), MPRIS media session, Bluetooth backend.
+Android UI, the phone's own SMS/MMS provider and address book (a local store and vCard folder stand in, ADR-017), SFTP over SAF (the client serves plain folders), the MPRIS media session notification (the desktop's players are driven with `mpris`), Bluetooth backend.
 
 ## How to check a unit
 

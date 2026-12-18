@@ -327,3 +327,35 @@ Checked: unit tests (gateways, host:port, peers, relay meet and control) and
 relay; `connect` by address; a paired device found again at its remembered address after a
 restart; two copies finding each other by mDNS. Not checked here: a real phone hotspot, NAT,
 the Android app over mDNS (it answers by UDP, which `udp_packet_received` already takes).
+
+## ADR-020: Media control and system volume, ported by reading
+Status: accepted (2026-12-18)
+Context: Navi asked for every KDE Connect feature in Rust. `MprisPlugin` controls the other
+device's media players, `MprisReceiverPlugin` lets the other device control this one's, and
+`SystemVolumePlugin` sets the other device's output volumes. They are packet handling around
+Android media sessions, timers and callbacks, so they are ported by reading (ADR-010), as is
+`VideoUrlsHelper`, whose upstream test cases are kept as unit tests.
+Decision: `rust/kdeconnect-rs/src/media.rs` holds the three plugins; `mprisbus.rs` reads this
+computer's players from the D-Bus session bus (zbus 5, `org.mpris.MediaPlayer2.*`), the
+computer's counterpart of Android's `MediaSessionManager`; `videourls.rs` is `VideoUrlsHelper`.
+`more::Plugin` gains `start` and `local` (messages from a plugin's own background task) and
+`payload_to` (where a plugin's incoming payload is saved). Commands: `mpris <device> ...`,
+`volume <device> ...`, `media-players`.
+Deviations, each on purpose:
+- Players are named by their MPRIS `Identity`; a second instance of one app gets its bus name
+  after it, where Android keys players by app name and keeps one.
+- A player without a `Volume` property reports volume -1 (the controller then hides volume),
+  where Android always reports 0 to 100.
+- `FastForward` and `Rewind` seek 10 s (MPRIS has no such calls). `Seek`, which Android's receiver
+  ignores and the desktop sends, is carried out. The position is read from the player for each
+  report, since MPRIS does not signal it.
+- Album art is sent as the file behind the player's `file://` art url, not re-encoded as JPEG,
+  and the url gets no `kdeArtHash`. Received art goes to `$XDG_CACHE_HOME/kdeconnect-rs/albumart`.
+- "Continue watching" is an event line with the link, after the same 5 s and 500 ms checks;
+  YouTube TV links become normal ones (a computer is not a TV).
+- The sink list is asked for when the plugin loads, where Android asks when its volume screen
+  opens; the desktop does not send it unasked on connect.
+- No media-session notification or volume-key capture on this computer.
+E2E: `e2e/media.sh` against desktop 23.08 (its player and PulseAudio sinks driven from Rust, our
+player driven from its D-Bus `mprisremote`, players coming and going, continue watching) and
+between two clients (album art payload).

@@ -172,7 +172,7 @@ pub fn classify(np: &NetworkPacket) -> Received {
 /// `receiveFile`'s read loop. KDE Connect desktop closes the payload socket without a TLS
 /// close_notify, which the JVM reads as the end of the stream; rustls reports it as an
 /// unexpected EOF, so that ends the stream here too. The size check catches a short payload.
-async fn copy_until_closed<R: AsyncRead + Unpin, W: AsyncWrite + Unpin>(
+pub(crate) async fn copy_until_closed<R: AsyncRead + Unpin, W: AsyncWrite + Unpin>(
     input: &mut R,
     out: &mut W,
 ) -> io::Result<u64> {
