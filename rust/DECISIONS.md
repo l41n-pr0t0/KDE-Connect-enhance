@@ -126,5 +126,5 @@ Deviations, each on purpose:
 Finding: `trimFilename` cuts names longer than 255 UTF-8 bytes by deleting UTF-16 units from the
 middle and inserting `...` there, so a long name with emoji can be saved with half an emoji
 (a lone surrogate) on each side of the `...`. 39 recorded cases show it; a Rust String cannot
-hold that, so the port gives U+FFFD (`rust/shareapi-rs/known-diffs.jsonl`, waiting for Navi's
-decision before gate accepts them).
+hold that, so the port gives U+FFFD (`rust/shareapi-rs/known-diffs.jsonl`), accepted by Navi on
+2026-12-18.
