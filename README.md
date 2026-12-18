@@ -37,6 +37,16 @@ Phone features: `find <device>`, `notify <key> <app> | <title> | <text> [| <acti
 `notify-cancel <key>`, `receive-notifications on|off`, `call ringing|talking|idle <number> [name]`,
 `signal <subscription> <type|off> [0-4] [carrier]`. `help` lists every command.
 
+### Controlling a computer: run commands, touchpad and keyboard
+
+What the Android app's **Run command** and **Remote input** do, from the client:
+`commands <device>` lists the commands the desktop offers (they also arrive when it connects),
+`run <device> <key or name>` runs one, `run-setup` and `run-stop` open its settings or stop what
+runs. `mouse <device> move <dx> <dy>|scroll <dx> <dy>|click|double-click|middle-click|right-click|hold|release`
+drives its pointer, `type <device> <text>` types, `key <device> ctrl+shift+t` (or `enter`,
+`esc`, `f5`, `left`...) presses keys, and `tv <device> left|right|up|down|select|home|back|close`
+is the TV remote. The desktop's **Remote keyboard** types here too, and every key is echoed back.
+
 ### Presenting and drawing from your phone
 
 Pair your phone with the client running on the computer you present from, then use the

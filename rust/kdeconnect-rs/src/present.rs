@@ -19,6 +19,7 @@ use crate::overlay::{self, Msg, Tool};
 
 pub const PACKET_TYPE_MOUSEPAD_REQUEST: &str = "kdeconnect.mousepad.request";
 pub const PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE: &str = "kdeconnect.mousepad.keyboardstate";
+pub const PACKET_TYPE_MOUSEPAD_ECHO: &str = "kdeconnect.mousepad.echo";
 pub const PACKET_TYPE_PRESENTER: &str = "kdeconnect.presenter";
 pub const PACKET_TYPE_DIGITIZER_SESSION: &str = "kdeconnect.digitizer.session";
 pub const PACKET_TYPE_DIGITIZER: &str = "kdeconnect.digitizer";
@@ -44,7 +45,7 @@ impl Plugin for RemoteInputReceiver {
         &[PACKET_TYPE_MOUSEPAD_REQUEST]
     }
     fn outgoing(&self) -> &'static [&'static str] {
-        &[PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE]
+        &[PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE, PACKET_TYPE_MOUSEPAD_ECHO]
     }
     fn loaded(&mut self, _device: &str) -> Vec<NetworkPacket> {
         // `MousepadPlugin::connected`.
@@ -60,11 +61,15 @@ impl Plugin for RemoteInputReceiver {
         match input::perform(&action) {
             Ok(backend) => {
                 self.failed = false;
-                match &action {
+                let mut out = match &action {
                     // Moves come many times a second: not worth a line each.
                     input::Action::MoveBy(..) | input::Action::MoveTo(..) => Out::default(),
                     a => Out::event(format!("input {device} {backend} {}", describe(a))),
+                };
+                if matches!(action, input::Action::Keys { .. }) && np.get_boolean("sendAck", false) {
+                    out.send.push(echo_packet(np));
                 }
+                out
             }
             Err(e) if !self.failed => {
                 self.failed = true;
@@ -87,6 +92,22 @@ impl Plugin for RemoteInputReceiver {
     fn usage(&self) -> &'static [&'static str] {
         &["input-backend auto|uinput|wtype|x11|none"]
     }
+}
+
+/// Android `RemoteKeyboardPlugin.sendAck`: the remote keyboard's echo of a key it typed.
+pub fn echo_packet(np: &NetworkPacket) -> NetworkPacket {
+    let mut reply = NetworkPacket::new(PACKET_TYPE_MOUSEPAD_ECHO);
+    reply.set_string("key", &np.get_string("key", ""));
+    if np.has("specialKey") {
+        reply.set_int("specialKey", np.get_int("specialKey", 0));
+    }
+    for m in ["shift", "ctrl", "alt", "super"] {
+        if np.has(m) {
+            reply.set_boolean(m, np.get_boolean(m, false));
+        }
+    }
+    reply.set_boolean("isAck", true);
+    reply
 }
 
 fn describe(a: &input::Action) -> String {

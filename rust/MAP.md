@@ -21,6 +21,7 @@ Goal: a Rust KDE Connect protocol core and CLI client, wire-compatible with the 
 | 4 | Phone plugins in the client (`more.rs`, `phone.rs`) | the same plugins, `findmyphone`, `findremotedevice` | done: desktop E2E (ADR-014) |
 | 5 | Remote presentation and drawing, computer side (`input.rs`, `overlay.rs`, `present.rs`) | new (ADR-015); desktop `mousepad`, `presenter`, `digitizer` | done: `e2e/presenter.sh` |
 | 5 | Presenter and digitizer, phone side (`present.rs`) | `plugins/presenter`, `plugins/digitizer` | done |
+| 5 | Run command and remote input, phone side (`remote.rs`); remote keyboard echo (`present.rs`) | `plugins/runcommand`, `plugins/mousepad`, `plugins/remotekeyboard` | done: ported by reading, `e2e/remote.sh` vs desktop 23.08 (ADR-016) |
 | 3 | SFTP server (`sftp.rs`) | `plugins/sftp/SimpleSftpServer.kt` (MINA SSHD → russh) | done: desktop sshfs mount E2E; folder jail (ADR-013) |
 
 ## Out of scope

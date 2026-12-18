@@ -66,5 +66,6 @@ pub fn json(s: &str) -> String {
 pub fn all() -> Vec<Box<dyn Plugin>> {
     let mut list = crate::phone::plugins();
     list.extend(crate::present::plugins());
+    list.extend(crate::remote::plugins());
     list
 }

@@ -201,3 +201,27 @@ pixels and go away, clicks go through the ink, with and without a compositor), p
 run on sway with a full-screen native Wayland app (keys through wtype, overlay through XWayland).
 Not checked here: uinput (no `/dev/uinput` in the test machine).
 
+## ADR-016: Run command and remote input, phone side, ported by reading
+Status: accepted (2026-12-18)
+Context: Navi asked for every KDE Connect feature in Rust. The computer side of remote input was
+built in ADR-015; what was left is the Android app's controls: `RunCommandPlugin` (list and run
+the desktop's commands, follow their output), `MousePadPlugin` with `KeyListenerView` (touchpad,
+keyboard, TV remote) and `RemoteKeyboardPlugin`'s echo.
+Decision: port them by reading into `rust/kdeconnect-rs/src/remote.rs`, behind `more::Plugin`,
+with no rust-anything unit: the logic is packet building, and the one rule worth recording, the
+command list's decoding, follows kotlinx exactly through `api-rs`'s ported codec (insertion order,
+quoted strings only, a bad entry skipped, a non-object entry voids the list, stable sort by
+lowercase name). The echo (`kdeconnect.mousepad.echo` with `isAck`) is added to the existing
+`RemoteInputReceiver` in `present.rs`, sent only after a key was typed, as on Android.
+Deviations, each on purpose:
+- Touch gestures and `PointerAccelerationProfile` belong to the touch UI: `mouse move` sends the
+  deltas as given.
+- `run` takes a command's key or, failing that, its name (case ignored); an unknown key is sent
+  as is. The command list is printed, not kept for widgets or device controls.
+- `key` follows `onKeyUp`: Shift goes only with a special key or another modifier, and with a
+  modifier the letter is sent lowercase.
+E2E: `e2e/remote.sh` against desktop 23.08 on Xvfb: the desktop sends its list on connect and runs
+commands by name and key; the pointer moves, clicks (left, right), scrolls, types text, a
+Ctrl chord, F5 and the TV keys reach an X window; the desktop sees our keyboard, its remote
+keyboard types here and gets each echo (`keyPressReceived`). Command output and `run-stop` are
+newer than 23.08, so they are unit-tested only.
