@@ -12,7 +12,7 @@ An experiment: how far can [rust-anything](https://github.com/erkamyaman/rust-an
 | Unit | Recorded cases | Rust matches |
 | --- | ---: | ---: |
 | NetworkPacket + kotlinx JSON codec | 39,483 | 39,480 (3 lone-surrogate cases differ by design), gate passed |
-| Identity, device name filter, pairing verification key | 6,867 | 6,866 (1 lone-surrogate case) |
+| Identity, device name filter, pairing verification key | 6,867 | 6,866 (1 lone-surrogate case accepted), gate passed |
 
 The networking client in `rust/kdeconnect-rs` (LAN discovery, TLS, pairing, ping, battery,
 clipboard) is ported by reading, since sockets and timers cannot be recorded (ADR-010). It pairs

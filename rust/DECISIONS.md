@@ -102,3 +102,9 @@ Deviations, each on purpose:
   trusted), network-change handling, custom device list settings (`--peer` stands in).
 Consequences: wave 1 is usable as a real client; payload-bearing plugins (share, SFTP) need
 payload transfers first.
+
+## ADR-011: Accept the identity unit's lone-surrogate case
+Status: accepted (2026-12-18), chosen by Navi
+Context: `filterDeviceName` keeps the first 32 UTF-16 units, so a name of 31 letters and an
+emoji keeps half of the emoji's surrogate pair. A Rust String cannot hold it.
+Decision: accept that one case in `rust/identityapi-rs/known-diffs.jsonl`; the port gives U+FFFD.
