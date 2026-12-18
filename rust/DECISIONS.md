@@ -286,3 +286,44 @@ Checked: unit tests (adb output, phone facts, matching, input arguments) and `e2
 unknown phone linked, quit) with stand-ins for adb and scrcpy; real scrcpy 1.25 accepts the
 arguments. Not checked here: a real phone (no USB in the test machine).
 
+
+## ADR-019: Connecting without a shared Wi-Fi: hotspots, other networks, mDNS and a relay
+Status: accepted (2026-12-18)
+Context: Navi asked for devices that talk without sharing one local network: Bluetooth,
+an internet relay, remote connections between networks, mobile hotspot support and automatic
+discovery of nearby paired devices. The LAN backend only broadcast to 255.255.255.255 (which
+leaves by the default route only, so not through a hotspot or second interface) and accepted
+connections from private addresses and `--peer` IPs. Bluetooth is ADR-020.
+Decision, all in `rust/kdeconnect-rs`, keeping the wire protocol where one exists:
+- Hotspots (`lan.rs`): the identity broadcast goes out from every IPv4 address of every
+  interface, to 255.255.255.255 and to the interface's own broadcast address, as the desktop
+  does, then by unicast to the default gateways (`/proc/net/route`; the phone, when this
+  computer is on its hotspot) and to the custom addresses. `KDECONNECT_DISABLE_UDP_BROADCAST`
+  turns broadcasts off, as on the desktop.
+- Other networks (`lan.rs`, `discovery.rs`): `connect <host[:port]>` and `--peer HOST[:PORT]`
+  (host names allowed, re-resolved every minute) connect as the desktop's `deviceDiscovered`
+  does: TCP to the device, this side's identity, TLS as server, the peer's identity inside TLS
+  (protocol 8 only; an identity packet over UDP is sent too, so a device that cannot be reached
+  can connect back). Connections from public addresses follow `--accept-remote`: `paired`
+  (default; the claimed device must be paired, and TLS then checks its stored certificate),
+  `none` (the original's rule) or `all` (the desktop's).
+- Nearby paired devices (`discovery.rs`, `config.rs`): mDNS as `MdnsDiscovery.kt` and the
+  desktop announce it (`<deviceId>._kdeconnect._udp.local.`, TXT `id`, `name`, `type`,
+  `protocol`), with protocol-8 results connected to directly; each paired device's last direct
+  address is kept in `addresses.json` and tried every minute while the device is away; a change
+  in this machine's addresses is handled like `onNetworkChange` (broadcast and look again).
+- Relay (`relay.rs`, `kdeconnect-relay`): new, as KDE Connect has none. The relay only joins two
+  TCP streams by a token; the devices speak the LAN protocol through it unchanged, so TLS with
+  the paired certificates runs end to end and the relay sees only the first identity line.
+  Devices join a group by a shared phrase (sent hashed) and an optional relay key; the smaller
+  device id opens each link. Payloads use a `relayToken` in `payloadTransferInfo` instead of a
+  port. The relay listens on 1780 by default; nothing is deployed (any public relay is Navi's
+  call).
+- One device, several links: link ids are unique across backends; the link with the highest
+  priority carries the packets (LAN 20, Bluetooth 10, relay 5, as `getPriority`), the others
+  wait as spares and take over without the plugins reloading when it drops.
+Checked: unit tests (gateways, host:port, peers, relay meet and control) and
+`e2e/connectivity.sh` with broadcasts off: pairing, ping and 2 MB files both ways through the
+relay; `connect` by address; a paired device found again at its remembered address after a
+restart; two copies finding each other by mDNS. Not checked here: a real phone hotspot, NAT,
+the Android app over mDNS (it answers by UDP, which `udp_packet_received` already takes).

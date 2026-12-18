@@ -7,8 +7,12 @@
 //! port in `payloadTransferInfo`, and the receiver connects to it; both ends then speak TLS
 //! with the sender as server, and the payload's bytes follow.
 //!
-//! Left out from the original: mDNS discovery, network-change handling and the trusted-network
-//! setting (every network is trusted here).
+//! Beyond the original (ADR-019): identity broadcasts go out of every interface and to the
+//! default gateway, so a phone's mobile hotspot is reached from either side; a device can be
+//! reached by address or host name on another network (`connect_to`), the way the desktop's
+//! `deviceDiscovered` connects to an mDNS result; and links can run through a relay
+//! (`crate::relay`), with payloads relayed too. The trusted-network setting is left out (every
+//! network is trusted here).
 
 use std::collections::HashMap;
 use std::io;
@@ -27,7 +31,7 @@ use tokio::sync::{mpsc, oneshot};
 use tokio_rustls::{TlsAcceptor, TlsConnector, TlsStream};
 
 use crate::config::Config;
-use crate::{plugins, tls};
+use crate::{config, plugins, tls};
 
 pub const UDP_PORT: u16 = 1716;
 pub const MIN_PORT: u16 = 1716;
@@ -49,13 +53,17 @@ const SO_TIMEOUT: Duration = Duration::from_secs(10);
 pub struct PeerInfo {
     pub identity: DeviceIdentity,
     pub certificate: Vec<u8>,
-    pub address: SocketAddr,
+    /// The device's address when it is reached directly over IP.
+    pub address: Option<SocketAddr>,
+    pub transport: Transport,
+    /// Where the device is, for people: an address, `relay` or a Bluetooth address.
+    pub endpoint: String,
 }
 
 /// A payload being received: the bytes the sender streams over its payload socket.
 pub type IncomingPayload = Box<dyn AsyncRead + Send + Unpin>;
 
-enum LinkMsg {
+pub(crate) enum LinkMsg {
     Send(String),
     SendWithPayload { np: NetworkPacket, payload: tokio::fs::File, done: oneshot::Sender<Result<(), String>> },
     Close,
@@ -71,15 +79,65 @@ impl std::fmt::Debug for LinkMsg {
     }
 }
 
-/// The sending side of a `LanLink`.
+static NEXT_LINK_ID: AtomicU64 = AtomicU64::new(1);
+
+/// Link ids are unique across every backend, so a lost link is never mistaken for another.
+pub(crate) fn next_link_id() -> u64 {
+    NEXT_LINK_ID.fetch_add(1, Ordering::Relaxed)
+}
+
+/// How a link reaches its device. When a device is reachable more than one way the link with
+/// the highest priority carries its packets, as in the original (`LanLinkProvider` 20,
+/// `BluetoothLinkProvider` 10); a relayed link is the last resort.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Transport {
+    Lan,
+    Bluetooth,
+    Relay,
+}
+
+impl Transport {
+    pub fn priority(self) -> u8 {
+        match self {
+            Transport::Lan => 20,
+            Transport::Bluetooth => 10,
+            Transport::Relay => 5,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Transport::Lan => "lan",
+            Transport::Bluetooth => "bluetooth",
+            Transport::Relay => "relay",
+        }
+    }
+}
+
+/// The sending side of a link (`LanLink`, `BluetoothLink` or a relayed link).
 #[derive(Debug, Clone)]
 pub struct Link {
     pub device_id: String,
     pub link_id: u64,
+    pub transport: Transport,
     tx: mpsc::UnboundedSender<LinkMsg>,
 }
 
 impl Link {
+    pub(crate) fn new(
+        device_id: String,
+        link_id: u64,
+        transport: Transport,
+        tx: mpsc::UnboundedSender<LinkMsg>,
+    ) -> Link {
+        Link { device_id, link_id, transport, tx }
+    }
+
+    /// False once the link's task has ended.
+    pub fn is_open(&self) -> bool {
+        !self.tx.is_closed()
+    }
+
     /// `sendPacket`: false when the packet cannot be serialized or the link is gone.
     pub fn send(&self, np: &NetworkPacket) -> bool {
         match np.serialize() {
@@ -132,7 +190,54 @@ pub enum LinkEvent {
 struct LinkSlot {
     link_id: u64,
     certificate: Vec<u8>,
+    transport: Transport,
+    ip: Option<IpAddr>,
     tx: mpsc::UnboundedSender<LinkMsg>,
+}
+
+/// Where a link's payloads go: a socket on the device's address, as in `LanLink`, or a
+/// rendezvous on the relay.
+#[derive(Clone)]
+pub(crate) enum Route {
+    Direct(IpAddr),
+    Relay(Arc<crate::relay::RelayClient>),
+}
+
+impl Route {
+    fn transport(&self) -> Transport {
+        match self {
+            Route::Direct(_) => Transport::Lan,
+            Route::Relay(_) => Transport::Relay,
+        }
+    }
+}
+
+enum PayloadSource {
+    Listener(TcpListener),
+    Relay(Arc<crate::relay::RelayClient>, String),
+}
+
+/// Who may connect from outside the private address ranges (`--accept-remote`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RemotePolicy {
+    /// Only the original's custom device list.
+    None,
+    /// Paired devices too: their certificate is checked in the TLS handshake (the default).
+    Paired,
+    /// Anyone, as the desktop does.
+    All,
+}
+
+impl std::str::FromStr for RemotePolicy {
+    type Err = String;
+    fn from_str(s: &str) -> Result<Self, String> {
+        match s {
+            "none" => Ok(RemotePolicy::None),
+            "paired" => Ok(RemotePolicy::Paired),
+            "all" => Ok(RemotePolicy::All),
+            _ => Err(format!("expected none, paired or all, not {s}")),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -147,9 +252,9 @@ pub struct LanLinkProvider {
     visible_devices: Mutex<HashMap<String, LinkSlot>>,
     last_connection_by_device_id: Mutex<HashMap<String, Instant>>,
     last_connection_by_ip: Mutex<HashMap<IpAddr, Instant>>,
-    custom_device_addresses: Vec<IpAddr>,
+    custom_device_addresses: Mutex<Vec<IpAddr>>,
+    remote_policy: RemotePolicy,
     tcp_port: OnceLock<u16>,
-    next_link_id: AtomicU64,
 }
 
 fn log(msg: impl AsRef<str>) {
@@ -273,9 +378,9 @@ impl LanLinkProvider {
             visible_devices: Mutex::new(HashMap::new()),
             last_connection_by_device_id: Mutex::new(HashMap::new()),
             last_connection_by_ip: Mutex::new(HashMap::new()),
-            custom_device_addresses,
+            custom_device_addresses: Mutex::new(custom_device_addresses),
+            remote_policy: RemotePolicy::Paired,
             tcp_port: OnceLock::new(),
-            next_link_id: AtomicU64::new(1),
         })
     }
 
@@ -350,8 +455,50 @@ impl LanLinkProvider {
         }
     }
 
+    /// Sets who may connect from public addresses; call before `start`.
+    pub fn with_remote_policy(self: Arc<Self>, policy: RemotePolicy) -> Arc<Self> {
+        let mut this = Arc::try_unwrap(self).unwrap_or_else(|_| panic!("with_remote_policy after start"));
+        this.remote_policy = policy;
+        Arc::new(this)
+    }
+
+    pub fn config(&self) -> &Arc<Config> {
+        &self.config
+    }
+
     fn is_allowed_address(&self, ip: IpAddr) -> bool {
-        is_private_address(ip) || self.custom_device_addresses.contains(&ip)
+        is_private_address(ip)
+            || self.remote_policy == RemotePolicy::All
+            || self.custom_device_addresses.lock().unwrap().contains(&ip)
+    }
+
+    /// A connection from a public address that is not a custom device may go on when it
+    /// claims to be a paired device (the TLS handshake then checks the stored certificate).
+    fn is_allowed_remote(&self, ip: IpAddr, identity_packet: &NetworkPacket, trusted: bool) -> bool {
+        let _ = identity_packet;
+        self.is_allowed_address(ip) || (trusted && self.remote_policy == RemotePolicy::Paired)
+    }
+
+    /// Adds an address to the custom device list: it gets identity packets and may connect.
+    pub fn add_custom_address(&self, ip: IpAddr) {
+        let mut list = self.custom_device_addresses.lock().unwrap();
+        if !list.contains(&ip) {
+            list.push(ip);
+        }
+    }
+
+    pub fn has_device(&self, device_id: &str) -> bool {
+        self.visible_devices.lock().unwrap().contains_key(device_id)
+    }
+
+    /// Whether a device is connected directly from this address.
+    pub fn has_address(&self, ip: IpAddr) -> bool {
+        self.visible_devices.lock().unwrap().values().any(|s| s.ip == Some(ip) && !s.tx.is_closed())
+    }
+
+    /// The transport of the device's current link through this provider, if any.
+    pub fn link_transport(&self, device_id: &str) -> Option<Transport> {
+        self.visible_devices.lock().unwrap().get(device_id).map(|s| s.transport)
     }
 
     /// `unserializeReceivedIdentityPacket`: the packet and whether the device is trusted.
@@ -380,10 +527,21 @@ impl LanLinkProvider {
         Some((identity_packet, trusted))
     }
 
-    async fn tcp_packet_received(self: Arc<Self>, mut socket: TcpStream, addr: SocketAddr) {
-        if rate_limited(&self.last_connection_by_ip, &addr.ip()) || !self.is_allowed_address(addr.ip()) {
+    async fn tcp_packet_received(self: Arc<Self>, socket: TcpStream, addr: SocketAddr) {
+        if rate_limited(&self.last_connection_by_ip, &addr.ip()) {
             return;
         }
+        self.incoming_connection(socket, addr, Route::Direct(addr.ip())).await;
+    }
+
+    /// The rest of `tcpPacketReceived`: the peer opened the socket (directly or through the
+    /// relay) and sends its identity first; this side is the TLS client.
+    pub(crate) async fn incoming_connection(
+        self: Arc<Self>,
+        mut socket: TcpStream,
+        addr: SocketAddr,
+        route: Route,
+    ) {
         let message =
             match tokio::time::timeout(SO_TIMEOUT, read_plain_line(&mut socket, MAX_IDENTITY_PACKET_SIZE))
                 .await
@@ -394,6 +552,10 @@ impl LanLinkProvider {
         let Some((identity_packet, trusted)) = self.unserialize_received_identity_packet(&message) else {
             return;
         };
+        if matches!(route, Route::Direct(_)) && !self.is_allowed_remote(addr.ip(), &identity_packet, trusted)
+        {
+            return log(format!("refusing a connection from public address {}", addr.ip()));
+        }
         let target_device_id = identity_packet.get_string_or_null("targetDeviceId");
         let target_protocol_version = identity_packet.get_int_or_null("targetProtocolVersion");
         if target_device_id.is_some_and(|t| t != self.config.device_id) {
@@ -402,18 +564,34 @@ impl LanLinkProvider {
         if target_protocol_version.is_some_and(|v| v != PROTOCOL_VERSION) {
             return;
         }
-        self.identity_packet_received(identity_packet, socket, addr, ConnectionStarted::Locally, trusted)
-            .await;
+        self.identity_packet_received(
+            Some(identity_packet),
+            None,
+            socket,
+            addr,
+            ConnectionStarted::Locally,
+            trusted,
+            route,
+        )
+        .await;
     }
 
     async fn udp_packet_received(self: Arc<Self>, data: Vec<u8>, addr: SocketAddr) {
-        if rate_limited(&self.last_connection_by_ip, &addr.ip()) || !self.is_allowed_address(addr.ip()) {
+        if rate_limited(&self.last_connection_by_ip, &addr.ip()) {
             return;
         }
         let message = String::from_utf8_lossy(&data);
         let Some((identity_packet, trusted)) = self.unserialize_received_identity_packet(&message) else {
             return;
         };
+        if !self.is_allowed_remote(addr.ip(), &identity_packet, trusted) {
+            return;
+        }
+        let device_id = identity_packet.get_string("deviceId", "");
+        if self.link_transport(&device_id) == Some(Transport::Lan) {
+            // Already connected directly: a relayed link is replaced, a direct one is not.
+            return;
+        }
         let tcp_port = identity_packet.get_int("tcpPort", i32::from(MIN_PORT));
         if !(i32::from(MIN_PORT)..=i32::from(MAX_PORT)).contains(&tcp_port) {
             return;
@@ -433,22 +611,96 @@ impl LanLinkProvider {
             return;
         }
         let peer = SocketAddr::new(addr.ip(), tcp_port as u16);
-        self.identity_packet_received(identity_packet, socket, peer, ConnectionStarted::Remotely, trusted)
+        self.identity_packet_received(
+            Some(identity_packet),
+            None,
+            socket,
+            peer,
+            ConnectionStarted::Remotely,
+            trusted,
+            Route::Direct(addr.ip()),
+        )
+        .await;
+    }
+
+    /// The desktop's `deviceDiscovered` and `tcpSocketConnected`: this side opened the socket
+    /// (to an address, an mDNS result or through the relay), sends its identity and is the
+    /// TLS server. The peer's identity is learned inside TLS, so the peer must speak
+    /// protocol 8. `expected` is the device id when it is known beforehand.
+    pub(crate) async fn outgoing_connection(
+        self: Arc<Self>,
+        mut socket: TcpStream,
+        addr: SocketAddr,
+        expected: Option<String>,
+        route: Route,
+    ) {
+        configure_socket(&socket);
+        let mut my_identity = self.my_identity().to_identity_packet();
+        if let Some(id) = &expected {
+            my_identity.set_string("targetDeviceId", id);
+            my_identity.set_int("targetProtocolVersion", PROTOCOL_VERSION);
+        }
+        if let Some(port) = self.tcp_port() {
+            my_identity.set_int("tcpPort", i32::from(port));
+        }
+        let Ok(line) = my_identity.serialize() else {
+            return;
+        };
+        if socket.write_all(line.as_bytes()).await.is_err() || socket.flush().await.is_err() {
+            return;
+        }
+        self.identity_packet_received(None, expected, socket, addr, ConnectionStarted::Remotely, true, route)
             .await;
     }
 
-    /// `identityPacketReceived`: TLS, the secure identity exchange, then the link.
+    /// Connects to a device at an address on any network, as the desktop does with an mDNS
+    /// result: by TCP to `port` (1716 when not given), and with an identity packet over UDP
+    /// so that a device that cannot be reached can still connect back.
+    pub async fn connect_to(
+        self: &Arc<Self>,
+        host: &str,
+        port: Option<u16>,
+        expected: Option<String>,
+    ) -> io::Result<()> {
+        let port = port.unwrap_or(MIN_PORT);
+        let addrs: Vec<SocketAddr> = tokio::net::lookup_host((host, port)).await?.collect();
+        let Some(&first) = addrs.iter().find(|a| a.is_ipv4()).or(addrs.first()) else {
+            return Err(io::Error::new(io::ErrorKind::NotFound, format!("{host} has no address")));
+        };
+        self.add_custom_address(first.ip());
+        if expected.as_deref().is_some_and(|id| self.has_device(id)) || self.has_address(first.ip()) {
+            return Ok(()); // already connected
+        }
+        self.send_udp_identity_to(&[first.ip()]).await;
+        let socket = tokio::time::timeout(SO_TIMEOUT, TcpStream::connect(first))
+            .await
+            .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, format!("{first} did not answer")))??;
+        let this = self.clone();
+        tokio::spawn(async move {
+            this.outgoing_connection(socket, first, expected, Route::Direct(first.ip())).await
+        });
+        Ok(())
+    }
+
+    /// `identityPacketReceived`: TLS, the secure identity exchange, then the link. `plain` is
+    /// the identity received before TLS; without it (`outgoing_connection`) the checks on the
+    /// device run on the identity received inside TLS.
+    #[allow(clippy::too_many_arguments)]
     async fn identity_packet_received(
         self: Arc<Self>,
-        identity_packet: NetworkPacket,
+        plain: Option<NetworkPacket>,
+        expected: Option<String>,
         socket: TcpStream,
         addr: SocketAddr,
         connection_started: ConnectionStarted,
         trusted: bool,
+        route: Route,
     ) {
-        let device_id = identity_packet.get_string("deviceId", "");
-        let protocol_version = identity_packet.get_int("protocolVersion", -1);
-        let stored = if trusted { self.config.trusted(&device_id) } else { None };
+        let (mut device_id, protocol_version) = match &plain {
+            Some(p) => (p.get_string("deviceId", ""), p.get_int("protocolVersion", -1)),
+            None => (expected.clone().unwrap_or_default(), PROTOCOL_VERSION),
+        };
+        let stored = if trusted && plain.is_some() { self.config.trusted(&device_id) } else { None };
         if let Some(stored) = &stored {
             if stored.protocol_version > protocol_version {
                 log(format!("refusing protocol downgrade from {device_id}"));
@@ -458,7 +710,10 @@ impl LanLinkProvider {
                 return;
             }
         }
-        if !trusted && self.visible_devices.lock().unwrap().len() >= MAX_UNPAIRED_CONNECTIONS {
+        if plain.is_some()
+            && !trusted
+            && self.visible_devices.lock().unwrap().len() >= MAX_UNPAIRED_CONNECTIONS
+        {
             return;
         }
 
@@ -476,15 +731,16 @@ impl LanLinkProvider {
             };
             io::Result::Ok(stream)
         };
+        let shown = if device_id.is_empty() { addr.to_string() } else { device_id.clone() };
         let stream = match tokio::time::timeout(SO_TIMEOUT, handshake).await {
             Ok(Ok(s)) => s,
-            Ok(Err(e)) => return log(format!("TLS handshake with {device_id} failed: {e}")),
-            Err(_) => return log(format!("TLS handshake with {device_id} timed out")),
+            Ok(Err(e)) => return log(format!("TLS handshake with {shown} failed: {e}")),
+            Err(_) => return log(format!("TLS handshake with {shown} timed out")),
         };
         let Some(certificate) =
             stream.get_ref().1.peer_certificates().and_then(|c| c.first()).map(|c| c.to_vec())
         else {
-            return log(format!("{device_id} presented no certificate"));
+            return log(format!("{shown} presented no certificate"));
         };
         // For a trusted device the original's trust manager accepts only the stored certificate.
         if let Some(stored) = &stored
@@ -507,6 +763,36 @@ impl LanLinkProvider {
             let Ok(Some(secure)) = tokio::time::timeout(SO_TIMEOUT, exchange).await else {
                 return;
             };
+            if plain.is_none() {
+                // Nothing was known before TLS: the checks of `identityPacketReceived` run now.
+                device_id = secure.get_string("deviceId", "");
+                if expected.as_ref().is_some_and(|e| *e != device_id) || device_id == self.config.device_id {
+                    return log(format!("{addr} is not the expected device"));
+                }
+                if self.config.cert_der == certificate {
+                    return;
+                }
+                match self.config.trusted(&device_id) {
+                    Some(stored) => {
+                        if stored.protocol_version > secure.get_int("protocolVersion", -1) {
+                            return log(format!("refusing protocol downgrade from {device_id}"));
+                        }
+                        if stored.certificate_der().as_deref() != Some(certificate.as_slice()) {
+                            return log(format!(
+                                "{device_id} presented a different certificate than when paired"
+                            ));
+                        }
+                    }
+                    None => {
+                        if self.visible_devices.lock().unwrap().len() >= MAX_UNPAIRED_CONNECTIONS {
+                            return;
+                        }
+                        if config::cert_common_name(&certificate).as_deref() != Some(device_id.as_str()) {
+                            return log(format!("{device_id}'s certificate is for another device"));
+                        }
+                    }
+                }
+            }
             if !DeviceIdentity::is_valid_identity_packet(&secure)
                 || secure.get_int("protocolVersion", -1) != protocol_version
                 || secure.get_string("deviceId", "") != device_id
@@ -515,14 +801,28 @@ impl LanLinkProvider {
             }
             secure
         } else {
-            identity_packet
+            match plain {
+                Some(p) => p,
+                None => return,
+            }
         };
+        let transport = route.transport();
         let info = PeerInfo {
             identity: DeviceIdentity::from_identity_packet(&secure_identity_packet),
             certificate,
-            address: addr,
+            address: (transport == Transport::Lan).then_some(addr),
+            transport,
+            endpoint: if transport == Transport::Lan { addr.to_string() } else { format!("relay:{addr}") },
         };
-        self.add_or_update_link(info, reader, write_half);
+        if transport == Transport::Lan && self.config.trusted(&device_id).is_some() {
+            let port = if connection_started == ConnectionStarted::Remotely {
+                Some(addr.port())
+            } else {
+                u16::try_from(secure_identity_packet.get_int("tcpPort", 0)).ok().filter(|p| *p != 0)
+            };
+            self.config.remember_address(&device_id, addr.ip(), port);
+        }
+        self.add_or_update_link(info, reader, write_half, route);
     }
 
     fn add_or_update_link(
@@ -530,29 +830,42 @@ impl LanLinkProvider {
         info: PeerInfo,
         reader: BufReader<tokio::io::ReadHalf<TlsStream<TcpStream>>>,
         writer: tokio::io::WriteHalf<TlsStream<TcpStream>>,
+        route: Route,
     ) {
         let mut visible = self.visible_devices.lock().unwrap();
         let device_id = info.identity.id.clone();
         let updated = match visible.get(&device_id) {
             Some(slot) if slot.certificate != info.certificate => return, // the new socket is dropped
+            // A relayed link does not replace a direct one.
+            Some(slot) if slot.transport.priority() > info.transport.priority() && !slot.tx.is_closed() => {
+                return;
+            }
             Some(slot) => {
                 let _ = slot.tx.send(LinkMsg::Close); // `reset`: the old socket is closed
                 true
             }
             None => false,
         };
-        let link_id = self.next_link_id.fetch_add(1, Ordering::Relaxed);
+        let link_id = next_link_id();
         let (tx, rx) = mpsc::unbounded_channel();
         visible.insert(
             device_id.clone(),
-            LinkSlot { link_id, certificate: info.certificate.clone(), tx: tx.clone() },
+            LinkSlot {
+                link_id,
+                certificate: info.certificate.clone(),
+                transport: info.transport,
+                ip: info.address.map(|a| a.ip()),
+                tx: tx.clone(),
+            },
         );
-        let link = Link { device_id: device_id.clone(), link_id, tx };
-        let peer = (info.address.ip(), info.certificate.clone());
+        let link = Link::new(device_id.clone(), link_id, info.transport, tx);
+        let peer_certificate = info.certificate.clone();
         let _ = self.events.send(LinkEvent::Connected { info, link, updated });
         drop(visible);
         let this = self.clone();
-        tokio::spawn(async move { this.run_link(device_id, link_id, peer, reader, writer, rx).await });
+        tokio::spawn(async move {
+            this.run_link(device_id, link_id, (route, peer_certificate), reader, writer, rx).await
+        });
     }
 
     /// `LanLink.startListening` and `sendPacket` for one socket.
@@ -560,7 +873,7 @@ impl LanLinkProvider {
         self: Arc<Self>,
         device_id: String,
         link_id: u64,
-        (peer_ip, peer_certificate): (IpAddr, Vec<u8>),
+        (route, peer_certificate): (Route, Vec<u8>),
         mut reader: BufReader<tokio::io::ReadHalf<TlsStream<TcpStream>>>,
         mut writer: tokio::io::WriteHalf<TlsStream<TcpStream>>,
         mut rx: mpsc::UnboundedReceiver<LinkMsg>,
@@ -575,7 +888,7 @@ impl LanLinkProvider {
                         Ok(np) => {
                             // `receivedNetworkPacket`: connect to the payload before handing the packet on.
                             let payload = if np.has_payload_transfer_info() {
-                                self.connect_payload(&np, peer_ip, &peer_certificate).await
+                                self.connect_payload(&np, &route, &peer_certificate).await
                             } else {
                                 None
                             };
@@ -604,16 +917,26 @@ impl LanLinkProvider {
                             let _ = done.send(if ok { Ok(()) } else { Err("send failed".into()) });
                             if ok { continue } else { break }
                         }
-                        let server = match open_server_socket_on_free_port(PAYLOAD_TRANSFER_MIN_PORT).await {
-                            Ok(s) => s,
-                            Err(e) => {
-                                let _ = done.send(Err(e.to_string()));
-                                continue;
+                        let mut info = kjson::Map::new();
+                        let source = match &route {
+                            Route::Direct(_) => {
+                                let server = match open_server_socket_on_free_port(PAYLOAD_TRANSFER_MIN_PORT).await {
+                                    Ok(s) => s,
+                                    Err(e) => {
+                                        let _ = done.send(Err(e.to_string()));
+                                        continue;
+                                    }
+                                };
+                                let port = server.local_addr().map(|a| a.port()).unwrap_or(0);
+                                info.insert("port".into(), Value::raw(port.to_string()));
+                                PayloadSource::Listener(server)
+                            }
+                            Route::Relay(relay) => {
+                                let token = uuid::Uuid::new_v4().simple().to_string();
+                                info.insert("relayToken".into(), Value::string(token.clone()));
+                                PayloadSource::Relay(relay.clone(), token)
                             }
                         };
-                        let port = server.local_addr().map(|a| a.port()).unwrap_or(0);
-                        let mut info = kjson::Map::new();
-                        info.insert("port".into(), Value::raw(port.to_string()));
                         np.payload_transfer_info = info;
                         let Ok(line) = np.serialize() else {
                             let _ = done.send(Err("cannot serialize".into()));
@@ -626,7 +949,7 @@ impl LanLinkProvider {
                         let this = self.clone();
                         let cert = peer_certificate.clone();
                         tokio::spawn(async move {
-                            let _ = done.send(this.send_payload(server, payload, &cert).await.map_err(|e| e.to_string()));
+                            let _ = done.send(this.send_payload(source, payload, &cert).await.map_err(|e| e.to_string()));
                         });
                     }
                     Some(LinkMsg::Close) | None => break,
@@ -647,14 +970,19 @@ impl LanLinkProvider {
     /// paired device's certificate, then stream the file.
     async fn send_payload(
         &self,
-        server: TcpListener,
+        source: PayloadSource,
         mut payload: tokio::fs::File,
         peer_certificate: &[u8],
     ) -> io::Result<()> {
-        let (socket, _) = tokio::time::timeout(SO_TIMEOUT, server.accept())
-            .await
-            .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "nobody connected for the payload"))??;
-        drop(server);
+        let timed_out = |_| io::Error::new(io::ErrorKind::TimedOut, "nobody connected for the payload");
+        let socket = match source {
+            PayloadSource::Listener(server) => {
+                tokio::time::timeout(SO_TIMEOUT, server.accept()).await.map_err(timed_out)??.0
+            }
+            PayloadSource::Relay(relay, token) => {
+                tokio::time::timeout(SO_TIMEOUT * 3, relay.offer(&token)).await.map_err(timed_out)??
+            }
+        };
         configure_socket(&socket);
         let config = tls::server_config(&self.config.cert_der, &self.config.key_pem, true)
             .map_err(io::Error::other)?;
@@ -676,15 +1004,27 @@ impl LanLinkProvider {
     async fn connect_payload(
         &self,
         np: &NetworkPacket,
-        peer_ip: IpAddr,
+        route: &Route,
         peer_certificate: &[u8],
     ) -> Option<IncomingPayload> {
-        let port = match np.payload_transfer_info.get("port") {
-            Some(Value::Literal { content, .. }) => kjson::kotlin_to_int(content)?,
-            _ => return None,
+        let socket = match route {
+            Route::Direct(peer_ip) => {
+                let port = match np.payload_transfer_info.get("port") {
+                    Some(Value::Literal { content, .. }) => kjson::kotlin_to_int(content)?,
+                    _ => return None,
+                };
+                let port = u16::try_from(port).ok()?;
+                TcpStream::connect((*peer_ip, port)).await.ok()?
+            }
+            Route::Relay(relay) => {
+                let token = match np.payload_transfer_info.get("relayToken") {
+                    Some(Value::Literal { content, is_string: true, .. }) => content.clone(),
+                    _ => return None,
+                };
+                tokio::time::timeout(SO_TIMEOUT, relay.take(&token)).await.ok()?.ok()?
+            }
         };
-        let port = u16::try_from(port).ok()?;
-        let socket = TcpStream::connect((peer_ip, port)).await.ok()?;
+        let peer_ip = socket.peer_addr().ok()?.ip();
         configure_socket(&socket);
         let config = tls::client_config(&self.config.cert_der, &self.config.key_pem).ok()?;
         let connect = TlsConnector::from(config).connect(ServerName::IpAddress(peer_ip.into()), socket);
@@ -698,29 +1038,119 @@ impl LanLinkProvider {
         Some(Box::new(stream))
     }
 
-    /// `broadcastUdpIdentityPacket` and `sendUdpIdentityPacket`: to the broadcast address
-    /// and to each custom device address.
-    pub async fn broadcast_udp_identity_packet(&self) {
-        let Some(tcp_port) = self.tcp_port() else {
-            return;
-        };
+    fn udp_identity_line(&self) -> Option<String> {
+        let tcp_port = self.tcp_port()?;
         let mut identity = self.my_identity().to_identity_packet();
         identity.set_int("tcpPort", i32::from(tcp_port));
-        let Ok(line) = identity.serialize() else {
+        identity.serialize().ok()
+    }
+
+    /// `broadcastUdpIdentityPacket`, as the desktop sends it: from every IPv4 address of every
+    /// interface that is up, to the broadcast address and to that interface's own broadcast
+    /// address, so the packet leaves through a hotspot or second network too, not only the
+    /// default route. Then to the default gateways (the phone, when this computer is on its
+    /// hotspot) and to each custom device address.
+    pub async fn broadcast_udp_identity_packet(&self) {
+        // The desktop's switch for networks where broadcasts are unwelcome (and for tests).
+        if std::env::var_os("KDECONNECT_DISABLE_UDP_BROADCAST").is_some() {
+            let custom = self.custom_device_addresses.lock().unwrap().clone();
+            return self.send_udp_identity_to(&custom).await;
+        }
+        let Some(line) = self.udp_identity_line() else {
+            return;
+        };
+        for iface in local_ipv4_interfaces() {
+            let Ok(socket) = UdpSocket::bind((iface.ip, 0)).await else {
+                continue;
+            };
+            let _ = socket.set_broadcast(true);
+            let mut targets = vec![Ipv4Addr::BROADCAST];
+            targets.extend(iface.broadcast.filter(|b| *b != Ipv4Addr::BROADCAST));
+            for target in targets {
+                if let Err(e) = socket.send_to(line.as_bytes(), (target, UDP_PORT)).await {
+                    log(format!("UDP identity to {target} from {} failed: {e}", iface.ip));
+                }
+            }
+        }
+        let mut unicast: Vec<IpAddr> = default_gateways().into_iter().map(IpAddr::V4).collect();
+        unicast.extend(self.custom_device_addresses.lock().unwrap().iter().copied());
+        unicast.dedup();
+        self.send_udp_identity_to(&unicast).await;
+    }
+
+    /// `sendUdpIdentityPacket` to the given addresses.
+    pub async fn send_udp_identity_to(&self, targets: &[IpAddr]) {
+        let Some(line) = self.udp_identity_line() else {
             return;
         };
         let Ok(socket) = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).await else {
             return;
         };
         let _ = socket.set_broadcast(true);
-        let mut targets = vec![IpAddr::V4(Ipv4Addr::BROADCAST)];
-        targets.extend(self.custom_device_addresses.iter().copied());
         for ip in targets {
-            if let Err(e) = socket.send_to(line.as_bytes(), (ip, MIN_PORT)).await {
+            if let Err(e) = socket.send_to(line.as_bytes(), (*ip, UDP_PORT)).await {
                 log(format!("UDP identity to {ip} failed: {e}"));
             }
         }
     }
+}
+
+/// An IPv4 address of an interface that is up, and its broadcast address.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct LocalInterface {
+    pub name: String,
+    pub ip: Ipv4Addr,
+    pub broadcast: Option<Ipv4Addr>,
+}
+
+/// The IPv4 addresses of this machine, loopback left out.
+pub fn local_ipv4_interfaces() -> Vec<LocalInterface> {
+    let Ok(list) = if_addrs::get_if_addrs() else {
+        return Vec::new();
+    };
+    let mut out: Vec<LocalInterface> = list
+        .into_iter()
+        .filter(|i| !i.is_loopback())
+        .filter_map(|i| match i.addr {
+            if_addrs::IfAddr::V4(v4) => Some(LocalInterface {
+                name: i.name,
+                ip: v4.ip,
+                broadcast: v4.broadcast.or_else(|| {
+                    // Some systems do not report it: work it out from the netmask.
+                    let mask = u32::from(v4.netmask);
+                    (mask != u32::MAX).then(|| Ipv4Addr::from(u32::from(v4.ip) | !mask))
+                }),
+            }),
+            _ => None,
+        })
+        .collect();
+    out.sort_by(|a, b| (&a.name, a.ip).cmp(&(&b.name, b.ip)));
+    out
+}
+
+/// The default gateways from `/proc/net/route` (Linux): on a phone's hotspot, the phone.
+/// Only private addresses are kept.
+pub fn default_gateways() -> Vec<Ipv4Addr> {
+    std::fs::read_to_string("/proc/net/route").map(|t| parse_default_gateways(&t)).unwrap_or_default()
+}
+
+fn parse_default_gateways(table: &str) -> Vec<Ipv4Addr> {
+    let mut out = Vec::new();
+    for line in table.lines().skip(1) {
+        let cols: Vec<&str> = line.split_whitespace().collect();
+        if cols.len() < 3 || cols[1] != "00000000" {
+            continue;
+        }
+        let Ok(raw) = u32::from_str_radix(cols[2], 16) else {
+            continue;
+        };
+        // The kernel prints the address in host order, little-endian on every Linux we run on.
+        let ip = Ipv4Addr::from(raw.swap_bytes());
+        if !ip.is_unspecified() && is_private_address(IpAddr::V4(ip)) && !out.contains(&ip) {
+            out.push(ip);
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -761,6 +1191,15 @@ mod tests {
         assert!(matches!(read_line_bounded(&mut r, &mut buf, 3).await, Ok(s) if s == "xy\n"));
         assert!(matches!(read_line_bounded(&mut r, &mut buf, 3).await, Ok(s) if s == "\u{fffd}\n"));
         assert!(matches!(read_line_bounded(&mut r, &mut buf, 3).await, Err(LineError::Io)));
+    }
+
+    #[test]
+    fn gateways_from_route_table() {
+        let table = "Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n\
+            wlan0\t00000000\t012BA8C0\t0003\t0\t0\t600\t00000000\t0\t0\t0\n\
+            wlan0\t002BA8C0\t00000000\t0001\t0\t0\t600\t00FFFFFF\t0\t0\t0\n\
+            eth0\t00000000\t08080808\t0003\t0\t0\t100\t00000000\t0\t0\t0\n";
+        assert_eq!(parse_default_gateways(table), vec![Ipv4Addr::new(192, 168, 43, 1)]);
     }
 
     #[test]

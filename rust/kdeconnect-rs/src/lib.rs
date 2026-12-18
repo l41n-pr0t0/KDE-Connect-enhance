@@ -5,6 +5,7 @@
 
 pub mod config;
 pub mod core;
+pub mod discovery;
 pub mod input;
 pub mod lan;
 pub mod messages;
@@ -15,6 +16,7 @@ pub mod pairing;
 pub mod phone;
 pub mod plugins;
 pub mod present;
+pub mod relay;
 pub mod remote;
 pub mod sftp;
 pub mod share;

@@ -23,6 +23,8 @@ use sftpapi_rs::port::sftp;
 pub enum Command {
     Devices,
     Refresh,
+    /// Connect to a device by address or host name, on any network (`connect <host[:port]>`).
+    Connect(String),
     Pair(String),
     Accept(String),
     Reject(String),
@@ -52,6 +54,7 @@ impl Command {
         Ok(match word {
             "devices" => Command::Devices,
             "refresh" => Command::Refresh,
+            "connect" => Command::Connect(need("<host[:port]>")?),
             "pair" => Command::Pair(need("<device>")?),
             "accept" => Command::Accept(need("<device>")?),
             "reject" => Command::Reject(need("<device>")?),
@@ -123,6 +126,8 @@ struct Device {
     identity: DeviceIdentity,
     certificate: Vec<u8>,
     link: Option<Link>,
+    /// Other links to the device, by any transport, that take over when `link` is lost.
+    spare_links: Vec<Link>,
     address: Option<std::net::SocketAddr>,
     pairing: PairingHandler,
     timer_generation: u64,
@@ -140,6 +145,8 @@ pub struct Core {
     uploads: std::collections::HashMap<String, mpsc::UnboundedSender<Vec<PathBuf>>>,
     config: Arc<Config>,
     provider: Arc<LanLinkProvider>,
+    /// What `refresh` also asks of the other backends (relay, Bluetooth).
+    refreshers: Vec<Box<dyn Fn() + Send>>,
     devices: BTreeMap<String, Device>,
     clipboard: Clipboard,
     timer_tx: mpsc::UnboundedSender<(String, u64)>,
@@ -251,6 +258,7 @@ impl Core {
             clipboard: Clipboard::default(),
             timer_tx,
             timer_rx,
+            refreshers: Vec::new(),
         };
         // Paired devices are known before they are reachable.
         for t in core.config.trusted_devices() {
@@ -270,6 +278,7 @@ impl Core {
                     },
                     certificate,
                     link: None,
+                    spare_links: Vec::new(),
                     address: None,
                     pairing: PairingHandler::new(PairState::Paired),
                     timer_generation: 0,
@@ -277,6 +286,11 @@ impl Core {
             );
         }
         core
+    }
+
+    /// Adds something `refresh` does besides the LAN broadcast.
+    pub fn add_refresher(&mut self, f: impl Fn() + Send + 'static) {
+        self.refreshers.push(Box::new(f));
     }
 
     /// Runs until `quit` or until the command channel closes.
@@ -349,15 +363,17 @@ impl Core {
                 let id = info.identity.id.clone();
                 let trusted = self.config.trusted(&id).is_some();
                 emit(format!(
-                    "connected {id} v{} {} name={}",
+                    "connected {id} v{} {} name={} via={}",
                     info.identity.protocol_version,
-                    info.address,
-                    json(&info.identity.name)
+                    info.endpoint,
+                    json(&info.identity.name),
+                    info.transport.name()
                 ));
                 let device = self.devices.entry(id).or_insert_with(|| Device {
                     identity: info.identity.clone(),
                     certificate: info.certificate.clone(),
                     link: None,
+                    spare_links: Vec::new(),
                     address: None,
                     pairing: PairingHandler::new(if trusted {
                         PairState::Paired
@@ -366,10 +382,35 @@ impl Core {
                     }),
                     timer_generation: 0,
                 });
-                let was_reachable = device.link.is_some();
+                device.spare_links.retain(|l| l.is_open() && l.link_id != link.link_id);
+                if let Some(current) = &device.link
+                    && current.is_open()
+                    && current.transport != link.transport
+                    && current.transport.priority() > link.transport.priority()
+                {
+                    // A better link carries the packets; this one waits as a spare.
+                    if device.certificate == info.certificate {
+                        device.spare_links.push(link);
+                    } else {
+                        link.disconnect();
+                    }
+                    return;
+                }
+                let was_reachable = device.link.as_ref().is_some_and(|l| l.is_open());
+                let mut updated = updated;
+                if let Some(old) = device.link.take()
+                    && old.transport != link.transport
+                    && old.is_open()
+                {
+                    // Moving to a better transport is not a new connection for the plugins.
+                    updated = true;
+                    device.spare_links.push(old);
+                }
                 device.identity = info.identity;
                 device.certificate = info.certificate;
-                device.address = Some(info.address);
+                if info.address.is_some() || link.transport != crate::lan::Transport::Bluetooth {
+                    device.address = info.address;
+                }
                 if let Some(server) = self.sftp_servers.get(&id_of(&device.identity)) {
                     server.set_device_certificate(device.certificate.clone());
                 }
@@ -387,8 +428,20 @@ impl Core {
                 let Some(device) = self.devices.get_mut(&device_id) else {
                     return;
                 };
+                device.spare_links.retain(|l| l.link_id != link_id && l.is_open());
                 if device.link.as_ref().is_some_and(|l| l.link_id == link_id) {
                     device.link = None;
+                    // The best spare link takes over without the plugins noticing.
+                    device.spare_links.sort_by_key(|l| std::cmp::Reverse(l.transport.priority()));
+                    if !device.spare_links.is_empty() {
+                        let next = device.spare_links.remove(0);
+                        emit(format!("link {device_id} via={}", next.transport.name()));
+                        if next.transport != crate::lan::Transport::Lan {
+                            device.address = None;
+                        }
+                        device.link = Some(next);
+                        return;
+                    }
                     // The plugins are destroyed with the link: `SftpPlugin.onDestroy` stops the server.
                     self.sftp_servers.remove(&device_id);
                     emit(format!("disconnected {device_id}"));
@@ -714,7 +767,24 @@ impl Core {
                 }
                 emit("end".into());
             }
-            Command::Refresh => self.provider.broadcast_udp_identity_packet().await,
+            Command::Refresh => {
+                self.provider.broadcast_udp_identity_packet().await;
+                for f in &self.refreshers {
+                    f();
+                }
+            }
+            Command::Connect(target) => match crate::relay::split_host_port(&target, crate::lan::MIN_PORT) {
+                Ok((host, port)) => {
+                    let provider = self.provider.clone();
+                    tokio::spawn(async move {
+                        match provider.connect_to(&host, Some(port), None).await {
+                            Ok(()) => emit(format!("connecting {host}:{port}")),
+                            Err(e) => emit(format!("error connect {host}:{port}: {e}")),
+                        }
+                    });
+                }
+                Err(e) => emit(format!("error {e}")),
+            },
             Command::Pair(q) => {
                 if let Some(id) = device_of(self, &q) {
                     self.with_pairing(&id, |p, host| p.request_pairing(host));
@@ -793,7 +863,7 @@ impl Core {
             }
             Command::More(word, rest) => self.more_command(&word, &rest),
             Command::Help => {
-                emit("commands: devices, refresh, pair|accept|reject|unpair <device>, ping <device> [message], clip <text>, battery <charge> <0|1>, share|share-text|share-url <device> <what>, quit".into());
+                emit("commands: devices, refresh, connect <host[:port]>, pair|accept|reject|unpair <device>, ping <device> [message], clip <text>, battery <charge> <0|1>, share|share-text|share-url <device> <what>, quit".into());
                 for plugin in &self.more {
                     for usage in plugin.usage() {
                         emit(format!("commands: {usage}"));

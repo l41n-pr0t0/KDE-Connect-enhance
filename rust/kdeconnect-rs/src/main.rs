@@ -3,33 +3,47 @@
 //! Commands are read from stdin, one per line (`devices`, `refresh`, `pair <device>`,
 //! `accept <device>`, `reject <device>`, `unpair <device>`, `ping <device> [message]`,
 //! `clip <text>`, `battery <charge> <0|1>`, `share <device> <path>`,
-//! `share-text <device> <text>`, `share-url <device> <url>`, `quit`). With `--sftp-dir` the
-//! desktop can browse those folders over SFTP; with `--contacts` it syncs the vCards in that
-//! folder, and messages are kept in the config folder (`sms-receive`, `sms-list`). `help` lists
-//! every command. A paired phone plugged in over USB with USB debugging allowed is mirrored
-//! with scrcpy (`--mirror auto|manual|off`, see `mirror.rs`). Events are written to stdout,
-//! one per line.
+//! `share-text <device> <text>`, `share-url <device> <url>`, `connect <host[:port]>`, `quit`).
+//! With `--sftp-dir` the desktop can browse those folders over SFTP; with `--contacts` it syncs
+//! the vCards in that folder, and messages are kept in the config folder (`sms-receive`,
+//! `sms-list`). `help` lists every command. A paired phone plugged in over USB with USB
+//! debugging allowed is mirrored with scrcpy (`--mirror auto|manual|off`, see `mirror.rs`).
+//! Events are written to stdout, one per line.
+//!
+//! Devices are found by broadcast on every interface, by mDNS, at their last known address,
+//! at each `--peer` (an address or host name on any network), over Bluetooth and through a
+//! relay (`--relay`, with the same `--relay-group` phrase on each device).
 
-use std::net::IpAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use kdeconnect_rs::config::{self, Config};
 use kdeconnect_rs::core::{Command, Core};
-use kdeconnect_rs::lan::LanLinkProvider;
+use kdeconnect_rs::discovery::{self, Mdns, Peer};
+use kdeconnect_rs::lan::{LanLinkProvider, RemotePolicy};
+use kdeconnect_rs::relay::RelayClient;
 use kdeconnect_rs::sftp::Storage;
 use tokio::io::AsyncBufReadExt;
 use tokio::sync::mpsc;
 
-const USAGE: &str = "usage: kdeconnect-rs [--config DIR] [--name NAME] [--downloads DIR] [--peer IP]... [--sftp-dir DIR]... [--input auto|uinput|wtype|x11|none] [--contacts DIR] [--mirror auto|manual|off] [--adb PATH] [--scrcpy PATH] [--scrcpy-arg ARG]...";
+const USAGE: &str = "usage: kdeconnect-rs [--config DIR] [--name NAME] [--downloads DIR] [--peer HOST[:PORT]]... \
+[--accept-remote none|paired|all] [--no-mdns] [--no-bluetooth] [--relay HOST[:PORT] --relay-group PHRASE [--relay-key KEY]] \
+[--sftp-dir DIR]... [--input auto|uinput|wtype|x11|none] [--contacts DIR] [--mirror auto|manual|off] [--adb PATH] \
+[--scrcpy PATH] [--scrcpy-arg ARG]...";
 
 struct Args {
     config: PathBuf,
     name: Option<String>,
     downloads: PathBuf,
-    peers: Vec<IpAddr>,
+    peers: Vec<Peer>,
     sftp_dirs: Vec<PathBuf>,
     mirror: kdeconnect_rs::mirror::Options,
+    accept_remote: RemotePolicy,
+    mdns: bool,
+    bluetooth: bool,
+    relay: Option<String>,
+    relay_group: Option<String>,
+    relay_key: Option<String>,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -41,6 +55,12 @@ fn parse_args() -> Result<Args, String> {
         peers: Vec::new(),
         sftp_dirs: Vec::new(),
         mirror: Default::default(),
+        accept_remote: RemotePolicy::Paired,
+        mdns: true,
+        bluetooth: true,
+        relay: None,
+        relay_group: None,
+        relay_key: None,
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -50,6 +70,14 @@ fn parse_args() -> Result<Args, String> {
             "--name" => args.name = Some(value()?),
             "--downloads" => args.downloads = PathBuf::from(value()?),
             "--peer" => args.peers.push(value()?.parse().map_err(|e| format!("--peer: {e}"))?),
+            "--accept-remote" => {
+                args.accept_remote = value()?.parse().map_err(|e| format!("--accept-remote: {e}"))?
+            }
+            "--no-mdns" => args.mdns = false,
+            "--no-bluetooth" => args.bluetooth = false,
+            "--relay" => args.relay = Some(value()?),
+            "--relay-group" => args.relay_group = Some(value()?),
+            "--relay-key" => args.relay_key = Some(value()?),
             "--input" => kdeconnect_rs::input::configure(&value()?),
             "--contacts" => kdeconnect_rs::messages::set_contacts_dir(std::path::Path::new(&value()?)),
             "--sftp-dir" => args.sftp_dirs.push(PathBuf::from(value()?)),
@@ -60,6 +88,9 @@ fn parse_args() -> Result<Args, String> {
             "-h" | "--help" => return Err(USAGE.into()),
             _ => return Err(format!("unknown argument {arg}\n{USAGE}")),
         }
+    }
+    if args.relay.is_some() != args.relay_group.is_some() {
+        return Err(format!("--relay and --relay-group go together\n{USAGE}"));
     }
     Ok(args)
 }
@@ -85,11 +116,47 @@ async fn main() {
         }
     };
     let (link_tx, link_rx) = mpsc::unbounded_channel();
-    let provider = LanLinkProvider::new(config.clone(), args.peers, link_tx);
+    // Peers given as addresses may connect from public addresses; host names are added
+    // once resolved.
+    let peer_ips = args.peers.iter().filter_map(|p| p.host.parse().ok()).collect();
+    let provider = LanLinkProvider::new(config.clone(), peer_ips, link_tx.clone())
+        .with_remote_policy(args.accept_remote);
     if let Err(e) = provider.start().await {
         eprintln!("cannot start the LAN backend: {e}");
         std::process::exit(1);
     }
+    let mdns = if args.mdns {
+        match Mdns::start(provider.clone()) {
+            Ok(m) => Some(m),
+            Err(e) => {
+                eprintln!("mDNS is off: {e}");
+                None
+            }
+        }
+    } else {
+        None
+    };
+    let relay = match (&args.relay, &args.relay_group) {
+        (Some(address), Some(group)) => match RelayClient::new(address, group, args.relay_key.clone()) {
+            Ok(r) => {
+                tokio::spawn(r.clone().run(provider.clone()));
+                Some(r)
+            }
+            Err(e) => {
+                eprintln!("--relay: {e}");
+                std::process::exit(2);
+            }
+        },
+        _ => None,
+    };
+    #[cfg(feature = "bluetooth")]
+    let bluetooth = if args.bluetooth {
+        kdeconnect_rs::bluetooth::BluetoothLinkProvider::start(config.clone(), link_tx.clone()).await
+    } else {
+        None
+    };
+    #[cfg(not(feature = "bluetooth"))]
+    let _ = args.bluetooth;
     println!(
         "ready {} tcp={} cert={}",
         config.device_id,
@@ -125,8 +192,28 @@ async fn main() {
             }
         }
     };
-    Core::new(config, provider, args.downloads, sftp_storage).run(link_rx, cmd_rx).await;
+    let refresh = {
+        let relay = relay.clone();
+        #[cfg(feature = "bluetooth")]
+        let bluetooth = bluetooth.clone();
+        move || {
+            if let Some(r) = &relay {
+                r.refresh();
+            }
+            #[cfg(feature = "bluetooth")]
+            if let Some(b) = &bluetooth {
+                b.refresh();
+            }
+        }
+    };
+    tokio::spawn(discovery::maintain(provider.clone(), args.peers.clone(), refresh.clone()));
+    let mut core = Core::new(config, provider, args.downloads, sftp_storage);
+    core.add_refresher(refresh);
+    core.run(link_rx, cmd_rx).await;
     kdeconnect_rs::mirror::shutdown();
+    if let Some(m) = &mdns {
+        m.stop();
+    }
     // The stdin reader blocks a thread the runtime would wait for on shutdown.
     std::process::exit(0);
 }

@@ -4,8 +4,10 @@
 //! `SslHelper.initialiseCertificate`, plus `TrustedDevices` and `DeviceInfo.saveInSettings`,
 //! with files in a config directory in place of SharedPreferences.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io;
+use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
 use base64::Engine;
@@ -131,7 +133,50 @@ impl Config {
         if let Some(path) = self.trusted_path(device_id) {
             let _ = fs::remove_file(path);
         }
+        let mut known = self.known_addresses();
+        if known.remove(device_id).is_some() {
+            self.save_known_addresses(&known);
+        }
     }
+
+    pub fn dir(&self) -> &Path {
+        &self.dir
+    }
+
+    /// Where each paired device was last reached directly (`addresses.json`), so it can be
+    /// found again without a broadcast: on a network that drops them, or another network.
+    pub fn known_addresses(&self) -> BTreeMap<String, KnownAddress> {
+        fs::read(self.dir.join("addresses.json"))
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default()
+    }
+
+    fn save_known_addresses(&self, known: &BTreeMap<String, KnownAddress>) {
+        if let Ok(bytes) = serde_json::to_vec_pretty(known) {
+            let _ = fs::write(self.dir.join("addresses.json"), bytes);
+        }
+    }
+
+    /// Records a paired device's address; a port is kept when the new one is not known.
+    pub fn remember_address(&self, device_id: &str, ip: IpAddr, port: Option<u16>) {
+        static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _guard = LOCK.lock().unwrap();
+        let mut known = self.known_addresses();
+        let old_port = known.get(device_id).filter(|k| k.ip == ip).and_then(|k| k.port);
+        let entry = KnownAddress { ip, port: port.or(old_port) };
+        if known.get(device_id) != Some(&entry) {
+            known.insert(device_id.to_string(), entry);
+            self.save_known_addresses(&known);
+        }
+    }
+}
+
+/// A paired device's last direct address; the port is its TCP listener's, when known.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KnownAddress {
+    pub ip: IpAddr,
+    pub port: Option<u16>,
 }
 
 pub fn encode_certificate(der: &[u8]) -> String {

@@ -11,6 +11,10 @@ publish = false
 name = "kdeconnect-rs"
 path = "src/main.rs"
 
+[[bin]]
+name = "kdeconnect-relay"
+path = "src/bin/kdeconnect-relay.rs"
+
 [dependencies]
 api-rs = { path = "../api-rs", default-features = false }
 identityapi-rs = { path = "../identityapi-rs", default-features = false }
@@ -35,6 +39,12 @@ socket2 = { version = "0.6", features = ["all"] }
 x11rb = { version = "0.14.0", features = ["shape", "xtest", "randr", "xfixes"] }
 tiny-skia = { version = "0.12.0", default-features = false, features = ["std", "simd", "png-format"] }
 evdev = "0.13.2"
+if-addrs = "0.16"
+mdns-sd = "0.23"
+
+[features]
+# The Bluetooth backend lands in the next commit.
+bluetooth = []
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

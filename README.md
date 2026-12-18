@@ -37,6 +37,22 @@ Phone features: `find <device>`, `notify <key> <app> | <title> | <text> [| <acti
 `notify-cancel <key>`, `receive-notifications on|off`, `call ringing|talking|idle <number> [name]`,
 `signal <subscription> <type|off> [0-4] [carrier]`. `help` lists every command.
 
+### Connecting without a shared Wi-Fi
+
+Devices are found by broadcast on every interface (a phone's hotspot works from either side),
+by mDNS, and at the address where a paired device was last seen. For a device on another
+network, `connect <host[:port]>` or `--peer HOST[:PORT]` (an address or host name, through a
+VPN or a forwarded port); connections from public addresses are taken only from paired devices
+unless `--accept-remote all`. When neither side can reach the other, run a relay that both can
+reach and give each device the same phrase; TLS still runs end to end through it:
+
+```sh
+./target/release/kdeconnect-relay --listen 0.0.0.0:1780 --key SECRET
+./target/release/kdeconnect-rs --relay relay.example.org --relay-group "our phrase" --relay-key SECRET
+```
+
+`e2e/connectivity.sh` checks the relay, `connect`, remembered addresses and mDNS (ADR-019).
+
 ### Controlling a computer: run commands, touchpad and keyboard
 
 What the Android app's **Run command** and **Remote input** do, from the client:
