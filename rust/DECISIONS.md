@@ -128,3 +128,28 @@ middle and inserting `...` there, so a long name with emoji can be saved with ha
 (a lone surrogate) on each side of the `...`. 39 recorded cases show it; a Rust String cannot
 hold that, so the port gives U+FFFD (`rust/shareapi-rs/known-diffs.jsonl`), accepted by Navi on
 2026-12-18.
+
+## ADR-013: Wave 3 is SFTP file browsing
+Status: accepted (2026-12-18)
+Context: Navi asked to go ahead with wave 3; the desktop's "Browse device" mounts the phone with
+sshfs after a `kdeconnect.sftp.request`.
+Decision: port `SftpPlugin`'s packets, `SimplePasswordAuthenticator` and the storage-dir path rules
+of `NativeStorageFileSystemFactory` through verbatim excerpts in
+`src/main/kotlin/org/kde/kdeconnect/sftpapi/` (ADR-008), recorded and gated as `rust/sftpapi-rs`
+(2,469/2,469 cases match, nothing to accept). The SSH server (`SimpleSftpServer`, Apache MINA SSHD
+on Android) is replaced by russh 0.66 and russh-sftp 4 in `rust/kdeconnect-rs/src/sftp.rs`, built
+on ring only. As on Android: ports 1739 to 1764, user `kdeconnect`, a fresh 28-character password
+per request compared in constant time, or the paired device's certificate key; the host key is the
+device's own key; `{serverRunning:false}` is sent when the plugin loads.
+Deviations, each on purpose:
+- Android serves the whole native file system from "/" and shows only the way to the storage
+  folders where Android refuses access. The client serves only the folders given with
+  `--sftp-dir`: their ancestors list only the way to them, everything else is refused, and a
+  symbolic link cannot lead out of them. A desktop client has no Android permission wall, so
+  serving "/" would expose the whole computer.
+- No `--sftp-dir` means the plugin answers with Android's "No storage locations configured" error.
+- The local address in the packet is the one the OS routes toward the peer (a UDP connect), where
+  Android reads the address of the link's socket; they are the same on a LAN.
+E2E: `e2e/desktop.sh` mounts the folder from desktop 23.08 with sshfs, reads, writes, renames,
+deletes, and checks that `/etc` and a symlink to it are refused.
+

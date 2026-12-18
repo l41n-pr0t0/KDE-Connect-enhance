@@ -14,7 +14,9 @@ use crate::config::{self, Config, TrustedDevice};
 use crate::lan::{IncomingPayload, LanLinkProvider, Link, LinkEvent};
 use crate::pairing::{PairState, PairingHandler, PairingHost};
 use crate::plugins::{self, BatteryInfo, Clipboard, PluginEvent};
+use crate::sftp::{self as sftpd, SftpServer, Storage};
 use crate::share::{self, Received};
+use sftpapi_rs::port::sftp;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
@@ -95,6 +97,17 @@ fn json(s: &str) -> String {
     serde_json::to_string(s).unwrap_or_default()
 }
 
+fn id_of(identity: &DeviceIdentity) -> String {
+    identity.id.clone()
+}
+
+/// `getLocalIpAddress`: here, the address this machine uses to reach the device.
+fn local_ip_toward(peer: std::net::SocketAddr) -> Option<String> {
+    let socket = std::net::UdpSocket::bind(("0.0.0.0", 0)).ok()?;
+    socket.connect(peer).ok()?;
+    Some(socket.local_addr().ok()?.ip().to_string())
+}
+
 fn now_millis() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -105,12 +118,17 @@ struct Device {
     identity: DeviceIdentity,
     certificate: Vec<u8>,
     link: Option<Link>,
+    address: Option<std::net::SocketAddr>,
     pairing: PairingHandler,
     timer_generation: u64,
 }
 
 pub struct Core {
     downloads: PathBuf,
+    /// The folders the SFTP server shares, if any.
+    sftp_storage: Option<Storage>,
+    /// Each device's running SFTP server.
+    sftp_servers: std::collections::HashMap<String, SftpServer>,
     /// The running upload job of each device, fed new files through its channel.
     uploads: std::collections::HashMap<String, mpsc::UnboundedSender<Vec<PathBuf>>>,
     config: Arc<Config>,
@@ -119,6 +137,14 @@ pub struct Core {
     clipboard: Clipboard,
     timer_tx: mpsc::UnboundedSender<(String, u64)>,
     timer_rx: mpsc::UnboundedReceiver<(String, u64)>,
+}
+
+/// The `onCreate` of the plugins that send something when they load for a paired device.
+fn plugins_loaded(link: &Link, clipboard: &Clipboard) {
+    if let Some(np) = clipboard.connect_packet() {
+        link.send(&np);
+    }
+    link.send(&sftp::server_stopped_packet());
 }
 
 /// `PairingCallback` and the `Device` parts the pairing handler uses.
@@ -175,8 +201,8 @@ impl PairingHost for Host<'_> {
         self.config.save_trusted(&trusted).map_err(|e| e.to_string())?;
         emit(format!("paired {}", d.identity.id));
         // The plugins load for the newly paired device.
-        if let (Some(link), Some(np)) = (&d.link, self.clipboard.connect_packet()) {
-            link.send(&np);
+        if let Some(link) = &d.link {
+            plugins_loaded(link, self.clipboard);
         }
         Ok(())
     }
@@ -194,10 +220,17 @@ fn verification_key(config: &Config, device: &Device) -> Option<String> {
 }
 
 impl Core {
-    pub fn new(config: Arc<Config>, provider: Arc<LanLinkProvider>, downloads: PathBuf) -> Self {
+    pub fn new(
+        config: Arc<Config>,
+        provider: Arc<LanLinkProvider>,
+        downloads: PathBuf,
+        sftp_storage: Option<Storage>,
+    ) -> Self {
         let (timer_tx, timer_rx) = mpsc::unbounded_channel();
         let mut core = Core {
             downloads,
+            sftp_storage,
+            sftp_servers: Default::default(),
             uploads: Default::default(),
             config,
             provider,
@@ -224,6 +257,7 @@ impl Core {
                     },
                     certificate,
                     link: None,
+                    address: None,
                     pairing: PairingHandler::new(PairState::Paired),
                     timer_generation: 0,
                 },
@@ -298,6 +332,7 @@ impl Core {
                     identity: info.identity.clone(),
                     certificate: info.certificate.clone(),
                     link: None,
+                    address: None,
                     pairing: PairingHandler::new(if trusted {
                         PairState::Paired
                     } else {
@@ -308,12 +343,16 @@ impl Core {
                 let was_reachable = device.link.is_some();
                 device.identity = info.identity;
                 device.certificate = info.certificate;
+                device.address = Some(info.address);
+                if let Some(server) = self.sftp_servers.get(&id_of(&device.identity)) {
+                    server.set_device_certificate(device.certificate.clone());
+                }
                 device.link = Some(link);
                 if device.pairing.state == PairState::Paired
                     && !(updated && was_reachable)
-                    && let (Some(link), Some(np)) = (&device.link, self.clipboard.connect_packet())
+                    && let Some(link) = &device.link
                 {
-                    link.send(&np);
+                    plugins_loaded(link, &self.clipboard);
                 }
             }
             LinkEvent::Lost { device_id, link_id } => {
@@ -322,6 +361,8 @@ impl Core {
                 };
                 if device.link.as_ref().is_some_and(|l| l.link_id == link_id) {
                     device.link = None;
+                    // The plugins are destroyed with the link: `SftpPlugin.onDestroy` stops the server.
+                    self.sftp_servers.remove(&device_id);
                     emit(format!("disconnected {device_id}"));
                     if device.pairing.state != PairState::Paired {
                         self.devices.remove(&device_id);
@@ -348,6 +389,10 @@ impl Core {
             self.with_pairing(id, |p, host| p.unpair(host));
             return;
         }
+        if np.r#type == sftp::PACKET_TYPE_SFTP_REQUEST {
+            self.sftp_request(id, &np);
+            return;
+        }
         if np.r#type.starts_with("kdeconnect.share.request") {
             self.share_received(id, np, payload);
             return;
@@ -363,6 +408,46 @@ impl Core {
             Some(PluginEvent::Clipboard(content)) => emit(format!("clipboard {id} {}", json(&content))),
             None => {}
         }
+    }
+
+    /// `SftpPlugin.onPacketReceived`.
+    fn sftp_request(&mut self, id: &str, np: &NetworkPacket) {
+        if !sftp::wants_browsing(np) {
+            return;
+        }
+        let Some(device) = self.devices.get(id) else { return };
+        let Some(link) = device.link.clone() else { return };
+        let Some(storage) = self.sftp_storage.clone() else {
+            link.send(&sftp::error_packet(sftpd::SFTP_NO_STORAGE_LOCATIONS_CONFIGURED));
+            return;
+        };
+        let Some(local_ip) = device.address.and_then(local_ip_toward) else {
+            link.send(&sftp::error_packet(sftpd::SFTP_COULD_NOT_DETERMINE_IP));
+            return;
+        };
+        if !self.sftp_servers.contains_key(id) {
+            match SftpServer::start(&self.config.key_pem, device.certificate.clone(), storage.clone()) {
+                Ok(server) => {
+                    self.sftp_servers.insert(id.to_string(), server);
+                }
+                Err(e) => {
+                    emit(format!("sftp-failed {id} {}", json(&e.to_string())));
+                    return;
+                }
+            }
+        }
+        let server = &self.sftp_servers[id];
+        let password = server.regenerate_password();
+        let port = i32::from(server.port);
+        link.send(&sftp::server_packet(
+            &local_ip,
+            port,
+            sftp::USER,
+            &password,
+            &storage.paths,
+            &storage.names,
+        ));
+        emit(format!("sftp-started {id} port={port}"));
     }
 
     /// `SharePlugin.onPacketReceived`.

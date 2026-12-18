@@ -15,6 +15,10 @@ path = "src/main.rs"
 api-rs = { path = "../api-rs", default-features = false }
 identityapi-rs = { path = "../identityapi-rs", default-features = false }
 shareapi-rs = { path = "../shareapi-rs", default-features = false }
+sftpapi-rs = { path = "../sftpapi-rs", default-features = false }
+russh = { version = "0.66", default-features = false, features = ["ring", "flate2", "cipher-aes-ctr", "cipher-aes-gcm", "kex-dh", "kex-ecdh", "key-ecdsa", "key-rsa", "hash-sha1"] }
+russh-sftp = "4"
+rand = "0.9"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "io-std", "fs"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }

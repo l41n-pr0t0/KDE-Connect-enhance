@@ -3,7 +3,8 @@
 //! Commands are read from stdin, one per line (`devices`, `refresh`, `pair <device>`,
 //! `accept <device>`, `reject <device>`, `unpair <device>`, `ping <device> [message]`,
 //! `clip <text>`, `battery <charge> <0|1>`, `share <device> <path>`,
-//! `share-text <device> <text>`, `share-url <device> <url>`, `quit`); events are written to stdout, one per line.
+//! `share-text <device> <text>`, `share-url <device> <url>`, `quit`). With `--sftp-dir` the
+//! desktop can browse those folders over SFTP. Events are written to stdout, one per line.
 
 use std::net::IpAddr;
 use std::path::PathBuf;
@@ -12,16 +13,19 @@ use std::sync::Arc;
 use kdeconnect_rs::config::{self, Config};
 use kdeconnect_rs::core::{Command, Core};
 use kdeconnect_rs::lan::LanLinkProvider;
+use kdeconnect_rs::sftp::Storage;
 use tokio::io::AsyncBufReadExt;
 use tokio::sync::mpsc;
 
-const USAGE: &str = "usage: kdeconnect-rs [--config DIR] [--name NAME] [--downloads DIR] [--peer IP]...";
+const USAGE: &str =
+    "usage: kdeconnect-rs [--config DIR] [--name NAME] [--downloads DIR] [--peer IP]... [--sftp-dir DIR]...";
 
 struct Args {
     config: PathBuf,
     name: Option<String>,
     downloads: PathBuf,
     peers: Vec<IpAddr>,
+    sftp_dirs: Vec<PathBuf>,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -31,6 +35,7 @@ fn parse_args() -> Result<Args, String> {
         name: None,
         downloads: home.join("Downloads"),
         peers: Vec::new(),
+        sftp_dirs: Vec::new(),
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -40,6 +45,7 @@ fn parse_args() -> Result<Args, String> {
             "--name" => args.name = Some(value()?),
             "--downloads" => args.downloads = PathBuf::from(value()?),
             "--peer" => args.peers.push(value()?.parse().map_err(|e| format!("--peer: {e}"))?),
+            "--sftp-dir" => args.sftp_dirs.push(PathBuf::from(value()?)),
             "-h" | "--help" => return Err(USAGE.into()),
             _ => return Err(format!("unknown argument {arg}\n{USAGE}")),
         }
@@ -93,7 +99,18 @@ async fn main() {
         // Without stdin the client keeps running until it is stopped.
         std::future::pending::<()>().await;
     });
-    Core::new(config, provider, args.downloads).run(link_rx, cmd_rx).await;
+    let sftp_storage = if args.sftp_dirs.is_empty() {
+        None
+    } else {
+        match Storage::new(&args.sftp_dirs) {
+            Ok(s) => Some(s),
+            Err(e) => {
+                eprintln!("--sftp-dir: {e}");
+                std::process::exit(2);
+            }
+        }
+    };
+    Core::new(config, provider, args.downloads, sftp_storage).run(link_rx, cmd_rx).await;
     // The stdin reader blocks a thread the runtime would wait for on shutdown.
     std::process::exit(0);
 }

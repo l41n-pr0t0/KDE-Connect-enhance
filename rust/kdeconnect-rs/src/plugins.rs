@@ -2,6 +2,7 @@
 //! `ClipboardListener` reduced to the client's own clipboard (there is no system clipboard).
 
 use api_rs::port::NetworkPacket;
+use sftpapi_rs::port::sftp;
 use shareapi_rs::port::share;
 
 pub const PACKET_TYPE_PING: &str = "kdeconnect.ping";
@@ -14,13 +15,21 @@ const COMMON: [&str; 4] =
 
 /// `PluginFactory.incomingCapabilities` for the loaded plugins.
 pub fn incoming_capabilities() -> Vec<String> {
-    let share = [share::PACKET_TYPE_SHARE_REQUEST, share::PACKET_TYPE_SHARE_REQUEST_UPDATE];
-    COMMON.iter().chain(share.iter()).map(|s| s.to_string()).collect()
+    let more = [
+        share::PACKET_TYPE_SHARE_REQUEST,
+        share::PACKET_TYPE_SHARE_REQUEST_UPDATE,
+        sftp::PACKET_TYPE_SFTP_REQUEST,
+    ];
+    COMMON.iter().chain(more.iter()).map(|s| s.to_string()).collect()
 }
 
 /// `PluginFactory.outgoingCapabilities` for the loaded plugins.
 pub fn outgoing_capabilities() -> Vec<String> {
-    COMMON.iter().chain([share::PACKET_TYPE_SHARE_REQUEST].iter()).map(|s| s.to_string()).collect()
+    COMMON
+        .iter()
+        .chain([share::PACKET_TYPE_SHARE_REQUEST, sftp::PACKET_TYPE_SFTP].iter())
+        .map(|s| s.to_string())
+        .collect()
 }
 
 /// `DeviceBatteryInfo`.

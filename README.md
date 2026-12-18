@@ -30,7 +30,9 @@ cd rust/kdeconnect-rs && cargo build --release
 Type commands on stdin: `devices`, `refresh`, `pair <device>`, `accept <device>`,
 `reject <device>`, `unpair <device>`, `ping <device> [message]`, `clip <text>`,
 `battery <charge> <0|1>`, `share <device> <path>`, `share-text <device> <text>`,
-`share-url <device> <url>`, `quit`. Received files go to `--downloads` (default `~/Downloads`). A device can be named by a unique prefix of its id. Events
+`share-url <device> <url>`, `quit`. Received files go to `--downloads` (default `~/Downloads`).
+Add `--sftp-dir DIR` (repeatable) to let paired desktops browse those folders with "Browse device";
+nothing outside them is served. A device can be named by a unique prefix of its id. Events
 (`connected`, `pair-request … key=…`, `paired`, `ping`, `clipboard`, `battery`, …) come out on
 stdout, one per line.
 

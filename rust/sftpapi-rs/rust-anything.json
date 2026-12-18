@@ -1,0 +1,214 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/main/kotlin/org/kde/kdeconnect/sftpapi/",
+  "language": "kotlin",
+  "kind": "ffi",
+  "crate_name": "sftpapi-rs",
+  "exports": [
+    {
+      "name": "wantsBrowsing",
+      "file": "src/main/kotlin/org/kde/kdeconnect/sftpapi/SftpApi.kt",
+      "line": 14,
+      "params": [
+        {
+          "name": "line",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "boolean",
+      "prototype": "org.kde.kdeconnect.sftpapi.SftpApiKt.wantsBrowsing(String line)"
+    },
+    {
+      "name": "serverStoppedPacket",
+      "file": "src/main/kotlin/org/kde/kdeconnect/sftpapi/SftpApi.kt",
+      "line": 16,
+      "params": [],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "String",
+      "prototype": "org.kde.kdeconnect.sftpapi.SftpApiKt.serverStoppedPacket()"
+    },
+    {
+      "name": "errorPacket",
+      "file": "src/main/kotlin/org/kde/kdeconnect/sftpapi/SftpApi.kt",
+      "line": 18,
+      "params": [
+        {
+          "name": "message",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "String",
+      "prototype": "org.kde.kdeconnect.sftpapi.SftpApiKt.errorPacket(String message)"
+    },
+    {
+      "name": "serverPacket",
+      "file": "src/main/kotlin/org/kde/kdeconnect/sftpapi/SftpApi.kt",
+      "line": 20,
+      "params": [
+        {
+          "name": "localIp",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        },
+        {
+          "name": "port",
+          "ts_type": "int",
+          "optional": false,
+          "rest": false,
+          "native_type": "int"
+        },
+        {
+          "name": "user",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        },
+        {
+          "name": "password",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        },
+        {
+          "name": "paths",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false,
+          "native_type": "List<String>"
+        },
+        {
+          "name": "pathNames",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false,
+          "native_type": "List<String>"
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "String",
+      "prototype": "org.kde.kdeconnect.sftpapi.SftpApiKt.serverPacket(String localIp, Int port, String user, String password, List<String> paths, List<String> pathNames)"
+    },
+    {
+      "name": "passwordAccepted",
+      "file": "src/main/kotlin/org/kde/kdeconnect/sftpapi/SftpApi.kt",
+      "line": 30,
+      "params": [
+        {
+          "name": "password",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        },
+        {
+          "name": "user",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        },
+        {
+          "name": "attempt",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "boolean",
+      "prototype": "org.kde.kdeconnect.sftpapi.SftpApiKt.passwordAccepted(String password, String user, String attempt)"
+    },
+    {
+      "name": "storageDirsUnder",
+      "file": "src/main/kotlin/org/kde/kdeconnect/sftpapi/SftpApi.kt",
+      "line": 36,
+      "params": [
+        {
+          "name": "storageDirs",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false,
+          "native_type": "List<String>"
+        },
+        {
+          "name": "path",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "List<String>",
+      "prototype": "org.kde.kdeconnect.sftpapi.SftpApiKt.storageDirsUnder(List<String> storageDirs, String path)"
+    },
+    {
+      "name": "childrenTowardStorage",
+      "file": "src/main/kotlin/org/kde/kdeconnect/sftpapi/SftpApi.kt",
+      "line": 39,
+      "params": [
+        {
+          "name": "storageDirs",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false,
+          "native_type": "List<String>"
+        },
+        {
+          "name": "dir",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "List<String>",
+      "prototype": "org.kde.kdeconnect.sftpapi.SftpApiKt.childrenTowardStorage(List<String> storageDirs, String dir)"
+    }
+  ],
+  "classes": [],
+  "js_only": []
+}
