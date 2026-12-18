@@ -26,7 +26,6 @@ Android UI, notifications, SMS/MMS, telephony, SFTP over SAF (the client serves 
 ## How to check a unit
 
 ```sh
-source scripts/env.sh
 rust-anything diff rust/api-rs
 rust-anything gate rust/api-rs
 ```

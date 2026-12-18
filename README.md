@@ -3,8 +3,6 @@
 An experiment: how far can [rust-anything](https://github.com/erkamyaman/rust-anything) take
 [KDE Connect Android](https://invent.kde.org/network/kdeconnect-android) to Rust?
 
-- `src/main/kotlin/` holds the original Kotlin sources this port is checked against, copied
-  unchanged from kdeconnect-android, plus data-only facades under `api/` (see `rust/DECISIONS.md`).
 - `rust/` holds the Rust crates, the recordings (`cases.jsonl`) and the port's plan (`rust/MAP.md`).
 
 ## Status
@@ -38,9 +36,11 @@ stdout, one per line.
 
 ## Reproduce
 
+The recordings in each crate's `cases.jsonl` are replayed against the Rust port; the original
+Kotlin sources are not kept in this repository.
+
 ```sh
-cargo install --git https://github.com/erkamyaman/rust-anything   # 6.2 or later
-source scripts/env.sh                                             # kotlinc 2.5 and a JDK 21 on PATH
+cargo install --git https://github.com/erkamyaman/rust-anything   # 6.2 or later; needs a JDK 21
 rust-anything build rust/api-rs && rust-anything diff rust/api-rs
 ```
 

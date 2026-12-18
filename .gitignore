@@ -3,3 +3,9 @@ target/
 .gradle/
 build/
 *.so
+
+# Original Kotlin reference and recording scripts are kept out of the repo
+/src/
+/scripts/
+/build.gradle.kts
+/settings.gradle.kts
