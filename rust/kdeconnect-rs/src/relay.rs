@@ -423,10 +423,12 @@ impl RelayServer {
 
     async fn meet(self: Arc<Self>, socket: TcpStream, group: String, token: String) -> io::Result<()> {
         let key = (group, token);
+        // Look up and register under one lock: two connections arriving together must not
+        // both register as the first (the second would replace the first's sender).
         let first = {
             let mut state = self.state.lock().unwrap();
             match state.waiting.remove(&key) {
-                Some(first) => Some(first),
+                Some(first) => Ok(first),
                 None => {
                     if state.waiting.len() >= MAX_PENDING {
                         state.waiting.retain(|_, w| !w.is_closed());
@@ -434,12 +436,14 @@ impl RelayServer {
                     if state.waiting.len() >= MAX_PENDING {
                         return Err(io::Error::other("too many waiting connections"));
                     }
-                    None
+                    let (tx, rx) = oneshot::channel();
+                    state.waiting.insert(key.clone(), tx);
+                    Err(rx)
                 }
             }
         };
         match first {
-            Some(first) => {
+            Ok(first) => {
                 // The first connection's task joins the two.
                 if let Err(socket) = first.send(socket) {
                     let mut socket = socket;
@@ -447,9 +451,7 @@ impl RelayServer {
                 }
                 Ok(())
             }
-            None => {
-                let (tx, rx) = oneshot::channel();
-                self.state.lock().unwrap().waiting.insert(key.clone(), tx);
+            Err(rx) => {
                 let mut socket = socket;
                 let second = {
                     // Reading would consume the joined bytes: peek to see the client leave.
@@ -553,5 +555,20 @@ mod tests {
         assert_eq!(read_line(&mut a).await.unwrap(), "GONE ccc");
         drop(b);
         assert_eq!(read_line(&mut a).await.unwrap(), "GONE bbb");
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn meetings_that_arrive_together_still_meet() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(RelayServer::new(None).serve(listener));
+        let client = RelayClient::new(&addr.to_string(), "phrase", None).unwrap();
+        for i in 0..50 {
+            let token = format!("t{i}");
+            let (a, b) = tokio::join!(client.offer(&token), client.take(&token));
+            let (mut a, mut b) = (a.unwrap(), b.unwrap());
+            a.write_all(b"x\n").await.unwrap();
+            assert_eq!(read_line(&mut b).await.unwrap(), "x");
+        }
     }
 }

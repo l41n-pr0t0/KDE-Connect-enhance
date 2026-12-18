@@ -12,7 +12,7 @@ set -euo pipefail
 BIN=$(cd "$(dirname "$0")/.." && pwd)/target/release/kdeconnect-rs
 WORK=$(mktemp -d)
 PID=
-cleanup() { [ -n "$PID" ] && kill "$PID" 2>/dev/null; pkill -f "$WORK/window" 2>/dev/null; rm -rf "$WORK"; }
+cleanup() { if [ -n "$PID" ]; then kill "$PID" 2>/dev/null || true; fi; pkill -f "$WORK/window" 2>/dev/null || true; rm -rf "$WORK"; }
 trap cleanup EXIT
 
 PIXEL=0123456789abcdef0123456789abcdef

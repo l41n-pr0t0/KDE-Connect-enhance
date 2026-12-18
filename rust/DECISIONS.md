@@ -397,3 +397,24 @@ the link code over one stream (identities, certificates, ping, 300 kB payloads b
 disconnect). Not checked here: real radios and the Android app over Bluetooth (no adapter in
 the test machine); SFTP needs an IP address and is not offered over Bluetooth, as in the
 original.
+
+## ADR-022: Final full run after every feature landed
+
+Status: accepted, 2026-12-18.
+
+With every thread's work on main (through ADR-021), the whole port was checked again in one go:
+`cargo fmt --check`, clippy (no warnings), `cargo test`; every rust-anything gate (api-rs,
+identityapi-rs, shareapi-rs, sftpapi-rs, phoneapi-rs) passed on the current code; and every
+end-to-end script passed: `desktop.sh`, `remote.sh`, `messages.sh` and `media.sh` against
+desktop 23.08 (kdeconnectd on Xvfb with `QT_QPA_PLATFORM=xcb`, PulseAudio null sinks
+`speakers` and `hdmi`, a fresh daemon for `media.sh`), and `presenter.sh`, `mirror.sh` and
+`connectivity.sh` on their own.
+
+Two faults found and fixed:
+- The relay's rendezvous looked up and registered a waiting connection under two separate
+  locks, so two connections for one token arriving together could both register as first; the
+  second replaced the first's sender, one side got "nobody came" and the payload was lost (one
+  `connectivity.sh` run in six). Lookup and registration now happen under one lock; a unit
+  test meets 50 tokens with both sides at once (it fails on the old code).
+- `mirror.sh` exited 1 after `PASS`: under `set -e` its exit trap's `kill` of the already
+  stopped client failed. The trap now ignores that.

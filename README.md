@@ -20,6 +20,28 @@ clipboard, sharing files, text and URLs) is ported by reading, since sockets and
 with KDE Connect desktop 23.08 both ways and passes `e2e/desktop.sh`, and two copies pair with
 each other over protocol 8.
 
+### Every feature, and how it was checked
+
+| Feature | Command or option | Checked by |
+| --- | --- | --- |
+| Discovery, TLS, pairing both ways | `devices`, `pair`, `accept`, `unpair` | `e2e/desktop.sh` vs desktop 23.08 |
+| Ping, clipboard both ways, battery | `ping`, `clip`, `battery` | `e2e/desktop.sh` |
+| Share files, text and URLs both ways | `share`, `share-text`, `share-url`, `--downloads` | `e2e/desktop.sh` |
+| Browse this computer's folders from the desktop (SFTP) | `--sftp-dir` | `e2e/desktop.sh` (sshfs mount) |
+| Find my phone, both ways | `find` | `e2e/desktop.sh` |
+| Notifications: send, reply, actions, dismiss; receive the desktop's | `notify`, `notify-cancel`, `receive-notifications` | `e2e/desktop.sh` |
+| Calls and network signal | `call`, `block-number`, `signal` | `e2e/desktop.sh` |
+| Run commands, touchpad, keyboard, TV remote; the desktop's remote keyboard here | `commands`, `run`, `mouse`, `type`, `key`, `tv` | `e2e/remote.sh` |
+| SMS and contacts | `sms-*`, `contact-add`, `--contacts` | `e2e/messages.sh` |
+| Media control both ways, album art, system volume, "continue watching" links | `mpris`, `media-players`, `volume` | `e2e/media.sh` |
+| Presentation remote with laser pointer, drawing tablet (built from scratch) | `--input`, `present`, `pointer`, `draw-*`, `overlay-save` | `e2e/presenter.sh` (X11, with and without a compositor); Wayland by hand on sway |
+| Mirror and control the phone over USB (scrcpy) | `--mirror`, `mirror`, `usb-*` | `e2e/mirror.sh` (stand-in adb and scrcpy) |
+| No shared Wi-Fi: hotspot, connect by address, mDNS, remembered addresses, relay | `connect`, `--peer`, `--relay*` | `e2e/connectivity.sh` |
+| Bluetooth | on by default, `--no-bluetooth` | unit tests and two copies over one stream; no radio in the test machine |
+
+Not ported: the Android UI itself, and the phone's own SMS database and address book (a local
+store and a vCard folder stand in). The last full run of every script above passed on 2026-12-18.
+
 ## Try the client
 
 ```sh
@@ -106,6 +128,37 @@ phones, `mirror [device|name|serial] [scrcpy args]` opens a window, `mirror-stop
 `usb-link <serial> <device>` says which paired device an unmatched phone is, and
 `usb-input <device> key home|back|app_switch|power|... | text <text> | tap <x> <y> | swipe <x1> <y1> <x2> <y2> [ms]`
 drives the phone without a window. `e2e/mirror.sh` tests it with stand-ins for adb and scrcpy.
+
+### Media players and volume
+
+`mpris <device> players` lists the other device's players; `mpris <device> play|pause|play-pause|next|previous|stop|status|art [player]`,
+`seek <+ms|-ms>`, `position <ms>`, `volume <0-100>`, `loop None|Track|Playlist` and
+`shuffle on|off` control them, and their state comes out as `mpris …` events (album art lands in
+the cache). This computer's own MPRIS players (any app on the session bus) are shared the other
+way: `media-players` lists them. When a video playing in the other device's browser is paused,
+an `mpris-continue-watching` event gives its link at the paused time, to carry on here.
+`volume <device> list|set <value> [sink]|mute|unmute|default <sink>` drives the other device's
+sound outputs.
+
+### SMS and contacts
+
+A computer has no SMS database, so the client keeps one in `messages.json` in its config
+folder. The desktop's SMS app lists the conversations, loads a thread, downloads attachments,
+replies and starts new conversations; what it sends is stored as sent. `sms-receive <number> <text> [| <file>,...]`
+adds an incoming message, `sms-list` and `sms-read <thread>` show them. Contacts are the vCard
+files in `--contacts DIR` (or `contacts-dir DIR`); `contact-add <name> | <number>` adds one.
+Without a folder nothing is shared, as on Android until you agree.
+
+## Testing
+
+```sh
+cd rust/kdeconnect-rs && cargo test && cargo build --release --examples
+e2e/presenter.sh; e2e/mirror.sh; e2e/connectivity.sh             # need no desktop
+e2e/desktop.sh <LAN IP>; e2e/remote.sh <LAN IP>; e2e/messages.sh <LAN IP>; e2e/media.sh <LAN IP>
+```
+
+The last four run against a real KDE Connect desktop (`kdeconnectd`) on the same machine; each
+script's header lists what it needs (Xvfb, PulseAudio sinks, a fresh `kdeconnectd` for media).
 
 ## Reproduce
 
