@@ -173,3 +173,31 @@ Deviations, each on purpose:
 E2E: desktop 23.08 rings us, we ring it, it shows our LTE signal, shows, replies to, triggers
 actions on and dismisses our notifications, and forwards its own notifications to us.
 
+## ADR-015: Remote presentation and drawing, built from scratch on this computer
+Status: accepted (2026-12-18)
+Context: Navi reports that KDE Connect's presentation remote does not work for them, and asked
+for it to be rebuilt here and work properly, together with drawing on the phone showing on the
+computer. The Android app already sends `kdeconnect.mousepad.request` (slide keys),
+`kdeconnect.presenter` (gyroscope pointer) and `kdeconnect.digitizer(.session)` (drawing pad);
+the computer side is what needs building, so this is new code, not a port.
+Decision:
+- `input.rs`: the desktop `MousepadPlugin`'s request handling, on three backends: uinput (any
+  session, including Wayland; needs `/dev/uinput`), wtype (Wayland virtual keyboard on wlroots
+  compositors) and XTEST (X11 and XWayland apps). `auto` tries them in that order.
+- `overlay.rs`: a full-screen, click-through overlay that never takes focus: an
+  override-redirect X11 window with an empty input shape; real transparency with a compositor,
+  a window shaped to the drawn pixels without one. On Wayland it runs through XWayland and shows
+  over native full-screen apps (checked on sway).
+- `present.rs`: the pointer follows the desktop's rules (starts centred, adds dx and dy scaled
+  by the screen's aspect ratio, clamps, hides on `stop` or after 500 ms); the drawing pad maps
+  onto the screen with its aspect kept and centred; pen width follows pressure; the rubber
+  erases; a ring shows where a hovering pen is. A finger draws while the app's draw button
+  is held: the app then reports pressure 1.0 but `touching: false`, which a plain tablet
+  mapping would not draw.
+- The phone's side is here too (`present`, `pointer`, `pointer-stop`, `draw-*`), so two
+  clients can drive each other and the tests need no phone.
+Checked: `e2e/presenter.sh` (keys reach the focused window, pointer and ink land on the expected
+pixels and go away, clicks go through the ink, with and without a compositor), plus a manual
+run on sway with a full-screen native Wayland app (keys through wtype, overlay through XWayland).
+Not checked here: uinput (no `/dev/uinput` in the test machine).
+

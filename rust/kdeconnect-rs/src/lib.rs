@@ -5,11 +5,14 @@
 
 pub mod config;
 pub mod core;
+pub mod input;
 pub mod lan;
 pub mod more;
+pub mod overlay;
 pub mod pairing;
 pub mod phone;
 pub mod plugins;
+pub mod present;
 pub mod sftp;
 pub mod share;
 pub mod tls;

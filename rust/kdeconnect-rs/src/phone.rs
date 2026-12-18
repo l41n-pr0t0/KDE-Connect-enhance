@@ -341,7 +341,9 @@ impl Plugin for TelephonyPlugin {
                     "talking" => "OFFHOOK",
                     "idle" => "IDLE",
                     _ => {
-                        return Some(Err("usage: call ringing|talking|idle <number|-> [contact name]".into()));
+                        return Some(
+                            Err("usage: call ringing|talking|idle <number|-> [contact name]".into()),
+                        );
                     }
                 };
                 let (number, name) = word(rest);
@@ -405,11 +407,11 @@ impl Plugin for ConnectivityReport {
     }
     fn packet(&mut self, device: &str, np: &NetworkPacket) -> Out {
         match phone::connectivity_from_packet(np) {
-            Ok(subs) => {
+            Ok(subs) if !subs.is_empty() => {
                 let list: Vec<String> = subs.iter().map(|(k, t, s)| format!("{k}={}/{s}", json(t))).collect();
                 Out::event(format!("connectivity {device} {}", list.join(" ")).trim_end().to_string())
             }
-            Err(_) => Out::default(),
+            _ => Out::default(),
         }
     }
     fn command(&mut self, w: &str, rest: &str) -> Option<Result<(Target, Out), String>> {

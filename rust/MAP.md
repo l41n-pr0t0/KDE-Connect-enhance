@@ -1,7 +1,7 @@
 # Port map
 
 Goal: a Rust KDE Connect protocol core and CLI client, wire-compatible with the Android app
-(see DECISIONS.md, ADR-001 to ADR-014). The Android UI stays in Kotlin.
+(see DECISIONS.md, ADR-001 to ADR-015). The Android UI stays in Kotlin.
 
 ## Units
 
@@ -19,6 +19,8 @@ Goal: a Rust KDE Connect protocol core and CLI client, wire-compatible with the 
 | 3 | SFTP packets, password, storage paths (`rust/sftpapi-rs`) | `plugins/sftp/SftpPlugin.kt`, `SimplePasswordAuthenticator`, `NativeStorageFileSystemFactory` | done: gate passed; 2,469/2,469 cases match |
 | 4 | Notifications, telephony, connectivity rules (`rust/phoneapi-rs`) | `plugins/notifications`, `receivenotifications`, `telephony`, `connectivityreport` | done: gate passed; 5,218/5,218 cases match |
 | 4 | Phone plugins in the client (`more.rs`, `phone.rs`) | the same plugins, `findmyphone`, `findremotedevice` | done: desktop E2E (ADR-014) |
+| 5 | Remote presentation and drawing, computer side (`input.rs`, `overlay.rs`, `present.rs`) | new (ADR-015); desktop `mousepad`, `presenter`, `digitizer` | done: `e2e/presenter.sh` |
+| 5 | Presenter and digitizer, phone side (`present.rs`) | `plugins/presenter`, `plugins/digitizer` | done |
 | 3 | SFTP server (`sftp.rs`) | `plugins/sftp/SimpleSftpServer.kt` (MINA SSHD → russh) | done: desktop sshfs mount E2E; folder jail (ADR-013) |
 
 ## Out of scope

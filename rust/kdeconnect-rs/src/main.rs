@@ -17,8 +17,7 @@ use kdeconnect_rs::sftp::Storage;
 use tokio::io::AsyncBufReadExt;
 use tokio::sync::mpsc;
 
-const USAGE: &str =
-    "usage: kdeconnect-rs [--config DIR] [--name NAME] [--downloads DIR] [--peer IP]... [--sftp-dir DIR]...";
+const USAGE: &str = "usage: kdeconnect-rs [--config DIR] [--name NAME] [--downloads DIR] [--peer IP]... [--sftp-dir DIR]... [--input auto|uinput|wtype|x11|none]";
 
 struct Args {
     config: PathBuf,
@@ -45,6 +44,7 @@ fn parse_args() -> Result<Args, String> {
             "--name" => args.name = Some(value()?),
             "--downloads" => args.downloads = PathBuf::from(value()?),
             "--peer" => args.peers.push(value()?.parse().map_err(|e| format!("--peer: {e}"))?),
+            "--input" => kdeconnect_rs::input::configure(&value()?),
             "--sftp-dir" => args.sftp_dirs.push(PathBuf::from(value()?)),
             "-h" | "--help" => return Err(USAGE.into()),
             _ => return Err(format!("unknown argument {arg}\n{USAGE}")),

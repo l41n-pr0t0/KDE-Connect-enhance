@@ -35,7 +35,25 @@ Add `--sftp-dir DIR` (repeatable) to let paired desktops browse those folders wi
 nothing outside them is served.
 Phone features: `find <device>`, `notify <key> <app> | <title> | <text> [| <actions>] [| reply]`,
 `notify-cancel <key>`, `receive-notifications on|off`, `call ringing|talking|idle <number> [name]`,
-`signal <subscription> <type|off> [0-4] [carrier]`. `help` lists every command. A device can be named by a unique prefix of its id. Events
+`signal <subscription> <type|off> [0-4] [carrier]`. `help` lists every command.
+
+### Presenting and drawing from your phone
+
+Pair your phone with the client running on the computer you present from, then use the
+Android app's **Presentation remote** and **Drawing tablet**: slide keys go to the focused app,
+the gyroscope moves a red laser pointer over everything, and what you draw on the phone (with a
+stylus, or a finger while holding the draw button) appears on screen. The overlay never takes
+focus and lets clicks through. Keys need one of:
+
+- uinput, for any session including Wayland: `sudo modprobe uinput` and a udev rule such as
+  `KERNEL=="uinput", GROUP="input", MODE="0660"`, with your user in the `input` group;
+- `wtype` on wlroots compositors (sway, Hyprland, river);
+- X11 (XTEST), which needs nothing.
+
+`--input auto|uinput|wtype|x11|none` picks one (default `auto`). The overlay needs X11 or
+XWayland. `overlay-save <file.png>` saves what it shows. From another client:
+`present <device> next|previous|start|stop|zoom-in|zoom-out`, `pointer <device> <dx> <dy>`,
+`draw-start <device> <w> <h>`, `draw-pen|draw-erase|draw-hover <device> <x> <y>`, `draw-end`. A device can be named by a unique prefix of its id. Events
 (`connected`, `pair-request … key=…`, `paired`, `ping`, `clipboard`, `battery`, …) come out on
 stdout, one per line.
 
