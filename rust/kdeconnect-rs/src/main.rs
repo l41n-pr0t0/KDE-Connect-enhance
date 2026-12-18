@@ -1,0 +1,102 @@
+//! `kdeconnect-rs`: a command-line KDE Connect client.
+//!
+//! Commands are read from stdin, one per line (`devices`, `refresh`, `pair <device>`,
+//! `accept <device>`, `reject <device>`, `unpair <device>`, `ping <device> [message]`,
+//! `clip <text>`, `battery <charge> <0|1>`, `quit`); events are written to stdout, one per line.
+
+use std::net::IpAddr;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use kdeconnect_rs::config::{self, Config};
+use kdeconnect_rs::core::{Command, Core};
+use kdeconnect_rs::lan::LanLinkProvider;
+use tokio::io::AsyncBufReadExt;
+use tokio::sync::mpsc;
+
+const USAGE: &str = "usage: kdeconnect-rs [--config DIR] [--name NAME] [--peer IP]...";
+
+struct Args {
+    config: PathBuf,
+    name: Option<String>,
+    peers: Vec<IpAddr>,
+}
+
+fn parse_args() -> Result<Args, String> {
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."));
+    let mut args = Args {
+        config: home.join(".config/kdeconnect-rs"),
+        name: None,
+        peers: Vec::new(),
+    };
+    let mut it = std::env::args().skip(1);
+    while let Some(arg) = it.next() {
+        let mut value = || {
+            it.next()
+                .ok_or_else(|| format!("{arg} needs a value\n{USAGE}"))
+        };
+        match arg.as_str() {
+            "--config" => args.config = PathBuf::from(value()?),
+            "--name" => args.name = Some(value()?),
+            "--peer" => args
+                .peers
+                .push(value()?.parse().map_err(|e| format!("--peer: {e}"))?),
+            "-h" | "--help" => return Err(USAGE.into()),
+            _ => return Err(format!("unknown argument {arg}\n{USAGE}")),
+        }
+    }
+    Ok(args)
+}
+
+#[tokio::main]
+async fn main() {
+    let args = match parse_args() {
+        Ok(a) => a,
+        Err(e) => {
+            eprintln!("{e}");
+            std::process::exit(2);
+        }
+    };
+    let config = match Config::load_or_create(&args.config, args.name.as_deref()) {
+        Ok(c) => Arc::new(c),
+        Err(e) => {
+            eprintln!("cannot load {}: {e}", args.config.display());
+            std::process::exit(1);
+        }
+    };
+    let (link_tx, link_rx) = mpsc::unbounded_channel();
+    let provider = LanLinkProvider::new(config.clone(), args.peers, link_tx);
+    if let Err(e) = provider.start().await {
+        eprintln!("cannot start the LAN backend: {e}");
+        std::process::exit(1);
+    }
+    println!(
+        "ready {} tcp={} cert={}",
+        config.device_id,
+        provider.tcp_port().unwrap_or(0),
+        config::certificate_hash(&config.cert_der)
+    );
+
+    let (cmd_tx, cmd_rx) = mpsc::unbounded_channel();
+    tokio::spawn(async move {
+        let mut lines = tokio::io::BufReader::new(tokio::io::stdin()).lines();
+        while let Ok(Some(line)) = lines.next_line().await {
+            match Command::parse(&line) {
+                Ok(c) => {
+                    if cmd_tx.send(c).is_err() {
+                        break;
+                    }
+                }
+                Err(e) if e.is_empty() => {}
+                Err(e) => println!("error {e}"),
+            }
+        }
+        // Without stdin the client keeps running until it is stopped.
+        std::future::pending::<()>().await;
+    });
+    Core::new(config, provider).run(link_rx, cmd_rx).await;
+    // The stdin reader blocks a thread the runtime would wait for on shutdown.
+    std::process::exit(0);
+}

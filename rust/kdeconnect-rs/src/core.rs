@@ -1,0 +1,519 @@
+//! The client's devices: the parts of `Device.kt` and `KdeConnect.kt` that route packets to
+//! pairing and plugins, driven by link events, pairing timers and user commands on one task.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::time::Duration;
+
+use api_rs::port::NetworkPacket;
+use identityapi_rs::port::identity::{DeviceIdentity, PACKET_TYPE_PAIR};
+use tokio::sync::mpsc;
+
+use crate::config::{self, Config, TrustedDevice};
+use crate::lan::{LanLinkProvider, Link, LinkEvent};
+use crate::pairing::{PairState, PairingHandler, PairingHost};
+use crate::plugins::{self, BatteryInfo, Clipboard, PluginEvent};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Command {
+    Devices,
+    Refresh,
+    Pair(String),
+    Accept(String),
+    Reject(String),
+    Unpair(String),
+    Ping(String, Option<String>),
+    /// A local clipboard change, sent to every paired device.
+    Clip(String),
+    /// This device's battery, sent to every paired device.
+    Battery(BatteryInfo),
+    Quit,
+}
+
+impl Command {
+    pub fn parse(line: &str) -> Result<Command, String> {
+        let line = line.trim_end_matches(['\r', '\n']);
+        let (word, rest) = line.split_once(' ').unwrap_or((line, ""));
+        let need = |what: &str| {
+            if rest.is_empty() {
+                Err(format!("usage: {word} {what}"))
+            } else {
+                Ok(rest.to_string())
+            }
+        };
+        Ok(match word {
+            "devices" => Command::Devices,
+            "refresh" => Command::Refresh,
+            "pair" => Command::Pair(need("<device>")?),
+            "accept" => Command::Accept(need("<device>")?),
+            "reject" => Command::Reject(need("<device>")?),
+            "unpair" => Command::Unpair(need("<device>")?),
+            "ping" => {
+                let rest = need("<device> [message]")?;
+                match rest.split_once(' ') {
+                    Some((dev, msg)) => Command::Ping(dev.into(), Some(msg.into())),
+                    None => Command::Ping(rest, None),
+                }
+            }
+            "clip" => Command::Clip(need("<text>")?),
+            "battery" => {
+                let rest = need("<charge> <charging:0|1>")?;
+                let mut it = rest.split_whitespace();
+                let charge = it.next().and_then(|c| c.parse().ok()).ok_or("bad charge")?;
+                let charging = matches!(it.next(), Some("1" | "true"));
+                Command::Battery(BatteryInfo {
+                    current_charge: charge,
+                    is_charging: charging,
+                    threshold_event: 0,
+                })
+            }
+            "quit" | "exit" => Command::Quit,
+            "" => return Err(String::new()),
+            _ => return Err(format!("unknown command: {word}")),
+        })
+    }
+}
+
+/// A line for whoever drives the client; one event per line on stdout.
+fn emit(line: String) {
+    println!("{line}");
+}
+
+fn json(s: &str) -> String {
+    serde_json::to_string(s).unwrap_or_default()
+}
+
+fn now_millis() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
+}
+
+struct Device {
+    identity: DeviceIdentity,
+    certificate: Vec<u8>,
+    link: Option<Link>,
+    pairing: PairingHandler,
+    timer_generation: u64,
+}
+
+pub struct Core {
+    config: Arc<Config>,
+    provider: Arc<LanLinkProvider>,
+    devices: BTreeMap<String, Device>,
+    clipboard: Clipboard,
+    timer_tx: mpsc::UnboundedSender<(String, u64)>,
+    timer_rx: mpsc::UnboundedReceiver<(String, u64)>,
+}
+
+/// `PairingCallback` and the `Device` parts the pairing handler uses.
+struct Host<'a> {
+    config: &'a Config,
+    device: &'a mut Device,
+    clipboard: &'a Clipboard,
+    timer_tx: &'a mpsc::UnboundedSender<(String, u64)>,
+    /// Set by `incomingPairRequest`; reported once the handler's new state is stored, since
+    /// the verification key depends on it.
+    incoming_request: bool,
+}
+
+impl PairingHost for Host<'_> {
+    fn protocol_version(&self) -> i32 {
+        self.device.identity.protocol_version
+    }
+    fn is_reachable(&self) -> bool {
+        self.device.link.is_some()
+    }
+    fn send(&mut self, np: NetworkPacket) -> bool {
+        self.device.link.as_ref().is_some_and(|l| l.send(&np))
+    }
+    fn start_timer(&mut self, secs: u64) {
+        self.device.timer_generation += 1;
+        let (id, generation, tx) = (
+            self.device.identity.id.clone(),
+            self.device.timer_generation,
+            self.timer_tx.clone(),
+        );
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_secs(secs)).await;
+            let _ = tx.send((id, generation));
+        });
+    }
+    fn cancel_timer(&mut self) {
+        self.device.timer_generation += 1;
+    }
+    fn now_secs(&self) -> i64 {
+        now_millis() / 1000
+    }
+    fn incoming_pair_request(&mut self) {
+        self.incoming_request = true;
+    }
+    fn pairing_failed(&mut self, error: &str) {
+        emit(format!("pair-failed {} {error}", self.device.identity.id));
+    }
+    fn pairing_successful(&mut self) -> Result<(), String> {
+        let d = &self.device;
+        let trusted = TrustedDevice {
+            device_id: d.identity.id.clone(),
+            device_name: d.identity.name.clone(),
+            device_type: d.identity.device_type.name().into(),
+            protocol_version: d.identity.protocol_version,
+            certificate: config::encode_certificate(&d.certificate),
+        };
+        self.config
+            .save_trusted(&trusted)
+            .map_err(|e| e.to_string())?;
+        emit(format!("paired {}", d.identity.id));
+        // The plugins load for the newly paired device.
+        if let (Some(link), Some(np)) = (&d.link, self.clipboard.connect_packet()) {
+            link.send(&np);
+        }
+        Ok(())
+    }
+    fn unpaired(&mut self) {
+        self.config.remove_trusted(&self.device.identity.id);
+        emit(format!("unpaired {}", self.device.identity.id));
+    }
+}
+
+/// `PairingHandler.verificationKey()` for a device.
+fn verification_key(config: &Config, device: &Device) -> Option<String> {
+    let mine = config::cert_public_key(&config.cert_der)?;
+    let peer = config::cert_public_key(&device.certificate)?;
+    device
+        .pairing
+        .verification_key(device.identity.protocol_version, &mine, &peer)
+}
+
+impl Core {
+    pub fn new(config: Arc<Config>, provider: Arc<LanLinkProvider>) -> Self {
+        let (timer_tx, timer_rx) = mpsc::unbounded_channel();
+        let mut core = Core {
+            config,
+            provider,
+            devices: BTreeMap::new(),
+            clipboard: Clipboard::default(),
+            timer_tx,
+            timer_rx,
+        };
+        // Paired devices are known before they are reachable.
+        for t in core.config.trusted_devices() {
+            let Some(certificate) = t.certificate_der() else {
+                continue;
+            };
+            core.devices.insert(
+                t.device_id.clone(),
+                Device {
+                    identity: DeviceIdentity {
+                        id: t.device_id,
+                        name: t.device_name,
+                        device_type: identityapi_rs::port::identity::DeviceType::from_name(
+                            &t.device_type,
+                        ),
+                        protocol_version: t.protocol_version,
+                        incoming_capabilities: None,
+                        outgoing_capabilities: None,
+                    },
+                    certificate,
+                    link: None,
+                    pairing: PairingHandler::new(PairState::Paired),
+                    timer_generation: 0,
+                },
+            );
+        }
+        core
+    }
+
+    /// Runs until `quit` or until the command channel closes.
+    pub async fn run(
+        mut self,
+        mut links: mpsc::UnboundedReceiver<LinkEvent>,
+        mut commands: mpsc::UnboundedReceiver<Command>,
+    ) {
+        loop {
+            tokio::select! {
+                Some(event) = links.recv() => self.link_event(event),
+                Some((id, generation)) = self.timer_rx.recv() => self.timer_fired(&id, generation),
+                command = commands.recv() => match command {
+                    Some(Command::Quit) | None => break,
+                    Some(command) => self.command(command).await,
+                },
+            }
+        }
+        for device in self.devices.values() {
+            if let Some(link) = &device.link {
+                link.disconnect();
+            }
+        }
+    }
+
+    /// Runs `f` on a device's pairing handler with the device as its host.
+    fn with_pairing(&mut self, id: &str, f: impl FnOnce(&mut PairingHandler, &mut Host<'_>)) {
+        let Some(device) = self.devices.get_mut(id) else {
+            return;
+        };
+        let mut handler = device.pairing.clone();
+        let mut host = Host {
+            config: &self.config,
+            device,
+            clipboard: &self.clipboard,
+            timer_tx: &self.timer_tx,
+            incoming_request: false,
+        };
+        let before = handler.state;
+        f(&mut handler, &mut host);
+        let incoming = host.incoming_request;
+        device.pairing = handler;
+        let key = || verification_key(&self.config, device).unwrap_or_default();
+        if incoming {
+            emit(format!(
+                "pair-request {id} key={} name={}",
+                key(),
+                json(&device.identity.name)
+            ));
+        } else if before != PairState::Requested && device.pairing.state == PairState::Requested {
+            emit(format!("pair-requested {id} key={}", key()));
+        }
+        if device.link.is_none() && device.pairing.state != PairState::Paired {
+            self.devices.remove(id);
+        }
+    }
+
+    fn link_event(&mut self, event: LinkEvent) {
+        match event {
+            LinkEvent::Connected {
+                info,
+                link,
+                updated,
+            } => {
+                let id = info.identity.id.clone();
+                let trusted = self.config.trusted(&id).is_some();
+                emit(format!(
+                    "connected {id} v{} {} name={}",
+                    info.identity.protocol_version,
+                    info.address,
+                    json(&info.identity.name)
+                ));
+                let device = self.devices.entry(id).or_insert_with(|| Device {
+                    identity: info.identity.clone(),
+                    certificate: info.certificate.clone(),
+                    link: None,
+                    pairing: PairingHandler::new(if trusted {
+                        PairState::Paired
+                    } else {
+                        PairState::NotPaired
+                    }),
+                    timer_generation: 0,
+                });
+                let was_reachable = device.link.is_some();
+                device.identity = info.identity;
+                device.certificate = info.certificate;
+                device.link = Some(link);
+                if device.pairing.state == PairState::Paired
+                    && !(updated && was_reachable)
+                    && let (Some(link), Some(np)) = (&device.link, self.clipboard.connect_packet())
+                {
+                    link.send(&np);
+                }
+            }
+            LinkEvent::Lost { device_id, link_id } => {
+                let Some(device) = self.devices.get_mut(&device_id) else {
+                    return;
+                };
+                if device.link.as_ref().is_some_and(|l| l.link_id == link_id) {
+                    device.link = None;
+                    emit(format!("disconnected {device_id}"));
+                    if device.pairing.state != PairState::Paired {
+                        self.devices.remove(&device_id);
+                    }
+                }
+            }
+            LinkEvent::Packet {
+                device_id,
+                link_id: _,
+                np,
+            } => self.packet_received(&device_id, np),
+        }
+    }
+
+    /// `Device.onPacketReceived`.
+    fn packet_received(&mut self, id: &str, np: NetworkPacket) {
+        if np.r#type == PACKET_TYPE_PAIR {
+            self.with_pairing(id, |p, host| p.packet_received(&np, host));
+            return;
+        }
+        let Some(device) = self.devices.get(id) else {
+            return;
+        };
+        if device.pairing.state != PairState::Paired {
+            // A packet from a device that thinks it is paired: unpair it.
+            self.with_pairing(id, |p, host| p.unpair(host));
+            return;
+        }
+        match plugins::packet_received(&np, &mut self.clipboard, now_millis()) {
+            Some(PluginEvent::Ping(message)) => emit(format!("ping {id} {}", json(&message))),
+            Some(PluginEvent::Battery(b)) => {
+                emit(format!(
+                    "battery {id} charge={} charging={} threshold={}",
+                    b.current_charge, b.is_charging, b.threshold_event
+                ));
+            }
+            Some(PluginEvent::Clipboard(content)) => {
+                emit(format!("clipboard {id} {}", json(&content)))
+            }
+            None => {}
+        }
+    }
+
+    fn timer_fired(&mut self, id: &str, generation: u64) {
+        if self
+            .devices
+            .get(id)
+            .is_some_and(|d| d.timer_generation == generation)
+        {
+            self.with_pairing(id, |p, host| p.timed_out(host));
+        }
+    }
+
+    /// A device by its id or a unique prefix of it.
+    fn resolve(&self, query: &str) -> Option<String> {
+        if self.devices.contains_key(query) {
+            return Some(query.to_string());
+        }
+        let mut matches = self.devices.keys().filter(|k| k.starts_with(query));
+        let first = matches.next()?;
+        if matches.next().is_some() {
+            emit(format!("error ambiguous device {query}"));
+            return None;
+        }
+        Some(first.clone())
+    }
+
+    fn paired_links(&self) -> Vec<Link> {
+        self.devices
+            .values()
+            .filter(|d| d.pairing.state == PairState::Paired)
+            .filter_map(|d| d.link.clone())
+            .collect()
+    }
+
+    async fn command(&mut self, command: Command) {
+        let device_of = |this: &Self, q: &str| {
+            let id = this.resolve(q);
+            if id.is_none() {
+                emit(format!("error no device {q}"));
+            }
+            id
+        };
+        match command {
+            Command::Devices => {
+                emit(format!(
+                    "me {} name={}",
+                    self.config.device_id,
+                    json(&self.config.device_name)
+                ));
+                for (id, d) in &self.devices {
+                    emit(format!(
+                        "device {id} {:?} {} v{} name={}",
+                        d.pairing.state,
+                        if d.link.is_some() {
+                            "reachable"
+                        } else {
+                            "unreachable"
+                        },
+                        d.identity.protocol_version,
+                        json(&d.identity.name)
+                    ));
+                }
+                emit("end".into());
+            }
+            Command::Refresh => self.provider.broadcast_udp_identity_packet().await,
+            Command::Pair(q) => {
+                if let Some(id) = device_of(self, &q) {
+                    self.with_pairing(&id, |p, host| p.request_pairing(host));
+                }
+            }
+            Command::Accept(q) => {
+                if let Some(id) = device_of(self, &q) {
+                    self.with_pairing(&id, |p, host| p.accept_pairing(host));
+                }
+            }
+            Command::Reject(q) => {
+                if let Some(id) = device_of(self, &q) {
+                    self.with_pairing(&id, |p, host| p.cancel_pairing(host));
+                }
+            }
+            Command::Unpair(q) => {
+                if let Some(id) = device_of(self, &q) {
+                    self.with_pairing(&id, |p, host| p.unpair(host));
+                }
+            }
+            Command::Ping(q, message) => {
+                if let Some(id) = device_of(self, &q) {
+                    let sent = self
+                        .devices
+                        .get(&id)
+                        .filter(|d| d.pairing.state == PairState::Paired)
+                        .and_then(|d| d.link.as_ref())
+                        .is_some_and(|l| l.send(&plugins::ping_packet(message.as_deref())));
+                    emit(format!(
+                        "{} {id}",
+                        if sent {
+                            "sent ping"
+                        } else {
+                            "error not paired and reachable"
+                        }
+                    ));
+                }
+            }
+            Command::Clip(text) => {
+                if self.clipboard.local_change(&text, now_millis()) {
+                    let links = self.paired_links();
+                    for link in &links {
+                        link.send(&plugins::clipboard_packet(&text));
+                    }
+                    emit(format!("sent clipboard to {} device(s)", links.len()));
+                }
+            }
+            Command::Battery(info) => {
+                let links = self.paired_links();
+                for link in &links {
+                    link.send(&info.to_packet());
+                }
+                emit(format!("sent battery to {} device(s)", links.len()));
+            }
+            Command::Quit => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_commands() {
+        assert_eq!(
+            Command::parse("ping abc hello there"),
+            Ok(Command::Ping("abc".into(), Some("hello there".into())))
+        );
+        assert_eq!(
+            Command::parse("ping abc\n"),
+            Ok(Command::Ping("abc".into(), None))
+        );
+        assert_eq!(
+            Command::parse("clip  two spaces"),
+            Ok(Command::Clip(" two spaces".into()))
+        );
+        assert_eq!(
+            Command::parse("battery 55 1"),
+            Ok(Command::Battery(BatteryInfo {
+                current_charge: 55,
+                is_charging: true,
+                threshold_event: 0
+            }))
+        );
+        assert!(Command::parse("pair").is_err());
+        assert!(Command::parse("fly").is_err());
+    }
+}

@@ -1,0 +1,11 @@
+//! A KDE Connect client in Rust: the networking and device parts of kdeconnect-android,
+//! built on the protocol core ported with rust-anything (`api-rs`, `identityapi-rs`).
+
+#![forbid(unsafe_code)]
+
+pub mod config;
+pub mod core;
+pub mod lan;
+pub mod pairing;
+pub mod plugins;
+pub mod tls;

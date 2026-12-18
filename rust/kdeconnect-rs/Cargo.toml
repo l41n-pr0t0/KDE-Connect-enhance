@@ -1,0 +1,33 @@
+[package]
+name = "kdeconnect-rs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+description = "A KDE Connect client in Rust, built on the ported protocol core"
+license = "GPL-2.0-only OR GPL-3.0-only"
+publish = false
+
+[[bin]]
+name = "kdeconnect-rs"
+path = "src/main.rs"
+
+[dependencies]
+api-rs = { path = "../api-rs", default-features = false }
+identityapi-rs = { path = "../identityapi-rs", default-features = false }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "io-std"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
+x509-parser = "0.18"
+time = "0.3"
+uuid = { version = "1", features = ["v4"] }
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+socket2 = { version = "0.6", features = ["all"] }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[workspace]

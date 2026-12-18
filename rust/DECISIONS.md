@@ -78,3 +78,27 @@ which a Rust String cannot represent.
 Decision: allow the unit up to 40x the facade's lines plus 50 (`[[size]]` in
 `rust/obligations-decisions.toml`), and accept the 3 lone-surrogate cases in
 `rust/api-rs/known-diffs.jsonl`.
+
+## ADR-010: The networking client, `rust/kdeconnect-rs`, is ported by reading
+Status: accepted (2026-12-18)
+Context: `LanLinkProvider`, `LanLink`, `SslHelper`, the `PairingHandler` state machine and the
+plugins are sockets, threads, timers and callbacks; rust-anything records data in and data out,
+so it cannot record them (ADR-008).
+Decision: port them by hand on tokio and rustls in `rust/kdeconnect-rs`, building on the gated
+units (`api-rs` for packets, `identityapi-rs` for identity and verification keys). The pairing
+state machine and plugins are pure and unit-tested branch by branch; the whole client is checked
+end to end against KDE Connect desktop 23.08 (`e2e/desktop.sh`, protocol 7) and against a
+second copy of itself (protocol 8: identity inside TLS, pairing timestamps).
+Deviations, each on purpose:
+- A malformed identity that throws a non-`SerializationException` (for example
+  `"body":{"k":}`, an `IllegalArgumentException`) escapes the original's TCP worker thread,
+  which on Android ends the app. The port drops that connection and logs it.
+- The certificate is signed with ECDSA P-384 SHA-384, not SHA-512 (ring cannot sign that
+  pairing); peers do not check the signature algorithm of a self-signed certificate.
+- `sendPacket` succeeds once the packet is queued on the link, not once it is written.
+- Trust of a paired device's certificate is checked right after the handshake, comparing it
+  with the stored one, where the original's trust manager checks it inside the handshake.
+- Left out for now: payload transfers, mDNS, the trusted-network setting (every network is
+  trusted), network-change handling, custom device list settings (`--peer` stands in).
+Consequences: wave 1 is usable as a real client; payload-bearing plugins (share, SFTP) need
+payload transfers first.
