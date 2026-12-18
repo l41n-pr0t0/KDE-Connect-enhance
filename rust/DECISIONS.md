@@ -55,3 +55,26 @@ Decision: port `AbstractJsonLexer`, `StringJsonLexer`, `JsonTreeReader`, the
 units like the original, plus Kotlin/JVM number conversions and `Double.toString`.
 Consequences: a lone UTF-16 surrogate (`"\ud800"`) cannot live in a Rust `String`; the port reads
 it as U+FFFD (3 recorded cases differ).
+
+## ADR-008: Record Android-bound code through verbatim excerpts
+Status: accepted (2026-12-18)
+Context: `DeviceInfo.kt`, `DeviceHelper.kt` and `PairingHandler.kt` mix pure logic with Android
+types (Context, R, Log, Certificate from the device store), so rust-anything cannot compile them
+on a plain JVM.
+Decision: copy the pure functions unchanged into `src/main/kotlin/org/kde/kdeconnect/identityapi/` (next to its facade, so the unit holds the ported code),
+each with the source file and lines it came from, and record them through a facade
+(`identityapi/`). Where a function read a value from an Android object (a Certificate's public
+key, the clock), the excerpt takes that value as a parameter.
+Consequences: code that only orchestrates sockets, threads and callbacks (LanLinkProvider,
+LanLink, the PairingHandler state machine, plugins) is ported by reading and checked with unit
+tests and an end-to-end run against a real KDE Connect desktop, not by recorded cases.
+
+## ADR-009: Gate waivers for `src/main/kotlin/org/kde/kdeconnect/api/` (NetworkPacket)
+Status: accepted (2026-12-18), chosen by Navi
+Context: gate's `size` check compares the port with the 44-line facade, while the port really
+re-implements NetworkPacket.kt and kotlinx-serialization-json's lexer, tree reader, decoder and
+encoder (ADR-007), which no crate reproduces. Three recorded cases hold a lone UTF-16 surrogate,
+which a Rust String cannot represent.
+Decision: allow the unit up to 40x the facade's lines plus 50 (`[[size]]` in
+`rust/obligations-decisions.toml`), and accept the 3 lone-surrogate cases in
+`rust/api-rs/known-diffs.jsonl`.

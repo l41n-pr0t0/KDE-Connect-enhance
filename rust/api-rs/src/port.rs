@@ -7,7 +7,9 @@
 
 #![forbid(unsafe_code)]
 
-use kdeconnect_json::{self as kjson, Map, Value, WirePacket};
+pub mod kjson;
+
+use kjson::{Map, Value, WirePacket};
 
 /// `NetworkPacket.Payload` without its stream: the transfer itself lives in the link.
 #[derive(Debug, Clone, PartialEq)]
@@ -138,6 +140,31 @@ impl NetworkPacket {
         let items = value.iter().map(|s| Value::string(s.as_str())).collect();
         self.body.insert(key.into(), Value::Array(items));
     }
+    /// `set(key, Set<String>)`: the set's iteration order, which for Kotlin's `toSet()` is
+    /// first-seen order.
+    pub fn set_string_set(&mut self, key: &str, value: &[String]) {
+        let mut seen: Vec<&String> = Vec::new();
+        for v in value {
+            if !seen.contains(&v) {
+                seen.push(v);
+            }
+        }
+        let items = seen
+            .into_iter()
+            .map(|s| Value::string(s.as_str()))
+            .collect();
+        self.body.insert(key.into(), Value::Array(items));
+    }
+
+    /// `getStringSet(key)`: the original returns a `HashSet`, so only membership is meaningful;
+    /// this returns the distinct values in Kotlin's `sorted()` order (by UTF-16 unit).
+    pub fn get_string_set(&self, key: &str) -> Option<Vec<String>> {
+        let mut items = self.get_string_list(key)?;
+        items.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
+        items.dedup();
+        Some(items)
+    }
+
     pub fn set_json(&mut self, key: &str, value: Option<Value>) {
         match value {
             Some(v) => self.body.insert(key.into(), v),

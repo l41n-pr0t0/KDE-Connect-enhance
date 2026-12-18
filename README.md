@@ -11,7 +11,8 @@ An experiment: how far can [rust-anything](https://github.com/erkamyaman/rust-an
 
 | Unit | Recorded cases | Rust matches |
 | --- | ---: | ---: |
-| NetworkPacket + kotlinx JSON codec | 39,483 | 39,480 (3 lone-surrogate cases differ by design) |
+| NetworkPacket + kotlinx JSON codec | 39,483 | 39,480 (3 lone-surrogate cases differ by design), gate passed |
+| Identity, device name filter, pairing verification key | 6,867 | 6,866 (1 lone-surrogate case) |
 
 ## Reproduce
 

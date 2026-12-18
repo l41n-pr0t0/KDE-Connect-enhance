@@ -1,4 +1,4 @@
-//! A JSON reader and writer that behaves like the kotlinx.serialization configuration
+//! `kdeconnect-json`: a JSON reader and writer that behaves like the kotlinx.serialization configuration
 //! KDE Connect Android uses (`JsonHelper.json`: ignoreUnknownKeys, encodeDefaults,
 //! maxNestingDepth = 64), plus the Kotlin/JVM number conversions the app relies on.
 //!
@@ -6,8 +6,6 @@
 //! `JsonTreeReader`, `StreamingJsonDecoder`, `JsonElementSerializers`) so packets parse,
 //! fail and print exactly as the Kotlin app does. The source works on UTF-16 code units
 //! and so does this lexer, which keeps every offset and lookahead the same.
-
-#![forbid(unsafe_code)]
 
 mod lexer;
 mod numbers;
@@ -43,6 +41,17 @@ impl std::fmt::Display for Error {
 }
 
 impl Error {
+    /// True for `SerializationException` and its subclasses, which callers often catch.
+    pub fn is_serialization_exception(&self) -> bool {
+        matches!(
+            self.class,
+            "SerializationException"
+                | "JsonDecodingException"
+                | "JsonEncodingException"
+                | "MissingFieldException"
+        )
+    }
+
     /// The JVM class name the original throws, for bindings that rethrow it there.
     pub fn qualified_class(&self) -> &'static str {
         match self.class {
@@ -289,6 +298,45 @@ fn lower_unit(c: u16) -> u16 {
             _ => None,
         }
     })
+}
+
+/// Kotlin `Char.isWhitespace()`: Java `isWhitespace` or `isSpaceChar` (Zs, Zl, Zp, and
+/// U+0009..U+000D, U+001C..U+001F).
+pub fn kotlin_is_whitespace(c: u16) -> bool {
+    let Some(ch) = char::from_u32(u32::from(c)) else {
+        return false;
+    };
+    matches!(
+        ch,
+        '\t'..='\r'
+            | '\u{1c}'..=' '
+            | '\u{a0}'
+            | '\u{1680}'
+            | '\u{2000}'..='\u{200a}'
+            | '\u{2028}'
+            | '\u{2029}'
+            | '\u{202f}'
+            | '\u{205f}'
+            | '\u{3000}'
+    )
+}
+
+/// Kotlin `String.trim()` over UTF-16 units.
+pub fn kotlin_trim(s: &[u16]) -> &[u16] {
+    let start = s
+        .iter()
+        .position(|&c| !kotlin_is_whitespace(c))
+        .unwrap_or(s.len());
+    let end = s
+        .iter()
+        .rposition(|&c| !kotlin_is_whitespace(c))
+        .map_or(start, |i| i + 1);
+    &s[start..end]
+}
+
+/// Kotlin `String.isBlank()`.
+pub fn kotlin_is_blank(s: &str) -> bool {
+    s.encode_utf16().all(kotlin_is_whitespace)
 }
 
 /// The fields of KDE Connect's on-the-wire packet (`NetworkPacket.SerializedPacket`).

@@ -7,7 +7,6 @@ name = "api-rs"
 version = "0.1.0"
 dependencies = [
  "jni",
- "kdeconnect-json",
  "mimalloc",
  "serde",
  "serde_json",
@@ -134,10 +133,6 @@ dependencies = [
  "quote",
  "syn 2.0.119",
 ]
-
-[[package]]
-name = "kdeconnect-json"
-version = "0.1.0"
 
 [[package]]
 name = "libmimalloc-sys"

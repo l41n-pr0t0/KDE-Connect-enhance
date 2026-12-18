@@ -1,0 +1,1 @@
+{"fn": "filterDeviceName", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ud83d\ude00"], "actual": {"ok": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\ufffd"}, "reason": "take(32) counts UTF-16 units and cuts the emoji's surrogate pair; a Rust String cannot hold the lone high surrogate the original returns, so the port gives U+FFFD."}

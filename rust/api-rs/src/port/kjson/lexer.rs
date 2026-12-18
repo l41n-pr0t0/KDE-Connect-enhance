@@ -1,7 +1,7 @@
 //! `AbstractJsonLexer` + `StringJsonLexer` from kotlinx-serialization-json 1.13.0, over UTF-16.
 //! `pos` mirrors `currentPosition`, which the original sets to -1 after some EOF paths.
 
-use crate::Error;
+use super::Error;
 
 pub const TC_OTHER: u8 = 0;
 pub const TC_STRING: u8 = 1;

@@ -1,0 +1,328 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/main/kotlin/org/kde/kdeconnect/identityapi/",
+  "language": "kotlin",
+  "kind": "ffi",
+  "crate_name": "identityapi-rs",
+  "exports": [
+    {
+      "name": "filterDeviceName",
+      "file": "src/main/kotlin/org/kde/kdeconnect/identityapi/IdentityApi.kt",
+      "line": 21,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "String",
+      "prototype": "org.kde.kdeconnect.identityapi.IdentityApiKt.filterDeviceName(String input)"
+    },
+    {
+      "name": "isValidDeviceId",
+      "file": "src/main/kotlin/org/kde/kdeconnect/identityapi/IdentityApi.kt",
+      "line": 24,
+      "params": [
+        {
+          "name": "deviceId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "boolean",
+      "prototype": "org.kde.kdeconnect.identityapi.IdentityApiKt.isValidDeviceId(String deviceId)"
+    },
+    {
+      "name": "deviceTypeName",
+      "file": "src/main/kotlin/org/kde/kdeconnect/identityapi/IdentityApi.kt",
+      "line": 26,
+      "params": [
+        {
+          "name": "s",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "String",
+      "prototype": "org.kde.kdeconnect.identityapi.IdentityApiKt.deviceTypeName(String s)"
+    },
+    {
+      "name": "acceptsIdentity",
+      "file": "src/main/kotlin/org/kde/kdeconnect/identityapi/IdentityApi.kt",
+      "line": 29,
+      "params": [
+        {
+          "name": "line",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "boolean",
+      "prototype": "org.kde.kdeconnect.identityapi.IdentityApiKt.acceptsIdentity(String line)"
+    },
+    {
+      "name": "identityPacket",
+      "file": "src/main/kotlin/org/kde/kdeconnect/identityapi/IdentityApi.kt",
+      "line": 39,
+      "params": [
+        {
+          "name": "id",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        },
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        },
+        {
+          "name": "type",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        },
+        {
+          "name": "protocolVersion",
+          "ts_type": "int",
+          "optional": false,
+          "rest": false,
+          "native_type": "int"
+        },
+        {
+          "name": "incoming",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false,
+          "native_type": "List<String>"
+        },
+        {
+          "name": "outgoing",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false,
+          "native_type": "List<String>"
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "String",
+      "prototype": "org.kde.kdeconnect.identityapi.IdentityApiKt.identityPacket(String id, String name, String type, Int protocolVersion, List<String> incoming, List<String> outgoing)"
+    },
+    {
+      "name": "peerName",
+      "file": "src/main/kotlin/org/kde/kdeconnect/identityapi/IdentityApi.kt",
+      "line": 49,
+      "params": [
+        {
+          "name": "line",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "String",
+      "prototype": "org.kde.kdeconnect.identityapi.IdentityApiKt.peerName(String line)"
+    },
+    {
+      "name": "peerType",
+      "file": "src/main/kotlin/org/kde/kdeconnect/identityapi/IdentityApi.kt",
+      "line": 51,
+      "params": [
+        {
+          "name": "line",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "String",
+      "prototype": "org.kde.kdeconnect.identityapi.IdentityApiKt.peerType(String line)"
+    },
+    {
+      "name": "peerProtocolVersion",
+      "file": "src/main/kotlin/org/kde/kdeconnect/identityapi/IdentityApi.kt",
+      "line": 53,
+      "params": [
+        {
+          "name": "line",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        }
+      ],
+      "returns": "int",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "int",
+      "prototype": "org.kde.kdeconnect.identityapi.IdentityApiKt.peerProtocolVersion(String line)"
+    },
+    {
+      "name": "peerIncomingCapabilities",
+      "file": "src/main/kotlin/org/kde/kdeconnect/identityapi/IdentityApi.kt",
+      "line": 57,
+      "params": [
+        {
+          "name": "line",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        }
+      ],
+      "returns": "string[] | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "List<String>",
+      "prototype": "org.kde.kdeconnect.identityapi.IdentityApiKt.peerIncomingCapabilities(String line)"
+    },
+    {
+      "name": "verificationKey",
+      "file": "src/main/kotlin/org/kde/kdeconnect/identityapi/IdentityApi.kt",
+      "line": 60,
+      "params": [
+        {
+          "name": "publicKeyA",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        },
+        {
+          "name": "publicKeyB",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        },
+        {
+          "name": "timestamp",
+          "ts_type": "int",
+          "optional": false,
+          "rest": false,
+          "native_type": "long"
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "String",
+      "prototype": "org.kde.kdeconnect.identityapi.IdentityApiKt.verificationKey(String publicKeyA, String publicKeyB, Long timestamp)"
+    },
+    {
+      "name": "verificationKeyV7",
+      "file": "src/main/kotlin/org/kde/kdeconnect/identityapi/IdentityApi.kt",
+      "line": 63,
+      "params": [
+        {
+          "name": "publicKeyA",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        },
+        {
+          "name": "publicKeyB",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "String",
+      "prototype": "org.kde.kdeconnect.identityapi.IdentityApiKt.verificationKeyV7(String publicKeyA, String publicKeyB)"
+    },
+    {
+      "name": "pairTimestampAccepted",
+      "file": "src/main/kotlin/org/kde/kdeconnect/identityapi/IdentityApi.kt",
+      "line": 66,
+      "params": [
+        {
+          "name": "pairingTimestamp",
+          "ts_type": "int",
+          "optional": false,
+          "rest": false,
+          "native_type": "long"
+        },
+        {
+          "name": "currentTimestamp",
+          "ts_type": "int",
+          "optional": false,
+          "rest": false,
+          "native_type": "long"
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "boolean",
+      "prototype": "org.kde.kdeconnect.identityapi.IdentityApiKt.pairTimestampAccepted(Long pairingTimestamp, Long currentTimestamp)"
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

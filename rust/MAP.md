@@ -7,8 +7,8 @@ Goal: a Rust KDE Connect protocol core and CLI client, wire-compatible with the 
 
 | Wave | Unit | Original | State |
 | --- | --- | --- | --- |
-| 1 | NetworkPacket (`rust/api-rs`, codec `rust/kjson`) | `NetworkPacket.kt`, kotlinx-serialization-json 1.13 | done: 39,480/39,483 cases match; gate waits on the size and known-diffs decisions |
-| 1 | Identity and device info | `DeviceInfo.kt`, `helpers/DeviceHelper.kt` | open |
+| 1 | NetworkPacket (`rust/api-rs`, kotlinx codec in `src/port/kjson/`) | `NetworkPacket.kt`, kotlinx-serialization-json 1.13 | done: gate passed; 39,480/39,483 cases match, 3 accepted (ADR-009) |
+| 1 | Identity, device name, pairing key (`rust/identityapi-rs`) | `DeviceInfo.kt`, `helpers/DeviceHelper.kt`, `PairingHandler.kt` companion | 6,866/6,867 cases match; gate waits on accepting 1 lone-surrogate case |
 | 1 | LAN discovery | `backends/lan/LanLinkProvider.kt` | open |
 | 1 | TLS pairing | `PairingHandler.kt`, `helpers/security/SslHelper.kt` | open |
 | 1 | Ping, battery, clipboard plugins | `plugins/ping`, `plugins/battery`, `plugins/clipboard` | open |

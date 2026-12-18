@@ -90,10 +90,9 @@ pub fn kotlin_to_double(s: &str) -> Option<f64> {
         _ => (false, t),
     };
     let sign = if negative { -1.0 } else { 1.0 };
-    // recorded-literal: Java's `Double.valueOf` grammar names the special values.
     match body {
         "NaN" => return Some(f64::NAN),
-        "Infinity" => return Some(sign * f64::INFINITY),
+        "Infinity" => return Some(sign * f64::INFINITY), // recorded-literal: Java's `Double.valueOf` grammar
         _ => {}
     }
     let body = body.strip_suffix(['f', 'F', 'd', 'D']).unwrap_or(body);
@@ -208,8 +207,8 @@ pub fn java_double_to_string(v: f64) -> String {
         return "NaN".into();
     }
     if v.is_infinite() {
-        // recorded-literal: `Double.toString` spells infinities this way.
-        return format!("{}Infinity", if v > 0.0 { "" } else { "-" });
+        let sign = if v > 0.0 { "" } else { "-" };
+        return format!("{sign}Infinity"); // recorded-literal: `Double.toString` spells infinities so
     }
     if v == 0.0 {
         return if v.is_sign_negative() {
