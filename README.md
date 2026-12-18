@@ -51,6 +51,12 @@ reach and give each device the same phrase; TLS still runs end to end through it
 ./target/release/kdeconnect-rs --relay relay.example.org --relay-group "our phrase" --relay-key SECRET
 ```
 
+Bluetooth works with no network at all: pair the phone with the computer in the system's
+Bluetooth settings, turn on Bluetooth in the KDE Connect Android app's settings, and the client
+connects to it (`refresh` looks again now; `--no-bluetooth` turns it off). It speaks the Android
+app's and the desktop's own Bluetooth protocol (ADR-021). Several links to one device are kept,
+and the best (LAN, then Bluetooth, then the relay) carries the packets.
+
 `e2e/connectivity.sh` checks the relay, `connect`, remembered addresses and mDNS (ADR-019).
 
 ### Controlling a computer: run commands, touchpad and keyboard

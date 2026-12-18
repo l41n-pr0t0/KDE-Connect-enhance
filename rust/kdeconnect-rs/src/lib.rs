@@ -3,6 +3,8 @@
 
 #![forbid(unsafe_code)]
 
+#[cfg(feature = "bluetooth")]
+pub mod bluetooth;
 pub mod config;
 pub mod core;
 pub mod discovery;
@@ -13,6 +15,7 @@ pub mod messages;
 pub mod mirror;
 pub mod more;
 pub mod mprisbus;
+pub mod mux;
 pub mod overlay;
 pub mod pairing;
 pub mod phone;

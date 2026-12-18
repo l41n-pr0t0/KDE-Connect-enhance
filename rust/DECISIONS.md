@@ -293,7 +293,7 @@ Context: Navi asked for devices that talk without sharing one local network: Blu
 an internet relay, remote connections between networks, mobile hotspot support and automatic
 discovery of nearby paired devices. The LAN backend only broadcast to 255.255.255.255 (which
 leaves by the default route only, so not through a hotspot or second interface) and accepted
-connections from private addresses and `--peer` IPs. Bluetooth is ADR-020.
+connections from private addresses and `--peer` IPs. Bluetooth is ADR-021.
 Decision, all in `rust/kdeconnect-rs`, keeping the wire protocol where one exists:
 - Hotspots (`lan.rs`): the identity broadcast goes out from every IPv4 address of every
   interface, to 255.255.255.255 and to the interface's own broadcast address, as the desktop
@@ -359,3 +359,41 @@ Deviations, each on purpose:
 E2E: `e2e/media.sh` against desktop 23.08 (its player and PulseAudio sinks driven from Rust, our
 player driven from its D-Bus `mprisremote`, players coming and going, continue watching) and
 between two clients (album art payload).
+
+## ADR-021: The Bluetooth backend, ported by reading
+Status: accepted (2026-12-18)
+Context: Navi asked for Bluetooth discovery and connection (ADR-019 covers the rest of
+"connectivity without the same Wi-Fi"). The Android app has a Bluetooth backend
+(`backends/bluetooth/`, a setting marked beta) and the desktop has one behind a build option;
+both speak the same RFCOMM service and multiplexing protocol, so this is a port, not new
+protocol.
+Decision:
+- `mux.rs` ports `ConnectionMultiplexer.kt`: protocol version 1, 19-byte headers, the default
+  channel `a0d0aaf4-1072-4d81-aa35-902a954b1266`, credit-based `READ`/`WRITE` of at most 4096
+  bytes, channels opened and closed by either side, and the same errors (no version first, a
+  `WRITE` over the buffer). Each channel is a `DuplexStream`; a channel the peer opens is kept
+  until its packet arrives, even if it is closed at once.
+- `bluetooth.rs` ports `BluetoothLinkProvider.kt` and `BluetoothLink.kt` on BlueZ through
+  `bluer`: the service `185f3df4-3268-4e3f-9fca-d4d5059915bd` ("KDE Connect") registered as a
+  BlueZ profile, which also makes outgoing connections (`connect_profile`, BlueZ does the SDP
+  lookup). Identity packets carry the certificate in PEM as `certificate`; the checks of
+  `isCertificateValid` apply (common name = device id, the stored certificate for a paired
+  device) plus the LAN's protocol-downgrade check. No TLS, as in the original. Payloads go on
+  a new channel named by `uuid` in `payloadTransferInfo`.
+- Deviations, on purpose: this side writes its identity first in both roles (the originals'
+  server writes first and the client answers; each original reads one line whatever it has
+  written, so both accept it), so the role BlueZ gave the connection need not be known.
+  Devices are tried every minute and on `refresh` among the Bluetooth-paired devices whose
+  class may run KDE Connect (`canRunKdeConnect`) and that list the service, or are phones or
+  computers (their service list may predate KDE Connect).
+- Built by default (`bluetooth` feature; libdbus is built from source, nothing to install);
+  `--no-bluetooth` turns it off at run time; without BlueZ or an adapter it logs and stays off.
+  A Bluetooth link has priority 10: it carries packets until a LAN link comes up and takes over
+  again if the LAN link drops (ADR-019).
+Checked: unit tests (version message bytes, refusing a message before the version, lines and a
+300 kB payload both ways through the multiplexer, a quickly closed channel, service UUIDs
+including the byte-reversed one, PEM from Qt and Android, device classes) and two copies of
+the link code over one stream (identities, certificates, ping, 300 kB payloads both ways,
+disconnect). Not checked here: real radios and the Android app over Bluetooth (no adapter in
+the test machine); SFTP needs an IP address and is not offered over Bluetooth, as in the
+original.

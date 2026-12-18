@@ -44,10 +44,15 @@ zbus = { version = "5", default-features = false, features = ["tokio"] }
 futures-util = { version = "0.3", default-features = false }
 if-addrs = "0.16"
 mdns-sd = "0.23"
+bluer = { version = "0.17", default-features = false, features = ["bluetoothd", "rfcomm"], optional = true }
+dbus = { version = "0.9", features = ["vendored"], optional = true }
+futures = { version = "0.3", optional = true }
 
 [features]
-# The Bluetooth backend lands in the next commit.
-bluetooth = []
+default = ["bluetooth"]
+# The Bluetooth backend, through BlueZ (Linux). Nothing needs installing to build it: libdbus
+# is built from source.
+bluetooth = ["dep:bluer", "dep:dbus", "dep:futures"]
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }
