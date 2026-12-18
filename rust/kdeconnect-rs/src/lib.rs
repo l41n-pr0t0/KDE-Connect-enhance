@@ -6,7 +6,9 @@
 pub mod config;
 pub mod core;
 pub mod lan;
+pub mod more;
 pub mod pairing;
+pub mod phone;
 pub mod plugins;
 pub mod sftp;
 pub mod share;

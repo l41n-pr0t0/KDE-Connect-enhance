@@ -12,6 +12,8 @@ An experiment: how far can [rust-anything](https://github.com/erkamyaman/rust-an
 | NetworkPacket + kotlinx JSON codec | 39,483 | 39,480 (3 lone-surrogate cases differ by design), gate passed |
 | Identity, device name filter, pairing verification key | 6,867 | 6,866 (1 lone-surrogate case accepted), gate passed |
 | Share: received file names, share packet rules | 1,848 | 1,809 (39 lone-surrogate cases accepted), gate passed |
+| SFTP: packets, password check, storage paths | 2,469 | 2,469, gate passed |
+| Notifications, telephony, connectivity report | 5,218 | 5,218, gate passed |
 
 The networking client in `rust/kdeconnect-rs` (LAN discovery, TLS, pairing, ping, battery,
 clipboard, sharing files, text and URLs) is ported by reading, since sockets and timers cannot be recorded (ADR-010). It pairs
@@ -30,7 +32,10 @@ Type commands on stdin: `devices`, `refresh`, `pair <device>`, `accept <device>`
 `battery <charge> <0|1>`, `share <device> <path>`, `share-text <device> <text>`,
 `share-url <device> <url>`, `quit`. Received files go to `--downloads` (default `~/Downloads`).
 Add `--sftp-dir DIR` (repeatable) to let paired desktops browse those folders with "Browse device";
-nothing outside them is served. A device can be named by a unique prefix of its id. Events
+nothing outside them is served.
+Phone features: `find <device>`, `notify <key> <app> | <title> | <text> [| <actions>] [| reply]`,
+`notify-cancel <key>`, `receive-notifications on|off`, `call ringing|talking|idle <number> [name]`,
+`signal <subscription> <type|off> [0-4] [carrier]`. `help` lists every command. A device can be named by a unique prefix of its id. Events
 (`connected`, `pair-request … key=…`, `paired`, `ping`, `clipboard`, `battery`, …) come out on
 stdout, one per line.
 

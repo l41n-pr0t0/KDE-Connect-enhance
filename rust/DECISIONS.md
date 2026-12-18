@@ -153,3 +153,23 @@ Deviations, each on purpose:
 E2E: `e2e/desktop.sh` mounts the folder from desktop 23.08 with sshfs, reads, writes, renames,
 deletes, and checks that `/etc` and a symlink to it are refused.
 
+## ADR-014: Wave 4 is the phone-side plugins; originals stay out of the repository
+Status: accepted (2026-12-18)
+Context: Navi asked for every KDE Connect feature in Rust, pushed straight to main, with no
+copied KDE Connect sources in the repository.
+Decision: the rules of `NotificationsPlugin`, `ReceiveNotificationsPlugin`, `TelephonyPlugin`
+and `ConnectivityReportPlugin` are recorded from excerpts kept outside the repository and gated
+as `rust/phoneapi-rs` (5,218/5,218 cases match). The recordings stay; the Kotlin does not, so
+gate's stale-recording check is skipped. `kdeconnect-rs` gains `more.rs`, a small plugin
+interface, and `phone.rs`, which drives the ported rules from commands: `find`, `notify`,
+`notify-cancel`, `receive-notifications on|off`, `call`, `block-number`, `signal`.
+Deviations, each on purpose:
+- A computer has no notification shade, modem or SIM, so notifications, calls and signal
+  strength come from commands. Contact names come with the `call` command.
+- `PhoneNumberUtils.compare` (Android only) becomes a digits comparison that also matches on
+  the last 7 or more digits.
+- Notifications are sent at once, without Android's 50 ms debounce.
+- Find my phone prints `find-my-phone` and rings the terminal bell.
+E2E: desktop 23.08 rings us, we ring it, it shows our LTE signal, shows, replies to, triggers
+actions on and dismisses our notifications, and forwards its own notifications to us.
+

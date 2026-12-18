@@ -1,0 +1,68 @@
+//! The plugins added after wave 3, behind one small interface so the core only routes:
+//! each plugin parses its own commands, answers its packet types, and says what to send when
+//! a device's plugins load.
+
+use api_rs::port::NetworkPacket;
+
+/// Where a command's packets go.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Target {
+    /// Every paired, reachable device (what Android does for phone-wide events).
+    AllPaired,
+    /// One device, by id or unique id prefix.
+    Device(String),
+}
+
+/// What a plugin wants done: packets to send and event lines to print.
+#[derive(Debug, Default)]
+pub struct Out {
+    /// To the device the packet came from, or the command's target.
+    pub send: Vec<NetworkPacket>,
+    /// To every paired, reachable device.
+    pub broadcast: Vec<NetworkPacket>,
+    /// To the named devices.
+    pub to: Vec<(String, NetworkPacket)>,
+    pub events: Vec<String>,
+}
+
+impl Out {
+    pub fn event(line: String) -> Out {
+        Out { events: vec![line], ..Out::default() }
+    }
+    pub fn send(np: NetworkPacket) -> Out {
+        Out { send: vec![np], ..Out::default() }
+    }
+}
+
+pub trait Plugin: Send {
+    /// `Plugin.supportedPacketTypes`.
+    fn incoming(&self) -> &'static [&'static str];
+    /// `Plugin.outgoingPacketTypes`.
+    fn outgoing(&self) -> &'static [&'static str];
+    /// `onCreate` for a paired device: packets to send it.
+    fn loaded(&mut self, _device: &str) -> Vec<NetworkPacket> {
+        Vec::new()
+    }
+    /// `onDestroy`.
+    fn unloaded(&mut self, _device: &str) {}
+    /// `onPacketReceived` for a packet of one of [incoming]'s types: replies go to [device].
+    fn packet(&mut self, device: &str, np: &NetworkPacket) -> Out;
+    /// A command line this plugin owns, or `None` when the word is not one of its commands.
+    fn command(&mut self, word: &str, rest: &str) -> Option<Result<(Target, Out), String>>;
+    /// The command words and their arguments, for `help`.
+    fn usage(&self) -> &'static [&'static str];
+}
+
+/// Splits "a b c" into its first word and the rest.
+pub fn word(s: &str) -> (&str, &str) {
+    let s = s.trim_start();
+    s.split_once(' ').unwrap_or((s, ""))
+}
+
+pub fn json(s: &str) -> String {
+    serde_json::to_string(s).unwrap_or_default()
+}
+
+pub fn all() -> Vec<Box<dyn Plugin>> {
+    crate::phone::plugins()
+}

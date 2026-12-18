@@ -965,6 +965,7 @@ dependencies = [
  "api-rs",
  "base64 0.22.1",
  "identityapi-rs",
+ "phoneapi-rs",
  "rand 0.9.5",
  "rcgen",
  "russh",
@@ -1028,6 +1029,16 @@ name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
+
+[[package]]
+name = "md-5"
+version = "0.10.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d89e7ee0cfbedfc4da3340218492196241d89eefb6dab27de5df917a6d2e78cf"
+dependencies = [
+ "cfg-if",
+ "digest 0.10.7",
+]
 
 [[package]]
 name = "memchr"
@@ -1273,6 +1284,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a6305423e0e7738146434843d1694d621cce767262b2a86910beab705e4493d9"
 dependencies = [
  "base64ct",
+]
+
+[[package]]
+name = "phoneapi-rs"
+version = "0.1.0"
+dependencies = [
+ "api-rs",
+ "jni",
+ "md-5",
+ "mimalloc",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

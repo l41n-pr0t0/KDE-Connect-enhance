@@ -12,6 +12,7 @@ use tokio::sync::mpsc;
 
 use crate::config::{self, Config, TrustedDevice};
 use crate::lan::{IncomingPayload, LanLinkProvider, Link, LinkEvent};
+use crate::more::{self, Out, Target};
 use crate::pairing::{PairState, PairingHandler, PairingHost};
 use crate::plugins::{self, BatteryInfo, Clipboard, PluginEvent};
 use crate::sftp::{self as sftpd, SftpServer, Storage};
@@ -35,6 +36,9 @@ pub enum Command {
     ShareUrl(String, String),
     /// This device's battery, sent to every paired device.
     Battery(BatteryInfo),
+    /// A command of one of the plugins in `more`: its word and the rest of the line.
+    More(String, String),
+    Help,
     Quit,
 }
 
@@ -82,8 +86,9 @@ impl Command {
                 })
             }
             "quit" | "exit" => Command::Quit,
+            "help" => Command::Help,
             "" => return Err(String::new()),
-            _ => return Err(format!("unknown command: {word}")),
+            _ => Command::More(word.to_string(), rest.to_string()),
         })
     }
 }
@@ -129,6 +134,8 @@ pub struct Core {
     sftp_storage: Option<Storage>,
     /// Each device's running SFTP server.
     sftp_servers: std::collections::HashMap<String, SftpServer>,
+    /// The plugins added after wave 3.
+    more: Vec<Box<dyn more::Plugin>>,
     /// The running upload job of each device, fed new files through its channel.
     uploads: std::collections::HashMap<String, mpsc::UnboundedSender<Vec<PathBuf>>>,
     config: Arc<Config>,
@@ -153,6 +160,9 @@ struct Host<'a> {
     device: &'a mut Device,
     clipboard: &'a Clipboard,
     timer_tx: &'a mpsc::UnboundedSender<(String, u64)>,
+    /// Set when the device's plugins load or unload with pairing.
+    loaded: bool,
+    unloaded: bool,
     /// Set by `incomingPairRequest`; reported once the handler's new state is stored, since
     /// the verification key depends on it.
     incoming_request: bool,
@@ -203,12 +213,14 @@ impl PairingHost for Host<'_> {
         // The plugins load for the newly paired device.
         if let Some(link) = &d.link {
             plugins_loaded(link, self.clipboard);
+            self.loaded = true;
         }
         Ok(())
     }
     fn unpaired(&mut self) {
         self.config.remove_trusted(&self.device.identity.id);
         emit(format!("unpaired {}", self.device.identity.id));
+        self.unloaded = true;
     }
 }
 
@@ -231,6 +243,7 @@ impl Core {
             downloads,
             sftp_storage,
             sftp_servers: Default::default(),
+            more: more::all(),
             uploads: Default::default(),
             config,
             provider,
@@ -301,10 +314,13 @@ impl Core {
             clipboard: &self.clipboard,
             timer_tx: &self.timer_tx,
             incoming_request: false,
+            loaded: false,
+            unloaded: false,
         };
         let before = handler.state;
         f(&mut handler, &mut host);
         let incoming = host.incoming_request;
+        let (loaded, unloaded) = (host.loaded, host.unloaded);
         device.pairing = handler;
         let key = || verification_key(&self.config, device).unwrap_or_default();
         if incoming {
@@ -314,6 +330,12 @@ impl Core {
         }
         if device.link.is_none() && device.pairing.state != PairState::Paired {
             self.devices.remove(id);
+        }
+        if loaded {
+            self.more_loaded(id);
+        }
+        if unloaded {
+            self.more_unloaded(id);
         }
     }
 
@@ -353,6 +375,8 @@ impl Core {
                     && let Some(link) = &device.link
                 {
                     plugins_loaded(link, &self.clipboard);
+                    let id = id_of(&device.identity);
+                    self.more_loaded(&id);
                 }
             }
             LinkEvent::Lost { device_id, link_id } => {
@@ -367,6 +391,7 @@ impl Core {
                     if device.pairing.state != PairState::Paired {
                         self.devices.remove(&device_id);
                     }
+                    self.more_unloaded(&device_id);
                 }
             }
             LinkEvent::Packet { device_id, link_id: _, np, payload } => {
@@ -395,6 +420,11 @@ impl Core {
         }
         if np.r#type.starts_with("kdeconnect.share.request") {
             self.share_received(id, np, payload);
+            return;
+        }
+        if let Some(plugin) = self.more.iter_mut().find(|p| p.incoming().contains(&np.r#type.as_str())) {
+            let out = plugin.packet(id, &np);
+            self.apply(Some(id), out);
             return;
         }
         match plugins::packet_received(&np, &mut self.clipboard, now_millis()) {
@@ -525,6 +555,82 @@ impl Core {
         Some(first.clone())
     }
 
+    fn more_loaded(&mut self, id: &str) {
+        let Some(link) = self.devices.get(id).and_then(|d| d.link.clone()) else { return };
+        for plugin in &mut self.more {
+            for np in plugin.loaded(id) {
+                link.send(&np);
+            }
+        }
+    }
+
+    fn more_unloaded(&mut self, id: &str) {
+        for plugin in &mut self.more {
+            plugin.unloaded(id);
+        }
+    }
+
+    /// Sends what a plugin asked for: `send` to [device], the rest where it says.
+    fn apply(&mut self, device: Option<&str>, out: Out) {
+        if !out.send.is_empty()
+            && let Some(id) = device
+        {
+            match self
+                .devices
+                .get(id)
+                .filter(|d| d.pairing.state == PairState::Paired)
+                .and_then(|d| d.link.clone())
+            {
+                Some(link) => {
+                    for np in &out.send {
+                        link.send(np);
+                    }
+                }
+                None => emit(format!("error not paired and reachable {id}")),
+            }
+        }
+        if !out.broadcast.is_empty() {
+            for link in self.paired_links() {
+                for np in &out.broadcast {
+                    link.send(np);
+                }
+            }
+        }
+        for (id, np) in &out.to {
+            if let Some(link) = self.devices.get(id).and_then(|d| d.link.as_ref()) {
+                link.send(np);
+            }
+        }
+        for line in out.events {
+            emit(line);
+        }
+    }
+
+    fn more_command(&mut self, word: &str, rest: &str) {
+        let mut result = None;
+        for plugin in &mut self.more {
+            if let Some(r) = plugin.command(word, rest) {
+                result = Some(r);
+                break;
+            }
+        }
+        match result {
+            None => emit(format!("error unknown command: {word}")),
+            Some(Err(usage)) => emit(format!("error {usage}")),
+            Some(Ok((Target::AllPaired, out))) => {
+                let n = self.paired_links().len();
+                self.apply(None, out);
+                emit(format!("ok {word} ({n} paired device(s))"));
+            }
+            Some(Ok((Target::Device(q), out))) => {
+                if let Some((id, _)) = self.paired_link(&q) {
+                    self.apply(Some(&id), out);
+                    emit(format!("ok {word} {id}"));
+                }
+            }
+        }
+    }
+
     fn paired_links(&self) -> Vec<Link> {
         self.devices
             .values()
@@ -632,6 +738,15 @@ impl Core {
                 }
                 emit(format!("sent battery to {} device(s)", links.len()));
             }
+            Command::More(word, rest) => self.more_command(&word, &rest),
+            Command::Help => {
+                emit("commands: devices, refresh, pair|accept|reject|unpair <device>, ping <device> [message], clip <text>, battery <charge> <0|1>, share|share-text|share-url <device> <what>, quit".into());
+                for plugin in &self.more {
+                    for usage in plugin.usage() {
+                        emit(format!("commands: {usage}"));
+                    }
+                }
+            }
             Command::Quit => {}
         }
     }
@@ -654,6 +769,6 @@ mod tests {
             Ok(Command::Battery(BatteryInfo { current_charge: 55, is_charging: true, threshold_event: 0 }))
         );
         assert!(Command::parse("pair").is_err());
-        assert!(Command::parse("fly").is_err());
+        assert_eq!(Command::parse("fly away"), Ok(Command::More("fly".into(), "away".into())));
     }
 }

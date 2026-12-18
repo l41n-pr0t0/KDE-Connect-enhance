@@ -1,7 +1,7 @@
 # Port map
 
 Goal: a Rust KDE Connect protocol core and CLI client, wire-compatible with the Android app
-(see DECISIONS.md, ADR-001 to ADR-013). The Android UI stays in Kotlin.
+(see DECISIONS.md, ADR-001 to ADR-014). The Android UI stays in Kotlin.
 
 ## Units
 
@@ -17,6 +17,8 @@ Goal: a Rust KDE Connect protocol core and CLI client, wire-compatible with the 
 | 2 | Payload transfers (`lan.rs`) | `backends/lan/LanLink.kt` | done: ported by reading, E2E both ways |
 | 2 | Share plugin (`share.rs`) | `plugins/share/` jobs | done: files, text and URLs both ways E2E |
 | 3 | SFTP packets, password, storage paths (`rust/sftpapi-rs`) | `plugins/sftp/SftpPlugin.kt`, `SimplePasswordAuthenticator`, `NativeStorageFileSystemFactory` | done: gate passed; 2,469/2,469 cases match |
+| 4 | Notifications, telephony, connectivity rules (`rust/phoneapi-rs`) | `plugins/notifications`, `receivenotifications`, `telephony`, `connectivityreport` | done: gate passed; 5,218/5,218 cases match |
+| 4 | Phone plugins in the client (`more.rs`, `phone.rs`) | the same plugins, `findmyphone`, `findremotedevice` | done: desktop E2E (ADR-014) |
 | 3 | SFTP server (`sftp.rs`) | `plugins/sftp/SimpleSftpServer.kt` (MINA SSHD → russh) | done: desktop sshfs mount E2E; folder jail (ADR-013) |
 
 ## Out of scope

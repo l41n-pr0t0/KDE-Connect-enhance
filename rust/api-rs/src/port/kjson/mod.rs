@@ -496,6 +496,24 @@ fn too_nested() -> Error {
     )
 }
 
+/// `Json.parseToJsonElement(source)`: one element, then the end of the input.
+pub fn parse_to_json_element(source: &str) -> Result<Value> {
+    let mut lx = Lexer::new(source);
+    let value = read_tree(&mut lx, 0)?;
+    lx.expect_eof()?;
+    Ok(value)
+}
+
+/// `JsonPrimitive.int`/`.long`: `consumeNumericLiteralFully` on the content, failures as
+/// `NumberFormatException`.
+pub fn primitive_to_long(content: &str) -> std::result::Result<i64, Error> {
+    let mut lx = Lexer::new(content);
+    let nfe = |e: Error| Error::new("NumberFormatException", e.message);
+    let v = lx.consume_numeric_literal().map_err(nfe)?;
+    lx.expect_eof().map_err(nfe)?;
+    Ok(v)
+}
+
 /// `JsonTreeReader.read()`, starting at the path's depth.
 fn read_tree(lx: &mut Lexer, depth: usize) -> Result<Value> {
     match lx.peek_next_token() {

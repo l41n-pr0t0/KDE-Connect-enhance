@@ -86,6 +86,43 @@ ln -s /etc "$WORK/share/out"
 rm "$WORK/share/out"
 call /sftp org.kde.kdeconnect.device.sftp.unmount
 
+# Wave 4: find my phone both ways, connectivity, notifications both ways, telephony.
+call /findmyphone org.kde.kdeconnect.device.findmyphone.ring
+expect "^find-my-phone $PEER"
+send find "$PEER"
+expect "^ok find $PEER"
+send signal 6 LTE 3 Vodafone
+gdbus call --session --dest org.kde.kdeconnect --object-path "$DEV/connectivity_report" \
+  --method org.freedesktop.DBus.Properties.Get org.kde.kdeconnect.device.connectivity_report cellularNetworkType \
+  | grep -q LTE && echo "ok: desktop sees LTE"
+send notify k1 Signal \| Ann \| Hello there \| Archive \| reply
+N=$(gdbus call --session --dest org.kde.kdeconnect --object-path "$DEV/notifications" \
+  --method org.kde.kdeconnect.device.notifications.activeNotifications | grep -o "'[^']*'" | head -1 | tr -d "'")
+prop() { gdbus call --session --dest org.kde.kdeconnect --object-path "$DEV/notifications/$N" \
+  --method org.freedesktop.DBus.Properties.Get org.kde.kdeconnect.device.notifications.notification "$1"; }
+prop ticker | grep -q "Ann: Hello there" && echo "ok: desktop shows the notification"
+RID=$(prop replyId | grep -o "[0-9a-f-]\{36\}")
+call /notifications org.kde.kdeconnect.device.notifications.sendReply "$RID" "on my way"
+expect "^notification-reply $PEER \"k1\" \"on my way\""
+call /notifications org.kde.kdeconnect.device.notifications.sendAction k1 Archive
+expect "^notification-action $PEER \"k1\" \"Archive\""
+call "/notifications/$N" org.kde.kdeconnect.device.notifications.notification.dismiss
+expect "^notification-dismissed $PEER \"k1\""
+send call ringing +4915112345678 Ann
+send call idle +4915112345678
+expect "^ok call"
+if /usr/bin/python3.12 -c "import dbus" 2>/dev/null; then
+  /usr/bin/python3.12 "$(dirname "$0")/notifd.py" & NOTIFD=$!
+  sleep 1
+  call "" org.kde.kdeconnect.device.setPluginEnabled kdeconnect_sendnotifications true
+  send receive-notifications on
+  gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+    --method org.freedesktop.Notifications.Notify Thunderbird 0 "" "New mail" "From Carol" "[]" "{}" 5000 >/dev/null
+  sleep 2
+  expect "^notification $PEER .* ticker=\"New mail: From Carol\""
+  kill $NOTIFD
+fi
+
 send unpair "$PEER"
 expect "^unpaired $PEER"
 send pair "$PEER"

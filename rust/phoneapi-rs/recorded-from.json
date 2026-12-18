@@ -1,0 +1,46 @@
+{
+  "unit": "src/main/kotlin/org/kde/kdeconnect/phoneapi/",
+  "files": 2,
+  "fingerprint": "c9c2bc79764102d9",
+  "file_sha256": {
+    "src/main/kotlin/org/kde/kdeconnect/phoneapi/PhoneApi.kt": "1abc19c9c4f5abc3086eb82a6f8ac445ef3a11d108d660b03b2835979639039e",
+    "src/main/kotlin/org/kde/kdeconnect/phoneapi/PhoneExcerpt.kt": "5d46642fb1d0c112b293df02ced2e8ba7cf0e2cc1d39d57b6f0fe3e7f6644135"
+  },
+  "closure": 2,
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Etc/UTC"
+  },
+  "locale": {
+    "LC_ALL": "C.UTF-8",
+    "LC_CTYPE": null,
+    "LC_MESSAGES": null,
+    "LANG": "C.UTF-8"
+  },
+  "cases": 5218,
+  "cases_hash": "61509230c87d03fe",
+  "generated": 5283,
+  "dropped": 0,
+  "inapplicable": 65,
+  "explored": [],
+  "sources": true,
+  "runtime": {
+    "program": "java",
+    "version": "openjdk version \"21.0.13.1\" 2026-11-17"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/phoneapi-rs",
+      "--inputs",
+      "/tmp/phone-inputs.jsonl"
+    ],
+    "cwd": "../.."
+  }
+}

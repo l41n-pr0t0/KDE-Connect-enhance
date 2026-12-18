@@ -20,14 +20,22 @@ pub fn incoming_capabilities() -> Vec<String> {
         share::PACKET_TYPE_SHARE_REQUEST_UPDATE,
         sftp::PACKET_TYPE_SFTP_REQUEST,
     ];
-    COMMON.iter().chain(more.iter()).map(|s| s.to_string()).collect()
+    let extra = crate::more::all();
+    COMMON
+        .iter()
+        .chain(more.iter())
+        .chain(extra.iter().flat_map(|p| p.incoming().iter()))
+        .map(|s| s.to_string())
+        .collect()
 }
 
 /// `PluginFactory.outgoingCapabilities` for the loaded plugins.
 pub fn outgoing_capabilities() -> Vec<String> {
+    let extra = crate::more::all();
     COMMON
         .iter()
         .chain([share::PACKET_TYPE_SHARE_REQUEST, sftp::PACKET_TYPE_SFTP].iter())
+        .chain(extra.iter().flat_map(|p| p.outgoing().iter()))
         .map(|s| s.to_string())
         .collect()
 }
