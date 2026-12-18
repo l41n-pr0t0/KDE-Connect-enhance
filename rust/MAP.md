@@ -1,7 +1,7 @@
 # Port map
 
 Goal: a Rust KDE Connect protocol core and CLI client, wire-compatible with the Android app
-(see DECISIONS.md, ADR-001 to ADR-015). The Android UI stays in Kotlin.
+(see DECISIONS.md, ADR-001 to ADR-017). The Android UI stays in Kotlin.
 
 ## Units
 
@@ -22,11 +22,12 @@ Goal: a Rust KDE Connect protocol core and CLI client, wire-compatible with the 
 | 5 | Remote presentation and drawing, computer side (`input.rs`, `overlay.rs`, `present.rs`) | new (ADR-015); desktop `mousepad`, `presenter`, `digitizer` | done: `e2e/presenter.sh` |
 | 5 | Presenter and digitizer, phone side (`present.rs`) | `plugins/presenter`, `plugins/digitizer` | done |
 | 5 | Run command and remote input, phone side (`remote.rs`); remote keyboard echo (`present.rs`) | `plugins/runcommand`, `plugins/mousepad`, `plugins/remotekeyboard` | done: ported by reading, `e2e/remote.sh` vs desktop 23.08 (ADR-016) |
+| 5 | SMS and contacts, phone side (`messages.rs`) | `plugins/sms`, `plugins/contacts`, `helpers/SMSHelper.kt`, `helpers/ContactsHelper.kt` | done: ported by reading, `e2e/messages.sh` vs desktop 23.08 (ADR-017) |
 | 3 | SFTP server (`sftp.rs`) | `plugins/sftp/SimpleSftpServer.kt` (MINA SSHD → russh) | done: desktop sshfs mount E2E; folder jail (ADR-013) |
 
 ## Out of scope
 
-Android UI, notifications, SMS/MMS, telephony, SFTP over SAF (the client serves plain folders), MPRIS media session, Bluetooth backend.
+Android UI, the phone's own SMS/MMS provider and address book (a local store and vCard folder stand in, ADR-017), SFTP over SAF (the client serves plain folders), MPRIS media session, Bluetooth backend.
 
 ## How to check a unit
 

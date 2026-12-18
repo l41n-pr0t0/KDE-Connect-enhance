@@ -22,6 +22,8 @@ pub struct Out {
     pub broadcast: Vec<NetworkPacket>,
     /// To the named devices.
     pub to: Vec<(String, NetworkPacket)>,
+    /// Packets with a file as payload, to the same device as `send`.
+    pub files: Vec<(NetworkPacket, std::path::PathBuf)>,
     pub events: Vec<String>,
 }
 
@@ -67,5 +69,6 @@ pub fn all() -> Vec<Box<dyn Plugin>> {
     let mut list = crate::phone::plugins();
     list.extend(crate::present::plugins());
     list.extend(crate::remote::plugins());
+    list.extend(crate::messages::plugins());
     list
 }

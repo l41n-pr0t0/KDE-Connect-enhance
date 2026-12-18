@@ -312,7 +312,7 @@ struct TelephonyPlugin {
 
 /// `PhoneNumberUtils.compare`, reduced to its common case: the dialable digits match, or one
 /// ends with the other's last 7 or more digits (a country or trunk prefix left out).
-fn same_number(a: &str, b: &str) -> bool {
+pub(crate) fn same_number(a: &str, b: &str) -> bool {
     let digits = |s: &str| s.chars().filter(char::is_ascii_digit).collect::<String>();
     let (a, b) = (digits(a), digits(b));
     if a.is_empty() || b.is_empty() {

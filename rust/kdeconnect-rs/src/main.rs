@@ -4,7 +4,9 @@
 //! `accept <device>`, `reject <device>`, `unpair <device>`, `ping <device> [message]`,
 //! `clip <text>`, `battery <charge> <0|1>`, `share <device> <path>`,
 //! `share-text <device> <text>`, `share-url <device> <url>`, `quit`). With `--sftp-dir` the
-//! desktop can browse those folders over SFTP. Events are written to stdout, one per line.
+//! desktop can browse those folders over SFTP; with `--contacts` it syncs the vCards in that
+//! folder, and messages are kept in the config folder (`sms-receive`, `sms-list`). `help` lists
+//! every command. Events are written to stdout, one per line.
 
 use std::net::IpAddr;
 use std::path::PathBuf;
@@ -17,7 +19,7 @@ use kdeconnect_rs::sftp::Storage;
 use tokio::io::AsyncBufReadExt;
 use tokio::sync::mpsc;
 
-const USAGE: &str = "usage: kdeconnect-rs [--config DIR] [--name NAME] [--downloads DIR] [--peer IP]... [--sftp-dir DIR]... [--input auto|uinput|wtype|x11|none]";
+const USAGE: &str = "usage: kdeconnect-rs [--config DIR] [--name NAME] [--downloads DIR] [--peer IP]... [--sftp-dir DIR]... [--input auto|uinput|wtype|x11|none] [--contacts DIR]";
 
 struct Args {
     config: PathBuf,
@@ -45,6 +47,7 @@ fn parse_args() -> Result<Args, String> {
             "--downloads" => args.downloads = PathBuf::from(value()?),
             "--peer" => args.peers.push(value()?.parse().map_err(|e| format!("--peer: {e}"))?),
             "--input" => kdeconnect_rs::input::configure(&value()?),
+            "--contacts" => kdeconnect_rs::messages::set_contacts_dir(std::path::Path::new(&value()?)),
             "--sftp-dir" => args.sftp_dirs.push(PathBuf::from(value()?)),
             "-h" | "--help" => return Err(USAGE.into()),
             _ => return Err(format!("unknown argument {arg}\n{USAGE}")),
@@ -62,6 +65,7 @@ async fn main() {
             std::process::exit(2);
         }
     };
+    kdeconnect_rs::messages::set_data_dir(&args.config);
     let config = match Config::load_or_create(&args.config, args.name.as_deref()) {
         Ok(c) => Arc::new(c),
         Err(e) => {

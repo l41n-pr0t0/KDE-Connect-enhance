@@ -225,3 +225,34 @@ commands by name and key; the pointer moves, clicks (left, right), scrolls, type
 Ctrl chord, F5 and the TV keys reach an X window; the desktop sees our keyboard, its remote
 keyboard types here and gets each echo (`keyPressReceived`). Command output and `run-stop` are
 newer than 23.08, so they are unit-tested only.
+
+## ADR-017: SMS and contacts from a local store, ported by reading
+Status: accepted (2026-12-18)
+Context: Navi asked for every KDE Connect feature in Rust. Android's `SMSPlugin` and
+`ContactsPlugin` read the phone's SMS/MMS provider and address book; a computer has neither.
+Decision: port both by reading into `rust/kdeconnect-rs/src/messages.rs`, behind `more::Plugin`,
+with no rust-anything unit (the logic is packet building and a few selection rules, unit-tested
+against the Android sources' behaviour). The data comes from this computer instead:
+- Messages live in `messages.json` in the config folder, attachments in `attachments/` next to
+  it. `sms-receive <numbers> <text> [| files]` adds an incoming message; a desktop's
+  `kdeconnect.sms.request` is stored as sent (with its attachments decoded), as Android's provider
+  records a sent message. Every change goes to each device that has asked for messages, from its
+  last seen timestamp (`sendLatestMessage`, inclusive, as on Android). Conversations,
+  `request_conversation` ranges (whole groups of equal dates, newest first) and the message
+  fields and their order follow `SMSHelper`. Attachments are sent with
+  `kdeconnect.sms.attachment_file` payloads, which needed `Out.files` in the plugin interface.
+- Contacts are the `.vcf` files in `--contacts DIR` (or `contacts-dir`); `contact-add` writes one.
+  A card's uID is its `UID:` (kept to file-name-safe characters) or its file name; its timestamp
+  is the file's mtime. Cards go out through `VCardBuilder`'s rules: the body up to `END:VCARD`,
+  then `X-KDECONNECT-ID-DEV-<desktop id>:<uid>` and `REV:<timestamp>`.
+Deviations, each on purpose:
+- No folder means no contacts are sent, which stands in for Android's per-device consent.
+- Thread ids group the same set of numbers, matched like `TelephonyPlugin`'s numbers (ADR-014).
+- Sending does not reach a phone network; the message is recorded and printed (`sms-send`), and a
+  self-addressed copy is not dropped from group recipients (no own number is known).
+- No `encoded_thumbnail` is sent for image attachments; the field is optional.
+- The remote keyboard needed nothing more than ADR-016's echo; `e2e/messages.sh` checks it again.
+E2E: `e2e/messages.sh` against desktop 23.08: the address book gets our cards on pairing and a
+new one on resync; the desktop lists conversations (group and attachment included), loads a
+thread, downloads an attachment, replies, starts a conversation with an attachment and sees each
+change pushed back, sees an incoming message, and types into an X window with acknowledgements.

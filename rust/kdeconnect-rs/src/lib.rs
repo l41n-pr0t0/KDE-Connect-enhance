@@ -7,6 +7,7 @@ pub mod config;
 pub mod core;
 pub mod input;
 pub mod lan;
+pub mod messages;
 pub mod more;
 pub mod overlay;
 pub mod pairing;

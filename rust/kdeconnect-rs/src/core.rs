@@ -596,6 +596,30 @@ impl Core {
                 }
             }
         }
+        if !out.files.is_empty()
+            && let Some(link) = device
+                .and_then(|id| self.devices.get(id))
+                .filter(|d| d.pairing.state == PairState::Paired)
+                .and_then(|d| d.link.clone())
+        {
+            for (mut np, path) in out.files {
+                let link = link.clone();
+                tokio::spawn(async move {
+                    let file = match tokio::fs::File::open(&path).await {
+                        Ok(f) => f,
+                        Err(e) => return emit(format!("error {}: {e}", json(&path.display().to_string()))),
+                    };
+                    let size = file.metadata().await.map_or(-1, |m| i64::try_from(m.len()).unwrap_or(-1));
+                    np.payload = Some(api_rs::port::Payload { payload_size: size });
+                    let r#type = np.r#type.clone();
+                    match link.send_with_payload(np, file).await {
+                        Ok(Ok(())) => emit(format!("sent {type} {size}")),
+                        Ok(Err(e)) => emit(format!("error {type}: {}", json(&e))),
+                        Err(_) => emit(format!("error {type}: link closed")),
+                    }
+                });
+            }
+        }
         for (id, np) in &out.to {
             if let Some(link) = self.devices.get(id).and_then(|d| d.link.as_ref()) {
                 link.send(np);
