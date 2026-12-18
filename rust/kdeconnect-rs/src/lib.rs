@@ -8,4 +8,5 @@ pub mod core;
 pub mod lan;
 pub mod pairing;
 pub mod plugins;
+pub mod share;
 pub mod tls;

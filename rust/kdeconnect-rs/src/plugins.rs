@@ -2,22 +2,25 @@
 //! `ClipboardListener` reduced to the client's own clipboard (there is no system clipboard).
 
 use api_rs::port::NetworkPacket;
+use shareapi_rs::port::share;
 
 pub const PACKET_TYPE_PING: &str = "kdeconnect.ping";
 pub const PACKET_TYPE_BATTERY: &str = "kdeconnect.battery";
 pub const PACKET_TYPE_CLIPBOARD: &str = "kdeconnect.clipboard";
 pub const PACKET_TYPE_CLIPBOARD_CONNECT: &str = "kdeconnect.clipboard.connect";
 
-/// `PluginFactory.incomingCapabilities` and `outgoingCapabilities` for the loaded plugins.
-pub fn capabilities() -> Vec<String> {
-    [
-        PACKET_TYPE_PING,
-        PACKET_TYPE_BATTERY,
-        PACKET_TYPE_CLIPBOARD,
-        PACKET_TYPE_CLIPBOARD_CONNECT,
-    ]
-    .map(String::from)
-    .to_vec()
+const COMMON: [&str; 4] =
+    [PACKET_TYPE_PING, PACKET_TYPE_BATTERY, PACKET_TYPE_CLIPBOARD, PACKET_TYPE_CLIPBOARD_CONNECT];
+
+/// `PluginFactory.incomingCapabilities` for the loaded plugins.
+pub fn incoming_capabilities() -> Vec<String> {
+    let share = [share::PACKET_TYPE_SHARE_REQUEST, share::PACKET_TYPE_SHARE_REQUEST_UPDATE];
+    COMMON.iter().chain(share.iter()).map(|s| s.to_string()).collect()
+}
+
+/// `PluginFactory.outgoingCapabilities` for the loaded plugins.
+pub fn outgoing_capabilities() -> Vec<String> {
+    COMMON.iter().chain([share::PACKET_TYPE_SHARE_REQUEST].iter()).map(|s| s.to_string()).collect()
 }
 
 /// `DeviceBatteryInfo`.
@@ -117,11 +120,7 @@ pub fn packet_received(
 ) -> Option<PluginEvent> {
     match np.r#type.as_str() {
         PACKET_TYPE_PING => {
-            let message = if np.has("message") {
-                np.get_string("message", "")
-            } else {
-                "Ping!".into()
-            };
+            let message = if np.has("message") { np.get_string("message", "") } else { "Ping!".into() };
             Some(PluginEvent::Ping(message))
         }
         PACKET_TYPE_BATTERY => Some(PluginEvent::Battery(BatteryInfo::from_packet(np))),
@@ -158,33 +157,26 @@ mod tests {
     #[test]
     fn ping() {
         let mut cb = Clipboard::default();
-        assert_eq!(
-            packet_received(&ping_packet(None), &mut cb, 1),
-            Some(PluginEvent::Ping("Ping!".into()))
-        );
+        assert_eq!(packet_received(&ping_packet(None), &mut cb, 1), Some(PluginEvent::Ping("Ping!".into())));
         assert_eq!(
             packet_received(&ping_packet(Some("hi")), &mut cb, 1),
             Some(PluginEvent::Ping("hi".into()))
         );
-        assert_eq!(
-            wire(&ping_packet(None)),
-            "{\"id\":0,\"type\":\"kdeconnect.ping\",\"body\":{}}\n"
-        );
+        assert_eq!(wire(&ping_packet(None)), "{\"id\":0,\"type\":\"kdeconnect.ping\",\"body\":{}}\n");
     }
 
     #[test]
     fn battery() {
-        let info = BatteryInfo {
-            current_charge: 42,
-            is_charging: true,
-            threshold_event: 0,
-        };
+        let info = BatteryInfo { current_charge: 42, is_charging: true, threshold_event: 0 };
         assert_eq!(
             wire(&info.to_packet()),
             "{\"id\":0,\"type\":\"kdeconnect.battery\",\"body\":{\"currentCharge\":42,\"isCharging\":true,\"thresholdEvent\":0}}\n"
         );
         let mut cb = Clipboard::default();
-        let np = NetworkPacket::unserialize(r#"{"id":1,"type":"kdeconnect.battery","body":{"currentCharge":"7.9","isCharging":"TRUE"}}"#).unwrap();
+        let np = NetworkPacket::unserialize(
+            r#"{"id":1,"type":"kdeconnect.battery","body":{"currentCharge":"7.9","isCharging":"TRUE"}}"#,
+        )
+        .unwrap();
         assert_eq!(
             packet_received(&np, &mut cb, 1),
             Some(PluginEvent::Battery(BatteryInfo {
@@ -209,32 +201,18 @@ mod tests {
             }
             np
         };
-        assert_eq!(
-            packet_received(&connect(Some(0), Some("a")), &mut cb, 100),
-            None
-        );
-        assert_eq!(
-            packet_received(&connect(None, Some("a")), &mut cb, 100),
-            None
-        );
+        assert_eq!(packet_received(&connect(Some(0), Some("a")), &mut cb, 100), None);
+        assert_eq!(packet_received(&connect(None, Some("a")), &mut cb, 100), None);
         assert_eq!(
             packet_received(&connect(Some(5), Some("a")), &mut cb, 100),
             Some(PluginEvent::Clipboard("a".into()))
         );
         assert_eq!(cb.update_timestamp, 100);
         // Older than our last change: ignored.
-        assert_eq!(
-            packet_received(&connect(Some(99), Some("b")), &mut cb, 200),
-            None
-        );
-        assert_eq!(
-            packet_received(&connect(Some(100), None), &mut cb, 200),
-            None
-        );
+        assert_eq!(packet_received(&connect(Some(99), Some("b")), &mut cb, 200), None);
+        assert_eq!(packet_received(&connect(Some(100), None), &mut cb, 200), None);
         assert_eq!(cb.current_content.as_deref(), Some("a"));
-        assert!(
-            wire(&cb.connect_packet().unwrap()).contains("\"timestamp\":100,\"content\":\"a\"")
-        );
+        assert!(wire(&cb.connect_packet().unwrap()).contains("\"timestamp\":100,\"content\":\"a\""));
     }
 
     #[test]
@@ -246,9 +224,6 @@ mod tests {
         packet_received(&clipboard_packet("x"), &mut cb, 9);
         assert_eq!(cb.update_timestamp, 5);
         packet_received(&clipboard_packet("y"), &mut cb, 9);
-        assert_eq!(
-            (cb.current_content.as_deref(), cb.update_timestamp),
-            (Some("y"), 9)
-        );
+        assert_eq!((cb.current_content.as_deref(), cb.update_timestamp), (Some("y"), 9));
     }
 }

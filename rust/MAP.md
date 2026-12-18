@@ -1,7 +1,7 @@
 # Port map
 
 Goal: a Rust KDE Connect protocol core and CLI client, wire-compatible with the Android app
-(see DECISIONS.md, ADR-001 to ADR-011). The Android UI stays in Kotlin.
+(see DECISIONS.md, ADR-001 to ADR-012). The Android UI stays in Kotlin.
 
 ## Units
 
@@ -13,6 +13,9 @@ Goal: a Rust KDE Connect protocol core and CLI client, wire-compatible with the 
 | 1 | TLS and pairing (`tls.rs`, `config.rs`, `pairing.rs`) | `PairingHandler.kt`, `helpers/security/SslHelper.kt`, `DeviceHelper.kt` | done: state machine unit-tested; pairing both ways E2E |
 | 1 | Ping, battery, clipboard plugins (`plugins.rs`) | `plugins/ping`, `plugins/battery`, `plugins/clipboard` | done: unit-tested and E2E |
 | 1 | CLI client (`core.rs`, `main.rs`) | parts of `Device.kt` | done |
+| 2 | Share file names and receive rules (`rust/shareapi-rs`) | `helpers/FilesHelper.kt`, `plugins/share/SharePlugin.kt` | 1,809/1,848 cases match; gate waits on accepting 39 lone-surrogate cases (ADR-012) |
+| 2 | Payload transfers (`lan.rs`) | `backends/lan/LanLink.kt` | done: ported by reading, E2E both ways |
+| 2 | Share plugin (`share.rs`) | `plugins/share/` jobs | done: files, text and URLs both ways E2E |
 
 ## Out of scope
 

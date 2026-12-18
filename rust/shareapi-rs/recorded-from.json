@@ -1,0 +1,46 @@
+{
+  "unit": "src/main/kotlin/org/kde/kdeconnect/shareapi/",
+  "files": 2,
+  "fingerprint": "aa1d1350f3ca1dda",
+  "file_sha256": {
+    "src/main/kotlin/org/kde/kdeconnect/shareapi/FilesExcerpt.kt": "eae1177d320783458b53148d600d66ce87de5631e8b244f108d26670810ffef3",
+    "src/main/kotlin/org/kde/kdeconnect/shareapi/ShareApi.kt": "adc1c5a79636ace16826a679cba954338aee323753d858a7c376fb896159f104"
+  },
+  "closure": 2,
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false,
+    "messages": false,
+    "no_messages": false
+  },
+  "time_zone": {
+    "TZ": null,
+    "localtime": "Etc/UTC"
+  },
+  "locale": {
+    "LC_ALL": null,
+    "LC_CTYPE": null,
+    "LC_MESSAGES": null,
+    "LANG": null
+  },
+  "cases": 1848,
+  "cases_hash": "8abe90b05a9d3506",
+  "generated": 1848,
+  "dropped": 0,
+  "inapplicable": 0,
+  "explored": [],
+  "sources": true,
+  "runtime": {
+    "program": "java",
+    "version": "openjdk version \"21.0.13.1\" 2026-11-17"
+  },
+  "invocation": {
+    "args": [
+      "record",
+      "rust/shareapi-rs",
+      "--inputs",
+      "/tmp/share-inputs.jsonl"
+    ],
+    "cwd": "../.."
+  }
+}

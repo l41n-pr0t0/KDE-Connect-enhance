@@ -372,6 +372,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "shareapi-rs",
  "socket2",
  "time",
  "tokio",
@@ -685,6 +686,17 @@ dependencies = [
  "cfg-if",
  "cpufeatures",
  "digest",
+]
+
+[[package]]
+name = "shareapi-rs"
+version = "0.1.0"
+dependencies = [
+ "api-rs",
+ "jni",
+ "mimalloc",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

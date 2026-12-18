@@ -13,9 +13,10 @@ An experiment: how far can [rust-anything](https://github.com/erkamyaman/rust-an
 | --- | ---: | ---: |
 | NetworkPacket + kotlinx JSON codec | 39,483 | 39,480 (3 lone-surrogate cases differ by design), gate passed |
 | Identity, device name filter, pairing verification key | 6,867 | 6,866 (1 lone-surrogate case accepted), gate passed |
+| Share: received file names, share packet rules | 1,848 | 1,809 (39 lone-surrogate cases, waiting for a decision) |
 
 The networking client in `rust/kdeconnect-rs` (LAN discovery, TLS, pairing, ping, battery,
-clipboard) is ported by reading, since sockets and timers cannot be recorded (ADR-010). It pairs
+clipboard, sharing files, text and URLs) is ported by reading, since sockets and timers cannot be recorded (ADR-010). It pairs
 with KDE Connect desktop 23.08 both ways and passes `e2e/desktop.sh`, and two copies pair with
 each other over protocol 8.
 
@@ -28,7 +29,8 @@ cd rust/kdeconnect-rs && cargo build --release
 
 Type commands on stdin: `devices`, `refresh`, `pair <device>`, `accept <device>`,
 `reject <device>`, `unpair <device>`, `ping <device> [message]`, `clip <text>`,
-`battery <charge> <0|1>`, `quit`. A device can be named by a unique prefix of its id. Events
+`battery <charge> <0|1>`, `share <device> <path>`, `share-text <device> <text>`,
+`share-url <device> <url>`, `quit`. Received files go to `--downloads` (default `~/Downloads`). A device can be named by a unique prefix of its id. Events
 (`connected`, `pair-request … key=…`, `paired`, `ping`, `clipboard`, `battery`, …) come out on
 stdout, one per line.
 

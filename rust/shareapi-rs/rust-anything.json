@@ -1,0 +1,82 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "src/main/kotlin/org/kde/kdeconnect/shareapi/",
+  "language": "kotlin",
+  "kind": "ffi",
+  "crate_name": "shareapi-rs",
+  "exports": [
+    {
+      "name": "validFileName",
+      "file": "src/main/kotlin/org/kde/kdeconnect/shareapi/ShareApi.kt",
+      "line": 13,
+      "params": [
+        {
+          "name": "filename",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        },
+        {
+          "name": "existingNames",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false,
+          "native_type": "List<String>"
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "String",
+      "prototype": "org.kde.kdeconnect.shareapi.ShareApiKt.validFileName(String filename, List<String> existingNames)"
+    },
+    {
+      "name": "shareKind",
+      "file": "src/main/kotlin/org/kde/kdeconnect/shareapi/ShareApi.kt",
+      "line": 16,
+      "params": [
+        {
+          "name": "line",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "String",
+      "prototype": "org.kde.kdeconnect.shareapi.ShareApiKt.shareKind(String line)"
+    },
+    {
+      "name": "receiveFileBatch",
+      "file": "src/main/kotlin/org/kde/kdeconnect/shareapi/ShareApi.kt",
+      "line": 19,
+      "params": [
+        {
+          "name": "line",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false,
+          "native_type": "String"
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false,
+      "native_return": "List<String>",
+      "prototype": "org.kde.kdeconnect.shareapi.ShareApiKt.receiveFileBatch(String line)"
+    }
+  ],
+  "classes": [],
+  "js_only": []
+}

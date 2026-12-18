@@ -2,9 +2,7 @@
 //! callbacks behind [`PairingHost`] so it can be driven by the client and by tests alike.
 
 use api_rs::port::NetworkPacket;
-use identityapi_rs::port::identity::{
-    PACKET_TYPE_PAIR, timestamp_accepted, verification_key_bytes,
-};
+use identityapi_rs::port::identity::{PACKET_TYPE_PAIR, timestamp_accepted, verification_key_bytes};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PairState {
@@ -60,10 +58,7 @@ fn pair_packet(pair: bool) -> NetworkPacket {
 
 impl PairingHandler {
     pub fn new(state: PairState) -> Self {
-        PairingHandler {
-            state,
-            pairing_timestamp: 0,
-        }
+        PairingHandler { state, pairing_timestamp: 0 }
     }
 
     pub fn packet_received(&mut self, np: &NetworkPacket, host: &mut dyn PairingHost) {
@@ -125,21 +120,12 @@ impl PairingHandler {
     }
 
     /// `verificationKey()`, from the two certificates' encoded public keys.
-    pub fn verification_key(
-        &self,
-        protocol_version: i32,
-        mine: &[u8],
-        peer: &[u8],
-    ) -> Option<String> {
+    pub fn verification_key(&self, protocol_version: i32, mine: &[u8], peer: &[u8]) -> Option<String> {
         if protocol_version >= 8 {
             if self.state != PairState::Requested && self.state != PairState::RequestedByPeer {
                 None
             } else {
-                Some(verification_key_bytes(
-                    mine,
-                    peer,
-                    Some(self.pairing_timestamp),
-                ))
+                Some(verification_key_bytes(mine, peer, Some(self.pairing_timestamp)))
             }
         } else {
             Some(verification_key_bytes(mine, peer, None))
@@ -255,11 +241,7 @@ mod tests {
         }
         fn pairing_successful(&mut self) -> Result<(), String> {
             self.log.push("successful".into());
-            if self.fail_success {
-                Err("store".into())
-            } else {
-                Ok(())
-            }
+            if self.fail_success { Err("store".into()) } else { Ok(()) }
         }
         fn unpaired(&mut self) {
             self.log.push("unpaired".into());
@@ -275,11 +257,7 @@ mod tests {
     }
 
     fn host(version: i32) -> Host {
-        Host {
-            version,
-            now: 1_700_000_000,
-            ..Default::default()
-        }
+        Host { version, now: 1_700_000_000, ..Default::default() }
     }
 
     #[test]
@@ -318,10 +296,7 @@ mod tests {
         // request_pairing while the peer asked accepts their request.
         p.request_pairing(&mut h);
         assert_eq!(p.state, PairState::Paired);
-        assert_eq!(
-            h.sent,
-            vec!["{\"id\":0,\"type\":\"kdeconnect.pair\",\"body\":{\"pair\":true}}\n"]
-        );
+        assert_eq!(h.sent, vec!["{\"id\":0,\"type\":\"kdeconnect.pair\",\"body\":{\"pair\":true}}\n"]);
         assert_eq!(h.log, vec!["incoming", "successful"]);
     }
 
@@ -332,10 +307,7 @@ mod tests {
         p.packet_received(&pair(true, Some(h.now + 1801)), &mut h);
         assert_eq!(p.state, PairState::NotPaired);
         p.packet_received(&pair(true, None), &mut h);
-        assert_eq!(
-            h.log,
-            vec!["failed: Device clocks are out of sync", "unpaired"]
-        );
+        assert_eq!(h.log, vec!["failed: Device clocks are out of sync", "unpaired"]);
         // Protocol 7 peers send no timestamp.
         let mut h = host(7);
         p.packet_received(&pair(true, None), &mut h);
@@ -364,14 +336,7 @@ mod tests {
         let mut r = PairingHandler::new(PairState::RequestedByPeer);
         r.timed_out(&mut h);
         assert_eq!(r.state, PairState::NotPaired);
-        assert_eq!(
-            h.log,
-            vec![
-                "failed: Canceled by other peer",
-                "unpaired",
-                "failed: Timed out"
-            ]
-        );
+        assert_eq!(h.log, vec!["failed: Canceled by other peer", "unpaired", "failed: Timed out"]);
     }
 
     #[test]

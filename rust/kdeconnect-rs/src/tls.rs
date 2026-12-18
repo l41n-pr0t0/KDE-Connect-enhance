@@ -11,9 +11,7 @@ use rustls::crypto::{
 };
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName, UnixTime};
 use rustls::server::danger::{ClientCertVerified, ClientCertVerifier};
-use rustls::{
-    ClientConfig, DigitallySignedStruct, DistinguishedName, Error, ServerConfig, SignatureScheme,
-};
+use rustls::{ClientConfig, DigitallySignedStruct, DistinguishedName, Error, ServerConfig, SignatureScheme};
 
 // ring is deprecated in rustls 0.23 only for lacking post-quantum key exchange, which TLS 1.2
 // cannot use anyway; it avoids the C toolchain aws-lc-rs needs.
@@ -30,10 +28,7 @@ struct AcceptAny {
 
 impl AcceptAny {
     fn new(client_auth_mandatory: bool) -> Self {
-        AcceptAny {
-            algorithms: provider().signature_verification_algorithms,
-            client_auth_mandatory,
-        }
+        AcceptAny { algorithms: provider().signature_verification_algorithms, client_auth_mandatory }
     }
 }
 
@@ -134,11 +129,7 @@ pub fn client_config(cert_der: &[u8], key_pem: &str) -> Result<Arc<ClientConfig>
 
 /// `useClientMode = false`, with `needClientAuth` for trusted devices and `wantClientAuth`
 /// otherwise.
-pub fn server_config(
-    cert_der: &[u8],
-    key_pem: &str,
-    trusted: bool,
-) -> Result<Arc<ServerConfig>, Error> {
+pub fn server_config(cert_der: &[u8], key_pem: &str, trusted: bool) -> Result<Arc<ServerConfig>, Error> {
     let config = ServerConfig::builder_with_provider(provider())
         .with_protocol_versions(&[&rustls::version::TLS12])?
         .with_client_cert_verifier(Arc::new(AcceptAny::new(trusted)))

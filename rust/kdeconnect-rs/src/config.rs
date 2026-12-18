@@ -11,9 +11,7 @@ use std::path::{Path, PathBuf};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as B64;
 use identityapi_rs::port::identity::{DeviceType, filter_name, valid_device_id};
-use rcgen::{
-    CertificateParams, DistinguishedName, DnType, KeyPair, PKCS_ECDSA_P384_SHA384, SerialNumber,
-};
+use rcgen::{CertificateParams, DistinguishedName, DnType, KeyPair, PKCS_ECDSA_P384_SHA384, SerialNumber};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -70,18 +68,14 @@ impl Config {
         if let Some(name) = name {
             me.device_name = filter_name(name);
         }
-        fs::write(
-            &me_path,
-            serde_json::to_vec_pretty(&me).map_err(io::Error::other)?,
-        )?;
+        fs::write(&me_path, serde_json::to_vec_pretty(&me).map_err(io::Error::other)?)?;
 
         let key_path = dir.join("private_key.pem");
         let cert_path = dir.join("certificate.der");
         let key_pem = match fs::read_to_string(&key_path) {
             Ok(pem) => pem,
             Err(_) => {
-                let key =
-                    KeyPair::generate_for(&PKCS_ECDSA_P384_SHA384).map_err(io::Error::other)?;
+                let key = KeyPair::generate_for(&PKCS_ECDSA_P384_SHA384).map_err(io::Error::other)?;
                 let pem = key.serialize_pem();
                 fs::write(&key_path, &pem)?;
                 let _ = fs::remove_file(&cert_path);
@@ -107,8 +101,7 @@ impl Config {
     }
 
     fn trusted_path(&self, device_id: &str) -> Option<PathBuf> {
-        valid_device_id(device_id)
-            .then(|| self.dir.join("trusted").join(format!("{device_id}.json")))
+        valid_device_id(device_id).then(|| self.dir.join("trusted").join(format!("{device_id}.json")))
     }
 
     pub fn trusted(&self, device_id: &str) -> Option<TrustedDevice> {
@@ -129,13 +122,9 @@ impl Config {
     }
 
     pub fn save_trusted(&self, device: &TrustedDevice) -> io::Result<()> {
-        let path = self
-            .trusted_path(&device.device_id)
-            .ok_or_else(|| io::Error::other("invalid device id"))?;
-        fs::write(
-            path,
-            serde_json::to_vec_pretty(device).map_err(io::Error::other)?,
-        )
+        let path =
+            self.trusted_path(&device.device_id).ok_or_else(|| io::Error::other("invalid device id"))?;
+        fs::write(path, serde_json::to_vec_pretty(device).map_err(io::Error::other)?)
     }
 
     pub fn remove_trusted(&self, device_id: &str) {
@@ -152,11 +141,7 @@ pub fn encode_certificate(der: &[u8]) -> String {
 fn hostname() -> String {
     let name = fs::read_to_string("/etc/hostname").unwrap_or_default();
     let name = filter_name(name.trim());
-    if name.is_empty() {
-        "KDE Connect Rust".into()
-    } else {
-        name
-    }
+    if name.is_empty() { "KDE Connect Rust".into() } else { name }
 }
 
 /// `SslHelper.initialiseCertificate`: self-signed, CN = device id, OU = KDE Connect, O = KDE,
@@ -193,8 +178,5 @@ pub fn cert_public_key(der: &[u8]) -> Option<Vec<u8>> {
 /// `SslHelper.getCertificateHash`: SHA-256 of the certificate, as `aa:bb:...:`.
 pub fn certificate_hash(der: &[u8]) -> String {
     use sha2::{Digest, Sha256};
-    Sha256::digest(der)
-        .iter()
-        .map(|b| format!("{b:02x}:"))
-        .collect()
+    Sha256::digest(der).iter().map(|b| format!("{b:02x}:")).collect()
 }

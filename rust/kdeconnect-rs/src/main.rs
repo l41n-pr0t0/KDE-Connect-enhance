@@ -2,7 +2,8 @@
 //!
 //! Commands are read from stdin, one per line (`devices`, `refresh`, `pair <device>`,
 //! `accept <device>`, `reject <device>`, `unpair <device>`, `ping <device> [message]`,
-//! `clip <text>`, `battery <charge> <0|1>`, `quit`); events are written to stdout, one per line.
+//! `clip <text>`, `battery <charge> <0|1>`, `share <device> <path>`,
+//! `share-text <device> <text>`, `share-url <device> <url>`, `quit`); events are written to stdout, one per line.
 
 use std::net::IpAddr;
 use std::path::PathBuf;
@@ -14,35 +15,31 @@ use kdeconnect_rs::lan::LanLinkProvider;
 use tokio::io::AsyncBufReadExt;
 use tokio::sync::mpsc;
 
-const USAGE: &str = "usage: kdeconnect-rs [--config DIR] [--name NAME] [--peer IP]...";
+const USAGE: &str = "usage: kdeconnect-rs [--config DIR] [--name NAME] [--downloads DIR] [--peer IP]...";
 
 struct Args {
     config: PathBuf,
     name: Option<String>,
+    downloads: PathBuf,
     peers: Vec<IpAddr>,
 }
 
 fn parse_args() -> Result<Args, String> {
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."));
+    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
     let mut args = Args {
         config: home.join(".config/kdeconnect-rs"),
         name: None,
+        downloads: home.join("Downloads"),
         peers: Vec::new(),
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
-        let mut value = || {
-            it.next()
-                .ok_or_else(|| format!("{arg} needs a value\n{USAGE}"))
-        };
+        let mut value = || it.next().ok_or_else(|| format!("{arg} needs a value\n{USAGE}"));
         match arg.as_str() {
             "--config" => args.config = PathBuf::from(value()?),
             "--name" => args.name = Some(value()?),
-            "--peer" => args
-                .peers
-                .push(value()?.parse().map_err(|e| format!("--peer: {e}"))?),
+            "--downloads" => args.downloads = PathBuf::from(value()?),
+            "--peer" => args.peers.push(value()?.parse().map_err(|e| format!("--peer: {e}"))?),
             "-h" | "--help" => return Err(USAGE.into()),
             _ => return Err(format!("unknown argument {arg}\n{USAGE}")),
         }
@@ -96,7 +93,7 @@ async fn main() {
         // Without stdin the client keeps running until it is stopped.
         std::future::pending::<()>().await;
     });
-    Core::new(config, provider).run(link_rx, cmd_rx).await;
+    Core::new(config, provider, args.downloads).run(link_rx, cmd_rx).await;
     // The stdin reader blocks a thread the runtime would wait for on shutdown.
     std::process::exit(0);
 }

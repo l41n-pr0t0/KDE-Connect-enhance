@@ -2,6 +2,7 @@
 //! pairing and plugins, driven by link events, pairing timers and user commands on one task.
 
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -10,9 +11,10 @@ use identityapi_rs::port::identity::{DeviceIdentity, PACKET_TYPE_PAIR};
 use tokio::sync::mpsc;
 
 use crate::config::{self, Config, TrustedDevice};
-use crate::lan::{LanLinkProvider, Link, LinkEvent};
+use crate::lan::{IncomingPayload, LanLinkProvider, Link, LinkEvent};
 use crate::pairing::{PairState, PairingHandler, PairingHost};
 use crate::plugins::{self, BatteryInfo, Clipboard, PluginEvent};
+use crate::share::{self, Received};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
@@ -25,6 +27,10 @@ pub enum Command {
     Ping(String, Option<String>),
     /// A local clipboard change, sent to every paired device.
     Clip(String),
+    /// A file to a device (`share <device> <path>`).
+    ShareFile(String, PathBuf),
+    ShareText(String, String),
+    ShareUrl(String, String),
     /// This device's battery, sent to every paired device.
     Battery(BatteryInfo),
     Quit,
@@ -35,11 +41,7 @@ impl Command {
         let line = line.trim_end_matches(['\r', '\n']);
         let (word, rest) = line.split_once(' ').unwrap_or((line, ""));
         let need = |what: &str| {
-            if rest.is_empty() {
-                Err(format!("usage: {word} {what}"))
-            } else {
-                Ok(rest.to_string())
-            }
+            if rest.is_empty() { Err(format!("usage: {word} {what}")) } else { Ok(rest.to_string()) }
         };
         Ok(match word {
             "devices" => Command::Devices,
@@ -56,6 +58,16 @@ impl Command {
                 }
             }
             "clip" => Command::Clip(need("<text>")?),
+            "share" | "share-text" | "share-url" => {
+                let rest = need("<device> <path|text|url>")?;
+                let (dev, what) = rest.split_once(' ').ok_or(format!("usage: {word} <device> <what>"))?;
+                let (dev, what) = (dev.to_string(), what.to_string());
+                match word {
+                    "share" => Command::ShareFile(dev, PathBuf::from(what)),
+                    "share-text" => Command::ShareText(dev, what),
+                    _ => Command::ShareUrl(dev, what),
+                }
+            }
             "battery" => {
                 let rest = need("<charge> <charging:0|1>")?;
                 let mut it = rest.split_whitespace();
@@ -98,6 +110,9 @@ struct Device {
 }
 
 pub struct Core {
+    downloads: PathBuf,
+    /// The running upload job of each device, fed new files through its channel.
+    uploads: std::collections::HashMap<String, mpsc::UnboundedSender<Vec<PathBuf>>>,
     config: Arc<Config>,
     provider: Arc<LanLinkProvider>,
     devices: BTreeMap<String, Device>,
@@ -129,11 +144,8 @@ impl PairingHost for Host<'_> {
     }
     fn start_timer(&mut self, secs: u64) {
         self.device.timer_generation += 1;
-        let (id, generation, tx) = (
-            self.device.identity.id.clone(),
-            self.device.timer_generation,
-            self.timer_tx.clone(),
-        );
+        let (id, generation, tx) =
+            (self.device.identity.id.clone(), self.device.timer_generation, self.timer_tx.clone());
         tokio::spawn(async move {
             tokio::time::sleep(Duration::from_secs(secs)).await;
             let _ = tx.send((id, generation));
@@ -160,9 +172,7 @@ impl PairingHost for Host<'_> {
             protocol_version: d.identity.protocol_version,
             certificate: config::encode_certificate(&d.certificate),
         };
-        self.config
-            .save_trusted(&trusted)
-            .map_err(|e| e.to_string())?;
+        self.config.save_trusted(&trusted).map_err(|e| e.to_string())?;
         emit(format!("paired {}", d.identity.id));
         // The plugins load for the newly paired device.
         if let (Some(link), Some(np)) = (&d.link, self.clipboard.connect_packet()) {
@@ -180,15 +190,15 @@ impl PairingHost for Host<'_> {
 fn verification_key(config: &Config, device: &Device) -> Option<String> {
     let mine = config::cert_public_key(&config.cert_der)?;
     let peer = config::cert_public_key(&device.certificate)?;
-    device
-        .pairing
-        .verification_key(device.identity.protocol_version, &mine, &peer)
+    device.pairing.verification_key(device.identity.protocol_version, &mine, &peer)
 }
 
 impl Core {
-    pub fn new(config: Arc<Config>, provider: Arc<LanLinkProvider>) -> Self {
+    pub fn new(config: Arc<Config>, provider: Arc<LanLinkProvider>, downloads: PathBuf) -> Self {
         let (timer_tx, timer_rx) = mpsc::unbounded_channel();
         let mut core = Core {
+            downloads,
+            uploads: Default::default(),
             config,
             provider,
             devices: BTreeMap::new(),
@@ -207,9 +217,7 @@ impl Core {
                     identity: DeviceIdentity {
                         id: t.device_id,
                         name: t.device_name,
-                        device_type: identityapi_rs::port::identity::DeviceType::from_name(
-                            &t.device_type,
-                        ),
+                        device_type: identityapi_rs::port::identity::DeviceType::from_name(&t.device_type),
                         protocol_version: t.protocol_version,
                         incoming_capabilities: None,
                         outgoing_capabilities: None,
@@ -266,11 +274,7 @@ impl Core {
         device.pairing = handler;
         let key = || verification_key(&self.config, device).unwrap_or_default();
         if incoming {
-            emit(format!(
-                "pair-request {id} key={} name={}",
-                key(),
-                json(&device.identity.name)
-            ));
+            emit(format!("pair-request {id} key={} name={}", key(), json(&device.identity.name)));
         } else if before != PairState::Requested && device.pairing.state == PairState::Requested {
             emit(format!("pair-requested {id} key={}", key()));
         }
@@ -281,11 +285,7 @@ impl Core {
 
     fn link_event(&mut self, event: LinkEvent) {
         match event {
-            LinkEvent::Connected {
-                info,
-                link,
-                updated,
-            } => {
+            LinkEvent::Connected { info, link, updated } => {
                 let id = info.identity.id.clone();
                 let trusted = self.config.trusted(&id).is_some();
                 emit(format!(
@@ -328,16 +328,14 @@ impl Core {
                     }
                 }
             }
-            LinkEvent::Packet {
-                device_id,
-                link_id: _,
-                np,
-            } => self.packet_received(&device_id, np),
+            LinkEvent::Packet { device_id, link_id: _, np, payload } => {
+                self.packet_received(&device_id, np, payload)
+            }
         }
     }
 
     /// `Device.onPacketReceived`.
-    fn packet_received(&mut self, id: &str, np: NetworkPacket) {
+    fn packet_received(&mut self, id: &str, np: NetworkPacket, payload: Option<IncomingPayload>) {
         if np.r#type == PACKET_TYPE_PAIR {
             self.with_pairing(id, |p, host| p.packet_received(&np, host));
             return;
@@ -350,6 +348,10 @@ impl Core {
             self.with_pairing(id, |p, host| p.unpair(host));
             return;
         }
+        if np.r#type.starts_with("kdeconnect.share.request") {
+            self.share_received(id, np, payload);
+            return;
+        }
         match plugins::packet_received(&np, &mut self.clipboard, now_millis()) {
             Some(PluginEvent::Ping(message)) => emit(format!("ping {id} {}", json(&message))),
             Some(PluginEvent::Battery(b)) => {
@@ -358,19 +360,68 @@ impl Core {
                     b.current_charge, b.is_charging, b.threshold_event
                 ));
             }
-            Some(PluginEvent::Clipboard(content)) => {
-                emit(format!("clipboard {id} {}", json(&content)))
-            }
+            Some(PluginEvent::Clipboard(content)) => emit(format!("clipboard {id} {}", json(&content))),
             None => {}
         }
     }
 
-    fn timer_fired(&mut self, id: &str, generation: u64) {
-        if self
+    /// `SharePlugin.onPacketReceived`.
+    fn share_received(&mut self, id: &str, np: NetworkPacket, payload: Option<IncomingPayload>) {
+        match share::classify(&np) {
+            Received::Text(text) => {
+                emit(format!("share-text {id} {}", json(&text)));
+                // The text is put on the clipboard, and a clipboard change goes to every
+                // paired device, as on Android.
+                self.local_clipboard_change(&text);
+            }
+            Received::Url(url) => emit(format!("share-url {id} {}", json(&url))),
+            Received::Update { number_of_files, total_payload_size } => {
+                emit(format!("share-update {id} files={number_of_files} bytes={total_payload_size}"));
+            }
+            Received::File => {
+                let (id, dir) = (id.to_string(), self.downloads.clone());
+                tokio::spawn(async move {
+                    match share::receive_file(np, payload, &dir).await {
+                        Ok((path, n)) => {
+                            emit(format!("file-received {id} {n} {}", json(&path.to_string_lossy())))
+                        }
+                        Err(e) => emit(format!("file-failed {id} {}", json(&e))),
+                    }
+                });
+            }
+            Received::Nothing => {}
+        }
+    }
+
+    fn local_clipboard_change(&mut self, text: &str) -> Option<usize> {
+        if !self.clipboard.local_change(text, now_millis()) {
+            return None;
+        }
+        let links = self.paired_links();
+        for link in &links {
+            link.send(&plugins::clipboard_packet(text));
+        }
+        Some(links.len())
+    }
+
+    fn paired_link(&self, query: &str) -> Option<(String, Link)> {
+        let Some(id) = self.resolve(query) else {
+            emit(format!("error no device {query}"));
+            return None;
+        };
+        let link = self
             .devices
-            .get(id)
-            .is_some_and(|d| d.timer_generation == generation)
-        {
+            .get(&id)
+            .filter(|d| d.pairing.state == PairState::Paired)
+            .and_then(|d| d.link.clone());
+        if link.is_none() {
+            emit(format!("error not paired and reachable {id}"));
+        }
+        Some((id, link?))
+    }
+
+    fn timer_fired(&mut self, id: &str, generation: u64) {
+        if self.devices.get(id).is_some_and(|d| d.timer_generation == generation) {
             self.with_pairing(id, |p, host| p.timed_out(host));
         }
     }
@@ -407,20 +458,12 @@ impl Core {
         };
         match command {
             Command::Devices => {
-                emit(format!(
-                    "me {} name={}",
-                    self.config.device_id,
-                    json(&self.config.device_name)
-                ));
+                emit(format!("me {} name={}", self.config.device_id, json(&self.config.device_name)));
                 for (id, d) in &self.devices {
                     emit(format!(
                         "device {id} {:?} {} v{} name={}",
                         d.pairing.state,
-                        if d.link.is_some() {
-                            "reachable"
-                        } else {
-                            "unreachable"
-                        },
+                        if d.link.is_some() { "reachable" } else { "unreachable" },
                         d.identity.protocol_version,
                         json(&d.identity.name)
                     ));
@@ -458,21 +501,43 @@ impl Core {
                         .is_some_and(|l| l.send(&plugins::ping_packet(message.as_deref())));
                     emit(format!(
                         "{} {id}",
-                        if sent {
-                            "sent ping"
-                        } else {
-                            "error not paired and reachable"
-                        }
+                        if sent { "sent ping" } else { "error not paired and reachable" }
                     ));
                 }
             }
             Command::Clip(text) => {
-                if self.clipboard.local_change(&text, now_millis()) {
-                    let links = self.paired_links();
-                    for link in &links {
-                        link.send(&plugins::clipboard_packet(&text));
-                    }
-                    emit(format!("sent clipboard to {} device(s)", links.len()));
+                if let Some(n) = self.local_clipboard_change(&text) {
+                    emit(format!("sent clipboard to {n} device(s)"));
+                }
+            }
+            Command::ShareText(q, text) => {
+                if let Some((id, link)) = self.paired_link(&q) {
+                    link.send(&share::text_packet(&text));
+                    emit(format!("sent text {id}"));
+                }
+            }
+            Command::ShareUrl(q, url) => {
+                if let Some((id, link)) = self.paired_link(&q) {
+                    link.send(&share::url_packet(&url));
+                    emit(format!("sent url {id}"));
+                }
+            }
+            Command::ShareFile(q, path) => {
+                if let Some((id, link)) = self.paired_link(&q) {
+                    // `sendFiles`: join the running job, or start one.
+                    let paths = match self.uploads.get(&id) {
+                        Some(tx) => match tx.send(vec![path]) {
+                            Ok(()) => return,
+                            Err(mpsc::error::SendError(paths)) => paths,
+                        },
+                        None => vec![path],
+                    };
+                    let (tx, rx) = mpsc::unbounded_channel();
+                    self.uploads.insert(id.clone(), tx);
+                    tokio::spawn(share::UploadJob::new().run(link, paths, rx, move |r| match r {
+                        Ok(name) => emit(format!("sent file {id} {}", json(&name))),
+                        Err(e) => emit(format!("send-failed {id} {}", json(&e))),
+                    }));
                 }
             }
             Command::Battery(info) => {
@@ -497,21 +562,11 @@ mod tests {
             Command::parse("ping abc hello there"),
             Ok(Command::Ping("abc".into(), Some("hello there".into())))
         );
-        assert_eq!(
-            Command::parse("ping abc\n"),
-            Ok(Command::Ping("abc".into(), None))
-        );
-        assert_eq!(
-            Command::parse("clip  two spaces"),
-            Ok(Command::Clip(" two spaces".into()))
-        );
+        assert_eq!(Command::parse("ping abc\n"), Ok(Command::Ping("abc".into(), None)));
+        assert_eq!(Command::parse("clip  two spaces"), Ok(Command::Clip(" two spaces".into())));
         assert_eq!(
             Command::parse("battery 55 1"),
-            Ok(Command::Battery(BatteryInfo {
-                current_charge: 55,
-                is_charging: true,
-                threshold_event: 0
-            }))
+            Ok(Command::Battery(BatteryInfo { current_charge: 55, is_charging: true, threshold_event: 0 }))
         );
         assert!(Command::parse("pair").is_err());
         assert!(Command::parse("fly").is_err());

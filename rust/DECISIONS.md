@@ -108,3 +108,23 @@ Status: accepted (2026-12-18), chosen by Navi
 Context: `filterDeviceName` keeps the first 32 UTF-16 units, so a name of 31 letters and an
 emoji keeps half of the emoji's surrogate pair. A Rust String cannot hold it.
 Decision: accept that one case in `rust/identityapi-rs/known-diffs.jsonl`; the port gives U+FFFD.
+
+## ADR-012: Wave 2 is payload transfers and the share plugin
+Status: accepted (2026-12-18)
+Context: share and SFTP need payloads; Navi asked to go ahead with the recommended wave 2.
+Decision: port `FilesHelper`'s file-name cleaning and `SharePlugin`'s receive decisions through
+verbatim excerpts in `src/main/kotlin/org/kde/kdeconnect/shareapi/` (ADR-008), recorded and gated
+as `rust/shareapi-rs`. Port `LanLink`'s payload sockets, `CompositeUploadFileJob` and
+`CompositeReceiveFileJob` by reading, in `rust/kdeconnect-rs` (`lan.rs`, `share.rs`).
+Deviations, each on purpose:
+- KDE Connect desktop closes payload sockets without a TLS close_notify. The JVM reads that as
+  the end of the stream and rustls as an error, so the port ends the stream there too; the size
+  check still catches a short payload, as in the original.
+- Received files go to `--downloads` (default `~/Downloads`); there are no notifications, and
+  received text and URLs are printed (text still goes to the clipboard, which, as on Android,
+  sends it on to every paired device's clipboard).
+Finding: `trimFilename` cuts names longer than 255 UTF-8 bytes by deleting UTF-16 units from the
+middle and inserting `...` there, so a long name with emoji can be saved with half an emoji
+(a lone surrogate) on each side of the `...`. 39 recorded cases show it; a Rust String cannot
+hold that, so the port gives U+FFFD (`rust/shareapi-rs/known-diffs.jsonl`, waiting for Navi's
+decision before gate accepts them).
