@@ -676,3 +676,18 @@ It now compares against its own package name.
 
 Checked on the Galaxy S24 Ultra: installed, "Rust-connect" with the new icon in the launcher and
 notifications, Rust codec loaded, paired with the Rust desktop (phone-initiated) and a ping shown.
+
+## ADR-030: A Black theme for AMOLED screens in Rust-connect
+
+Navi asked for a "Black" option in the app's theme setting.
+
+Decision: Settings > Choose theme gains "Black (AMOLED)": the dark theme with true-black
+backgrounds and surfaces, and cards a step above black (#0B0B0B to #1C1C1C), the same tones as
+the icon sheet. The views get it from a style laid over the theme before each screen is created
+(after the dynamic colours, so it wins over them) and a black window background, as some screens
+create their window before `super.onCreate`; the Compose screens get the same colours in
+`KdeTheme`. The option is added in code, not in the translated theme lists, whose translations
+would be one entry short. Dark and Black share Android's night mode, so switching between them
+redraws the screen itself.
+
+Checked on the Galaxy S24 Ultra: the device list, a device page and Settings are #000000.

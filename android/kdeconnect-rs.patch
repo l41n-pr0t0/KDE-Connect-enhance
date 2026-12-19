@@ -494,7 +494,7 @@ index 30a12780..2bbb14e9 100644
  
          // Pad the drawer header directly: DrawerLayout's default child dispatch stops at
 diff --git a/src/main/java/org/kde/kdeconnect/ui/SettingsFragment.kt b/src/main/java/org/kde/kdeconnect/ui/SettingsFragment.kt
-index 16d45d6f..d67b84f3 100644
+index 16d45d6f..4d4fae3f 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/SettingsFragment.kt
 +++ b/src/main/java/org/kde/kdeconnect/ui/SettingsFragment.kt
 @@ -64,6 +64,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
@@ -505,7 +505,26 @@ index 16d45d6f..d67b84f3 100644
              persistentNotificationPref(context),
              trustedNetworkPref(context),
              devicesByIpPref(context),
-@@ -142,6 +143,15 @@ class SettingsFragment : PreferenceFragmentCompat() {
+@@ -130,18 +131,32 @@ class SettingsFragment : PreferenceFragmentCompat() {
+         key = KEY_APP_THEME
+         setTitle(R.string.theme_dialog_title)
+         setDialogTitle(R.string.theme_dialog_title)
+-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setEntries(R.array.theme_list_v28) else setEntries(R.array.theme_list)
+-        setEntryValues(R.array.theme_list_values)
++        // Rust-connect: Black added here, so translated lists one entry short cannot break it
++        val names = context.resources.getStringArray(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) R.array.theme_list_v28 else R.array.theme_list)
++        entries = names + "Black (AMOLED)"
++        entryValues = context.resources.getStringArray(R.array.theme_list_values) + ThemeUtil.BLACK_MODE
+         setDefaultValue(ThemeUtil.DEFAULT_MODE)
+         summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
+         onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _: Preference?, new: Any? ->
+             if (new is String) {
++                val wasBlack = value == ThemeUtil.BLACK_MODE
+                 applyTheme(new)
++                // Dark and Black share the night mode, so Android does not redraw between them.
++                if (wasBlack != (new == ThemeUtil.BLACK_MODE)) activity?.recreate()
+             }
+             true
          }
      }
  
@@ -606,11 +625,125 @@ index 00000000..e9d5ffeb
 +        }
 +    }
 +}
+diff --git a/src/main/java/org/kde/kdeconnect/ui/ThemeUtil.kt b/src/main/java/org/kde/kdeconnect/ui/ThemeUtil.kt
+index 4a902f8e..e0fadcf9 100644
+--- a/src/main/java/org/kde/kdeconnect/ui/ThemeUtil.kt
++++ b/src/main/java/org/kde/kdeconnect/ui/ThemeUtil.kt
+@@ -6,6 +6,12 @@
+ package org.kde.kdeconnect.ui
+ 
+ import android.app.Application
++import android.graphics.Color
++import android.graphics.drawable.ColorDrawable
++import android.app.Activity
++import android.content.Context
++import android.os.Bundle
++import org.kde.kdeconnect_tp.R
+ import android.os.Build
+ import android.util.Log
+ import androidx.appcompat.app.AppCompatDelegate
+@@ -22,13 +28,19 @@ object ThemeUtil {
+     const val DARK_MODE: String = "dark"
+     const val DEFAULT_MODE: String = "default"
+ 
++    /** Rust-connect: dark, with true-black backgrounds for AMOLED screens. */
++    const val BLACK_MODE: String = "black"
++
++    fun isBlack(context: Context): Boolean =
++        PreferenceManager.getDefaultSharedPreferences(context).getString("theme_pref", DEFAULT_MODE) == BLACK_MODE
++
+     fun applyTheme(themePref: String) {
+         when (themePref) {
+             LIGHT_MODE -> {
+                 AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+             }
+ 
+-            DARK_MODE -> {
++            DARK_MODE, BLACK_MODE -> {
+                 AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
+             }
+ 
+@@ -57,5 +69,23 @@ object ThemeUtil {
+             .getString("theme_pref", DEFAULT_MODE)!!
+         DynamicColors.applyToActivitiesIfAvailable(application)
+         applyTheme(appTheme)
++        // After the dynamic colours, so the black backgrounds win over them.
++        application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
++            // Before onCreate, as some screens create their window before calling super.onCreate.
++            override fun onActivityPreCreated(activity: Activity, savedInstanceState: Bundle?) {
++                if (isBlack(activity)) activity.theme.applyStyle(R.style.RustConnectBlack, true)
++            }
++            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
++                if (!isBlack(activity)) return
++                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) activity.theme.applyStyle(R.style.RustConnectBlack, true)
++                activity.window.setBackgroundDrawable(ColorDrawable(Color.BLACK))
++            }
++            override fun onActivityStarted(activity: Activity) {}
++            override fun onActivityResumed(activity: Activity) {}
++            override fun onActivityPaused(activity: Activity) {}
++            override fun onActivityStopped(activity: Activity) {}
++            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
++            override fun onActivityDestroyed(activity: Activity) {}
++        })
+     }
+ }
+diff --git a/src/main/java/org/kde/kdeconnect/ui/compose/KdeTheme.kt b/src/main/java/org/kde/kdeconnect/ui/compose/KdeTheme.kt
+index 622702f3..eddd2699 100644
+--- a/src/main/java/org/kde/kdeconnect/ui/compose/KdeTheme.kt
++++ b/src/main/java/org/kde/kdeconnect/ui/compose/KdeTheme.kt
+@@ -15,6 +15,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
+ import androidx.compose.material3.dynamicLightColorScheme
+ import androidx.compose.material3.lightColorScheme
+ import androidx.compose.runtime.Composable
++import androidx.compose.ui.graphics.Color
+ 
+ @Composable
+ fun KdeTheme(context : Context, content: @Composable () -> Unit) {
+@@ -29,8 +30,15 @@ fun KdeTheme(context : Context, content: @Composable () -> Unit) {
+             false -> lightColorScheme()
+         }
+     }
++    // Rust-connect: the Black theme
++    val scheme = if (isSystemInDarkTheme() && org.kde.kdeconnect.ui.ThemeUtil.isBlack(context)) colorScheme.copy(
++        background = Color.Black, surface = Color.Black, surfaceDim = Color.Black,
++        surfaceContainerLowest = Color.Black, surfaceContainerLow = Color(0xFF0B0B0B),
++        surfaceContainer = Color(0xFF101010), surfaceContainerHigh = Color(0xFF161616),
++        surfaceContainerHighest = Color(0xFF1C1C1C), surfaceBright = Color(0xFF1C1C1C),
++    ) else colorScheme
+     MaterialTheme(
+-        colorScheme = colorScheme,
++        colorScheme = scheme,
+         content = content,
+     )
+ }
 diff --git a/src/main/res/values/styles.xml b/src/main/res/values/styles.xml
-index 20718e6a..18d35d9a 100644
+index 20718e6a..53e81172 100644
 --- a/src/main/res/values/styles.xml
 +++ b/src/main/res/values/styles.xml
-@@ -31,6 +31,8 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
+@@ -19,6 +19,22 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
+     </style>
+ 
+     <!-- Show the overflow menu below the "three dots" button instead of on top of it, like the Compose menus -->
++    <!-- Rust-connect: the Black theme, laid over the dark one -->
++    <style name="RustConnectBlack" parent="">
++        <item name="android:colorBackground">#000000</item>
++        <item name="android:windowBackground">@android:color/black</item>
++        <item name="android:statusBarColor">@android:color/transparent</item>
++        <item name="android:navigationBarColor">@android:color/black</item>
++        <item name="colorSurface">#000000</item>
++        <item name="colorSurfaceDim">#000000</item>
++        <item name="colorSurfaceBright">#1C1C1C</item>
++        <item name="colorSurfaceContainerLowest">#000000</item>
++        <item name="colorSurfaceContainerLow">#0B0B0B</item>
++        <item name="colorSurfaceContainer">#101010</item>
++        <item name="colorSurfaceContainerHigh">#161616</item>
++        <item name="colorSurfaceContainerHighest">#1C1C1C</item>
++    </style>
++
+     <style name="KdeConnectOverflowMenuStyle" parent="Widget.Material3.PopupMenu.Overflow">
+         <item name="overlapAnchor">false</item>
+     </style>
+@@ -31,6 +47,8 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
      </style>
  
      <style name="KdeConnectTheme.NoActionBar" parent="KdeConnectThemeBase.NoActionBar">
