@@ -198,6 +198,21 @@ one number is refused, with the candidates listed. Incoming and missed calls pri
 line and show a notification through `notify-send`, and playing media players are paused while
 the phone rings or you talk and resumed after the call.
 
+## Android app
+
+`android/build-apk.sh` builds "KDE Connect (Rust)" (`org.kde.kdeconnect_rs`): the KDE Connect
+Android app at v1.37.6 with `rust/api-rs` linked through JNI, so every packet the phone sends or
+receives is encoded and decoded by the Rust codec (ADR-027). It installs beside the store app.
+
+```sh
+android/build-apk.sh            # fetches a JDK 21 and the Android SDK into your home if missing
+adb install ../apk-build/kdeconnect-rs.apk
+adb logcat -s KDE/RustCodec     # "Rust packet codec loaded: true"
+```
+
+The app's source is fetched outside the repository; `android/kdeconnect-rs.patch` holds our
+changes. Needs rustup's `aarch64-linux-android` target and `cargo-ndk`.
+
 ## Testing
 
 ```sh

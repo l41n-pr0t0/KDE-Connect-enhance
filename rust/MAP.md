@@ -33,6 +33,7 @@ Goal: a Rust KDE Connect protocol core and CLI client, wire-compatible with the 
 | 7 | Bluetooth multiplexer (`mux.rs`) | `backends/bluetooth/ConnectionMultiplexer.kt` | done: ported by reading, unit tests (ADR-021) |
 | 7 | Bluetooth links (`bluetooth.rs`) | `backends/bluetooth/BluetoothLinkProvider.kt`, `BluetoothLink.kt` | done: ported by reading, two copies over one stream; no radio test yet (ADR-021) |
 | 8 | Run command, computer side (`remote.rs`); offline transfer queue (`queue.rs`, `core.rs`); ringing this computer (`phone.rs`) | desktop `plugins/runcommand`, `plugins/findthisdevice`; the queue is new (ADR-025) | done: unit tests, `e2e/runqueue.sh` |
+| 8 | Android app with the Rust packet codec (`android/build-apk.sh`, `android/kdeconnect-rs.patch`) | the app at v1.37.6, `NetworkPacket.kt` | done: APK builds, `NetworkPacketTest` on the Rust codec (ADR-027) |
 
 ## Out of scope
 

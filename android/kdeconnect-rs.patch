@@ -1,0 +1,154 @@
+diff --git a/build.gradle.kts b/build.gradle.kts
+index befd003b..e12acd73 100644
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -39,12 +39,13 @@ android {
+     namespace = "org.kde.kdeconnect_tp"
+     compileSdk = 37
+     defaultConfig {
+-        applicationId = "org.kde.kdeconnect_tp"
++        applicationId = "org.kde.kdeconnect_rs" // KDE Connect (Rust): installs beside the store app
+         minSdk = 23
+         targetSdk = 37
+         versionCode = 13706
+-        versionName = "1.37.6"
++        versionName = "1.37.6-rs"
+         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
++        ndk { abiFilters += "arm64-v8a" }
+     }
+     buildFeatures {
+         viewBinding = true
+@@ -86,8 +87,6 @@ android {
+             isMinifyEnabled = false
+             isShrinkResources = false
+             signingConfig = signingConfigs.getByName("debug")
+-            applicationIdSuffix = ".debug"
+-            versionNameSuffix = "-debug"
+         }
+         getByName("release") {
+             isMinifyEnabled = true
+@@ -353,6 +352,8 @@ tasks.named("preBuild") {
+ }
+ 
+ tasks.withType<Test>().configureEach {
++    // host build of the Rust codec (rust/api-rs), so unit tests exercise it too
++    providers.environmentVariable("API_RS_HOST_LIB").orNull?.let { systemProperty("rust-anything.lib.api_rs", it) }
+     testLogging {
+         exceptionFormat = TestExceptionFormat.FULL
+     }
+diff --git a/src/main/AndroidManifest.xml b/src/main/AndroidManifest.xml
+index dd58a5c7..5bf1d5e6 100644
+--- a/src/main/AndroidManifest.xml
++++ b/src/main/AndroidManifest.xml
+@@ -75,7 +75,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
+     <application
+         android:icon="@mipmap/ic_launcher"
+         android:roundIcon="@mipmap/ic_launcher_round"
+-        android:label="@string/kde_connect"
++        android:label="KDE Connect (Rust)"
+         android:banner="@mipmap/ic_launcher_banner"
+         android:supportsRtl="true"
+         android:allowBackup="false"
+diff --git a/src/main/java/org/kde/kdeconnect/NetworkPacket.kt b/src/main/java/org/kde/kdeconnect/NetworkPacket.kt
+index d3999618..80ba8311 100644
+--- a/src/main/java/org/kde/kdeconnect/NetworkPacket.kt
++++ b/src/main/java/org/kde/kdeconnect/NetworkPacket.kt
+@@ -214,7 +214,12 @@ class NetworkPacket private constructor(
+             payloadTransferInfo = if (hasPayload) payloadTransferInfo else null,
+         )
+         try {
+-            return json.encodeToString(serialized) + "\n"
++            val line = json.encodeToString(serialized)
++            if (!RustCodec.active) return line + "\n"
++            // The Rust codec writes the wire bytes; it encodes with id 0, so put the real id back
++            val rust = RustCodec.reserialize(line)
++            check(rust.startsWith(RustCodec.ID_ZERO)) { "unexpected Rust codec output" }
++            return "{\"id\":${serialized.id}," + rust.substring(RustCodec.ID_ZERO.length)
+         } catch (e : OutOfMemoryError) {
+             throw RuntimeException("OOM serializing packet of type $type", e)
+         }
+@@ -290,7 +295,9 @@ class NetworkPacket private constructor(
+ 
+         @Throws(SerializationException::class)
+         fun unserialize(s: String): NetworkPacket {
+-            val serialized = json.decodeFromString<SerializedPacket>(s)
++            // The Rust codec decides whether a line is a valid packet and normalizes it
++            val line = if (RustCodec.active) RustCodec.reserialize(s) else s
++            val serialized = json.decodeFromString<SerializedPacket>(line)
+             val payloadSize = serialized.payloadSize
+             val payload = if (payloadSize != null) Payload(payloadSize) else null
+             val payloadTransferInfo = if (payloadSize != null) {
+@@ -302,3 +309,27 @@ class NetworkPacket private constructor(
+         }
+     }
+ }
++
++/** KDE Connect (Rust): packet lines go through the Rust codec (rust/api-rs) over JNI, or Kotlin alone if it can't load. */
++internal object RustCodec {
++    const val ID_ZERO = "{\"id\":0,"
++    private const val TAG = "KDE/RustCodec"
++
++    val active: Boolean = try {
++        val ok = rustanything.ApiRsNative.call_packetType("{\"type\":\"t\",\"body\":{}}") == "t"
++        log { android.util.Log.i(TAG, "Rust packet codec loaded: $ok") }
++        ok
++    } catch (e: Throwable) { // UnsatisfiedLinkError, ExceptionInInitializerError
++        log { android.util.Log.w(TAG, "Rust packet codec unavailable, using Kotlin", e) }
++        false
++    }
++
++    fun reserialize(line: String): String = try {
++        rustanything.ApiRsNative.call_reserialize(line)
++    } catch (e: RuntimeException) {
++        throw SerializationException(e.message, e)
++    }
++
++    // android.util.Log isn't available in host unit tests
++    private inline fun log(block: () -> Unit) = try { block() } catch (_: RuntimeException) { System.err.println("$TAG: codec active check ran without Android logging") }
++}
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/share/CompositeReceiveFileJob.kt b/src/main/java/org/kde/kdeconnect/plugins/share/CompositeReceiveFileJob.kt
+index 52421a5a..95d9c1d7 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/share/CompositeReceiveFileJob.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/share/CompositeReceiveFileJob.kt
+@@ -372,7 +372,7 @@ class CompositeReceiveFileJob(device: Device, onFinished: (ShareJob) -> Unit)
+         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+             // Nougat and later require "content://" uris instead of "file://" uris
+             val file = File(fileDocument.uri.path ?: "")
+-            val contentUri = FileProvider.getUriForFile(device.context, "org.kde.kdeconnect_tp.fileprovider", file)
++            val contentUri = FileProvider.getUriForFile(device.context, "${device.context.packageName}.fileprovider", file)
+             intent.setDataAndType(contentUri, mimeType)
+             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+         } else {
+diff --git a/src/main/res/xml/fileprovider_paths.xml b/src/main/res/xml/fileprovider_paths.xml
+index 62f0b5fb..f12965da 100644
+--- a/src/main/res/xml/fileprovider_paths.xml
++++ b/src/main/res/xml/fileprovider_paths.xml
+@@ -10,5 +10,5 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
+     <external-path
+         name="external_files"
+         path="." />
+-    <external-path name="images" path="Android/data/org.kde.kdeconnect_tp/files/Pictures" />
++    <external-path name="images" path="Android/data/org.kde.kdeconnect_rs/files/Pictures" />
+ </paths>
+diff --git a/src/test/java/org/kde/kdeconnect/NetworkPacketTest.kt b/src/test/java/org/kde/kdeconnect/NetworkPacketTest.kt
+index 9a7dcf6b..1ac10731 100644
+--- a/src/test/java/org/kde/kdeconnect/NetworkPacketTest.kt
++++ b/src/test/java/org/kde/kdeconnect/NetworkPacketTest.kt
+@@ -16,6 +16,17 @@ import java.security.cert.Certificate
+ 
+ class NetworkPacketTest {
+ 
++    @Test
++    fun testRustCodecIsUsedWhenBuilt() {
++        // set by build.gradle.kts from API_RS_HOST_LIB (the host build of rust/api-rs)
++        if (System.getProperty("rust-anything.lib.api_rs") != null) {
++            Assert.assertTrue("Rust codec should be active", RustCodec.active)
++            val np = NetworkPacket("kdeconnect.ping")
++            np["x"] = 1
++            Assert.assertEquals(np.serialize().substringAfter(','), RustCodec.reserialize(np.serialize()).substringAfter(','))
++        }
++    }
++
+     @Test
+     fun testNetworkPacket() {
+         val np = NetworkPacket("com.test")

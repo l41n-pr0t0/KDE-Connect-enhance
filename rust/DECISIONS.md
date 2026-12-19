@@ -286,7 +286,6 @@ Checked: unit tests (adb output, phone facts, matching, input arguments) and `e2
 unknown phone linked, quit) with stand-ins for adb and scrcpy; real scrcpy 1.25 accepts the
 arguments. Not checked here: a real phone (no USB in the test machine).
 
-
 ## ADR-019: Connecting without a shared Wi-Fi: hotspots, other networks, mDNS and a relay
 Status: accepted (2026-12-18)
 Context: Navi asked for devices that talk without sharing one local network: Bluetooth,
@@ -453,6 +452,36 @@ E2E: `e2e/browse.sh` runs two copies on loopback; one serves a folder with `--sf
 other browses it, lists and reads files through a real sshfs mount, sees nothing outside the
 folder, and checks the mount is gone after `unmount`, after the server's client quits and after
 its own `quit`.
+
+## ADR-027: An installable Android app with the Rust packet codec linked through JNI
+Status: accepted (2026-12-19)
+Context: the crates were checked against recordings and the CLI client, but nothing put Rust
+inside the Android app itself, which ADR-001 left for later ("it can call the core over JNI").
+`rust/api-rs` already builds as a `cdylib` with generated JNI bindings (`rustanything.ApiRsNative`).
+Decision: `android/build-apk.sh` builds "KDE Connect (Rust)", the KDE Connect Android app at tag
+v1.37.6 with `android/kdeconnect-rs.patch` applied. The app's source is fetched outside the
+repository (as ADR-014 does for the originals); only our diff is kept.
+- applicationId `org.kde.kdeconnect_rs`, label "KDE Connect (Rust)", so it installs beside the
+  store app (`org.kde.kdeconnect_tp`) and its debug build. The debug build type drops its
+  `.debug` suffix. The only package-derived authority is `${applicationId}.fileprovider`; the
+  one place that hard-coded `org.kde.kdeconnect_tp.fileprovider` (`CompositeReceiveFileJob`)
+  now uses the package name, and the external Pictures path follows the new id. No
+  `<permission>`, account type or other provider is declared.
+- `libapi_rs.so` for arm64-v8a (cargo-ndk, NDK 30) goes into `src/main/jniLibs`, and the generated
+  `rustanything/*.java` bindings are copied from the crate (class `rustanything.ApiRsNative`,
+  symbols `Java_rustanything_ApiRsNative_*`, unchanged).
+- `NetworkPacket.serialize()` and `unserialize()` go through the binding's `reserialize`
+  (decode and re-encode with the kotlinx port): every incoming line is accepted or rejected by
+  Rust, and Kotlin builds its object from Rust's normalized output; every outgoing line's bytes
+  are Rust's encoding of the packet, with the real `id` put back (the facade writes 0, ADR-003).
+  A Rust error becomes the `SerializationException` the callers catch. If the library does not
+  load, a warning is logged (`KDE/RustCodec`) and Kotlin alone is used.
+- The rest of the app (plugins, UI, TLS, discovery) is still Kotlin; getters and setters stay
+  on Kotlin's map, since `reserialize` is the only whole-packet entry point the binding has.
+Checked: `NetworkPacketTest` with a host build of the library (`API_RS_HOST_LIB`, passed to the
+JVM as `rust-anything.lib.api_rs`), including a test that fails unless the Rust codec is active;
+`aapt2 dump badging` (package, label, `native-code: 'arm64-v8a'`) and `lib/arm64-v8a/libapi_rs.so`
+in the APK. Pairing on a phone is left to the person installing it.
 
 ## ADR-028: Mirroring without a cable, phone audio and phone settings, from real-phone testing
 Status: accepted (2026-12-19)
