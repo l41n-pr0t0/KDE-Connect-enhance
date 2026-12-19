@@ -1,5 +1,5 @@
 diff --git a/build.gradle.kts b/build.gradle.kts
-index befd003b..e12acd73 100644
+index befd003b..6f944baa 100644
 --- a/build.gradle.kts
 +++ b/build.gradle.kts
 @@ -39,12 +39,13 @@ android {
@@ -7,7 +7,7 @@ index befd003b..e12acd73 100644
      compileSdk = 37
      defaultConfig {
 -        applicationId = "org.kde.kdeconnect_tp"
-+        applicationId = "org.kde.kdeconnect_rs" // KDE Connect (Rust): installs beside the store app
++        applicationId = "io.github.l41n_pr0t0.rustconnect" // Rust-connect: its own app, beside KDE Connect
          minSdk = 23
          targetSdk = 37
          versionCode = 13706
@@ -37,7 +37,7 @@ index befd003b..e12acd73 100644
          exceptionFormat = TestExceptionFormat.FULL
      }
 diff --git a/src/main/AndroidManifest.xml b/src/main/AndroidManifest.xml
-index dd58a5c7..5bf1d5e6 100644
+index dd58a5c7..6aeae4af 100644
 --- a/src/main/AndroidManifest.xml
 +++ b/src/main/AndroidManifest.xml
 @@ -75,7 +75,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
@@ -45,12 +45,12 @@ index dd58a5c7..5bf1d5e6 100644
          android:icon="@mipmap/ic_launcher"
          android:roundIcon="@mipmap/ic_launcher_round"
 -        android:label="@string/kde_connect"
-+        android:label="KDE Connect (Rust)"
++        android:label="Rust-connect"
          android:banner="@mipmap/ic_launcher_banner"
          android:supportsRtl="true"
          android:allowBackup="false"
 diff --git a/src/main/java/org/kde/kdeconnect/NetworkPacket.kt b/src/main/java/org/kde/kdeconnect/NetworkPacket.kt
-index d3999618..80ba8311 100644
+index d3999618..3182ed91 100644
 --- a/src/main/java/org/kde/kdeconnect/NetworkPacket.kt
 +++ b/src/main/java/org/kde/kdeconnect/NetworkPacket.kt
 @@ -214,7 +214,12 @@ class NetworkPacket private constructor(
@@ -83,7 +83,7 @@ index d3999618..80ba8311 100644
      }
  }
 +
-+/** KDE Connect (Rust): packet lines go through the Rust codec (rust/api-rs) over JNI, or Kotlin alone if it can't load. */
++/** Rust-connect: packet lines go through the Rust codec (rust/api-rs) over JNI, or Kotlin alone if it can't load. */
 +internal object RustCodec {
 +    const val ID_ZERO = "{\"id\":0,"
 +    private const val TAG = "KDE/RustCodec"
@@ -106,6 +106,19 @@ index d3999618..80ba8311 100644
 +    // android.util.Log isn't available in host unit tests
 +    private inline fun log(block: () -> Unit) = try { block() } catch (_: RuntimeException) { System.err.println("$TAG: codec active check ran without Android logging") }
 +}
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/notifications/NotificationsPlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/notifications/NotificationsPlugin.kt
+index bc0efef2..e2a7f9a7 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/notifications/NotificationsPlugin.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/notifications/NotificationsPlugin.kt
+@@ -212,7 +212,7 @@ class NotificationsPlugin : Plugin(), NotificationReceiver.NotificationListener
+             }
+         }
+ 
+-        if ("org.kde.kdeconnect_tp" == packageName || "org.kde.kdeconnect_tp.debug" == packageName) {
++        if (context.packageName == packageName) {
+             // Don't send our own notifications
+             return
+         }
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/share/CompositeReceiveFileJob.kt b/src/main/java/org/kde/kdeconnect/plugins/share/CompositeReceiveFileJob.kt
 index 52421a5a..95d9c1d7 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/share/CompositeReceiveFileJob.kt
@@ -120,7 +133,7 @@ index 52421a5a..95d9c1d7 100644
              intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
          } else {
 diff --git a/src/main/res/xml/fileprovider_paths.xml b/src/main/res/xml/fileprovider_paths.xml
-index 62f0b5fb..f12965da 100644
+index 62f0b5fb..c6dd7461 100644
 --- a/src/main/res/xml/fileprovider_paths.xml
 +++ b/src/main/res/xml/fileprovider_paths.xml
 @@ -10,5 +10,5 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
@@ -128,7 +141,7 @@ index 62f0b5fb..f12965da 100644
          name="external_files"
          path="." />
 -    <external-path name="images" path="Android/data/org.kde.kdeconnect_tp/files/Pictures" />
-+    <external-path name="images" path="Android/data/org.kde.kdeconnect_rs/files/Pictures" />
++    <external-path name="images" path="Android/data/io.github.l41n_pr0t0.rustconnect/files/Pictures" />
  </paths>
 diff --git a/src/test/java/org/kde/kdeconnect/NetworkPacketTest.kt b/src/test/java/org/kde/kdeconnect/NetworkPacketTest.kt
 index 9a7dcf6b..1ac10731 100644

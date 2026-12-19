@@ -237,13 +237,14 @@ the phone rings or you talk and resumed after the call.
 
 ## Android app
 
-`android/build-apk.sh` builds "KDE Connect (Rust)" (`org.kde.kdeconnect_rs`): the KDE Connect
-Android app at v1.37.6 with `rust/api-rs` linked through JNI, so every packet the phone sends or
-receives is encoded and decoded by the Rust codec (ADR-027). It installs beside the store app.
+`android/build-apk.sh` builds **Rust-connect** (`io.github.l41n_pr0t0.rustconnect`): the KDE
+Connect Android app at v1.37.6 with its own name and logo (`android/branding`, ADR-029) and
+`rust/api-rs` linked through JNI, so every packet the phone sends or receives is encoded and
+decoded by the Rust codec (ADR-027). It is a separate app and can sit beside KDE Connect.
 
 ```sh
 android/build-apk.sh            # fetches a JDK 21 and the Android SDK into your home if missing
-adb install ../apk-build/kdeconnect-rs.apk
+adb install ../apk-build/rust-connect.apk
 adb logcat -s KDE/RustCodec     # "Rust packet codec loaded: true"
 ```
 

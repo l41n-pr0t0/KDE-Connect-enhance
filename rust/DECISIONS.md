@@ -641,3 +641,22 @@ away, and `uninstall.sh --purge`; `ctl` against the installed client in a contai
 network. Not checked: enabling the service under a real login session and the firewall steps
 (no systemd or firewalld in the containers).
 
+
+## ADR-029: The phone app is Rust-connect, with its own name, logo and package
+
+Navi wants the phone side to be its own app, not something that looks like KDE Connect.
+
+Decision: the APK from ADR-027 is renamed **Rust-connect**, package
+`io.github.l41n_pr0t0.rustconnect` (no `org.kde` namespace), with a new logo: two linked white
+rings on rust orange, in `android/branding/res` (adaptive launcher icon with a themed variant,
+PNGs for Android 6-7, and the notification icon). `build-apk.sh` copies the branding over the app
+and renames the strings that name this app, in every language; the four that mean KDE Connect on
+the computer or KDE's credits keep the name, and the About KDE screen keeps KDE's logo, as the
+licence's attribution. The code namespace (`org.kde.kdeconnect_tp.R`) is unchanged.
+
+Found while doing it: the app skipped forwarding its own notifications by comparing against the
+store package names, so under any other package it sent its own notifications to the computer.
+It now compares against its own package name.
+
+Checked on the Galaxy S24 Ultra: installed, "Rust-connect" with the new icon in the launcher and
+notifications, Rust codec loaded, paired with the Rust desktop (phone-initiated) and a ping shown.
