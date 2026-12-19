@@ -156,8 +156,8 @@ fn text_and_files(rest: &str) -> (String, Vec<PathBuf>) {
 struct SmsDesk {
     paired: Vec<PairedDevice>,
     caches: std::collections::HashMap<String, Store>,
-    /// The thread each device was last asked for, until its reply comes.
-    pending: std::collections::HashMap<String, i64>,
+    /// The threads each device was asked for, until their replies come.
+    pending: std::collections::HashMap<String, std::collections::HashSet<i64>>,
 }
 
 impl SmsDesk {
@@ -177,7 +177,9 @@ impl SmsDesk {
     fn messages(&mut self, device: &str, np: &NetworkPacket) -> Out {
         let list: Vec<Message> =
             np.get_json_array("messages").unwrap_or(&[]).iter().filter_map(Message::from_json).collect();
-        let reply_to = self.pending.get(device).copied().filter(|t| list.iter().all(|m| m.thread_id == *t));
+        let reply_to = list.first().map(|m| m.thread_id).filter(|t| {
+            list.iter().all(|m| m.thread_id == *t) && self.pending.get(device).is_some_and(|p| p.contains(t))
+        });
         let store = self.cache(device);
         let before = store.newest_timestamp();
         let mut out = Out::default();
@@ -195,7 +197,7 @@ impl SmsDesk {
             }
         }
         if let Some(t) = reply_to {
-            self.pending.remove(device);
+            self.pending.entry(device.to_string()).or_default().remove(&t);
             let mut page = list;
             page.sort_by_key(|m| (m.date, m.uid));
             out.events.extend(page.iter().map(|m| message_line("sms-msg", device, m)));
@@ -325,7 +327,7 @@ impl Plugin for SmsDesk {
                 np.set_long("threadID", thread);
                 np.set_long("rangeStartTimestamp", start);
                 np.set_long("numberToRequest", PAGE);
-                self.pending.insert(d.id.clone(), thread);
+                self.pending.entry(d.id.clone()).or_default().insert(thread);
                 Ok((Target::Device(d.id), Out::send(np)))
             })(),
             "sms-send" => self.send(rest, false),
@@ -804,5 +806,22 @@ mod tests {
         assert_eq!(resolve(&paired, "abc1").unwrap().id, "abc1");
         assert!(resolve(&paired, "abc").unwrap_err().contains("ambiguous"));
         assert!(resolve(&paired, "").is_err());
+    }
+
+    #[test]
+    fn several_threads_requested_at_once_all_load() {
+        let reply = |t: i64| {
+            NetworkPacket::unserialize(&format!(
+                r#"{{"id":1,"type":"kdeconnect.sms.messages","body":{{"messages":[{{"addresses":[{{"address":"1"}}],"body":"x","date":{t},"type":1,"read":0,"thread_id":{t},"_id":{t}}}]}}}}"#
+            ))
+            .unwrap()
+        };
+        let mut sms = SmsDesk::default();
+        sms.pending.entry("dev".into()).or_default().extend([3, 5]);
+        for t in [5, 3] {
+            let events = sms.messages("dev", &reply(t)).events;
+            assert!(events.iter().any(|e| e == &format!("sms-thread-loaded dev {t} 1")), "{events:?}");
+        }
+        assert!(sms.pending["dev"].is_empty());
     }
 }
