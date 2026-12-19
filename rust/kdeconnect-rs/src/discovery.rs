@@ -167,7 +167,10 @@ pub async fn maintain(
         let now = address_set();
         if now != last {
             let shown: Vec<String> = now.iter().map(|a| a.to_string()).collect();
-            println!("network changed {}", if shown.is_empty() { "-".into() } else { shown.join(",") });
+            crate::core::emit(format!(
+                "network changed {}",
+                if shown.is_empty() { "-".into() } else { shown.join(",") }
+            ));
             last = now;
             // `onNetworkChange`: give the new network a moment, then announce and look.
             tokio::time::sleep(Duration::from_millis(500)).await;

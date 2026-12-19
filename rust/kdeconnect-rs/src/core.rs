@@ -102,9 +102,11 @@ impl Command {
     }
 }
 
-/// A line for whoever drives the client; one event per line on stdout.
-fn emit(line: String) {
+/// A line for whoever drives the client; one event per line on stdout and to the control
+/// socket's connections.
+pub fn emit(line: String) {
     println!("{line}");
+    crate::control::publish(&line);
 }
 
 /// Writes a plugin's incoming payload to `path` (through a temporary file), then prints `done`.

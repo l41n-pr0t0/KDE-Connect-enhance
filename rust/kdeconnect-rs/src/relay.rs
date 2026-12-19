@@ -196,7 +196,7 @@ impl RelayClient {
         if answer != "OK" {
             return Err(io::Error::other(answer));
         }
-        println!("relay connected {}", self.address());
+        crate::core::emit(format!("relay connected {}", self.address()));
         let (read_half, mut write_half) = stream.into_split();
         let (tx, mut rx) = mpsc::unbounded_channel::<String>();
         *self.control.lock().unwrap() = Some(tx.clone());

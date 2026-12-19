@@ -5,6 +5,42 @@ An experiment: how far can [rust-anything](https://github.com/erkamyaman/rust-an
 
 - `rust/` holds the Rust crates, the recordings (`cases.jsonl`) and the port's plan (`rust/MAP.md`).
 
+## Install
+
+On Fedora, Debian, Ubuntu or Arch, as your own user (not root):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/KDE-Connect-enhance/main/install.sh | sh
+```
+
+It installs what is missing with your package manager (git, a C compiler, pkg-config; and when
+packaged: adb, scrcpy, sshfs, wl-clipboard, xclip, notify-send, paplay, wtype; asking for sudo
+only then), Rust with rustup if `cargo` is missing or too old, builds the client from
+`~/.local/share/kdeconnect-rs/src`, puts `kdeconnect-rs` and `kdeconnect-relay` in
+`~/.local/bin`, starts the systemd user service `kdeconnect-rs` (and at every login), and opens
+UDP and TCP 1714-1764 in firewalld or an active ufw. Run it again to update. Stop a desktop
+KDE Connect (`kdeconnectd`) first: both use the same ports.
+
+The service listens for commands on `$XDG_RUNTIME_DIR/kdeconnect-rs.sock`:
+
+```sh
+kdeconnect-rs ctl devices                 # any command from the list below; prints the reply
+kdeconnect-rs ctl pair <device>
+journalctl --user -u kdeconnect-rs -f     # every event the client prints
+systemctl --user restart kdeconnect-rs    # options: systemctl --user edit kdeconnect-rs
+```
+
+`ctl` prints what comes back until it has been quiet for 0.7 s (`ctl --control PATH ...` for
+another socket); any program can instead keep a connection to the socket open, write commands
+one per line and read events as they come. To remove it (`-s -- --purge` also deletes the
+keys, paired devices and the source):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/KDE-Connect-enhance/main/uninstall.sh | sh
+```
+
+To install from another clone or branch: `KDECONNECT_RS_REPO=/path/or/url KDECONNECT_RS_BRANCH=name sh install.sh`.
+
 ## Status
 
 | Unit | Recorded cases | Rust matches |
@@ -56,7 +92,8 @@ cd rust/kdeconnect-rs && cargo build --release
 Type commands on stdin: `devices`, `refresh`, `pair <device>`, `accept <device>`,
 `reject <device>`, `unpair <device>`, `ping <device> [message]`, `clip <text>`,
 `battery <charge> <0|1>`, `share <device> <path>`, `share-text <device> <text>`,
-`share-url <device> <url>`, `quit`. Received files go to `--downloads` (default `~/Downloads`).
+`share-url <device> <url>`, `quit`. `--control PATH` also takes commands on a unix socket
+(see Install). Received files go to `--downloads` (default `~/Downloads`).
 Add `--sftp-dir DIR` (repeatable) to let paired desktops browse those folders with "Browse device";
 nothing outside them is served.
 The other way, `browse <device>` mounts a paired phone's storage with sshfs (as the desktop's

@@ -29,7 +29,8 @@ use tokio::sync::mpsc;
 const USAGE: &str = "usage: kdeconnect-rs [--config DIR] [--name NAME] [--downloads DIR] [--peer HOST[:PORT]]... \
 [--accept-remote none|paired|all] [--no-mdns] [--no-bluetooth] [--relay HOST[:PORT] --relay-group PHRASE [--relay-key KEY]] \
 [--sftp-dir DIR]... [--input auto|uinput|wtype|x11|none] [--contacts DIR] [--mirror auto|manual|off] [--adb PATH] \
-[--scrcpy PATH] [--scrcpy-arg ARG]...";
+[--scrcpy PATH] [--scrcpy-arg ARG]... [--control PATH]
+       kdeconnect-rs ctl [--control PATH] <command...>";
 
 struct Args {
     config: PathBuf,
@@ -44,6 +45,7 @@ struct Args {
     relay: Option<String>,
     relay_group: Option<String>,
     relay_key: Option<String>,
+    control: Option<PathBuf>,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -61,6 +63,7 @@ fn parse_args() -> Result<Args, String> {
         relay: None,
         relay_group: None,
         relay_key: None,
+        control: None,
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -85,6 +88,7 @@ fn parse_args() -> Result<Args, String> {
             "--adb" => args.mirror.adb = value()?,
             "--scrcpy" => args.mirror.scrcpy = value()?,
             "--scrcpy-arg" => args.mirror.scrcpy_args.get_or_insert_with(Vec::new).push(value()?),
+            "--control" => args.control = Some(PathBuf::from(value()?)),
             "-h" | "--help" => return Err(USAGE.into()),
             _ => return Err(format!("unknown argument {arg}\n{USAGE}")),
         }
@@ -97,6 +101,23 @@ fn parse_args() -> Result<Args, String> {
 
 #[tokio::main]
 async fn main() {
+    let argv: Vec<String> = std::env::args().collect();
+    if argv.get(1).map(String::as_str) == Some("ctl") {
+        let (path, words) = match argv.get(2).map(String::as_str) {
+            Some("--control") if argv.len() > 3 => (PathBuf::from(&argv[3]), &argv[4..]),
+            _ => (kdeconnect_rs::control::default_path(), &argv[2..]),
+        };
+        if words.is_empty() {
+            eprintln!("{USAGE}");
+            std::process::exit(2);
+        }
+        let quiet = std::time::Duration::from_millis(700);
+        if let Err(e) = kdeconnect_rs::control::ctl(&path, &words.join(" "), quiet).await {
+            eprintln!("cannot reach the client at {}: {e}", path.display());
+            std::process::exit(1);
+        }
+        return;
+    }
     let args = match parse_args() {
         Ok(a) => a,
         Err(e) => {
@@ -166,6 +187,7 @@ async fn main() {
     );
 
     let (cmd_tx, cmd_rx) = mpsc::unbounded_channel();
+    let control_tx = cmd_tx.clone();
     tokio::spawn(async move {
         let mut lines = tokio::io::BufReader::new(tokio::io::stdin()).lines();
         while let Ok(Some(line)) = lines.next_line().await {
@@ -182,6 +204,12 @@ async fn main() {
         // Without stdin the client keeps running until it is stopped.
         std::future::pending::<()>().await;
     });
+    if let Some(path) = &args.control
+        && let Err(e) = kdeconnect_rs::control::listen(path, control_tx)
+    {
+        eprintln!("--control {}: {e}", path.display());
+        std::process::exit(1);
+    }
     let sftp_storage = if args.sftp_dirs.is_empty() {
         None
     } else {

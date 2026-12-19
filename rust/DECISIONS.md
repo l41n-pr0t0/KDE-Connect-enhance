@@ -599,3 +599,45 @@ own session bus with a fake player and a logging `notify-send`: contacts sync, s
 resync; list, thread, paging; download an image; send to a number with emoji, to a contact
 name, a refused ambiguous name, a group with an image, a reply; an incoming push; ringing with
 notification, pause, mute, missed call, resume; offline reading.
+
+## ADR-026: One-command install on Linux, as a user service with a control socket
+
+Status: accepted, 2026-12-19.
+
+Context: running the client meant a checkout, a toolchain and a terminal kept open for stdin.
+Navi asked for one command that installs it on Fedora, Debian/Ubuntu and Arch.
+
+Decision:
+- `install.sh` and `uninstall.sh` at the repository root, POSIX sh that works piped from curl.
+  The installer finds dnf, apt-get or pacman; installs the missing build tools (git, a C
+  compiler, pkg-config, curl; the rest of the crate, libdbus included, builds from source) and,
+  when the distro packages them, the runtime tools (adb, scrcpy, sshfs, wl-clipboard, xclip,
+  libnotify, a sound player, wtype); an unpackaged optional tool is skipped with a message.
+  sudo runs only when something is missing; without root and without a terminal for the
+  password it prints the command and goes on. Rust comes from rustup in the home folder when
+  cargo is missing or older than the crate's `rust-version`.
+- The source is cloned into `~/.local/share/kdeconnect-rs/src` (fetched and reset on later
+  runs), built with `cargo build --release --locked` and copied into `~/.local/bin` by
+  rename, so a running service keeps its binary until restarted. No prebuilt binaries: there
+  are no release assets yet.
+- A systemd user unit, enabled and restarted on every run. Without a user manager (containers)
+  the unit is written and not enabled.
+- The client has no terminal as a service, so `--control PATH` (`control.rs`) listens on a
+  unix socket, mode 0600 (anyone who can write to it controls the device): each line is a
+  command, and a connection receives every event line printed while it is open, plus its own
+  parse errors. `kdeconnect-rs ctl` sends one command and prints the lines until 0.7 s of
+  quiet. The client already kept running at stdin EOF.
+- Firewall: UDP and TCP 1714-1764 in firewalld (permanent, then reload) or an active ufw. Only
+  rules the installer added are recorded (`~/.local/share/kdeconnect-rs/firewall`) and
+  `uninstall.sh` removes only those. `uninstall.sh --purge` also removes the configuration and
+  the source; packages stay.
+- `KDECONNECT_RS_REPO` and `KDECONNECT_RS_BRANCH` point the clone elsewhere (used by the tests).
+
+Checked: a unit test of the socket (commands in, its own error and published events out, mode
+0600); the installer piped into sh as a user with sudo in podman containers of Fedora 45,
+Ubuntu 24.04, Debian stable and Arch: packages, `kdeconnect-rs --help`, the unit file
+(`systemd-analyze --user verify` where present), a second run as an update with sudo taken
+away, and `uninstall.sh --purge`; `ctl` against the installed client in a container without
+network. Not checked: enabling the service under a real login session and the firewall steps
+(no systemd or firewalld in the containers).
+

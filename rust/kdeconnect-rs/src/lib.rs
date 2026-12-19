@@ -7,6 +7,7 @@
 pub mod bluetooth;
 pub mod browse;
 pub mod config;
+pub mod control;
 pub mod core;
 pub mod deskphone;
 pub mod discovery;

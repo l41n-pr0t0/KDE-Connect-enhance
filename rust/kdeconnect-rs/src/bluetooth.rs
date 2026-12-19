@@ -141,7 +141,10 @@ impl BluetoothLinkProvider {
             busy: Mutex::new(HashSet::new()),
             look_now: Notify::new(),
         });
-        println!("bluetooth ready {}", adapter.address().await.map(|a| a.to_string()).unwrap_or_default());
+        crate::core::emit(format!(
+            "bluetooth ready {}",
+            adapter.address().await.map(|a| a.to_string()).unwrap_or_default()
+        ));
         tokio::spawn(this.clone().accept_loop(handle));
         tokio::spawn(this.clone().look_loop());
         Some(this)

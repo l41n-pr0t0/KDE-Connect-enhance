@@ -339,7 +339,7 @@ fn lock(m: &Mutex<State>) -> MutexGuard<'_, State> {
 }
 
 fn emit(line: String) {
-    println!("{line}");
+    crate::core::emit(line);
 }
 
 fn adb(opts: &Options, serial: Option<&str>, args: &[&str]) -> Result<String, String> {

@@ -1,0 +1,204 @@
+#!/bin/sh
+# Installs or updates kdeconnect-rs for this user (ADR-026):
+#   curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/KDE-Connect-enhance/main/install.sh | sh
+# Fedora (dnf), Debian and Ubuntu (apt-get), Arch (pacman). Run it again to update.
+# Environment: KDECONNECT_RS_REPO (git URL or path to clone, default the GitHub repo),
+# KDECONNECT_RS_BRANCH (default main).
+set -eu
+
+REPO=${KDECONNECT_RS_REPO:-https://github.com/l41n-pr0t0/KDE-Connect-enhance.git}
+BRANCH=${KDECONNECT_RS_BRANCH:-main}
+DATA=${XDG_DATA_HOME:-$HOME/.local/share}/kdeconnect-rs
+SRC=$DATA/src
+BIN=$HOME/.local/bin
+UNIT_DIR=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
+UNIT=kdeconnect-rs.service
+
+say() { printf '==> %s\n' "$*"; }
+warn() { printf 'warning: %s\n' "$*" >&2; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+# sudo only when something needs root: none as root; a password prompt only with a terminal.
+SUDO=
+can_root() {
+    [ "$(id -u)" = 0 ] && return 0
+    have sudo || return 1
+    if sudo -n true 2>/dev/null; then SUDO="sudo -n"; return 0; fi
+    if (: </dev/tty) 2>/dev/null; then SUDO="sudo"; return 0; fi
+    return 1
+}
+
+# Package names: build tools (required), then runtime tools (optional, skipped when the
+# distro does not package them).
+if have dnf; then
+    PM=dnf
+    BUILD="git gcc pkgconf-pkg-config curl ca-certificates"
+    RUNTIME="android-tools scrcpy fuse-sshfs wl-clipboard xclip libnotify pulseaudio-utils wtype"
+    installed() { rpm -q "$1" >/dev/null 2>&1; }
+    available() { dnf -q list --available "$1" >/dev/null 2>&1; }
+    refresh() { :; }
+    pm_install() { $SUDO dnf install -y "$@"; }
+elif have apt-get; then
+    PM=apt-get
+    BUILD="git build-essential pkg-config curl ca-certificates"
+    RUNTIME="adb scrcpy sshfs wl-clipboard xclip libnotify-bin pulseaudio-utils wtype"
+    installed() { dpkg-query -W -f '${Status}' "$1" 2>/dev/null | grep -q 'ok installed'; }
+    # With no package lists yet (fresh images) everything counts as available until refreshed.
+    available() {
+        ls /var/lib/apt/lists/*_Packages* >/dev/null 2>&1 || return 0
+        [ -n "$(apt-cache policy "$1" 2>/dev/null | sed -n 's/^ *Candidate: //p' | grep -v none)" ]
+    }
+    refresh() { $SUDO apt-get update -q >/dev/null; }
+    pm_install() { $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y -q "$@"; }
+elif have pacman; then
+    PM=pacman
+    BUILD="git base-devel pkgconf curl ca-certificates"
+    RUNTIME="android-tools scrcpy sshfs wl-clipboard xclip libnotify libpulse wtype"
+    installed() { pacman -Qq "$1" >/dev/null 2>&1 || pacman -Qqg "$1" >/dev/null 2>&1; }
+    available() { pacman -Si "$1" >/dev/null 2>&1 || pacman -Sg "$1" >/dev/null 2>&1; }
+    refresh() { $SUDO pacman -Sy --noconfirm >/dev/null; }
+    pm_install() { $SUDO pacman -S --needed --noconfirm "$@"; }
+else
+    PM=
+    warn "no dnf, apt-get or pacman: install git, a C compiler, pkg-config and curl yourself"
+fi
+
+if [ -n "$PM" ]; then
+    missing_build=
+    for p in $BUILD; do installed "$p" || missing_build="$missing_build $p"; done
+    missing_rt=
+    for p in $RUNTIME; do
+        if installed "$p"; then :
+        elif available "$p"; then missing_rt="$missing_rt $p"
+        else say "skipping $p: not packaged here"; fi
+    done
+    if [ -n "$missing_build$missing_rt" ]; then
+        if can_root; then
+            say "installing packages with $PM:$missing_build$missing_rt"
+            refresh || warn "could not refresh the package lists"
+            [ -z "$missing_build" ] || pm_install $missing_build
+            want=
+            for p in $missing_rt; do
+                if available "$p"; then want="$want $p"; else say "skipping $p: not packaged here"; fi
+            done
+            if [ -n "$want" ]; then
+                if ! pm_install $want; then
+                    for p in $want; do pm_install "$p" || warn "could not install $p"; done
+                fi
+            fi
+        else
+            warn "root is needed to install:$missing_build$missing_rt"
+            warn "run: sudo $PM install$missing_build$missing_rt   (continuing without them)"
+        fi
+    else
+        say "all packages are installed"
+    fi
+fi
+
+# Rust: the crate needs a recent toolchain, so rustup in the home folder unless cargo is new enough.
+export PATH="$HOME/.cargo/bin:$PATH"
+rust_ok() {
+    v=$(cargo --version 2>/dev/null | cut -d' ' -f2) || return 1
+    [ -n "$v" ] && [ "$(printf '%s\n%s\n' "${1:-0}" "$v" | sort -V | head -n1)" = "${1:-0}" ]
+}
+if have rustup; then
+    say "updating Rust (rustup)"
+    rustup -q toolchain install stable --profile minimal >/dev/null || warn "could not update Rust; using the installed toolchain"
+    rustup -q default stable >/dev/null 2>&1 || true
+elif ! have cargo; then
+    say "installing Rust with rustup into $HOME/.cargo"
+    curl -fsSL https://sh.rustup.rs | sh -s -- -y -q --profile minimal --no-modify-path
+fi
+
+say "getting the source into $SRC"
+mkdir -p "$DATA"
+if [ -d "$SRC/.git" ]; then
+    git -C "$SRC" remote set-url origin "$REPO"
+    git -C "$SRC" fetch -q origin "$BRANCH"
+    git -C "$SRC" reset -q --hard FETCH_HEAD
+else
+    rm -rf "$SRC"
+    git clone -q --branch "$BRANCH" "$REPO" "$SRC"
+fi
+
+CRATE=$SRC/rust/kdeconnect-rs
+need_rust=$(sed -n 's/^rust-version *= *"\(.*\)"/\1/p' "$CRATE/Cargo.toml")
+if ! rust_ok "$need_rust"; then
+    if have rustup; then
+        rustup -q toolchain install stable --profile minimal >/dev/null
+    else
+        say "cargo is older than $need_rust: installing Rust with rustup into $HOME/.cargo"
+        curl -fsSL https://sh.rustup.rs | sh -s -- -y -q --profile minimal --no-modify-path
+    fi
+fi
+
+say "building (cargo build --release; the first build takes a few minutes)"
+(cd "$CRATE" && cargo build -q --release --locked)
+
+mkdir -p "$BIN"
+for b in kdeconnect-rs kdeconnect-relay; do
+    # Copy then rename, so a running service keeps its old binary until it restarts.
+    cp "$CRATE/target/release/$b" "$BIN/.$b.new"
+    chmod 755 "$BIN/.$b.new"
+    mv -f "$BIN/.$b.new" "$BIN/$b"
+done
+say "installed $BIN/kdeconnect-rs and $BIN/kdeconnect-relay"
+case ":$PATH:" in *":$BIN:"*) ;; *) warn "$BIN is not on your PATH; add it in your shell's profile" ;; esac
+
+mkdir -p "$UNIT_DIR"
+cat >"$UNIT_DIR/$UNIT" <<'EOF'
+[Unit]
+Description=KDE Connect client in Rust (kdeconnect-rs)
+Documentation=https://github.com/l41n-pr0t0/KDE-Connect-enhance
+After=network-online.target
+
+[Service]
+ExecStart=%h/.local/bin/kdeconnect-rs --control %t/kdeconnect-rs.sock
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+EOF
+say "wrote $UNIT_DIR/$UNIT"
+if have systemctl && systemctl --user show-environment >/dev/null 2>&1; then
+    systemctl --user daemon-reload
+    systemctl --user enable -q "$UNIT"
+    systemctl --user restart "$UNIT"
+    say "service started; it starts at every login (logs: journalctl --user -u kdeconnect-rs)"
+else
+    say "no systemd user session here: not enabling the service (start $BIN/kdeconnect-rs by hand)"
+fi
+
+# Firewall: KDE Connect uses UDP and TCP 1714-1764. Only rules this script adds are recorded,
+# so uninstall.sh removes those and nothing else.
+FW_MARK=$DATA/firewall
+if have firewall-cmd && firewall-cmd --state >/dev/null 2>&1; then
+    if ! can_root; then
+        warn "firewalld: run: sudo firewall-cmd --permanent --add-port=1714-1764/tcp --add-port=1714-1764/udp && sudo firewall-cmd --reload"
+    elif $SUDO firewall-cmd -q --permanent --query-port=1714-1764/tcp && $SUDO firewall-cmd -q --permanent --query-port=1714-1764/udp; then
+        say "firewalld already allows ports 1714-1764"
+    else
+        $SUDO firewall-cmd -q --permanent --add-port=1714-1764/tcp --add-port=1714-1764/udp
+        $SUDO firewall-cmd -q --reload
+        echo firewalld >"$FW_MARK"
+        say "opened UDP and TCP 1714-1764 in firewalld"
+    fi
+elif have ufw || [ -x /usr/sbin/ufw ]; then
+    if can_root && $SUDO ufw status 2>/dev/null | grep -q 'Status: active'; then
+        if $SUDO ufw status | grep -q '1714:1764/udp' && $SUDO ufw status | grep -q '1714:1764/tcp'; then
+            say "ufw already allows ports 1714-1764"
+        else
+            $SUDO ufw allow 1714:1764/udp >/dev/null
+            $SUDO ufw allow 1714:1764/tcp >/dev/null
+            echo ufw >"$FW_MARK"
+            say "opened UDP and TCP 1714-1764 in ufw"
+        fi
+    else
+        say "ufw is not active (or needs root): no firewall rules added"
+    fi
+else
+    say "no active firewalld or ufw: no firewall rules added"
+fi
+
+say "done. Try: kdeconnect-rs ctl devices"

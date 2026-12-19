@@ -608,7 +608,7 @@ impl CallsDesk {
             if pause {
                 if let Ok(names) = crate::mprisbus::pause_playing(&known).await {
                     for n in &names {
-                        println!("call-paused {}", json(n));
+                        crate::core::emit(format!("call-paused {}", json(n)));
                     }
                     paused.lock().unwrap_or_else(|e| e.into_inner()).extend(names);
                 }
@@ -616,7 +616,7 @@ impl CallsDesk {
                 paused.lock().unwrap_or_else(|e| e.into_inner()).clear();
                 if crate::mprisbus::resume(&known).await.is_ok() {
                     for n in &known {
-                        println!("call-resumed {}", json(n));
+                        crate::core::emit(format!("call-resumed {}", json(n)));
                     }
                 }
             }
