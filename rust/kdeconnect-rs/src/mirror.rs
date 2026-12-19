@@ -448,10 +448,13 @@ fn identify(opts: &Options, shared: &Mutex<State>, serial: &str) {
                     .iter()
                     .any(|p| p.id == id && p.address.is_some_and(|a| facts.addresses.contains(&a)))
             {
-                state.pins.insert(serial.to_string(), id);
+                state.pins.insert(serial.to_string(), id.clone());
                 save_pins(opts, &state.pins);
             }
+            // `mirror-wifi` restarts adbd, which looks like a re-plug: one window per device.
+            let shown = state.phones.values().any(|p| p.device.as_deref() == Some(&id) && p.child.is_some());
             if opts.mode == Mode::Auto
+                && !shown
                 && let Err(e) = start_mirror(opts, &mut state, serial, &[])
             {
                 emit(format!("mirror-failed {serial} {}", json(&e)));
@@ -599,6 +602,11 @@ impl UsbMirror {
             })
             .map(|(s, _)| s)
             .collect();
+        // One phone on both USB and Wi-Fi is one device: take the cable.
+        let same = hits.windows(2).all(|w| state.phones[w[0]].device == state.phones[w[1]].device);
+        if same && let Some(first) = hits.iter().min_by_key(|s| state.wireless.contains(**s)) {
+            return Ok((*first).clone());
+        }
         match hits.as_slice() {
             [one] => Ok((*one).clone()),
             [] => Err(format!("no USB phone {q}")),
