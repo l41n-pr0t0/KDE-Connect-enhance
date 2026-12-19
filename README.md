@@ -129,6 +129,15 @@ phones, `mirror [device|name|serial] [scrcpy args]` opens a window, `mirror-stop
 `usb-input <device> key home|back|app_switch|power|... | text <text> | tap <x> <y> | swipe <x1> <y1> <x2> <y2> [ms]`
 drives the phone without a window. `e2e/mirror.sh` tests it with stand-ins for adb and scrcpy.
 
+Without the cable: `mirror-wifi [device]` turns on adb over Wi-Fi through the cable when the
+phone is plugged in, then connects to it at its KDE Connect address and mirrors it; adb keeps
+listening until the phone restarts, so afterwards `mirror-wifi` works with no cable at all.
+`mirror-audio [device]` plays the phone's sound on this computer without a window (Android 11+;
+an ordinary `mirror` window carries sound too). `phone-set <device> wifi|bluetooth|data|dnd|location on|off`
+switches the phone's settings. Any scrcpy option passes through `mirror`, for example
+`mirror <device> --new-display=1920x1080 --start-app=org.mozilla.firefox` opens one phone app
+in its own desktop-sized window.
+
 ### Media players and volume
 
 `mpris <device> players` lists the other device's players; `mpris <device> play|pause|play-pause|next|previous|stop|status|art [player]`,

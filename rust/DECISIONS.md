@@ -418,3 +418,34 @@ Two faults found and fixed:
   test meets 50 tokens with both sides at once (it fails on the old code).
 - `mirror.sh` exited 1 after `PASS`: under `set -e` its exit trap's `kill` of the already
   stopped client failed. The trap now ignores that.
+
+## ADR-028: Mirroring without a cable, phone audio and phone settings, from real-phone testing
+Status: accepted (2026-12-19)
+Context: Testing on Navi's Galaxy S24 Ultra (One UI, Android app 1.37.6), and what users ask KDE
+Connect for: screen mirroring "without the need to activate adb and to plug in USB" (bug 391624,
+open since 2018; a KDE Discuss request of July 2026 for a scrcpy button over wireless debugging),
+audio from the phone (bug 374017), and switching the phone's Wi-Fi, Bluetooth and Do Not Disturb
+from the computer (bugs 439107, 394712). The phone's own KDE Connect app offers none of these,
+so they go through adb and scrcpy, which ADR-018 already drives.
+Decision, in `mirror.rs`:
+- `mirror-wifi [device]`: with the phone on USB, `adb tcpip 5555`, then `adb connect` to the
+  address of its KDE Connect link, and scrcpy on that serial. The wireless phone is kept while
+  `adb devices` lists it (the USB watcher still reports only cables), so unplugging the cable
+  leaves the window open. Without a cable it only connects, which works until the phone
+  restarts; the error then says to plug it in once. adb over TCP still needs this computer's
+  authorized key, as over USB. Android 11's pairing-code wireless debugging is not driven: it
+  needs a code read from the phone's screen.
+- `mirror-audio [device]`: scrcpy with `--no-video --no-window` (Android 11+).
+- `phone-set <device> wifi|bluetooth|data|dnd|location on|off`: `svc`, `cmd notification
+  set_dnd` and `cmd location` through `adb shell`, which the shell user may run.
+- A phone app in its own window, or a second Android display, needs nothing new: scrcpy 3+'s
+  `--new-display` and `--start-app` pass through `mirror`.
+Also from the phone tests, separately committed: the remote keyboard always sends `specialKey`
+(Android reads a missing one as -1 and drops the key), and the phone's Multimedia control
+Devices tab now lists this computer's sinks (`LocalSinks` in `media.rs`, through `pactl`; the
+desktop's `SystemVolumePlugin` was missing, only the controller side existed).
+Checked: unit tests and `e2e/mirror.sh` (stand-ins: `phone-set` reaches `adb shell`,
+`mirror-audio` arguments, `mirror-wifi` refuses a device with no address); the volume provider
+on the phone (sinks listed with the right default and levels, a volume set from the phone);
+`mirror-wifi` and `phone-set` on the phone: see the test report (the phone's USB link dropped
+during the session).

@@ -14,7 +14,7 @@
 //! `usb-unplugged`, `mirror-started`, `mirror-stopped`, `mirror-failed`, `usb-input`,
 //! `usb-input-failed`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::net::IpAddr;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
@@ -28,6 +28,8 @@ use crate::more::{Out, PairedDevice, Plugin, Target, json, word};
 /// The Android app's package; its presence is reported, not required.
 const KDECONNECT_PACKAGE: &str = "org.kde.kdeconnect_tp";
 const POLL: Duration = Duration::from_millis(1500);
+/// The port `adb tcpip` opens for wireless mirroring.
+const ADB_TCP_PORT: u16 = 5555;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
@@ -276,6 +278,26 @@ pub fn input_args(rest: &str) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
+/// `phone-set` as an `adb shell` command line: what users ask KDE Connect to switch remotely.
+pub fn setting_args(rest: &str) -> Result<String, String> {
+    const USAGE: &str = "usage: phone-set <device|serial> wifi|bluetooth|data|dnd|location on|off";
+    let (what, state) = word(rest);
+    let on = match state.trim() {
+        "on" => true,
+        "off" => false,
+        _ => return Err(USAGE.into()),
+    };
+    let svc = |name: &str| format!("svc {name} {}", if on { "enable" } else { "disable" });
+    Ok(match what {
+        "wifi" => svc("wifi"),
+        "bluetooth" => svc("bluetooth"),
+        "data" => svc("data"),
+        "dnd" => format!("cmd notification set_dnd {}", if on { "on" } else { "off" }),
+        "location" => format!("cmd location set-location-enabled {on}"),
+        _ => return Err(USAGE.into()),
+    })
+}
+
 // ---- state ---------------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -306,6 +328,8 @@ struct State {
     generation: u64,
     phones: BTreeMap<String, Phone>,
     pins: BTreeMap<String, String>,
+    /// `adb connect`ed phones (`ip:port` serials), mirrored over Wi-Fi.
+    wireless: BTreeSet<String>,
     watching: bool,
     stopped: bool,
 }
@@ -452,9 +476,16 @@ fn poll(opts: &Options, shared: &Mutex<State>) {
     {
         let mut state = lock(shared);
         let generation = state.generation;
-        let gone: Vec<String> =
-            state.phones.keys().filter(|s| !now.iter().any(|d| &d.serial == *s)).cloned().collect();
+        let listed =
+            |s: &str| out.lines().any(|l| l.split_whitespace().next() == Some(s) && l.contains(" device"));
+        let gone: Vec<String> = state
+            .phones
+            .keys()
+            .filter(|s| !now.iter().any(|d| &d.serial == *s) && !(state.wireless.contains(*s) && listed(s)))
+            .cloned()
+            .collect();
         for serial in gone {
+            state.wireless.remove(&serial);
             if let Some(mut phone) = state.phones.remove(&serial) {
                 if let Some(mut child) = phone.child.take() {
                     let _ = child.kill();
@@ -493,13 +524,15 @@ fn poll(opts: &Options, shared: &Mutex<State>) {
                     json(&d.model.replace('_', " "))
                 ));
             }
+        }
+        for (serial, phone) in &mut state.phones {
             if let Some(child) = phone.child.as_mut()
                 && let Ok(Some(status)) = child.try_wait()
             {
                 phone.child = None;
                 phone.status = Status::Idle;
                 let code = status.code().map_or_else(|| "signal".to_string(), |c| c.to_string());
-                emit(format!("mirror-stopped {} exit={code}", d.serial));
+                emit(format!("mirror-stopped {serial} exit={code}"));
             }
         }
     }
@@ -574,6 +607,76 @@ impl UsbMirror {
     }
 }
 
+impl UsbMirror {
+    /// Mirrors a paired phone over Wi-Fi: `adb tcpip` through its cable when plugged in, then
+    /// `adb connect` to its KDE Connect address. adbd keeps listening until the phone reboots,
+    /// so later the cable is not needed.
+    fn mirror_wifi(&self, opts: &Options, state: &State, q: &str) -> Result<(), String> {
+        let usb = self.find(state, q).ok().filter(|s| !state.wireless.contains(s));
+        let id = match usb.as_ref().and_then(|s| state.phones[s].device.clone()) {
+            Some(id) => id,
+            None => {
+                let hits: Vec<&PairedDevice> = state
+                    .paired
+                    .iter()
+                    .filter(|p| q.is_empty() || p.id.starts_with(q) || norm(&p.name).starts_with(&norm(q)))
+                    .collect();
+                match hits.as_slice() {
+                    [one] => one.id.clone(),
+                    [] => return Err(format!("no paired device {q}")),
+                    _ => return Err("several paired devices: name one".into()),
+                }
+            }
+        };
+        let addr = state
+            .paired
+            .iter()
+            .find(|p| p.id == id)
+            .and_then(|p| p.address)
+            .ok_or("it is not connected over Wi-Fi now, so its address is unknown")?;
+        let serial = std::net::SocketAddr::new(addr, ADB_TCP_PORT).to_string();
+        if state.wireless.contains(&serial) {
+            return Err(format!("already connected as {serial}: mirror {serial}"));
+        }
+        let (opts, shared) = (opts.clone(), self.shared.clone());
+        std::thread::spawn(move || {
+            if let Some(usb) = &usb {
+                if let Err(e) = adb(&opts, Some(usb), &["tcpip", &ADB_TCP_PORT.to_string()]) {
+                    return emit(format!("mirror-wifi-failed {usb} {}", json(&e)));
+                }
+                std::thread::sleep(Duration::from_secs(2)); // adbd restarts in TCP mode
+            }
+            // `adb connect` exits 0 even when it fails; its message says which.
+            match adb(&opts, None, &["connect", &serial]) {
+                Ok(o) if o.contains("connected to") => {}
+                Ok(o) | Err(o) => {
+                    let hint =
+                        if usb.is_none() { " (plug it in once to turn on adb over Wi-Fi)" } else { "" };
+                    return emit(format!("mirror-wifi-failed {serial} {}{hint}", json(o.trim())));
+                }
+            }
+            let mut state = lock(&shared);
+            state.wireless.insert(serial.clone());
+            let generation = state.generation;
+            state.phones.insert(
+                serial.clone(),
+                Phone {
+                    state: "device".into(),
+                    model: String::new(),
+                    device: Some(id),
+                    status: Status::Idle,
+                    child: None,
+                    matched_with: generation,
+                },
+            );
+            if let Err(e) = start_mirror(&opts, &mut state, &serial, &[]) {
+                emit(format!("mirror-failed {serial} {}", json(&e)));
+            }
+        });
+        Ok(())
+    }
+}
+
 impl Plugin for UsbMirror {
     fn incoming(&self) -> &'static [&'static str] {
         &[]
@@ -600,7 +703,17 @@ impl Plugin for UsbMirror {
         }
     }
     fn command(&mut self, w: &str, rest: &str) -> Option<Result<(Target, Out), String>> {
-        if !matches!(w, "usb" | "mirror" | "mirror-stop" | "usb-link" | "usb-input") {
+        if !matches!(
+            w,
+            "usb"
+                | "mirror"
+                | "mirror-audio"
+                | "mirror-wifi"
+                | "mirror-stop"
+                | "usb-link"
+                | "usb-input"
+                | "phone-set"
+        ) {
             return None;
         }
         let opts = self.opts();
@@ -630,9 +743,13 @@ impl Plugin for UsbMirror {
                 out.events.push("end".into());
                 Ok(out)
             }
-            "mirror" => {
+            "mirror" | "mirror-audio" => {
                 let (q, args) = if rest.trim_start().starts_with('-') { ("", rest) } else { word(rest) };
-                let extra: Vec<String> = args.split_whitespace().map(str::to_string).collect();
+                let mut extra: Vec<String> = args.split_whitespace().map(str::to_string).collect();
+                if w == "mirror-audio" {
+                    // scrcpy forwards the phone's sound (Android 11+); without video it needs no window.
+                    extra.extend(["--no-video".to_string(), "--no-window".to_string()]);
+                }
                 self.find(&state, q.trim())
                     .and_then(|serial| start_mirror(&opts, &mut state, &serial, &extra))
                     .map(|()| Out::default())
@@ -673,20 +790,22 @@ impl Plugin for UsbMirror {
                     (false, _) => Err(format!("ambiguous device {q}")),
                 }
             }
+            "mirror-wifi" => self.mirror_wifi(&opts, &state, rest.trim()).map(|()| Out::default()),
             _ => {
                 let (q, args) = word(rest);
-                match (self.find(&state, q), input_args(args)) {
+                let line = if w == "phone-set" {
+                    setting_args(args).map(|l| (l, args.trim().to_string()))
+                } else {
+                    input_args(args).map(|a| (a.join(" "), a[1].clone()))
+                };
+                match (self.find(&state, q), line) {
                     (Err(e), _) | (_, Err(e)) => Err(e),
-                    (Ok(serial), Ok(args)) => {
+                    (Ok(serial), Ok((line, label))) => {
                         let opts = opts.clone();
-                        std::thread::spawn(move || {
-                            let mut shell = vec!["shell".to_string()];
-                            shell.push(args.join(" "));
-                            let refs: Vec<&str> = shell.iter().map(String::as_str).collect();
-                            match adb(&opts, Some(&serial), &refs) {
-                                Ok(_) => emit(format!("usb-input {serial} {}", args[1])),
-                                Err(e) => emit(format!("usb-input-failed {serial} {}", json(&e))),
-                            }
+                        let w = w.to_string();
+                        std::thread::spawn(move || match adb(&opts, Some(&serial), &["shell", &line]) {
+                            Ok(_) => emit(format!("{w} {serial} {label}")),
+                            Err(e) => emit(format!("{w}-failed {serial} {}", json(&e))),
                         });
                         Ok(Out::default())
                     }
@@ -699,7 +818,10 @@ impl Plugin for UsbMirror {
         &[
             "usb (USB phones and their mirroring state)",
             "mirror [device|name|serial] [scrcpy args] (show and control the phone over USB)",
+            "mirror-audio [device|serial] (the phone's sound here, no window; Android 11+)",
+            "mirror-wifi [device] (mirror over Wi-Fi; turns on adb over Wi-Fi when plugged in)",
             "mirror-stop [device|serial]",
+            "phone-set <device|serial> wifi|bluetooth|data|dnd|location on|off",
             "usb-link <serial> <device> (this USB phone is that paired device)",
             "usb-input <device|serial> key <key> | text <text> | tap <x> <y> | swipe <x1> <y1> <x2> <y2> [ms]",
         ]
@@ -791,5 +913,14 @@ mod tests {
         assert!(input_args("tap 10").is_err());
         assert!(input_args("key ;rm").is_err());
         assert!(input_args("dance").is_err());
+    }
+
+    #[test]
+    fn settings() {
+        assert_eq!(setting_args("wifi on").unwrap(), "svc wifi enable");
+        assert_eq!(setting_args("bluetooth off").unwrap(), "svc bluetooth disable");
+        assert_eq!(setting_args("dnd on").unwrap(), "cmd notification set_dnd on");
+        assert_eq!(setting_args("location off").unwrap(), "cmd location set-location-enabled false");
+        assert!(setting_args("wifi maybe").is_err() && setting_args("nfc on").is_err());
     }
 }

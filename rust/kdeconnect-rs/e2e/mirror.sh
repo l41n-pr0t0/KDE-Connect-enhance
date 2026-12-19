@@ -76,6 +76,12 @@ wait_for "usb-input PX1 keyevent"
 wait_for "\-s PX1 shell input keyevent KEYCODE_HOME" "$WORK/adb.log"
 say "usb-input PX1 text hi there"
 wait_for "\-s PX1 shell input text 'hi%sthere'" "$WORK/adb.log"
+say "phone-set pix dnd on"
+wait_for "phone-set PX1 dnd on"
+wait_for "\-s PX1 shell cmd notification set_dnd on" "$WORK/adb.log"
+# No LAN link in this test, so no address to reach the phone at over Wi-Fi.
+say "mirror-wifi pix"
+wait_for "its address is unknown"
 
 : >"$WORK/devices"
 wait_for "mirror-stopped PX1 unplugged"
@@ -95,6 +101,10 @@ sleep 3
 echo "ok: not reopened"
 say "mirror PX1 --max-size 1024"
 wait_for "\-\-stay-awake --max-size 1024" "$WORK/scrcpy.log"
+say "mirror-stop"
+wait_for "mirror-stopped PX1 closed"
+say "mirror-audio PX1"
+wait_for "\-\-stay-awake --no-video --no-window" "$WORK/scrcpy.log"
 say "mirror-stop"
 wait_for "mirror-stopped PX1 closed"
 
