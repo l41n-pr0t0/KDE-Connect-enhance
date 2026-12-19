@@ -23,7 +23,13 @@ use std::time::Duration;
 
 use api_rs::port::NetworkPacket;
 
-use crate::more::{Out, PairedDevice, Plugin, Target, json, word};
+use crate::more::{Local, Out, PairedDevice, Plugin, Target, json, word};
+
+/// To a Rust-connect phone: whether it is plugged in here (and authorized) and mirrored, so it
+/// shows its USB actions only then (ADR-031). Sent when that changes, and on request.
+pub const USB_STATE: &str = "kdeconnect.rustconnect.usb";
+/// From a Rust-connect phone: `action` mirror, camera, audio, wifi or stop; none asks for the state.
+pub const USB_REQUEST: &str = "kdeconnect.rustconnect.usb.request";
 
 /// The Android app's package; its presence is reported, not required.
 const KDECONNECT_PACKAGE: &str = "org.kde.kdeconnect_tp";
@@ -333,6 +339,31 @@ struct State {
     wireless: BTreeSet<String>,
     watching: bool,
     stopped: bool,
+    /// Where the watcher reports USB state changes for [USB_STATE].
+    local: Option<Local>,
+    reported: BTreeMap<String, (bool, bool)>,
+}
+
+/// Per matched device: (plugged in by cable and authorized, mirroring).
+fn usb_report(state: &State) -> BTreeMap<String, (bool, bool)> {
+    let mut r = BTreeMap::new();
+    for (serial, p) in &state.phones {
+        let Some(id) = &p.device else { continue };
+        let e = r.entry(id.clone()).or_insert((false, false));
+        e.0 |= p.state == "device" && !state.wireless.contains(serial);
+        e.1 |= p.status == Status::Mirroring;
+    }
+    r
+}
+
+fn usb_packet((usb, mirroring): (bool, bool), error: Option<&str>) -> NetworkPacket {
+    let mut np = NetworkPacket::new(USB_STATE);
+    np.set_boolean("usb", usb);
+    np.set_boolean("mirroring", mirroring);
+    if let Some(e) = error {
+        np.set_string("error", e);
+    }
+    np
 }
 
 fn lock(m: &Mutex<State>) -> MutexGuard<'_, State> {
@@ -556,6 +587,15 @@ fn watch(opts: Options, shared: Arc<Mutex<State>>) {
             return;
         }
         poll(&opts, &shared);
+        let mut state = lock(&shared);
+        let now = usb_report(&state);
+        if now != state.reported {
+            if let Some(local) = &state.local {
+                local.send(now.clone());
+            }
+            state.reported = now;
+        }
+        drop(state);
         std::thread::sleep(POLL);
     }
 }
@@ -565,11 +605,13 @@ fn watch(opts: Options, shared: Arc<Mutex<State>>) {
 pub struct UsbMirror {
     opts: Option<Options>,
     shared: Arc<Mutex<State>>,
+    /// What each phone was last told.
+    told: BTreeMap<String, (bool, bool)>,
 }
 
 impl Default for UsbMirror {
     fn default() -> Self {
-        UsbMirror { opts: None, shared: Arc::new(Mutex::new(State::default())) }
+        UsbMirror { opts: None, shared: Arc::new(Mutex::new(State::default())), told: BTreeMap::new() }
     }
 }
 
@@ -617,6 +659,10 @@ impl UsbMirror {
 }
 
 impl UsbMirror {
+    fn current(&self, device: &str) -> (bool, bool) {
+        usb_report(&lock(&self.shared)).get(device).copied().unwrap_or_default()
+    }
+
     /// Mirrors a paired phone over Wi-Fi: `adb tcpip` through its cable when plugged in, then
     /// `adb connect` to its KDE Connect address. adbd keeps listening until the phone reboots,
     /// so later the cable is not needed.
@@ -688,13 +734,46 @@ impl UsbMirror {
 
 impl Plugin for UsbMirror {
     fn incoming(&self) -> &'static [&'static str] {
-        &[]
+        &[USB_REQUEST]
     }
     fn outgoing(&self) -> &'static [&'static str] {
-        &[]
+        &[USB_STATE]
     }
-    fn packet(&mut self, _device: &str, _np: &NetworkPacket) -> Out {
-        Out::default()
+    fn start(&mut self, local: Local) {
+        lock(&self.shared).local = Some(local);
+    }
+    fn local(&mut self, msg: crate::more::LocalMsg) -> Out {
+        let Ok(now) = msg.downcast::<BTreeMap<String, (bool, bool)>>() else { return Out::default() };
+        let mut out = Out::default();
+        for id in now.keys().chain(self.told.keys()).collect::<BTreeSet<_>>() {
+            let v = now.get(id).copied().unwrap_or_default();
+            if self.told.get(id).copied().unwrap_or_default() != v {
+                out.to.push((id.clone(), usb_packet(v, None)));
+            }
+        }
+        self.told = *now;
+        out
+    }
+    fn packet(&mut self, device: &str, np: &NetworkPacket) -> Out {
+        let action = np.get_string("action", "");
+        let (word, rest) = match action.as_str() {
+            "" => ("", device.to_string()),
+            "mirror" => ("mirror", device.to_string()),
+            // The phone's camera in a window (scrcpy 2.2+, Android 12+).
+            "camera" => ("mirror", format!("{device} --video-source=camera --camera-facing=back --no-audio")),
+            "audio" => ("mirror-audio", device.to_string()),
+            "wifi" => ("mirror-wifi", device.to_string()),
+            "stop" => ("mirror-stop", device.to_string()),
+            other => return Out { send: vec![usb_packet(self.current(device), Some(&format!("unknown action {other}")))], ..Out::default() },
+        };
+        if word.is_empty() {
+            return Out { send: vec![usb_packet(self.current(device), None)], ..Out::default() };
+        }
+        match self.command(word, &rest) {
+            Some(Ok((_, out))) => out,
+            Some(Err(e)) => Out { send: vec![usb_packet(self.current(device), Some(&e))], ..Out::default() },
+            None => Out::default(),
+        }
     }
     fn devices(&mut self, paired: &[PairedDevice]) {
         let opts = self.opts();
@@ -844,6 +923,50 @@ pub fn plugins() -> Vec<Box<dyn Plugin>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn usb_phone(state: &str, device: Option<&str>, status: Status) -> Phone {
+        Phone { state: state.into(), model: String::new(), device: device.map(str::to_string), status, child: None, matched_with: 0 }
+    }
+
+    #[test]
+    fn usb_report_counts_cable_and_mirroring_per_device() {
+        let mut st = State::default();
+        st.phones.insert("R58".into(), usb_phone("device", Some("a"), Status::Idle));
+        st.phones.insert("10.0.0.2:5555".into(), usb_phone("device", Some("b"), Status::Mirroring));
+        st.wireless.insert("10.0.0.2:5555".into());
+        st.phones.insert("X1".into(), usb_phone("unauthorized", Some("c"), Status::Unauthorized));
+        st.phones.insert("X2".into(), usb_phone("device", None, Status::Idle));
+        let r = usb_report(&st);
+        assert_eq!(r.get("a"), Some(&(true, false)));
+        assert_eq!(r.get("b"), Some(&(false, true)), "Wi-Fi is not a cable");
+        assert_eq!(r.get("c"), Some(&(false, false)), "not authorized yet");
+        assert_eq!(r.len(), 3, "unmatched phones belong to no device");
+    }
+
+    #[test]
+    fn phone_is_told_on_change_and_when_unplugged() {
+        let mut m = UsbMirror::default();
+        let send = |m: &mut UsbMirror, map: &[(&str, (bool, bool))]| {
+            let map: BTreeMap<String, (bool, bool)> = map.iter().map(|(k, v)| (k.to_string(), *v)).collect();
+            m.local(Box::new(map)).to.into_iter().map(|(id, np)| (id, np.get_boolean("usb", false), np.get_boolean("mirroring", false))).collect::<Vec<_>>()
+        };
+        assert_eq!(send(&mut m, &[("a", (true, false))]), vec![("a".into(), true, false)]);
+        assert_eq!(send(&mut m, &[("a", (true, false))]), vec![], "no change, nothing sent");
+        assert_eq!(send(&mut m, &[]), vec![("a".into(), false, false)], "unplugged");
+    }
+
+    #[test]
+    fn state_request_and_unknown_action_answer_with_the_state() {
+        let mut m = UsbMirror::default();
+        lock(&m.shared).phones.insert("R58".into(), usb_phone("device", Some("a"), Status::Idle));
+        let out = m.packet("a", &NetworkPacket::new(USB_REQUEST));
+        assert_eq!(out.send.len(), 1);
+        assert!(out.send[0].get_boolean("usb", false));
+        let mut np = NetworkPacket::new(USB_REQUEST);
+        np.set_string("action", "dance");
+        let out = m.packet("a", &np);
+        assert_eq!(out.send[0].get_string("error", ""), "unknown action dance");
+    }
 
     fn paired(id: &str, name: &str, ip: Option<&str>) -> PairedDevice {
         PairedDevice { id: id.into(), name: name.into(), address: ip.map(|i| i.parse().unwrap()) }

@@ -2,7 +2,7 @@
 # Builds Rust-connect (io.github.l41n_pr0t0.rustconnect): the KDE Connect Android app at a fixed
 # tag, with android/kdeconnect-rs.patch applied, its own name and logo (android/branding), and
 # rust/api-rs linked through JNI (ADR-027, ADR-029).
-# Needs: git, curl, unzip, rustup with aarch64-linux-android, cargo-ndk. Fetches a JDK and the
+# Needs: git, curl, unzip, rustup with aarch64-linux-android and x86_64-linux-android (the emulator), cargo-ndk. Fetches a JDK and the
 # Android SDK into user directories if missing; no sudo.
 #   android/build-apk.sh [WORK_DIR]   (default: ../apk-build next to the repo)
 set -euo pipefail
@@ -54,12 +54,12 @@ echo "sdk.dir=$ANDROID_HOME" > "$APP/local.properties"
 # Own name and logo. Strings naming KDE Connect on the computer, and KDE's credits, keep the name.
 rm -f "$APP"/src/main/res/drawable-*/ic_notification.png
 cp -r "$REPO/android/branding/res/." "$APP/src/main/res/"
-sed -i -E '/name="(pairing_description|contacts_per_device_confirmation|addcommand_explanation2|everyone_else)"/!s/KDE Connect/Rust-connect/g' \
-    "$APP"/src/main/res/values*/strings.xml
+sed -i -E '/name="(pairing_description|contacts_per_device_confirmation|addcommand_explanation2|everyone_else)"/!s/(Debug )?KDE Connect/Rust-connect/g' \
+    "$APP"/src/main/res/values*/strings.xml "$APP"/src/debug/res/values*/strings.xml
 
 # Rust codec: arm64 for the APK, host build for the JVM unit tests; generated JNI bindings
 export ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK
-(cd "$REPO/rust/api-rs" && cargo ndk -t arm64-v8a -o "$APP/src/main/jniLibs" build --release)
+(cd "$REPO/rust/api-rs" && cargo ndk -t arm64-v8a -t x86_64 -o "$APP/src/main/jniLibs" build --release)
 (cd "$REPO/rust/api-rs" && cargo build --release)
 mkdir -p "$APP/src/main/java/rustanything"
 cp "$REPO"/rust/api-rs/java/rustanything/*.java "$APP/src/main/java/rustanything/"

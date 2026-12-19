@@ -691,3 +691,32 @@ would be one entry short. Dark and Black share Android's night mode, so switchin
 redraws the screen itself.
 
 Checked on the Galaxy S24 Ultra: the device list, a device page and Settings are #000000.
+
+## ADR-031: Rust-connect redesign, and USB actions started from the phone
+
+Navi asked for a more modern phone app with less friction, after a mock-up (flat black sheets,
+small monospace caps labels, large titles, white primary buttons), and for phone controls for the
+desktop features that had none, the USB ones shown only while the cable is in.
+
+Decision:
+- The device list is home: a large "Devices" title, PAIRED and NEARBY sections, a "Pair" button
+  on nearby devices (pairs in place, then opens the device), and Refresh at the bottom. The
+  navigation drawer is locked closed on phones: Settings is a gear in the list's top bar, About
+  in its menu, and every other screen has a back arrow to the list.
+- The device page is one flat grid with hairlines, permissions below it, and "Plugin settings"
+  and "Unpair" (with a confirmation) at the bottom. The pairing request is a full screen with
+  the key large and Accept / Reject at the thumb.
+- USB actions: the desktop's USB watcher reports to each Rust-connect phone whether it is plugged
+  in here, authorized, and mirrored (`kdeconnect.rustconnect.usb`, sent on change and on request).
+  The phone's UsbActionsPlugin shows Mirror screen, Camera on computer, Sound on computer and
+  Mirror over Wi-Fi only then, Stop mirroring while mirrored, and sends
+  `kdeconnect.rustconnect.usb.request` with the action, which runs the existing `mirror`,
+  `mirror-audio`, `mirror-wifi` and `mirror-stop` commands for that device. Camera is
+  `mirror --video-source=camera --camera-facing=back --no-audio` (scrcpy 2.2+, Android 12+), in a
+  window. Errors come back in the state packet and show as a toast. Only the desktop knows which
+  paired phone is on which cable, so the phone does not guess from its own USB state.
+- The APK also carries the x86_64 Rust library, so it runs in the emulator.
+
+Checked in the emulator against a second desktop with a stand-in adb and scrcpy: buttons appear on
+plug-in, Camera starts scrcpy with the camera flags, the phone switches to Stop mirroring, Stop
+closes the window, unplugging hides the buttons. Not yet checked on the Galaxy S24 Ultra.
