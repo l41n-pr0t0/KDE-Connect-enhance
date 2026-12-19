@@ -656,9 +656,16 @@ default as the app's own icon and the K as the status-bar icon.
 
 Settings > App icon picks one, in a picker laid out like the sheet. Each icon is an
 `<activity-alias>` of MainActivity with the launcher intent; the chosen one is enabled and the
-rest disabled (`AppIcon.kt`), the only way an Android app changes its own launcher icon. Android
-closes the app's open window when the alias it was opened from is disabled; the app keeps
-running. `build-apk.sh` copies the branding over the app
+rest disabled (`AppIcon.kt`), the only way an Android app changes its own launcher icon. Switching
+closes the app's windows (One UI removes every task of the package), and an app in the
+background may not reopen itself, so picking an icon asks first: "Close now" applies it and the
+user reopens the app from the new icon; "Later" applies it the next time the app goes to the
+background.
+
+Start-up animation (`StartupAnimation.kt`), after Morphe's: on a black splash the icon dissolves
+into a large, blurred glow of the chosen mark, which pulls into focus at the centre, then fades
+to the app, about a second. RenderEffect blur on Android 12+, a plain fade before; skipped when
+the system's animations are off. `build-apk.sh` copies the branding over the app
 and renames the strings that name this app, in every language; the four that mean KDE Connect on
 the computer or KDE's credits keep the name, and the About KDE screen keeps KDE's logo, as the
 licence's attribution. The code namespace (`org.kde.kdeconnect_tp.R`) is unchanged.
