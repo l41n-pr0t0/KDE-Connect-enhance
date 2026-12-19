@@ -7,7 +7,8 @@
 //! With `--sftp-dir` the desktop can browse those folders over SFTP; with `--contacts` it syncs
 //! the vCards in that folder, and messages are kept in the config folder (`sms-receive`,
 //! `sms-list`). `help` lists every command. A paired phone plugged in over USB with USB
-//! debugging allowed is mirrored with scrcpy (`--mirror auto|manual|off`, see `mirror.rs`).
+//! debugging allowed can be mirrored with scrcpy: `mirror`, or on plugging in with `--mirror auto`
+//! (default `manual`; see `mirror.rs`).
 //! Events are written to stdout, one per line.
 //!
 //! Devices are found by broadcast on every interface, by mDNS, at their last known address,

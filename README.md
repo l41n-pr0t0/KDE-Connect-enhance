@@ -175,7 +175,7 @@ first time. The client watches for phones and matches each one to its paired dev
 address, then by name; a match by address is remembered for the next time. Unplugging closes
 the window, and a window you close stays closed until the phone is plugged in again.
 
-`--mirror auto|manual|off` (default `auto`: mirror as soon as it is plugged in; `manual`:
+`--mirror auto|manual|off` (default `manual`; `auto`: mirror as soon as it is plugged in; `manual`:
 only report it), `--adb PATH`, `--scrcpy PATH`, `--scrcpy-arg ARG` (repeatable; replaces the
 default `--stay-awake`, for example `--scrcpy-arg --max-size=1280`). Commands: `usb` lists USB
 phones, `mirror [device|name|serial] [scrcpy args]` opens a window, `mirror-stop`,

@@ -3,7 +3,7 @@
 //! A watcher polls `adb devices -l`. When a phone with USB debugging is plugged in and has
 //! authorized this computer, the watcher works out which paired KDE Connect device it is
 //! (a serial pinned earlier, then the phone's IP addresses against the device's link, then
-//! its names) and, in `auto` mode, opens a scrcpy window for it with keyboard and mouse
+//! its names) and, in `auto` mode (not the default), opens a scrcpy window for it with keyboard and mouse
 //! control. Unplugging closes the window; closing the window leaves the phone alone until it
 //! is plugged in again or `mirror` is typed.
 //!
@@ -58,7 +58,8 @@ pub const DEFAULT_SCRCPY_ARGS: &[&str] = &["--stay-awake"];
 impl Default for Options {
     fn default() -> Self {
         Options {
-            mode: Mode::Auto,
+            // Opening a window on every plug-in surprised people; `--mirror auto` asks for it.
+            mode: Mode::Manual,
             adb: std::env::var("ADB").unwrap_or_else(|_| "adb".into()),
             scrcpy: std::env::var("SCRCPY").unwrap_or_else(|_| "scrcpy".into()),
             scrcpy_args: None,

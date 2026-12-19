@@ -48,7 +48,7 @@ printf 'Pixel 8\n%s\nnull\n%s\nGoogle\n%s\nPixel 8\n%s\n%s\npackage:/data/app/or
 printf 'Moto\n%s\nnull\n%s\nmotorola\n%s\nmoto g\n%s\n%s\n\n' $SEP $SEP $SEP $SEP $SEP >"$WORK/facts-MT1"
 
 mkfifo "$WORK/in"
-(exec 3<>"$WORK/in"; exec "$BIN" --config "$WORK/cfg" --name desk --downloads "$WORK/dl" \
+(exec 3<>"$WORK/in"; exec "$BIN" --mirror auto --config "$WORK/cfg" --name desk --downloads "$WORK/dl" \
   --adb "$WORK/adb" --scrcpy "$WORK/scrcpy" <&3 >"$WORK/out" 2>"$WORK/err") & PID=$!
 exec 4>"$WORK/in"
 say() { echo "$*" >&4; }
