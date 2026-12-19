@@ -238,7 +238,8 @@ the phone rings or you talk and resumed after the call.
 ## Android app
 
 `android/build-apk.sh` builds **Rust-connect** (`io.github.l41n_pr0t0.rustconnect`): the KDE
-Connect Android app at v1.37.6 with its own name and logo (`android/branding`, ADR-029) and
+Connect Android app at v1.37.6 with its own name and icons (`android/branding`, ADR-029; nine
+launcher icons, K · Lavender by default, chosen in Settings > App icon) and
 `rust/api-rs` linked through JNI, so every packet the phone sends or receives is encoded and
 decoded by the Rust codec (ADR-027). It is a separate app and can sit beside KDE Connect.
 

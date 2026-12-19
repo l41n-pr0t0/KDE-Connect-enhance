@@ -37,7 +37,7 @@ index befd003b..6f944baa 100644
          exceptionFormat = TestExceptionFormat.FULL
      }
 diff --git a/src/main/AndroidManifest.xml b/src/main/AndroidManifest.xml
-index dd58a5c7..6aeae4af 100644
+index dd58a5c7..2bb99dad 100644
 --- a/src/main/AndroidManifest.xml
 +++ b/src/main/AndroidManifest.xml
 @@ -75,7 +75,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
@@ -49,6 +49,134 @@ index dd58a5c7..6aeae4af 100644
          android:banner="@mipmap/ic_launcher_banner"
          android:supportsRtl="true"
          android:allowBackup="false"
+@@ -128,11 +128,6 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
+             android:name="org.kde.kdeconnect.ui.MainActivity"
+             android:launchMode="singleTop"
+             android:exported="true">
+-            <intent-filter>
+-                <action android:name="android.intent.action.MAIN" />
+-
+-                <category android:name="android.intent.category.LAUNCHER" />
+-            </intent-filter>
+             <intent-filter>
+                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES"/>
+             </intent-filter>
+@@ -143,6 +138,115 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
+             <meta-data android:name="android.app.shortcuts"
+                 android:resource="@xml/shortcuts" />
+         </activity>
++        <!-- Rust-connect: one launcher entry per app icon; Settings enables the chosen one (AppIcon.kt) -->
++        <activity-alias
++            android:name="org.kde.kdeconnect.ui.Icon_K"
++            android:targetActivity="org.kde.kdeconnect.ui.MainActivity"
++            android:icon="@drawable/rc_icon_k"
++            android:roundIcon="@drawable/rc_icon_k"
++            android:enabled="false"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++            </intent-filter>
++        </activity-alias>
++        <activity-alias
++            android:name="org.kde.kdeconnect.ui.Icon_K_MOSS"
++            android:targetActivity="org.kde.kdeconnect.ui.MainActivity"
++            android:icon="@drawable/rc_icon_k_moss"
++            android:roundIcon="@drawable/rc_icon_k_moss"
++            android:enabled="false"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++            </intent-filter>
++        </activity-alias>
++        <activity-alias
++            android:name="org.kde.kdeconnect.ui.Icon_K_ROSE"
++            android:targetActivity="org.kde.kdeconnect.ui.MainActivity"
++            android:icon="@drawable/rc_icon_k_rose"
++            android:roundIcon="@drawable/rc_icon_k_rose"
++            android:enabled="false"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++            </intent-filter>
++        </activity-alias>
++        <activity-alias
++            android:name="org.kde.kdeconnect.ui.Icon_K_BLUE"
++            android:targetActivity="org.kde.kdeconnect.ui.MainActivity"
++            android:icon="@drawable/rc_icon_k_blue"
++            android:roundIcon="@drawable/rc_icon_k_blue"
++            android:enabled="false"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++            </intent-filter>
++        </activity-alias>
++        <activity-alias
++            android:name="org.kde.kdeconnect.ui.Icon_K_LAVENDER"
++            android:targetActivity="org.kde.kdeconnect.ui.MainActivity"
++            android:icon="@drawable/rc_icon_k_lavender"
++            android:roundIcon="@drawable/rc_icon_k_lavender"
++            android:enabled="true"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++            </intent-filter>
++        </activity-alias>
++        <activity-alias
++            android:name="org.kde.kdeconnect.ui.Icon_C"
++            android:targetActivity="org.kde.kdeconnect.ui.MainActivity"
++            android:icon="@drawable/rc_icon_c"
++            android:roundIcon="@drawable/rc_icon_c"
++            android:enabled="false"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++            </intent-filter>
++        </activity-alias>
++        <activity-alias
++            android:name="org.kde.kdeconnect.ui.Icon_C_MOSS"
++            android:targetActivity="org.kde.kdeconnect.ui.MainActivity"
++            android:icon="@drawable/rc_icon_c_moss"
++            android:roundIcon="@drawable/rc_icon_c_moss"
++            android:enabled="false"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++            </intent-filter>
++        </activity-alias>
++        <activity-alias
++            android:name="org.kde.kdeconnect.ui.Icon_C_ROSE"
++            android:targetActivity="org.kde.kdeconnect.ui.MainActivity"
++            android:icon="@drawable/rc_icon_c_rose"
++            android:roundIcon="@drawable/rc_icon_c_rose"
++            android:enabled="false"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++            </intent-filter>
++        </activity-alias>
++        <activity-alias
++            android:name="org.kde.kdeconnect.ui.Icon_C_BLUE"
++            android:targetActivity="org.kde.kdeconnect.ui.MainActivity"
++            android:icon="@drawable/rc_icon_c_blue"
++            android:roundIcon="@drawable/rc_icon_c_blue"
++            android:enabled="false"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++            </intent-filter>
++        </activity-alias>
+         <activity
+             android:name="org.kde.kdeconnect.ui.PluginSettingsActivity"
+             android:label="@string/device_menu_plugins"
 diff --git a/src/main/java/org/kde/kdeconnect/NetworkPacket.kt b/src/main/java/org/kde/kdeconnect/NetworkPacket.kt
 index d3999618..3182ed91 100644
 --- a/src/main/java/org/kde/kdeconnect/NetworkPacket.kt
@@ -132,6 +260,204 @@ index 52421a5a..95d9c1d7 100644
              intent.setDataAndType(contentUri, mimeType)
              intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
          } else {
+diff --git a/src/main/java/org/kde/kdeconnect/ui/AppIcon.kt b/src/main/java/org/kde/kdeconnect/ui/AppIcon.kt
+new file mode 100644
+index 00000000..4e162077
+--- /dev/null
++++ b/src/main/java/org/kde/kdeconnect/ui/AppIcon.kt
+@@ -0,0 +1,164 @@
++/*
++ * Rust-connect: the launcher icon chosen in Settings. Each icon is an <activity-alias> of
++ * MainActivity in the manifest; the chosen one is enabled and the others are disabled, which is
++ * the way Android lets an app change its own launcher icon. The picker follows Logo/ (the design
++ * sheet): cards on true black with the icon, its name, its colour and its shades.
++ */
++package org.kde.kdeconnect.ui
++
++import android.content.ComponentName
++import android.content.Context
++import android.content.pm.PackageManager
++import android.graphics.Color
++import android.graphics.Typeface
++import android.graphics.drawable.GradientDrawable
++import android.view.Gravity
++import android.view.View
++import android.view.ViewGroup
++import android.widget.BaseAdapter
++import android.widget.GridView
++import android.widget.ImageView
++import android.widget.LinearLayout
++import android.widget.TextView
++import androidx.core.content.edit
++import androidx.preference.PreferenceManager
++import com.google.android.material.dialog.MaterialAlertDialogBuilder
++import org.kde.kdeconnect_tp.R
++
++private const val GREY = "#FFFFFF #B8B8BD #5C5C61"
++private const val MOSS = "#7FCB8A #4E9A5C #2F5A38"
++private const val ROSE = "#F0899F #C2526B #6E2A3A"
++private const val BLUE = "#7DB8E8 #4A86C0 #274A6E"
++private const val LAVENDER = "#C4B5F5 #8E78D9 #4E3F86"
++
++/** [shades]: light, mid and dark, as the sheet's swatches; the C shows the first two. */
++enum class AppIcon(val label: String, val colour: String, private val shades: String, val icon: Int) {
++    K("K", "AMOLED", GREY, R.drawable.rc_icon_k),
++    K_MOSS("K · Moss", "Green", MOSS, R.drawable.rc_icon_k_moss),
++    K_ROSE("K · Rose", "Pink", ROSE, R.drawable.rc_icon_k_rose),
++    K_BLUE("K · Blue", "Blue", BLUE, R.drawable.rc_icon_k_blue),
++    K_LAVENDER("K · Lavender", "Purple", LAVENDER, R.drawable.rc_icon_k_lavender),
++    C("Open C", "AMOLED", GREY, R.drawable.rc_icon_c),
++    C_MOSS("C · Moss", "Green", MOSS, R.drawable.rc_icon_c_moss),
++    C_ROSE("C · Rose", "Pink", ROSE, R.drawable.rc_icon_c_rose),
++    C_BLUE("C · Blue", "Blue", BLUE, R.drawable.rc_icon_c_blue);
++
++    /** The manifest's activity-alias for this icon. */
++    val alias: String get() = "org.kde.kdeconnect.ui.Icon_$name"
++
++    val swatches: List<Int> get() = shades.split(' ').take(if (name.startsWith("C")) 2 else 3).map(Color::parseColor)
++
++    companion object {
++        const val KEY = "app_icon"
++        val DEFAULT = K_LAVENDER
++
++        fun current(context: Context): AppIcon {
++            val saved = PreferenceManager.getDefaultSharedPreferences(context).getString(KEY, null)
++            return entries.firstOrNull { it.name == saved } ?: DEFAULT
++        }
++
++        fun select(context: Context, icon: AppIcon) {
++            val pm = context.packageManager
++            // The new entry first, so the launcher is never left without one.
++            for (i in listOf(icon) + entries.filter { it != icon }) {
++                pm.setComponentEnabledSetting(
++                    ComponentName(context.packageName, i.alias),
++                    if (i == icon) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
++                    PackageManager.DONT_KILL_APP,
++                )
++            }
++            PreferenceManager.getDefaultSharedPreferences(context).edit { putString(KEY, icon.name) }
++        }
++
++        /** The sheet as a dialog; picking a card applies it. */
++        fun showPicker(context: Context, onPicked: () -> Unit) {
++            val dp = context.resources.displayMetrics.density
++            fun px(v: Number) = (v.toFloat() * dp).toInt()
++            val selected = current(context)
++            fun box(fill: Int, stroke: Int, width: Int, radius: Float) = GradientDrawable().apply {
++                setColor(fill)
++                cornerRadius = radius * dp
++                if (width > 0) setStroke(px(width), stroke)
++            }
++
++            val grid = GridView(context).apply {
++                numColumns = 3
++                stretchMode = GridView.STRETCH_COLUMN_WIDTH
++                horizontalSpacing = px(8)
++                verticalSpacing = px(8)
++                adapter = object : BaseAdapter() {
++                    override fun getCount() = entries.size
++                    override fun getItem(position: Int) = entries[position]
++                    override fun getItemId(position: Int) = position.toLong()
++                    override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
++                        val e = entries[position]
++                        return LinearLayout(context).apply {
++                            orientation = LinearLayout.VERTICAL
++                            gravity = Gravity.CENTER_HORIZONTAL
++                            setPadding(px(6), px(12), px(6), px(12))
++                            background = if (e == selected) box(0xFF0B0B0B.toInt(), Color.WHITE, 2, 4f)
++                            else box(0xFF0B0B0B.toInt(), 0xFF262626.toInt(), 1, 4f)
++                            contentDescription = "${e.label}, ${e.colour}" + if (e == selected) ", selected" else ""
++                            addView(ImageView(context).apply {
++                                setImageResource(e.icon)
++                                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
++                            }, LinearLayout.LayoutParams(px(64), px(64)))
++                            addView(TextView(context).apply {
++                                text = e.label
++                                setTextColor(Color.WHITE)
++                                textSize = 13f
++                                typeface = Typeface.DEFAULT_BOLD
++                                gravity = Gravity.CENTER
++                                maxLines = 1
++                                setPadding(0, px(8), 0, 0)
++                                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
++                            })
++                            addView(TextView(context).apply {
++                                text = if (e == DEFAULT) "Default" else e.colour
++                                setTextColor(0xFF8A8A8F.toInt())
++                                textSize = 10f
++                                typeface = Typeface.MONOSPACE
++                                gravity = Gravity.CENTER
++                                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
++                            })
++                            addView(LinearLayout(context).apply {
++                                gravity = Gravity.CENTER
++                                setPadding(0, px(6), 0, 0)
++                                for (c in e.swatches) addView(View(context).apply { background = box(c, 0, 0, 0f) },
++                                    LinearLayout.LayoutParams(px(8), px(8)).apply { setMargins(px(2), 0, px(2), 0) })
++                            })
++                        }
++                    }
++                }
++            }
++            val page = LinearLayout(context).apply {
++                orientation = LinearLayout.VERTICAL
++                setPadding(px(20), px(20), px(20), px(8))
++                background = box(Color.BLACK, 0, 0, 16f)
++                addView(TextView(context).apply {
++                    text = "App icon"
++                    setTextColor(Color.WHITE)
++                    textSize = 22f
++                    typeface = Typeface.DEFAULT_BOLD
++                })
++                addView(TextView(context).apply {
++                    text = "Every option stays on a true-black tile, so it looks the same on AMOLED screens."
++                    setTextColor(0xFFB0B0B5.toInt())
++                    textSize = 13f
++                    setPadding(0, px(4), 0, px(16))
++                })
++                addView(grid)
++            }
++            val dialog = MaterialAlertDialogBuilder(context)
++                .setView(page)
++                .setBackground(box(Color.BLACK, 0, 0, 16f))
++                .create()
++            grid.setOnItemClickListener { _, _, position, _ ->
++                select(context, entries[position])
++                dialog.dismiss()
++                onPicked()
++            }
++            dialog.show()
++        }
++    }
++}
+diff --git a/src/main/java/org/kde/kdeconnect/ui/SettingsFragment.kt b/src/main/java/org/kde/kdeconnect/ui/SettingsFragment.kt
+index 16d45d6f..20ad3acd 100644
+--- a/src/main/java/org/kde/kdeconnect/ui/SettingsFragment.kt
++++ b/src/main/java/org/kde/kdeconnect/ui/SettingsFragment.kt
+@@ -64,6 +64,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
+         listOf(
+             deviceNamePref(context),
+             themePref(context),
++            appIconPref(context),
+             persistentNotificationPref(context),
+             trustedNetworkPref(context),
+             devicesByIpPref(context),
+@@ -142,6 +143,15 @@ class SettingsFragment : PreferenceFragmentCompat() {
+         }
+     }
+ 
++    private fun appIconPref(context: Context) = Preference(context).apply {
++        title = "App icon"
++        summary = AppIcon.current(context).label
++        onPreferenceClickListener = Preference.OnPreferenceClickListener {
++            AppIcon.showPicker(context) { summary = AppIcon.current(context).label }
++            true
++        }
++    }
++
+     private fun persistentNotificationPref(context: Context): Preference =
+         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Preference(context).apply {
+             setTitle(R.string.setting_persistent_notification_oreo)
 diff --git a/src/main/res/xml/fileprovider_paths.xml b/src/main/res/xml/fileprovider_paths.xml
 index 62f0b5fb..c6dd7461 100644
 --- a/src/main/res/xml/fileprovider_paths.xml

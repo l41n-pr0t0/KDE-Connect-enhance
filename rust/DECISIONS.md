@@ -647,9 +647,18 @@ network. Not checked: enabling the service under a real login session and the fi
 Navi wants the phone side to be its own app, not something that looks like KDE Connect.
 
 Decision: the APK from ADR-027 is renamed **Rust-connect**, package
-`io.github.l41n_pr0t0.rustconnect` (no `org.kde` namespace), with a new logo: two linked white
-rings on rust orange, in `android/branding/res` (adaptive launcher icon with a themed variant,
-PNGs for Android 6-7, and the notification icon). `build-apk.sh` copies the branding over the app
+`io.github.l41n_pr0t0.rustconnect` (no `org.kde` namespace), with Navi's icon set (the design
+sheet kept outside the repo, in `Logo/`): a K and an open C on a true-black tile, in grey, Moss,
+Rose, Blue and Lavender shades; K · Lavender is the default. `android/branding/make-icons.py`
+draws them as vector icons from the sheet's measured shapes and shades (adaptive with a themed
+variant on Android 8+, a plain vector on 6-7) into `android/branding/res`, together with the
+default as the app's own icon and the K as the status-bar icon.
+
+Settings > App icon picks one, in a picker laid out like the sheet. Each icon is an
+`<activity-alias>` of MainActivity with the launcher intent; the chosen one is enabled and the
+rest disabled (`AppIcon.kt`), the only way an Android app changes its own launcher icon. Android
+closes the app's open window when the alias it was opened from is disabled; the app keeps
+running. `build-apk.sh` copies the branding over the app
 and renames the strings that name this app, in every language; the four that mean KDE Connect on
 the computer or KDE's credits keep the name, and the About KDE screen keeps KDE's logo, as the
 licence's attribution. The code namespace (`org.kde.kdeconnect_tp.R`) is unchanged.
