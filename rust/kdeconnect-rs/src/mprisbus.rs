@@ -13,6 +13,12 @@ use zbus::zvariant::{OwnedValue, Value};
 use zbus::{Connection, MatchRule, MessageStream};
 
 const MPRIS_PREFIX: &str = "org.mpris.MediaPlayer2.";
+/// A player on this computer, not one KDE Connect shows for another device: forwarding those
+/// to a desktop that shows them again makes a loop ("X - dev - dev - …") that floods D-Bus.
+fn is_local_player(name: &str) -> bool {
+    name.starts_with(MPRIS_PREFIX) && !name.starts_with("org.mpris.MediaPlayer2.kdeconnect.")
+}
+
 const MPRIS_PATH: &str = "/org/mpris/MediaPlayer2";
 const ROOT_IFACE: &str = "org.mpris.MediaPlayer2";
 const PLAYER_IFACE: &str = "org.mpris.MediaPlayer2.Player";
@@ -115,10 +121,7 @@ pub async fn pause_playing(skip: &[String]) -> zbus::Result<Vec<String>> {
         .deserialize()?;
     let mut paused = Vec::new();
     for name in names {
-        if !name.starts_with(MPRIS_PREFIX)
-            || name.starts_with("org.mpris.MediaPlayer2.kdeconnect.")
-            || skip.contains(&name)
-        {
+        if !is_local_player(&name) || skip.contains(&name) {
             continue;
         }
         let status: Option<OwnedValue> = match conn
@@ -199,7 +202,7 @@ impl Watcher {
             .await?
             .body()
             .deserialize()?;
-        for name in names.into_iter().filter(|n| n.starts_with(MPRIS_PREFIX)) {
+        for name in names.into_iter().filter(|n| is_local_player(n)) {
             self.add(&name, None).await;
         }
         self.send_list();
@@ -211,7 +214,7 @@ impl Watcher {
             tokio::select! {
                 Some(Ok(msg)) = owners.next() => {
                     let Ok((name, _old, new)) = msg.body().deserialize::<(String, String, String)>() else { continue };
-                    if !name.starts_with(MPRIS_PREFIX) {
+                    if !is_local_player(&name) {
                         continue;
                     }
                     self.players.remove(&name);
@@ -505,6 +508,13 @@ pub fn snapshot(name: &str, props: &HashMap<String, OwnedValue>) -> Snapshot {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn players_kde_connect_shows_for_other_devices_are_not_forwarded() {
+        assert!(is_local_player("org.mpris.MediaPlayer2.vlc"));
+        assert!(!is_local_player("org.mpris.MediaPlayer2.kdeconnect.mpris_7d23_Phone_calls"));
+        assert!(!is_local_player("org.freedesktop.Notifications"));
+    }
     use zbus::zvariant::{Array, Dict, Signature};
 
     fn ov(v: Value<'_>) -> OwnedValue {
