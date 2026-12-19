@@ -527,3 +527,46 @@ while b is stopped survive a restart of a and arrive in order, the deleted file 
 Not checked here: the Galaxy S24 Ultra itself (another worker owns it), and `e2e/remote.sh`,
 which needs its own kdeconnectd on Xvfb.
 
+## ADR-024: Texting and calls from the computer: the desktop side of SMS, contacts and telephony
+
+Status: accepted (2026-12-19)
+Context: a complete SMS experience and desktop telephony are among the most asked-for KDE Connect
+features, and the client only had the phone side (ADR-014, ADR-017): a real Android phone never
+loaded its SMS, Contacts or Telephony plugins for us, because our capabilities only offered the
+packets a phone sends.
+Decision: port the desktop's `sms`, `contacts`, `telephony` and `pausemusic` plugins by reading
+into `rust/kdeconnect-rs/src/deskphone.rs`, three `more::Plugin`s beside the phone-side ones, so
+the capability lists now carry both directions and Android loads all three. Packet shapes and
+selection rules are shared with `messages.rs` (`Message::from_json` is the reverse of `to_json`;
+the cache is `messages::Store`).
+- SMS: `request_conversations` goes out when the device loads (this is also what makes Android
+  push new messages, `haveMessagesBeenRequested`). Every message received is kept by its `_id`
+  in `sms-cache/<device>/messages.json` in the config folder. A message newer than anything
+  cached prints as `sms-message`; history only counts (`sms-cached`). `sms-thread` asks for the
+  newest page with `rangeStartTimestamp` -1 (`getMessagesInThread`, so a phone clock ahead of
+  ours loses nothing) and for older pages from the oldest cached date, 20 at a time; its reply
+  prints as `sms-msg` lines. Sending follows `SmsPlugin::sendSms` (version 2, `addresses`,
+  `messageBody`, `subID` for replies, base64 attachments); attachments come back as
+  `attachment_file` payloads into `sms-cache/<device>/attachments/`, keeping only the file
+  name's last part as the desktop does.
+- Contacts: uIDs and timestamps, then the changed vCards, stored as `<uid>.vcf` in
+  `kpeoplevcard/kdeconnect-<device>/` (the desktop's per-device layout, under our config
+  folder); cards the phone no longer lists are deleted. Names and numbers are read from `FN`,
+  `N` and `TEL`, including vCard 2.1 quoted-printable names as Android writes them.
+- Calls: a `telephony` line, `notify-send` for ringing and missed calls (title the device
+  name, the caller's photo when sent), `mute` sends `request_mute`. Playing MPRIS players are
+  paused on ringing or talking and resumed on `isCancel` (`pausemusic` defaults); a phone's own
+  `org.mpris.MediaPlayer2.kdeconnect.*` players are left alone.
+Deviations, each on purpose:
+- The desktop compares a stored card's `X-KDECONNECT-TIMESTAMP`, a line Android never writes,
+  so it never refreshes a changed card; we compare the `REV:` Android does write.
+- Commands work from the cache when the phone is away (`*-cached-only <device> offline`);
+  sending needs the phone.
+- `sms-send` takes recipients before a ` | ` so contact names may hold spaces; a name matching
+  several numbers is refused with the list, rather than picking one.
+- The notification is not closed on `isCancel` (`notify-send` returns no handle to close).
+E2E: `e2e/sms-desktop.sh`, two copies (phone with its store and `--contacts`, desk), each on its
+own session bus with a fake player and a logging `notify-send`: contacts sync, search and
+resync; list, thread, paging; download an image; send to a number with emoji, to a contact
+name, a refused ambiguous name, a group with an image, a reply; an incoming push; ringing with
+notification, pause, mute, missed call, resume; offline reading.

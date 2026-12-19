@@ -98,6 +98,63 @@ struct Watcher {
     events: Box<dyn Fn(Event) + Send + Sync>,
 }
 
+/// The desktop's `pausemusic` on an incoming call: pauses every playing player on the session bus
+/// except those in [skip] and the ones standing for a phone's players, and returns their names.
+pub async fn pause_playing(skip: &[String]) -> zbus::Result<Vec<String>> {
+    let conn = Connection::session().await?;
+    let names: Vec<String> = conn
+        .call_method(
+            Some("org.freedesktop.DBus"),
+            "/org/freedesktop/DBus",
+            Some("org.freedesktop.DBus"),
+            "ListNames",
+            &(),
+        )
+        .await?
+        .body()
+        .deserialize()?;
+    let mut paused = Vec::new();
+    for name in names {
+        if !name.starts_with(MPRIS_PREFIX)
+            || name.starts_with("org.mpris.MediaPlayer2.kdeconnect.")
+            || skip.contains(&name)
+        {
+            continue;
+        }
+        let status: Option<OwnedValue> = match conn
+            .call_method(
+                Some(name.as_str()),
+                MPRIS_PATH,
+                Some(PROPS_IFACE),
+                "Get",
+                &(PLAYER_IFACE, "PlaybackStatus"),
+            )
+            .await
+        {
+            Ok(reply) => reply.body().deserialize().ok(),
+            Err(_) => None,
+        };
+        if status.is_some_and(|v| string(&v) == "Playing")
+            && conn
+                .call_method(Some(name.as_str()), MPRIS_PATH, Some(PLAYER_IFACE), "Pause", &())
+                .await
+                .is_ok()
+        {
+            paused.push(name);
+        }
+    }
+    Ok(paused)
+}
+
+/// Resumes the players [pause_playing] paused, once the call is over.
+pub async fn resume(names: &[String]) -> zbus::Result<()> {
+    let conn = Connection::session().await?;
+    for name in names {
+        let _ = conn.call_method(Some(name.as_str()), MPRIS_PATH, Some(PLAYER_IFACE), "Play", &()).await;
+    }
+    Ok(())
+}
+
 fn rule(iface: &'static str, member: &'static str) -> zbus::Result<MatchRule<'static>> {
     Ok(MatchRule::builder().msg_type(zbus::message::Type::Signal).interface(iface)?.member(member)?.build())
 }

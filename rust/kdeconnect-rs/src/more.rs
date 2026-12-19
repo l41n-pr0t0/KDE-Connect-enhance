@@ -112,6 +112,7 @@ pub fn all() -> Vec<Box<dyn Plugin>> {
     list.extend(crate::present::plugins());
     list.extend(crate::remote::plugins());
     list.extend(crate::messages::plugins());
+    list.extend(crate::deskphone::plugins());
     list.extend(crate::mirror::plugins());
     list.extend(crate::media::plugins());
     list.extend(crate::browse::plugins());

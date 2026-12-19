@@ -36,6 +36,7 @@ each other over protocol 8.
 | Calls and network signal | `call`, `block-number`, `signal` | `e2e/desktop.sh` |
 | Run commands, touchpad, keyboard, TV remote; the desktop's remote keyboard here | `commands`, `run`, `mouse`, `type`, `key`, `tv` | `e2e/remote.sh` |
 | SMS and contacts | `sms-*`, `contact-add`, `--contacts` | `e2e/messages.sh` |
+| Texting and calls from the computer with a paired phone: conversations, history, send to a number, contact or group, pictures both ways, contact sync and search, call notifications, mute, music paused during calls | `sms-conversations`, `sms-thread`, `sms-send`, `sms-reply`, `sms-attachment`, `contacts`, `mute` | `e2e/sms-desktop.sh` (two copies) |
 | Media control both ways, album art, system volume, "continue watching" links | `mpris`, `media-players`, `volume` | `e2e/media.sh` |
 | Presentation remote with laser pointer, drawing tablet (built from scratch) | `--input`, `present`, `pointer`, `draw-*`, `overlay-save` | `e2e/presenter.sh` (X11, with and without a compositor); Wayland by hand on sway |
 | Mirror and control the phone over USB (scrcpy) | `--mirror`, `mirror`, `usb-*` | `e2e/mirror.sh` (stand-in adb and scrcpy) |
@@ -175,11 +176,33 @@ adds an incoming message, `sms-list` and `sms-read <thread>` show them. Contacts
 files in `--contacts DIR` (or `contacts-dir DIR`); `contact-add <name> | <number>` adds one.
 Without a folder nothing is shared, as on Android until you agree.
 
+### Texting and calls from your computer
+
+With a paired Android phone (SMS, Contacts and Telephony enabled in its KDE Connect app), the
+computer side works like the desktop's SMS app (ADR-024). Conversations and contacts are fetched
+as soon as the phone connects and kept in the config folder, so listing and reading also work
+while the phone is away.
+
+```text
+sms-conversations <device>                       latest message of each conversation
+sms-thread <device> <thread> [older]             newest 20 messages; "older" pages back
+sms-send <device> <number|contact name>[,...] | <text> [| <file>,...]   new or group message, pictures
+sms-reply <device> <thread> <text> [| <file>,...]
+sms-attachment <device> <part id>                download a picture into sms-cache/<device>/attachments
+contacts <device> [name or number]               search the synced address book
+mute <device>                                    silence the ringing phone
+```
+
+New messages print as `sms-message` lines as they arrive. A contact name that matches more than
+one number is refused, with the candidates listed. Incoming and missed calls print a `telephony`
+line and show a notification through `notify-send`, and playing media players are paused while
+the phone rings or you talk and resumed after the call.
+
 ## Testing
 
 ```sh
 cd rust/kdeconnect-rs && cargo test && cargo build --release --examples
-e2e/presenter.sh; e2e/mirror.sh; e2e/connectivity.sh; e2e/browse.sh   # need no desktop
+e2e/presenter.sh; e2e/mirror.sh; e2e/connectivity.sh; e2e/browse.sh; e2e/sms-desktop.sh   # need no desktop
 e2e/desktop.sh <LAN IP>; e2e/remote.sh <LAN IP>; e2e/messages.sh <LAN IP>; e2e/media.sh <LAN IP>
 ```
 

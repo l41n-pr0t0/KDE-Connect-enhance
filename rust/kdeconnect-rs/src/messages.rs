@@ -147,6 +147,55 @@ impl Message {
         }
         Value::Object(o)
     }
+
+    /// The other way, for a desktop reading a phone's `kdeconnect.sms.messages`. Numbers may come
+    /// quoted and `read` as a boolean; a message without `thread_id` or `_id` is dropped.
+    pub fn from_json(v: &Value) -> Option<Message> {
+        fn lit<'a>(o: &'a Map, k: &str) -> Option<&'a str> {
+            match o.get(k) {
+                Some(Value::Literal { content, .. }) => Some(content),
+                _ => None,
+            }
+        }
+        let num = |o: &Map, k: &str| match lit(o, k)? {
+            "true" => Some(1),
+            "false" => Some(0),
+            n => n.parse::<i64>().ok(),
+        };
+        let small = |o: &Map, k: &str| num(o, k).and_then(|n| i32::try_from(n).ok());
+        let Value::Object(o) = v else { return None };
+        let objects = |k: &str| match o.get(k) {
+            Some(Value::Array(a)) => {
+                a.iter().filter_map(|v| if let Value::Object(m) = v { Some(m) } else { None }).collect()
+            }
+            _ => Vec::new(),
+        };
+        let attachments: Vec<Attachment> = objects("attachments")
+            .into_iter()
+            .map(|a| Attachment {
+                part_id: num(a, "part_id").unwrap_or(0),
+                mime_type: lit(a, "mime_type").unwrap_or_default().to_string(),
+                unique_identifier: lit(a, "unique_identifier").unwrap_or_default().to_string(),
+                path: PathBuf::new(),
+            })
+            .collect();
+        Some(Message {
+            addresses: objects("addresses")
+                .into_iter()
+                .filter_map(|a| lit(a, "address"))
+                .map(String::from)
+                .collect(),
+            body: lit(o, "body").unwrap_or_default().to_string(),
+            date: num(o, "date").unwrap_or(0),
+            r#type: small(o, "type").unwrap_or(MESSAGE_TYPE_INBOX),
+            read: small(o, "read").unwrap_or(0),
+            thread_id: num(o, "thread_id")?,
+            uid: num(o, "_id")?,
+            sub_id: small(o, "sub_id").unwrap_or(-1),
+            event: small(o, "event").unwrap_or(EVENT_TEXT_MESSAGE),
+            attachments: (!attachments.is_empty()).then_some(attachments),
+        })
+    }
 }
 
 /// `constructBulkMessagePacket`.
@@ -199,6 +248,33 @@ impl Store {
         let id = self.threads.iter().map(|(id, _)| *id).max().unwrap_or(0) + 1;
         self.threads.push((id, addresses.to_vec()));
         id
+    }
+
+    /// Keeps a message as the phone numbered it (a desktop's cache); `true` when it is new.
+    pub fn upsert(&mut self, m: Message) -> bool {
+        match self.threads.iter_mut().find(|(id, _)| *id == m.thread_id) {
+            Some((_, who)) if who.is_empty() => who.clone_from(&m.addresses),
+            Some(_) => {}
+            None => self.threads.push((m.thread_id, m.addresses.clone())),
+        }
+        match self.messages.iter_mut().find(|o| o.uid == m.uid && o.thread_id == m.thread_id) {
+            Some(old) => {
+                // A downloaded attachment keeps its local path.
+                let paths: Vec<(i64, PathBuf)> =
+                    old.attachments.iter().flatten().map(|a| (a.part_id, a.path.clone())).collect();
+                *old = m;
+                for a in old.attachments.iter_mut().flatten() {
+                    if let Some((_, p)) = paths.iter().find(|(id, _)| *id == a.part_id) {
+                        a.path.clone_from(p);
+                    }
+                }
+                false
+            }
+            None => {
+                self.messages.push(m);
+                true
+            }
+        }
     }
 
     pub fn next_part_id(&mut self) -> i64 {
@@ -315,7 +391,7 @@ pub fn send_request(np: &NetworkPacket) -> SendRequest {
 }
 
 /// A file's MIME type from its extension, for attachments added with `sms-receive`.
-fn mime_of(path: &Path) -> &'static str {
+pub(crate) fn mime_of(path: &Path) -> &'static str {
     match path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
         Some("jpg" | "jpeg") => "image/jpeg",
         Some("png") => "image/png",
