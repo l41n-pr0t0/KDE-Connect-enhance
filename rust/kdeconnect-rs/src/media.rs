@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use api_rs::port::NetworkPacket;
-use api_rs::port::kjson::Value;
+use api_rs::port::kjson::{Map, Value};
 use sha2::Digest;
 use tokio::sync::mpsc;
 
@@ -31,7 +31,12 @@ const DEVICE_FETCH_SCHEMES: &[&str] = &["file", "kdeconnect"];
 pub const SEEK_STEP_MICROS: i64 = 10_000_000;
 
 pub fn plugins() -> Vec<Box<dyn Plugin>> {
-    vec![Box::new(Mpris::default()), Box::new(MprisReceiver::default()), Box::new(SystemVolume::default())]
+    vec![
+        Box::new(Mpris::default()),
+        Box::new(MprisReceiver::default()),
+        Box::new(SystemVolume::default()),
+        Box::new(LocalSinks),
+    ]
 }
 
 fn scheme(url: &str) -> Option<String> {
@@ -1010,6 +1015,84 @@ impl Plugin for SystemVolume {
     }
 }
 
+/// The desktop's `SystemVolumePlugin`: the other device sets this computer's PulseAudio/PipeWire
+/// sinks, through `pactl`.
+struct LocalSinks;
+
+fn pactl(args: &[&str]) -> Option<String> {
+    let out = std::process::Command::new("pactl").args(args).output().ok()?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+/// `sendSinkList` from `pactl -f json list sinks` and the default sink's name.
+fn local_sink_list(sinks_json: &str, default: &str) -> NetworkPacket {
+    let sinks: Vec<serde_json::Value> = serde_json::from_str(sinks_json).unwrap_or_default();
+    let list = sinks
+        .iter()
+        .filter_map(|s| {
+            let name = s["name"].as_str()?;
+            // PulseAudio has one volume per channel; the desktop reports the loudest.
+            let volume = s["volume"]
+                .as_object()
+                .map_or(0, |ch| ch.values().filter_map(|c| c["value"].as_i64()).max().unwrap_or(0));
+            let mut o = Map::new();
+            o.insert("name".into(), Value::string(name));
+            o.insert("muted".into(), Value::boolean(s["mute"].as_bool().unwrap_or(false)));
+            o.insert("description".into(), Value::string(s["description"].as_str().unwrap_or(name)));
+            o.insert("volume".into(), Value::int(volume));
+            o.insert("maxVolume".into(), Value::int(65536));
+            o.insert("enabled".into(), Value::boolean(name == default));
+            Some(Value::Object(o))
+        })
+        .collect();
+    let mut np = NetworkPacket::new(PACKET_TYPE_SYSTEMVOLUME);
+    np.set_json("sinkList", Some(Value::Array(list)));
+    np
+}
+
+impl Plugin for LocalSinks {
+    fn incoming(&self) -> &'static [&'static str] {
+        &[PACKET_TYPE_SYSTEMVOLUME_REQUEST]
+    }
+    fn outgoing(&self) -> &'static [&'static str] {
+        &[PACKET_TYPE_SYSTEMVOLUME]
+    }
+    fn packet(&mut self, device: &str, np: &NetworkPacket) -> Out {
+        let name = np.get_string("name", "");
+        if !np.has("requestSinks") {
+            if name.is_empty() {
+                return Out::default();
+            }
+            if np.has("volume") {
+                pactl(&["set-sink-volume", &name, &np.get_int("volume", 0).max(0).to_string()]);
+            }
+            if np.has("muted") {
+                pactl(&["set-sink-mute", &name, if np.get_boolean("muted", false) { "1" } else { "0" }]);
+            }
+            if np.get_boolean("enabled", false) {
+                pactl(&["set-default-sink", &name]);
+            }
+        }
+        // shortcut: changes made on this computer reach the other device only when it asks again
+        // (its volume screen does on open); subscribe to `pactl subscribe` if live updates matter.
+        let Some(sinks) = pactl(&["-f", "json", "list", "sinks"]) else {
+            return Out::event(format!("volume-error {device} pactl is not available"));
+        };
+        let default = pactl(&["get-default-sink"]).unwrap_or_default();
+        let mut out = Out::send(local_sink_list(&sinks, default.trim()));
+        if !name.is_empty() {
+            out.events.push(format!("volume-local {device} {}", json(&name)));
+        }
+        out
+    }
+    fn command(&mut self, _: &str, _: &str) -> Option<Result<(Target, Out), String>> {
+        None
+    }
+    fn usage(&self) -> &'static [&'static str] {
+        &[]
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1257,5 +1340,23 @@ mod tests {
         assert_eq!(scheme("no scheme"), None);
         assert_eq!(file_url_path("file:///a/%E2%9C%93.png"), Some(PathBuf::from("/a/✓.png")));
         assert_eq!(file_url_path("https://x/y"), None);
+    }
+
+    #[test]
+    fn local_sinks_follow_the_desktop_format() {
+        let pactl = r#"[{"name":"a","description":"Speakers","mute":false,
+            "volume":{"front-left":{"value":30000},"front-right":{"value":45875}}},
+            {"name":"b","mute":true,"volume":{}}]"#;
+        let np = local_sink_list(pactl, "a");
+        let mut list = SinkList::default();
+        assert!(list.packet_received(&np).is_some());
+        assert_eq!(list.sinks.len(), 2);
+        let a = &list.sinks[0];
+        assert_eq!(
+            (a.name.as_str(), a.volume, a.max_volume, a.mute, a.enabled),
+            ("a", 45875, 65536, false, true)
+        );
+        assert_eq!(a.description, "Speakers");
+        assert!(list.sinks[1].mute && !list.sinks[1].enabled && list.sinks[1].description == "b");
     }
 }

@@ -138,7 +138,8 @@ the cache). This computer's own MPRIS players (any app on the session bus) are s
 way: `media-players` lists them. When a video playing in the other device's browser is paused,
 an `mpris-continue-watching` event gives its link at the paused time, to carry on here.
 `volume <device> list|set <value> [sink]|mute|unmute|default <sink>` drives the other device's
-sound outputs.
+sound outputs. The other way round, the phone's **Multimedia control → Devices** tab lists this
+computer's outputs (through `pactl`) and sets their volume, mute and default.
 
 ### SMS and contacts
 
