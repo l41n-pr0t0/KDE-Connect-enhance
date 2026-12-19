@@ -661,6 +661,7 @@ impl LanLinkProvider {
         host: &str,
         port: Option<u16>,
         expected: Option<String>,
+        manual: bool,
     ) -> io::Result<()> {
         let port = port.unwrap_or(MIN_PORT);
         let addrs: Vec<SocketAddr> = tokio::net::lookup_host((host, port)).await?.collect();
@@ -668,7 +669,11 @@ impl LanLinkProvider {
             return Err(io::Error::new(io::ErrorKind::NotFound, format!("{host} has no address")));
         };
         self.add_custom_address(first.ip());
-        if expected.as_deref().is_some_and(|id| self.has_device(id)) || self.has_address(first.ip()) {
+        // Retries skip an address already linked; a connect asked for by hand does not, as
+        // several devices can share one address (apps on one phone, NAT).
+        if expected.as_deref().is_some_and(|id| self.has_device(id))
+            || (!manual && self.has_address(first.ip()))
+        {
             return Ok(()); // already connected
         }
         self.send_udp_identity_to(&[first.ip()]).await;

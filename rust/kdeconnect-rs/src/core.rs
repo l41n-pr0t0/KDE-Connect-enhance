@@ -920,7 +920,7 @@ impl Core {
                 Ok((host, port)) => {
                     let provider = self.provider.clone();
                     tokio::spawn(async move {
-                        match provider.connect_to(&host, Some(port), None).await {
+                        match provider.connect_to(&host, Some(port), None, true).await {
                             Ok(()) => emit(format!("connecting {host}:{port}")),
                             Err(e) => emit(format!("error connect {host}:{port}: {e}")),
                         }

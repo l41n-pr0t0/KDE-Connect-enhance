@@ -133,14 +133,14 @@ pub async fn reconnect(provider: &Arc<LanLinkProvider>, peers: &[Peer]) {
         if let Some(port) = addr.port {
             let (provider, id, ip) = (provider.clone(), trusted.device_id.clone(), addr.ip);
             tokio::spawn(async move {
-                let _ = provider.connect_to(&ip.to_string(), Some(port), Some(id)).await;
+                let _ = provider.connect_to(&ip.to_string(), Some(port), Some(id), false).await;
             });
         }
     }
     for peer in peers {
         let (provider, peer) = (provider.clone(), peer.clone());
         tokio::spawn(async move {
-            if let Err(e) = provider.connect_to(&peer.host, peer.port, None).await
+            if let Err(e) = provider.connect_to(&peer.host, peer.port, None, false).await
                 && peer.port.is_some()
             {
                 log(format!("peer {}: {e}", peer.host));
