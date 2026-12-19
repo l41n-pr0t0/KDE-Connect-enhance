@@ -419,6 +419,41 @@ Two faults found and fixed:
 - `mirror.sh` exited 1 after `PASS`: under `set -e` its exit trap's `kill` of the already
   stopped client failed. The trap now ignores that.
 
+## ADR-023: Browsing the phone's files from this computer (desktop side of SFTP)
+
+Status: accepted, 2026-12-19.
+
+Context: the client served its own folders over SFTP (ADR-013) but could not open the phone's;
+users ask to browse Android storage from their file manager and mount it. The desktop does this
+in `plugins/sftp` (`sftpplugin.cpp`, `mounter.cpp`).
+Decision: `src/browse.rs`, ported by reading. `browse <device>` sends
+`kdeconnect.sftp.request {startBrowsing:true}`; the `kdeconnect.sftp` answer is mounted with
+sshfs and the desktop's arguments: `user@ip:path` (`/` when `multiPaths` is there), `-p port -s
+-f -F /dev/null`, `IdentityFile=` this device's key, `StrictHostKeyChecking=no`,
+`UserKnownHostsFile=/dev/null`, `uid`/`gid`, `reconnect`, `ServerAliveInterval=30` and the
+password on stdin. The address is the link's, as on the desktop (the packet's `ip` only when the
+link has none). `errorMessage` ends it; `serverRunning:false` under a mount asks again
+(`Mounter::restart`); answers nobody asked for are ignored. Unmounting runs `fusermount3 -u`,
+then `fusermount -u`, then lazily (`-uz`), stops sshfs and removes the empty folder; it happens
+on `unmount`, on disconnect, on unpair and on quit (the plugin's `Drop`). The plugin's types
+(incoming `kdeconnect.sftp`, outgoing `kdeconnect.sftp.request`) are the desktop's, so the
+Android app loads its SFTP plugin for us and is allowed to answer.
+- Mount folder: `$XDG_RUNTIME_DIR/kdeconnect-rs/<device name>` (the temp folder without
+  `XDG_RUNTIME_DIR`). The runtime folder is per user, mode 0700 and emptied at logout, so a
+  stale mount point never outlives the session, as with the desktop's `$XDG_RUNTIME_DIR/<id>`.
+  The name, not the id, because people open it by hand; the id when two paired devices share a
+  name, or the name is empty, `.` or `..`; `/` becomes `_`.
+- `browse-mounted` is printed once the mount shows in `/proc/self/mountinfo` (the desktop calls
+  sshfs starting "mounted"), within the desktop's 10 s, else `browse-failed`.
+- The private key file is now made mode 0600: ssh ignores a key others can read, and it is a
+  private key.
+- Not done: Dolphin's `kdeconnect://` places entry and KIO worker; the mount folder is a plain
+  path any file manager opens.
+E2E: `e2e/browse.sh` runs two copies on loopback; one serves a folder with `--sftp-dir`, the
+other browses it, lists and reads files through a real sshfs mount, sees nothing outside the
+folder, and checks the mount is gone after `unmount`, after the server's client quits and after
+its own `quit`.
+
 ## ADR-028: Mirroring without a cable, phone audio and phone settings, from real-phone testing
 Status: accepted (2026-12-19)
 Context: Testing on Navi's Galaxy S24 Ultra (One UI, Android app 1.37.6), and what users ask KDE

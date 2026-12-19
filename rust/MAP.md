@@ -24,6 +24,7 @@ Goal: a Rust KDE Connect protocol core and CLI client, wire-compatible with the 
 | 5 | Run command and remote input, phone side (`remote.rs`); remote keyboard echo (`present.rs`) | `plugins/runcommand`, `plugins/mousepad`, `plugins/remotekeyboard` | done: ported by reading, `e2e/remote.sh` vs desktop 23.08 (ADR-016) |
 | 5 | SMS and contacts, phone side (`messages.rs`) | `plugins/sms`, `plugins/contacts`, `helpers/SMSHelper.kt`, `helpers/ContactsHelper.kt` | done: ported by reading, `e2e/messages.sh` vs desktop 23.08 (ADR-017) |
 | 3 | SFTP server (`sftp.rs`) | `plugins/sftp/SimpleSftpServer.kt` (MINA SSHD → russh) | done: desktop sshfs mount E2E; folder jail (ADR-013) |
+| 3 | Browse the other device's files (`browse.rs`) | desktop `plugins/sftp/sftpplugin.cpp`, `mounter.cpp` | done: ported by reading, unit tests, `e2e/browse.sh` with a real sshfs mount (ADR-023) |
 | 6 | USB mirroring and control (`mirror.rs`) | new (ADR-018); scrcpy over adb | done: unit tests, `e2e/mirror.sh` with stand-in adb and scrcpy; Wi-Fi mirroring, audio and phone settings (ADR-028) |
 | 7 | Hotspots, other networks, mDNS, remembered addresses (`lan.rs`, `discovery.rs`) | desktop `LanLinkProvider` broadcasts and `deviceDiscovered`, `MdnsDiscovery.kt` (ADR-019) | done: unit tests, `e2e/connectivity.sh` |
 | 7 | Relay (`relay.rs`, `kdeconnect-relay`) | new (ADR-019) | done: unit tests, `e2e/connectivity.sh` |

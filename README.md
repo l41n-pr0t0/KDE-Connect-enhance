@@ -28,6 +28,7 @@ each other over protocol 8.
 | Ping, clipboard both ways, battery | `ping`, `clip`, `battery` | `e2e/desktop.sh` |
 | Share files, text and URLs both ways | `share`, `share-text`, `share-url`, `--downloads` | `e2e/desktop.sh` |
 | Browse this computer's folders from the desktop (SFTP) | `--sftp-dir` | `e2e/desktop.sh` (sshfs mount) |
+| Browse the phone's files from this computer (sshfs mount) | `browse`, `unmount` | `e2e/browse.sh` (two copies, real sshfs mount) |
 | Find my phone, both ways | `find` | `e2e/desktop.sh` |
 | Notifications: send, reply, actions, dismiss; receive the desktop's | `notify`, `notify-cancel`, `receive-notifications` | `e2e/desktop.sh` |
 | Calls and network signal | `call`, `block-number`, `signal` | `e2e/desktop.sh` |
@@ -55,6 +56,11 @@ Type commands on stdin: `devices`, `refresh`, `pair <device>`, `accept <device>`
 `share-url <device> <url>`, `quit`. Received files go to `--downloads` (default `~/Downloads`).
 Add `--sftp-dir DIR` (repeatable) to let paired desktops browse those folders with "Browse device";
 nothing outside them is served.
+The other way, `browse <device>` mounts a paired phone's storage with sshfs (as the desktop's
+"Browse device" does) in `$XDG_RUNTIME_DIR/kdeconnect-rs/<device name>`, so any file manager
+(Dolphin, Nautilus) or shell can open it; `browse-mounted` and `browse-folder` events give the
+mount and the phone's storage folders. `unmount <device>` undoes it, as do a disconnect, an
+unpair and `quit`. Needs `sshfs`, and on the phone the KDE Connect app's file access permission.
 Phone features: `find <device>`, `notify <key> <app> | <title> | <text> [| <actions>] [| reply]`,
 `notify-cancel <key>`, `receive-notifications on|off`, `call ringing|talking|idle <number> [name]`,
 `signal <subscription> <type|off> [0-4] [carrier]`. `help` lists every command.
@@ -163,7 +169,7 @@ Without a folder nothing is shared, as on Android until you agree.
 
 ```sh
 cd rust/kdeconnect-rs && cargo test && cargo build --release --examples
-e2e/presenter.sh; e2e/mirror.sh; e2e/connectivity.sh             # need no desktop
+e2e/presenter.sh; e2e/mirror.sh; e2e/connectivity.sh; e2e/browse.sh   # need no desktop
 e2e/desktop.sh <LAN IP>; e2e/remote.sh <LAN IP>; e2e/messages.sh <LAN IP>; e2e/media.sh <LAN IP>
 ```
 

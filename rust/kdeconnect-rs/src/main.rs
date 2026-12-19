@@ -105,6 +105,7 @@ async fn main() {
         }
     };
     kdeconnect_rs::messages::set_data_dir(&args.config);
+    kdeconnect_rs::browse::set_key_file(&args.config.join("private_key.pem"));
     let mut mirror = args.mirror.clone();
     mirror.store = Some(args.config.clone());
     kdeconnect_rs::mirror::configure(mirror);
