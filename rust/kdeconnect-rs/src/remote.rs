@@ -253,6 +253,8 @@ pub fn key_packet(combo: &str) -> Result<NetworkPacket, String> {
             // With a modifier the plain, lowercase letter is sent.
             let k = if modifier { key.to_lowercase() } else { key.to_string() };
             np.set_string("key", &k);
+            // Android reads a missing specialKey as -1 and drops the key; the desktop sends 0.
+            np.set_int("specialKey", 0);
         }
         None => return Err(format!("unknown key {key}")),
     }
@@ -356,6 +358,8 @@ impl Plugin for MousePad {
                 } else {
                     let mut np = NetworkPacket::new(PACKET_TYPE_MOUSEPAD_REQUEST);
                     np.set_string("key", args);
+                    // Android reads a missing specialKey as -1 and drops the key; the desktop sends 0.
+                    np.set_int("specialKey", 0);
                     Ok(np)
                 }
             }
@@ -452,10 +456,19 @@ mod tests {
     }
 
     #[test]
+    fn typed_text_carries_special_key_zero() {
+        let (_, out) = MousePad::default().command("type", "dev hello there").unwrap().unwrap();
+        assert_eq!(out.send[0].get_string("key", ""), "hello there");
+        assert_eq!(out.send[0].get_int("specialKey", -1), 0);
+    }
+
+    #[test]
     fn keys_follow_key_listener_view() {
         let np = key_packet("a").unwrap();
         assert_eq!(np.get_string("key", ""), "a");
-        assert!(!np.has("specialKey") && !np.has("shift") && !np.has("ctrl"));
+        // An Android receiver drops a key without specialKey (getInt defaults to -1).
+        assert_eq!(np.get_int("specialKey", -1), 0);
+        assert!(!np.has("shift") && !np.has("ctrl"));
         let np = key_packet("ctrl+shift+T").unwrap();
         assert!(np.get_boolean("ctrl", false) && np.get_boolean("shift", false));
         assert_eq!(np.get_string("key", ""), "t");
