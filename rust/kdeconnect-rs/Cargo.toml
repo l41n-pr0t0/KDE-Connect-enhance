@@ -24,7 +24,7 @@ phoneapi-rs = { path = "../phoneapi-rs", default-features = false }
 russh = { version = "0.66", default-features = false, features = ["ring", "flate2", "cipher-aes-ctr", "cipher-aes-gcm", "kex-dh", "kex-ecdh", "key-ecdsa", "key-rsa", "hash-sha1"] }
 russh-sftp = "4"
 rand = "0.9"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "io-std", "fs"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "io-std", "fs", "process"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }

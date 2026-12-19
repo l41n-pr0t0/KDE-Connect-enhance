@@ -65,7 +65,7 @@ pub fn set_contacts_dir(dir: &Path) {
     PATHS.lock().unwrap_or_else(|e| e.into_inner()).contacts = Some(dir.to_path_buf());
 }
 
-fn data_dir() -> Option<PathBuf> {
+pub(crate) fn data_dir() -> Option<PathBuf> {
     PATHS.lock().unwrap_or_else(|e| e.into_inner()).data.clone()
 }
 

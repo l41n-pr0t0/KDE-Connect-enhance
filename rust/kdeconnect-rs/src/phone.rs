@@ -4,7 +4,8 @@
 //! - `FindMyPhonePlugin` / `FindRemoteDevicePlugin`: ring requests both ways.
 //! - `NotificationsPlugin`: notifications posted with `notify` go to every paired device, and
 //!   the desktop can ask for all of them, dismiss them, reply and trigger actions.
-//! - `ReceiveNotificationsPlugin`: off by default, as on Android (`receive-notifications on`).
+//! - `ReceiveNotificationsPlugin`: on by default on a computer, unlike Android (ADR-025;
+//!   `receive-notifications off`).
 //! - `TelephonyPlugin`: `call` reports phone-state changes; a mute request is printed.
 //! - `ConnectivityReportPlugin`: `signal` sets a subscription's network type and strength.
 
@@ -17,7 +18,7 @@ use crate::more::{Out, Plugin, Target, json, word};
 
 pub fn plugins() -> Vec<Box<dyn Plugin>> {
     vec![
-        Box::new(FindMyPhone),
+        Box::new(FindMyPhone::default()),
         Box::new(FindRemoteDevice),
         Box::new(Notifications::default()),
         Box::new(ReceiveNotifications::default()),
@@ -32,8 +33,42 @@ fn now_millis() -> i64 {
         .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
 }
 
-/// Rings this computer: the request is printed, with a terminal bell on stderr.
-struct FindMyPhone;
+/// How long a ring lasts unless `found` stops it.
+const RING_SECS: u64 = 30;
+
+/// The first of these sound players that is installed, and its arguments.
+fn sound_player() -> Option<(&'static str, Vec<String>)> {
+    let on_path =
+        |p: &str| std::env::split_paths(&std::env::var_os("PATH")?).map(|d| d.join(p)).find(|f| f.is_file());
+    if on_path("canberra-gtk-play").is_some() {
+        return Some(("canberra-gtk-play", vec!["-i".into(), "phone-incoming-call".into()]));
+    }
+    let dirs = std::env::var("XDG_DATA_DIRS").unwrap_or_else(|_| "/usr/local/share:/usr/share".into());
+    let sound = dirs
+        .split(':')
+        .map(|d| std::path::Path::new(d).join("sounds/freedesktop/stereo/phone-incoming-call.oga"))
+        .find(|f| f.is_file())?;
+    let player = ["pw-play", "paplay"].into_iter().find(|p| on_path(p).is_some())?;
+    Some((player, vec![sound.to_string_lossy().into_owned()]))
+}
+
+fn quiet(program: &str, args: &[String]) -> std::io::Result<tokio::process::Child> {
+    tokio::process::Command::new(program)
+        .args(args)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .kill_on_drop(true)
+        .spawn()
+}
+
+/// Rings this computer like the desktop's `findthisdevice`: a freedesktop ring tone, looped
+/// for up to [RING_SECS] or until `found`, and a desktop notification.
+#[derive(Default)]
+struct FindMyPhone {
+    names: HashMap<String, String>,
+    stop: Option<tokio::sync::oneshot::Sender<()>>,
+}
 
 impl Plugin for FindMyPhone {
     fn incoming(&self) -> &'static [&'static str] {
@@ -42,15 +77,48 @@ impl Plugin for FindMyPhone {
     fn outgoing(&self) -> &'static [&'static str] {
         &[]
     }
+    fn devices(&mut self, paired: &[crate::more::PairedDevice]) {
+        self.names = paired.iter().map(|d| (d.id.clone(), d.name.clone())).collect();
+    }
     fn packet(&mut self, device: &str, _np: &NetworkPacket) -> Out {
         eprint!("\x07");
+        let name = self.names.get(device).map_or(device, String::as_str);
+        if let Ok(mut child) = quiet(
+            "notify-send",
+            &["-a".into(), "KDE Connect".into(), format!("{name} is looking for this computer")],
+        ) {
+            tokio::spawn(async move { child.wait().await });
+        }
+        // A new request restarts the ring; dropping the old sender stops the old one.
+        let (tx, mut stop) = tokio::sync::oneshot::channel();
+        self.stop = Some(tx);
+        if let Some((player, args)) = sound_player() {
+            tokio::spawn(async move {
+                let deadline = tokio::time::sleep(std::time::Duration::from_secs(RING_SECS));
+                tokio::pin!(deadline);
+                loop {
+                    let Ok(mut child) = quiet(player, &args) else { return };
+                    tokio::select! {
+                        _ = child.wait() => {}
+                        _ = &mut deadline => return,
+                        _ = &mut stop => return,
+                    }
+                    // A player that fails at once must not spin.
+                    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+                }
+            });
+        }
         Out::event(format!("find-my-phone {device}"))
     }
-    fn command(&mut self, _: &str, _: &str) -> Option<Result<(Target, Out), String>> {
-        None
+    fn command(&mut self, w: &str, _: &str) -> Option<Result<(Target, Out), String>> {
+        if w != "found" {
+            return None;
+        }
+        self.stop = None;
+        Some(Ok((Target::Local, Out::default())))
     }
     fn usage(&self) -> &'static [&'static str] {
-        &[]
+        &["found   (stops this computer ringing)"]
     }
 }
 
@@ -250,9 +318,14 @@ impl Notifications {
     }
 }
 
-#[derive(Default)]
 struct ReceiveNotifications {
     enabled: bool,
+}
+
+impl Default for ReceiveNotifications {
+    fn default() -> Self {
+        ReceiveNotifications { enabled: true }
+    }
 }
 
 impl Plugin for ReceiveNotifications {

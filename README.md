@@ -27,10 +27,12 @@ each other over protocol 8.
 | Discovery, TLS, pairing both ways | `devices`, `pair`, `accept`, `unpair` | `e2e/desktop.sh` vs desktop 23.08 |
 | Ping, clipboard both ways, battery | `ping`, `clip`, `battery` | `e2e/desktop.sh` |
 | Share files, text and URLs both ways | `share`, `share-text`, `share-url`, `--downloads` | `e2e/desktop.sh` |
+| Offline transfer queue: shares to an away device wait and go out in order when it is back | `queue`, `queue-clear` | `e2e/runqueue.sh` |
+| Offer this computer's commands to the phone ("Run command") | `command-add`, `command-remove`, `command-list` | `e2e/runqueue.sh` |
 | Browse this computer's folders from the desktop (SFTP) | `--sftp-dir` | `e2e/desktop.sh` (sshfs mount) |
 | Browse the phone's files from this computer (sshfs mount) | `browse`, `unmount` | `e2e/browse.sh` (two copies, real sshfs mount) |
-| Find my phone, both ways | `find` | `e2e/desktop.sh` |
-| Notifications: send, reply, actions, dismiss; receive the desktop's | `notify`, `notify-cancel`, `receive-notifications` | `e2e/desktop.sh` |
+| Find my phone, both ways; this computer rings with a real sound and a notification | `find`, `found` | `e2e/desktop.sh`, `e2e/runqueue.sh` |
+| Notifications: send, reply, actions, dismiss; receive the other device's (on by default) | `notify`, `notify-cancel`, `receive-notifications` | `e2e/desktop.sh`, `e2e/runqueue.sh` |
 | Calls and network signal | `call`, `block-number`, `signal` | `e2e/desktop.sh` |
 | Run commands, touchpad, keyboard, TV remote; the desktop's remote keyboard here | `commands`, `run`, `mouse`, `type`, `key`, `tv` | `e2e/remote.sh` |
 | SMS and contacts | `sms-*`, `contact-add`, `--contacts` | `e2e/messages.sh` |
@@ -64,6 +66,14 @@ unpair and `quit`. Needs `sshfs`, and on the phone the KDE Connect app's file ac
 Phone features: `find <device>`, `notify <key> <app> | <title> | <text> [| <actions>] [| reply]`,
 `notify-cancel <key>`, `receive-notifications on|off`, `call ringing|talking|idle <number> [name]`,
 `signal <subscription> <type|off> [0-4] [carrier]`. `help` lists every command.
+
+A share to a paired device that is away is queued in the config folder (`queue.json`; files by
+path, not copied) and sent, in order, when the device connects; `queue` lists it and
+`queue-clear [device]` empties it. `command-add <name> | <shell command>` offers a command to
+paired devices (the phone's "Run command"); it runs with `sh -c` here, and the list is kept in
+`runcommand.json` in the desktop's format (`command-remove <name|key>`, `command-list`).
+"Ring this computer" from the phone loops a freedesktop ring tone for up to 30 s and shows a
+notification; `found` stops it.
 
 ### Connecting without a shared Wi-Fi
 

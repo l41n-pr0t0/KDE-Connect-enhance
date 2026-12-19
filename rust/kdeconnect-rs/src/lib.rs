@@ -22,6 +22,7 @@ pub mod pairing;
 pub mod phone;
 pub mod plugins;
 pub mod present;
+pub mod queue;
 pub mod relay;
 pub mod remote;
 pub mod sftp;

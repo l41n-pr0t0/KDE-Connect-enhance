@@ -15,6 +15,7 @@ use crate::lan::{IncomingPayload, LanLinkProvider, Link, LinkEvent};
 use crate::more::{self, Out, Target};
 use crate::pairing::{PairState, PairingHandler, PairingHost};
 use crate::plugins::{self, BatteryInfo, Clipboard, PluginEvent};
+use crate::queue::{Queue, What};
 use crate::sftp::{self as sftpd, SftpServer, Storage};
 use crate::share::{self, Received};
 use sftpapi_rs::port::sftp;
@@ -38,6 +39,9 @@ pub enum Command {
     ShareUrl(String, String),
     /// This device's battery, sent to every paired device.
     Battery(BatteryInfo),
+    /// The offline transfer queue (`queue`), and emptying it (`queue-clear [device]`).
+    Queue,
+    QueueClear(Option<String>),
     /// A command of one of the plugins in `more`: its word and the rest of the line.
     More(String, String),
     Help,
@@ -88,6 +92,8 @@ impl Command {
                     threshold_event: 0,
                 })
             }
+            "queue" => Command::Queue,
+            "queue-clear" => Command::QueueClear((!rest.trim().is_empty()).then(|| rest.trim().to_string())),
             "quit" | "exit" => Command::Quit,
             "help" => Command::Help,
             "" => return Err(String::new()),
@@ -124,6 +130,10 @@ async fn save_payload(mut payload: IncomingPayload, path: PathBuf, size: i64, do
             emit(format!("error payload {}", json(&e.to_string())));
         }
     }
+}
+
+fn lock(q: &std::sync::Mutex<Queue>) -> std::sync::MutexGuard<'_, Queue> {
+    q.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 fn json(s: &str) -> String {
@@ -168,6 +178,8 @@ pub struct Core {
     more: Vec<Box<dyn more::Plugin>>,
     /// The running upload job of each device, fed new files through its channel.
     uploads: std::collections::HashMap<String, mpsc::UnboundedSender<Vec<PathBuf>>>,
+    /// Shares waiting for their device to come back.
+    queue: Arc<std::sync::Mutex<Queue>>,
     config: Arc<Config>,
     provider: Arc<LanLinkProvider>,
     /// What `refresh` also asks of the other backends (relay, Bluetooth).
@@ -281,6 +293,7 @@ impl Core {
             sftp_servers: Default::default(),
             more: more::all(),
             uploads: Default::default(),
+            queue: Arc::new(std::sync::Mutex::new(Queue::load(config.dir()))),
             config,
             provider,
             devices: BTreeMap::new(),
@@ -683,6 +696,88 @@ impl Core {
                 link.send(&np);
             }
         }
+        self.deliver_queue(id, link);
+    }
+
+    /// A paired device's link, or `None` once [what] is queued for when it is back.
+    fn link_or_queue(&mut self, query: &str, what: &What) -> Option<(String, Link)> {
+        let Some(id) = self.resolve(query) else {
+            emit(format!("error no device {query}"));
+            return None;
+        };
+        let device = self.devices.get(&id).filter(|d| d.pairing.state == PairState::Paired);
+        match device.map(|d| d.link.clone()) {
+            Some(Some(link)) => return Some((id, link)),
+            Some(None) => {
+                let mut what = what.clone();
+                if let What::File(p) = &mut what {
+                    *p = std::path::absolute(&*p).unwrap_or_else(|_| p.clone());
+                }
+                let (kind, value) = (what.kind(), what.value());
+                match lock(&self.queue).push(&id, what) {
+                    Ok(n) => emit(format!("queued {id} {n} {kind} {}", json(&value))),
+                    Err(e) => emit(format!("error cannot queue: {e}")),
+                }
+            }
+            None => emit(format!("error not paired and reachable {id}")),
+        }
+        None
+    }
+
+    /// Sends [id]'s queued shares one after the other; what is left when the link drops waits
+    /// for the next connection.
+    fn deliver_queue(&mut self, id: &str, link: Link) {
+        let items = {
+            let mut q = lock(&self.queue);
+            let items = q.for_device(id);
+            if items.is_empty() || !q.busy.insert(id.to_string()) {
+                return;
+            }
+            items
+        };
+        let (queue, id) = (self.queue.clone(), id.to_string());
+        tokio::spawn(async move {
+            for item in items {
+                let sent = match &item.what {
+                    What::Text(text) => link.send(&share::text_packet(text)),
+                    What::Url(url) => link.send(&share::url_packet(url)),
+                    What::File(path) => {
+                        if let Err(e) = std::fs::File::open(path) {
+                            lock(&queue).remove(item.id);
+                            emit(format!(
+                                "error queue-dropped {id} {} {}: {e}",
+                                item.id,
+                                json(&item.what.value())
+                            ));
+                            continue;
+                        }
+                        let ok = std::sync::atomic::AtomicBool::new(false);
+                        let (_, rx) = mpsc::unbounded_channel();
+                        share::UploadJob::new()
+                            .run(link.clone(), vec![path.clone()], rx, |r| match r {
+                                Ok(name) => {
+                                    ok.store(true, std::sync::atomic::Ordering::Relaxed);
+                                    emit(format!("sent file {id} {}", json(&name)));
+                                }
+                                Err(e) => emit(format!("send-failed {id} {}", json(&e))),
+                            })
+                            .await;
+                        ok.load(std::sync::atomic::Ordering::Relaxed)
+                    }
+                };
+                if !sent {
+                    break;
+                }
+                lock(&queue).remove(item.id);
+                emit(format!(
+                    "queue-delivered {id} {} {} {}",
+                    item.id,
+                    item.what.kind(),
+                    json(&item.what.value())
+                ));
+            }
+            lock(&queue).busy.remove(&id);
+        });
     }
 
     fn more_unloaded(&mut self, id: &str) {
@@ -871,19 +966,19 @@ impl Core {
                 }
             }
             Command::ShareText(q, text) => {
-                if let Some((id, link)) = self.paired_link(&q) {
+                if let Some((id, link)) = self.link_or_queue(&q, &What::Text(text.clone())) {
                     link.send(&share::text_packet(&text));
                     emit(format!("sent text {id}"));
                 }
             }
             Command::ShareUrl(q, url) => {
-                if let Some((id, link)) = self.paired_link(&q) {
+                if let Some((id, link)) = self.link_or_queue(&q, &What::Url(url.clone())) {
                     link.send(&share::url_packet(&url));
                     emit(format!("sent url {id}"));
                 }
             }
             Command::ShareFile(q, path) => {
-                if let Some((id, link)) = self.paired_link(&q) {
+                if let Some((id, link)) = self.link_or_queue(&q, &What::File(path.clone())) {
                     // `sendFiles`: join the running job, or start one.
                     let paths = match self.uploads.get(&id) {
                         Some(tx) => match tx.send(vec![path]) {
@@ -907,9 +1002,27 @@ impl Core {
                 }
                 emit(format!("sent battery to {} device(s)", links.len()));
             }
+            Command::Queue => {
+                for i in lock(&self.queue).items() {
+                    emit(format!(
+                        "queue-item {} {} {} {}",
+                        i.id,
+                        i.device,
+                        i.what.kind(),
+                        json(&i.what.value())
+                    ));
+                }
+                emit("end".into());
+            }
+            Command::QueueClear(q) => {
+                // A device that is no longer known can still have items.
+                let device = q.map(|q| self.resolve(&q).unwrap_or(q));
+                let n = lock(&self.queue).clear(device.as_deref());
+                emit(format!("queue-cleared {n}"));
+            }
             Command::More(word, rest) => self.more_command(&word, &rest),
             Command::Help => {
-                emit("commands: devices, refresh, connect <host[:port]>, pair|accept|reject|unpair <device>, ping <device> [message], clip <text>, battery <charge> <0|1>, share|share-text|share-url <device> <what>, quit".into());
+                emit("commands: devices, refresh, connect <host[:port]>, pair|accept|reject|unpair <device>, ping <device> [message], clip <text>, battery <charge> <0|1>, share|share-text|share-url <device> <what> (queued while a paired device is away), queue, queue-clear [device], quit".into());
                 for plugin in &self.more {
                     for usage in plugin.usage() {
                         emit(format!("commands: {usage}"));

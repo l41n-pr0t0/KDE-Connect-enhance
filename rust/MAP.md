@@ -31,6 +31,7 @@ Goal: a Rust KDE Connect protocol core and CLI client, wire-compatible with the 
 | 6 | Media control and system volume, both sides (`media.rs`, `mprisbus.rs`, `videourls.rs`) | `plugins/mpris`, `plugins/mprisreceiver`, `plugins/systemvolume`, `helpers/VideoUrlsHelper.kt` | done: ported by reading, unit tests from the originals, `e2e/media.sh` vs desktop 23.08 and Rust-to-Rust (ADR-020) |
 | 7 | Bluetooth multiplexer (`mux.rs`) | `backends/bluetooth/ConnectionMultiplexer.kt` | done: ported by reading, unit tests (ADR-021) |
 | 7 | Bluetooth links (`bluetooth.rs`) | `backends/bluetooth/BluetoothLinkProvider.kt`, `BluetoothLink.kt` | done: ported by reading, two copies over one stream; no radio test yet (ADR-021) |
+| 8 | Run command, computer side (`remote.rs`); offline transfer queue (`queue.rs`, `core.rs`); ringing this computer (`phone.rs`) | desktop `plugins/runcommand`, `plugins/findthisdevice`; the queue is new (ADR-025) | done: unit tests, `e2e/runqueue.sh` |
 
 ## Out of scope
 

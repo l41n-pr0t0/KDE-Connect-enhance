@@ -20,7 +20,7 @@ pub const PACKET_TYPE_RUNCOMMAND_OUTPUT: &str = "kdeconnect.runcommand.output";
 pub const PACKET_TYPE_RUNCOMMAND_REQUEST: &str = "kdeconnect.runcommand.request";
 
 pub fn plugins() -> Vec<Box<dyn Plugin>> {
-    vec![Box::new(RunCommand::default()), Box::new(MousePad::default())]
+    vec![Box::new(RunCommand::default()), Box::new(RunCommandHost::default()), Box::new(MousePad::default())]
 }
 
 /// `CommandInfo`.
@@ -176,6 +176,134 @@ impl Plugin for RunCommand {
             "run <device> <command key or name>",
             "run-setup <device>   (opens its command settings)",
             "run-stop <device>   (stops its running commands)",
+        ]
+    }
+}
+
+/// The desktop's `commands` setting: a JSON object of `key -> {name, command}`.
+pub fn command_list_json(list: &[CommandInfo]) -> String {
+    let map: serde_json::Map<String, serde_json::Value> = list
+        .iter()
+        .map(|c| (c.key.clone(), serde_json::json!({ "name": c.name, "command": c.command })))
+        .collect();
+    serde_json::Value::Object(map).to_string()
+}
+
+/// The desktop's `RunCommandPlugin` (ADR-025): this computer's commands, kept in
+/// `runcommand.json` in the config folder, offered to paired devices and run on request.
+#[derive(Default)]
+struct RunCommandHost {
+    /// Loaded on first use (capabilities build the plugins too).
+    list: Option<Vec<CommandInfo>>,
+}
+
+impl RunCommandHost {
+    fn path() -> Option<std::path::PathBuf> {
+        crate::messages::data_dir().map(|d| d.join("runcommand.json"))
+    }
+    fn list(&mut self) -> &mut Vec<CommandInfo> {
+        self.list.get_or_insert_with(|| {
+            let text = Self::path().and_then(|p| std::fs::read_to_string(p).ok()).unwrap_or_default();
+            parse_command_list(&text)
+        })
+    }
+    /// `sendConfig`.
+    fn list_packet(&mut self) -> NetworkPacket {
+        let mut np = NetworkPacket::new(PACKET_TYPE_RUNCOMMAND);
+        np.set_string("commandList", &command_list_json(self.list()));
+        np.set_boolean("canAddCommand", true);
+        np
+    }
+    fn save(&mut self) -> Result<(), String> {
+        let path = Self::path().ok_or("no config folder")?;
+        let text = command_list_json(self.list());
+        std::fs::write(path, text).map_err(|e| format!("cannot save commands: {e}"))
+    }
+}
+
+impl Plugin for RunCommandHost {
+    fn incoming(&self) -> &'static [&'static str] {
+        &[PACKET_TYPE_RUNCOMMAND_REQUEST]
+    }
+    fn outgoing(&self) -> &'static [&'static str] {
+        &[PACKET_TYPE_RUNCOMMAND]
+    }
+    fn loaded(&mut self, _device: &str) -> Vec<NetworkPacket> {
+        vec![self.list_packet()]
+    }
+    fn packet(&mut self, device: &str, np: &NetworkPacket) -> Out {
+        if np.get_boolean("requestCommandList", false) {
+            return Out::send(self.list_packet());
+        }
+        if np.has("key") {
+            let key = np.get_string("key", "");
+            let Some(c) = self.list().iter().find(|c| c.key == key).cloned() else {
+                return Out::event(format!("error command-unknown {device} {}", json(&key)));
+            };
+            let child = tokio::process::Command::new("/bin/sh")
+                .args(["-c", &c.command])
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn();
+            return match child {
+                Ok(mut child) => {
+                    // Waited on so it leaves no zombie.
+                    tokio::spawn(async move { child.wait().await });
+                    Out::event(format!("command-run {device} {} {}", json(&c.key), json(&c.name)))
+                }
+                Err(e) => Out::event(format!("error command-run {device} {}: {e}", json(&c.key))),
+            };
+        }
+        if np.has("setup") {
+            return Out::event(format!("command-setup-requested {device}"));
+        }
+        Out::default()
+    }
+    fn command(&mut self, w: &str, rest: &str) -> Option<Result<(Target, Out), String>> {
+        let rest = rest.trim();
+        match w {
+            "command-add" => {
+                let Some((name, cmd)) = rest.split_once(" | ").map(|(n, c)| (n.trim(), c.trim())) else {
+                    return Some(Err("usage: command-add <name> | <shell command>".into()));
+                };
+                if name.is_empty() || cmd.is_empty() {
+                    return Some(Err("usage: command-add <name> | <shell command>".into()));
+                }
+                let list = self.list();
+                match list.iter_mut().find(|c| c.name == name) {
+                    Some(c) => c.command = cmd.to_string(),
+                    None => list.push(CommandInfo {
+                        key: uuid::Uuid::new_v4().simple().to_string(),
+                        name: name.to_string(),
+                        command: cmd.to_string(),
+                    }),
+                }
+            }
+            "command-remove" => {
+                let list = self.list();
+                let before = list.len();
+                list.retain(|c| c.key != rest && c.name != rest);
+                if list.len() == before {
+                    return Some(Err(format!("no command {rest}")));
+                }
+            }
+            "command-list" => {
+                let items: Vec<String> = self.list().iter().map(command_json).collect();
+                return Some(Ok((Target::Local, Out::event(format!("command-list [{}]", items.join(","))))));
+            }
+            _ => return None,
+        }
+        if let Err(e) = self.save() {
+            return Some(Err(e));
+        }
+        Some(Ok((Target::AllPaired, Out { broadcast: vec![self.list_packet()], ..Out::default() })))
+    }
+    fn usage(&self) -> &'static [&'static str] {
+        &[
+            "command-add <name> | <shell command>   (offered to paired devices)",
+            "command-remove <name|key>",
+            "command-list",
         ]
     }
 }
@@ -402,6 +530,19 @@ mod tests {
         assert_eq!(names, ["Alpha", "beta", "zeta"]);
         assert_eq!(list[0].key, "a");
         assert_eq!(list[0].command, "echo 1");
+    }
+
+    #[test]
+    fn command_list_json_round_trips_in_the_desktop_format() {
+        let list = vec![
+            CommandInfo { key: "k1".into(), name: "Lock".into(), command: "loginctl lock-session".into() },
+            CommandInfo { key: "k2".into(), name: "quote \"x\"".into(), command: "echo 'a' | wc".into() },
+        ];
+        let text = command_list_json(&list);
+        let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(v["k1"], serde_json::json!({ "name": "Lock", "command": "loginctl lock-session" }));
+        assert_eq!(parse_command_list(&text), list);
+        assert!(parse_command_list(&command_list_json(&[])).is_empty());
     }
 
     #[test]

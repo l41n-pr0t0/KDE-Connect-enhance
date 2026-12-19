@@ -484,3 +484,46 @@ Checked: unit tests and `e2e/mirror.sh` (stand-ins: `phone-set` reaches `adb she
 on the phone (sinks listed with the right default and levels, a volume set from the phone);
 `mirror-wifi` and `phone-set` on the phone: see the test report (the phone's USB link dropped
 during the session).
+
+## ADR-025: Run command for the phone, an offline transfer queue, notifications on, a real ring
+
+Status: accepted, 2026-12-19.
+
+Context: testing against a Galaxy S24 Ultra showed four gaps. The phone offered no "Run command"
+for us: only the phone side (ADR-016) existed, and Android loads its `RunCommandPlugin` only for
+a device that receives `kdeconnect.runcommand.request` or sends `kdeconnect.runcommand`. The
+phone's notifications never showed, because `ReceiveNotifications` copied Android's default of
+off. "Ring this computer" only wrote a terminal bell. And a queue for shares to a device that
+is away is one of the most asked-for features in KDE Connect.
+
+Decision:
+- `RunCommandHost` in `remote.rs` is the desktop's `RunCommandPlugin`, written from its packets:
+  commands live in `runcommand.json` in the config folder as the desktop's `commands` setting (a
+  JSON object of `key -> {name, command}`, read back with ADR-016's `parse_command_list`). The
+  list (`commandList` as a JSON string, `canAddCommand: true`) goes out when a device loads the
+  plugin, on `requestCommandList`, and to every paired device after `command-add`,
+  `command-remove`. A request's `key` runs with `sh -c`, input and output to `/dev/null` (stdout
+  carries events), waited on by a task so no zombie is left; `command-run` is printed. `setup`
+  prints `command-setup-requested`. Output packets and `stop` are left out. Both sides now load,
+  each routed by its own packet type.
+- Receive notifications is on by default: a computer is where the phone's notifications are
+  meant to show. `receive-notifications off` still turns it off.
+- `found` and a ring like `findthisdevice`: the first of `canberra-gtk-play -i
+  phone-incoming-call`, `pw-play` or `paplay` with the freedesktop `phone-incoming-call.oga`
+  loops in a task for up to 30 s, until `found` or a new request; `notify-send` shows who is
+  looking. The bell stays for terminals without sound.
+- `queue.rs`: `share`, `share-text`, `share-url` to a paired device without a link are appended
+  to `queue.json` (files as absolute paths) and print `queued`. When the device's plugins load,
+  one task sends its items in order, one at a time (a file's payload finishes before the next
+  item), removing each from the file once sent (`queue-delivered`). A file that cannot be
+  opened is dropped (`error queue-dropped`); if the link fails the rest waits for the next
+  connection. `queue` lists, `queue-clear [device]` empties. Devices not paired still get an
+  error, as before.
+
+E2E: `e2e/runqueue.sh`, two copies with no broadcast, mDNS or Bluetooth: b's command, added
+after pairing, reaches a's list and runs for a (a file appears, no zombie); a's notification
+shows on b without turning it on; a rings b and `found` stops the player; five shares queued
+while b is stopped survive a restart of a and arrive in order, the deleted file dropped.
+Not checked here: the Galaxy S24 Ultra itself (another worker owns it), and `e2e/remote.sh`,
+which needs its own kdeconnectd on Xvfb.
+
