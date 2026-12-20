@@ -16,7 +16,10 @@ const MPRIS_PREFIX: &str = "org.mpris.MediaPlayer2.";
 /// A player on this computer, not one KDE Connect shows for another device: forwarding those
 /// to a desktop that shows them again makes a loop ("X - dev - dev - …") that floods D-Bus.
 fn is_local_player(name: &str) -> bool {
-    name.starts_with(MPRIS_PREFIX) && !name.starts_with("org.mpris.MediaPlayer2.kdeconnect.")
+    // playerctld only mirrors whichever player is active: offered too, it lists every player twice.
+    name.starts_with(MPRIS_PREFIX)
+        && !name.starts_with("org.mpris.MediaPlayer2.kdeconnect.")
+        && name != "org.mpris.MediaPlayer2.playerctld"
 }
 
 const MPRIS_PATH: &str = "/org/mpris/MediaPlayer2";
@@ -513,6 +516,7 @@ mod tests {
     fn players_kde_connect_shows_for_other_devices_are_not_forwarded() {
         assert!(is_local_player("org.mpris.MediaPlayer2.vlc"));
         assert!(!is_local_player("org.mpris.MediaPlayer2.kdeconnect.mpris_7d23_Phone_calls"));
+        assert!(!is_local_player("org.mpris.MediaPlayer2.playerctld"), "a mirror of the others");
         assert!(!is_local_player("org.freedesktop.Notifications"));
     }
     use zbus::zvariant::{Array, Dict, Signature};

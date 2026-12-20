@@ -802,3 +802,15 @@ Run commands: the computer keeps them in the order they were made, and the phone
 - A new install starts with one command, Ping, which shows a notification on the computer. It replaces the device menu's Ping entry. It is added only when there is no `runcommand.json` yet, so once deleted it stays deleted, updates included.
 
 Also: IP devices can be deleted by holding them, as well as by swiping.
+
+Addendum (lyrics): the media screen has four layouts, picked with a segmented row and remembered:
+- Cover;
+- Lyrics: every line, the one being sung bright and kept a third of the way down; tap a line to jump there;
+- Split: a small cover and the title above the lyrics;
+- Sing along: the current line large, the next one faded.
+
+Lyrics come from LRCLIB (lrclib.net, free, no account), which the user chose. The phone sends the cleaned title and artist there. Video titles are cleaned to the song: "Artist - Song (Official Video)" from "ArtistVEVO" or "Artist - Topic" becomes the song and the artist. Of the results, the one closest in length is used, timed lyrics before plain ones.
+
+Lyrics follow the song only when the player reports its position and length. Firefox often reports neither, and the screen says so.
+
+The computer no longer offers `playerctld`: it only mirrors the active player, so every player showed twice.

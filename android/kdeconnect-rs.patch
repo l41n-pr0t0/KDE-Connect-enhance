@@ -234,8 +234,120 @@ index d3999618..3182ed91 100644
 +    // android.util.Log isn't available in host unit tests
 +    private inline fun log(block: () -> Unit) = try { block() } catch (_: RuntimeException) { System.err.println("$TAG: codec active check ran without Android logging") }
 +}
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/mpris/Lyrics.kt b/src/main/java/org/kde/kdeconnect/plugins/mpris/Lyrics.kt
+new file mode 100644
+index 00000000..991d3576
+--- /dev/null
++++ b/src/main/java/org/kde/kdeconnect/plugins/mpris/Lyrics.kt
+@@ -0,0 +1,106 @@
++/*
++ * SPDX-FileCopyrightText: 2026 l41n-pr0t0
++ *
++ * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
++ */
++package org.kde.kdeconnect.plugins.mpris
++
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.withContext
++import org.json.JSONArray
++import org.json.JSONException
++import java.io.IOException
++import java.net.HttpURLConnection
++import java.net.URL
++import java.net.URLEncoder
++import java.util.concurrent.ConcurrentHashMap
++import kotlin.math.abs
++
++data class LyricLine(val atMs: Long, val text: String)
++
++/** [timed]: the lines carry times (LRC); else they are plain text, [LyricLine.atMs] 0. */
++data class Lyrics(val lines: List<LyricLine>, val timed: Boolean)
++
++/** Lyrics from LRCLIB (lrclib.net, free and open): the song's title and artist are sent there. */
++object LyricsSource {
++    private val NONE = Lyrics(emptyList(), false)
++    private val cache = ConcurrentHashMap<String, Lyrics>()
++
++    /** The lyrics, or none found ([Lyrics.lines] empty). Network errors are not cached. */
++    suspend fun find(title: String, artist: String, lengthMs: Long): Lyrics {
++        val (t, a) = clean(title, artist)
++        if (t.isBlank()) return NONE
++        val key = "$t|$a"
++        cache[key]?.let { return it }
++        return withContext(Dispatchers.IO) {
++            val found = search("track_name=${enc(t)}" + if (a.isNotBlank()) "&artist_name=${enc(a)}" else "")
++                ?.let { pick(it, lengthMs) }
++                ?: search("q=${enc("$a $t".trim())}")?.let { pick(it, lengthMs) }
++            when {
++                found != null -> found.also { cache[key] = it }
++                else -> NONE
++            }
++        }
++    }
++
++    /**
++     * Video titles carry more than the song: "Artist - Song (Official Video)" from a channel
++     * called "ArtistVEVO" or "Artist - Topic". Returns (song, artist).
++     */
++    fun clean(title: String, artist: String): Pair<String, String> {
++        var t = title.replace(NOISE, "").trim()
++        var a = artist.replace(Regex("""\s*-\s*Topic$"""), "").replace(Regex("""VEVO$"""), "").trim()
++        val dash = t.indexOf(" - ")
++        if (dash > 0) {
++            a = t.substring(0, dash).trim()
++            t = t.substring(dash + 3).trim()
++        }
++        return t to a
++    }
++
++    /** `[mm:ss.xx] text`, several stamps on a line allowed; sorted by time. */
++    fun parseLrc(text: String): List<LyricLine> = text.lines().flatMap { line ->
++        val stamps = STAMP.findAll(line).toList()
++        if (stamps.isEmpty()) return@flatMap emptyList()
++        val words = line.substring(stamps.last().range.last + 1).trim().ifEmpty { "♪" }
++        stamps.map { m ->
++            val ms = m.groupValues[1].toLong() * 60_000 + (m.groupValues[2].toDouble() * 1000).toLong()
++            LyricLine(ms, words)
++        }
++    }.sortedBy { it.atMs }
++
++    private fun pick(results: JSONArray, lengthMs: Long): Lyrics? {
++        val items = (0 until results.length()).map { results.getJSONObject(it) }
++        // Closest in length first, when the player gives one.
++        val ordered = if (lengthMs > 0) items.sortedBy { abs(it.optDouble("duration", 0.0) * 1000 - lengthMs) } else items
++        ordered.firstNotNullOfOrNull { it.optString("syncedLyrics").takeIf { s -> s.isNotBlank() && s != "null" } }
++            ?.let { lrc -> parseLrc(lrc).takeIf { it.isNotEmpty() }?.let { return Lyrics(it, true) } }
++        return ordered.firstNotNullOfOrNull { it.optString("plainLyrics").takeIf { s -> s.isNotBlank() && s != "null" } }
++            ?.let { plain -> Lyrics(plain.lines().map { LyricLine(0, it.trim()) }, false) }
++    }
++
++    private fun search(query: String): JSONArray? = try {
++        val c = URL("https://lrclib.net/api/search?$query").openConnection() as HttpURLConnection
++        c.connectTimeout = 8000
++        c.readTimeout = 8000
++        // LRCLIB asks apps to name themselves.
++        c.setRequestProperty("User-Agent", "Rust-connect (https://github.com/l41n-pr0t0/KDE-Connect-enhance)")
++        try {
++            if (c.responseCode == 200) JSONArray(c.inputStream.bufferedReader().readText()).takeIf { it.length() > 0 } else null
++        } finally {
++            c.disconnect()
++        }
++    } catch (e: IOException) {
++        null
++    } catch (e: JSONException) {
++        null
++    }
++
++    private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
++
++    private val STAMP = Regex("""\[(\d+):(\d+(?:\.\d+)?)]""")
++    private val NOISE = Regex(
++        """\s*[(\[][^)\]]*(official|video|lyric|audio|visuali[sz]er|\bhd\b|4k|\bmv\b|remaster)[^)\]]*[)\]]""",
++        RegexOption.IGNORE_CASE,
++    )
++}
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisNowPlayingFragment.kt b/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisNowPlayingFragment.kt
-index 17460c1a..815a5602 100644
+index 17460c1a..6525e2c8 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisNowPlayingFragment.kt
 +++ b/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisNowPlayingFragment.kt
 @@ -1,5 +1,6 @@
@@ -245,7 +357,7 @@ index 17460c1a..815a5602 100644
   *
   * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
   */
-@@ -8,405 +9,485 @@ package org.kde.kdeconnect.plugins.mpris
+@@ -8,407 +9,657 @@ package org.kde.kdeconnect.plugins.mpris
  import android.content.ActivityNotFoundException
  import android.content.Intent
  import android.os.Bundle
@@ -274,6 +386,22 @@ index 17460c1a..815a5602 100644
 +import androidx.compose.animation.core.rememberInfiniteTransition
 +import androidx.compose.animation.core.animateFloat
 +import androidx.compose.animation.core.tween
++import androidx.compose.animation.AnimatedContent
++import androidx.compose.animation.fadeIn
++import androidx.compose.animation.fadeOut
++import androidx.compose.animation.slideInVertically
++import androidx.compose.animation.slideOutVertically
++import androidx.compose.animation.togetherWith
++import androidx.compose.foundation.layout.ColumnScope
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.itemsIndexed
++import androidx.compose.foundation.lazy.rememberLazyListState
++import androidx.compose.material3.ExperimentalMaterial3Api
++import androidx.compose.material3.SegmentedButton
++import androidx.compose.material3.SegmentedButtonDefaults
++import androidx.compose.material3.SingleChoiceSegmentedButtonRow
++import androidx.compose.runtime.produceState
++import androidx.compose.ui.graphics.ImageBitmap
 +import androidx.compose.foundation.Canvas
 +import androidx.compose.foundation.Image
 +import androidx.compose.foundation.background
@@ -308,6 +436,7 @@ index 17460c1a..815a5602 100644
 +import androidx.compose.runtime.Composable
 +import androidx.compose.runtime.CompositionLocalProvider
 +import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.NonSkippableComposable
 +import androidx.compose.runtime.getValue
 +import androidx.compose.runtime.mutableFloatStateOf
 +import androidx.compose.runtime.mutableIntStateOf
@@ -390,24 +519,30 @@ index 17460c1a..815a5602 100644
 + * The computer's media, Rust-connect style (after Sung's player, MIT): the cover large with its
 + * blur behind, the title, a wavy seek bar that moves while playing, and one row of controls.
 + */
++// The MprisPlayer object stays the same while its song and state change, so the parts that read
++// it are @NonSkippableComposable: Compose would otherwise skip them as "same argument".
 +class MprisNowPlayingFragment : Fragment(), VolumeKeyListener {
 +    private var plugin: MprisPlugin? = null
      private var targetPlayerName = ""
      private var targetPlayer: MprisPlayer? = null
 -    private var showRemainingTime = false
--
+ 
 -    override fun onCreate(savedInstanceState: Bundle?) {
 -        super.onCreate(savedInstanceState)
 -        showRemainingTime = savedInstanceState?.getBoolean("showRemainingTime") ?: false
 -    }
--
++    // Bumped on every update from the computer; the screen reads it to redraw.
++    private val version = mutableIntStateOf(0)
++    private var players by mutableStateOf<List<String>>(emptyList())
++    private var layout by mutableStateOf(MediaLayout.Cover)
+ 
 -    override fun onInflateBinding(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): MprisNowPlayingBinding {
 -        return MprisNowPlayingBinding.inflate(inflater, container, false)
 -    }
 -
 -    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 -        super.onViewCreated(view, savedInstanceState)
- 
+-
 -        val activityIntent = requireActivity().intent
 -
 -        val stringExtra = activityIntent.getStringExtra(MprisActivity.EXTRA_PLAYER)
@@ -419,9 +554,7 @@ index 17460c1a..815a5602 100644
 -            ?: "".also {
 -                Log.i("MprisNowPlayingFragment", "No `targetPlayer` specified in savedInstanceState")
 -            }
-+    // Bumped on every update from the computer; the screen reads it to redraw.
-+    private val version = mutableIntStateOf(0)
-+    private var players by mutableStateOf<List<String>>(emptyList())
++    private fun prefs() = requireContext().getSharedPreferences("rc_media", android.content.Context.MODE_PRIVATE)
  
 +    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
          val deviceId = requireArguments().getString(EXTRA_DEVICE_ID)!!
@@ -488,6 +621,7 @@ index 17460c1a..815a5602 100644
 -        mprisControlBinding.timeTextview.setOnClickListener {
 -            showRemainingTime = !showRemainingTime
 -            updateTimeViews()
++        layout = runCatching { MediaLayout.valueOf(prefs().getString(KEY_LAYOUT, null) ?: "") }.getOrDefault(MediaLayout.Cover)
 +        val intent = requireActivity().intent
 +        targetPlayerName = intent.getStringExtra(MprisActivity.EXTRA_PLAYER)?.also {
 +            intent.removeExtra(MprisActivity.EXTRA_PLAYER)
@@ -644,12 +778,12 @@ index 17460c1a..815a5602 100644
 +            }
 +            CompositionLocalProvider(LocalContentColor provides scheme.onSurface) {
 +                Column(
-+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
++                    Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp),
 +                    horizontalAlignment = Alignment.CenterHorizontally,
 +                ) {
 +                    if (players.size > 1) {
 +                        Row(
-+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 12.dp),
++                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 8.dp),
 +                            horizontalArrangement = Arrangement.spacedBy(8.dp),
 +                        ) {
 +                            for (name in players) {
@@ -686,7 +820,9 @@ index 17460c1a..815a5602 100644
 +                        )
 +                        return@Column
                      }
-+                    Player(p)
++                    LayoutPicker()
++                    Spacer(Modifier.height(12.dp))
++                    Player(p, art)
                  }
 -                //If no player selected, select the first one (if any)
 -                if (targetPlayer == null && playerList.isNotEmpty()) {
@@ -702,85 +838,100 @@ index 17460c1a..815a5602 100644
 -        v.setOnClickListener {
 -            val targetPlayer = targetPlayer ?: return@setOnClickListener
 -            l(targetPlayer)
--        }
--    }
--
++    @OptIn(ExperimentalMaterial3Api::class)
++    @Composable
++    private fun LayoutPicker() {
++        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
++            MediaLayout.entries.forEachIndexed { i, l ->
++                SegmentedButton(
++                    selected = layout == l,
++                    onClick = {
++                        layout = l
++                        prefs().edit().putString(KEY_LAYOUT, l.name).apply()
++                    },
++                    shape = SegmentedButtonDefaults.itemShape(i, MediaLayout.entries.size),
++                    icon = {},
++                    label = { Text(l.label, maxLines = 1, style = MaterialTheme.typography.labelMedium) },
++                )
++            }
+         }
+     }
+ 
 -    private fun updatePlayerStatus(plugin: MprisPlugin) {
 -        if (!hasBinding) {
 -            // View was already destroyed (or not created yet). We will crash if we try to do anything here.
 -            return
--        }
++    @Composable
++    @NonSkippableComposable
++    private fun ColumnScope.Player(p: MprisPlayer, art: ImageBitmap?) {
++        val position by produceState(p.position, p, version.intValue) {
++            while (true) {
++                value = p.position
++                delay(200)
++            }
+         }
 -        val activity = requireActivity()
 -
 -        var playerStatus = targetPlayer
 -        if (playerStatus == null) {
 -            //No player with that name found, just display "empty" data
 -            playerStatus = plugin.getEmptyPlayer()
-+    @Composable
-+    private fun Player(p: MprisPlayer) {
-+        val scheme = MaterialTheme.colorScheme
-+        val art = p.getAlbumArt()?.asImageBitmap()
-+
-+        Box(
-+            Modifier.fillMaxWidth(0.8f).widthIn(max = 360.dp).aspectRatio(1f).clip(RoundedCornerShape(28.dp))
-+                .background(scheme.surfaceVariant),
-+            contentAlignment = Alignment.Center,
-+        ) {
-+            if (art != null) {
-+                Image(art, "Cover", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-+            } else {
-+                Icon(painterResource(R.drawable.ic_album_art_placeholder), null, Modifier.size(96.dp), tint = scheme.onSurfaceVariant)
-+            }
++        val wantLyrics = layout != MediaLayout.Cover
++        val lyrics by produceState<Lyrics?>(null, p.title, p.artist, wantLyrics) {
++            value = null
++            if (wantLyrics) value = LyricsSource.find(p.title, p.artist, p.length)
          }
 -
 -        val song = if (playerStatus.artist.isEmpty()) {
 -            playerStatus.title
 -        } else {
 -            "${playerStatus.title} - ${playerStatus.artist}"
-+        Spacer(Modifier.height(24.dp))
-+        Text(
-+            p.title.ifEmpty { p.playerName },
-+            style = MaterialTheme.typography.headlineSmall,
-+            fontWeight = FontWeight.SemiBold,
-+            textAlign = TextAlign.Center,
-+            maxLines = 2,
-+            overflow = TextOverflow.Ellipsis,
-+        )
-+        if (p.artist.isNotEmpty()) {
-+            Spacer(Modifier.height(6.dp))
-+            Text(p.artist, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
++        // Lyrics follow the song only when the player says where it is.
++        val follows = p.isSeekAllowed && p.length > 0
++
++        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
++            when (layout) {
++                MediaLayout.Cover -> Column(
++                    Modifier.fillMaxSize(),
++                    horizontalAlignment = Alignment.CenterHorizontally,
++                    verticalArrangement = Arrangement.Center,
++                ) {
++                    CoverArt(art, Modifier.weight(1f, fill = false).widthIn(max = 360.dp).aspectRatio(1f, matchHeightConstraintsFirst = true), 28.dp)
++                    Spacer(Modifier.height(20.dp))
++                    TitleBlock(p, centered = true)
++                }
++                MediaLayout.Lyrics -> LyricsView(lyrics, position, follows, p, Modifier.fillMaxSize())
++                MediaLayout.Split -> Column(Modifier.fillMaxSize()) {
++                    Row(verticalAlignment = Alignment.CenterVertically) {
++                        CoverArt(art, Modifier.size(72.dp), 14.dp)
++                        Spacer(Modifier.width(16.dp))
++                        Column(Modifier.weight(1f)) { TitleBlock(p, centered = false) }
++                    }
++                    Spacer(Modifier.height(8.dp))
++                    LyricsView(lyrics, position, follows, p, Modifier.weight(1f).fillMaxWidth())
++                }
++                MediaLayout.Sing -> SingAlong(lyrics, position, follows, p)
++            }
          }
 -        if (mprisControlBinding.nowPlayingTextview.text.toString() != song) {
 -            mprisControlBinding.nowPlayingTextview.text = song
-+        if (p.album.isNotEmpty()) {
-+            Text(p.album, style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
++        Spacer(Modifier.height(16.dp))
++        if (follows) {
++            SeekRow(p, position)
++            Spacer(Modifier.height(12.dp))
          }
-+        Spacer(Modifier.height(28.dp))
- 
+-
 -        val albumArt = playerStatus.getAlbumArt()
 -        if (albumArt == null) {
 -            val drawable = ContextCompat.getDrawable(activity, R.drawable.ic_album_art_placeholder)!!
 -            binding.albumArt.setImageDrawable(DrawableCompat.wrap(drawable))
 -        } else {
 -            binding.albumArt.setImageBitmap(albumArt)
-+        // Without a length (some browsers give none) there is no time to show: hide the bar.
-+        if (p.isSeekAllowed && p.length > 0) {
-+            SeekRow(p)
-+            Spacer(Modifier.height(20.dp))
-         }
--
--        if (playerStatus.isSeekAllowed) {
--            mprisControlBinding.positionSeek.max = playerStatus.length.toInt()
--            mprisControlBinding.positionSeek.progress = playerStatus.position.toInt()
--            updateTimeViews()
--            mprisControlBinding.progressSlider.visibility = View.VISIBLE
--        } else {
--            mprisControlBinding.progressSlider.visibility = View.GONE
 +        Transport(p)
 +        if (p.isSetVolumeAllowed) {
-+            Spacer(Modifier.height(24.dp))
++            Spacer(Modifier.height(12.dp))
 +            Row(verticalAlignment = Alignment.CenterVertically) {
-+                Icon(painterResource(R.drawable.ic_volume), "Volume", tint = scheme.onSurfaceVariant)
++                Icon(painterResource(R.drawable.ic_volume), "Volume", tint = MaterialTheme.colorScheme.onSurfaceVariant)
 +                Spacer(Modifier.width(12.dp))
 +                var volume by remember(p.volume) { mutableFloatStateOf(p.volume.toFloat()) }
 +                Slider(
@@ -796,11 +947,45 @@ index 17460c1a..815a5602 100644
          }
 +    }
  
+-        if (playerStatus.isSeekAllowed) {
+-            mprisControlBinding.positionSeek.max = playerStatus.length.toInt()
+-            mprisControlBinding.positionSeek.progress = playerStatus.position.toInt()
+-            updateTimeViews()
+-            mprisControlBinding.progressSlider.visibility = View.VISIBLE
+-        } else {
+-            mprisControlBinding.progressSlider.visibility = View.GONE
++    @Composable
++    private fun CoverArt(art: ImageBitmap?, modifier: Modifier, corner: Dp) {
++        val scheme = MaterialTheme.colorScheme
++        Box(modifier.clip(RoundedCornerShape(corner)).background(scheme.surfaceVariant), contentAlignment = Alignment.Center) {
++            if (art != null) {
++                Image(art, "Cover", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
++            } else {
++                Icon(painterResource(R.drawable.ic_album_art_placeholder), null, Modifier.fillMaxSize(0.45f), tint = scheme.onSurfaceVariant)
++            }
+         }
++    }
+ 
 -        val volume = playerStatus.volume
 -        mprisControlBinding.volumeSeek.progress = volume
 -        if (!playerStatus.isSetVolumeAllowed) {
 -            mprisControlBinding.volumeSeek.isEnabled = false
--        }
++    @Composable
++    @NonSkippableComposable
++    private fun TitleBlock(p: MprisPlayer, centered: Boolean) {
++        val scheme = MaterialTheme.colorScheme
++        val align = if (centered) TextAlign.Center else TextAlign.Start
++        Text(
++            p.title.ifEmpty { p.playerName },
++            style = if (centered) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium,
++            fontWeight = FontWeight.SemiBold,
++            textAlign = align,
++            maxLines = 2,
++            overflow = TextOverflow.Ellipsis,
++        )
++        if (p.artist.isNotEmpty()) {
++            Text(p.artist, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, textAlign = align, maxLines = 1, overflow = TextOverflow.Ellipsis)
+         }
 -        val isPlaying = playerStatus.isPlaying
 -        if (isPlaying) {
 -            mprisControlBinding.playButton.setIconResource(R.drawable.ic_pause_black)
@@ -808,25 +993,153 @@ index 17460c1a..815a5602 100644
 -        } else {
 -            mprisControlBinding.playButton.setIconResource(R.drawable.ic_play_black)
 -            mprisControlBinding.playButton.isEnabled = playerStatus.isPlayAllowed
-+    @Composable
-+    private fun SeekRow(p: MprisPlayer) {
-+        // The position moves on its own while playing: read the clock to redraw.
-+        var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-+        LaunchedEffect(p.isPlaying) {
-+            while (p.isPlaying) {
-+                delay(250)
-+                now = SystemClock.elapsedRealtime()
-+            }
++        if (centered && p.album.isNotEmpty()) {
++            Text(p.album, style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
          }
--
++    }
+ 
 -        mprisControlBinding.stopButton.visibility = if (playerStatus.isStopAllowed) {
 -            View.VISIBLE
 -        } else {
 -            View.GONE
++    /** All the lines; the one being sung bright and kept a third down the screen. Tap a line to go there. */
++    @Composable
++    @NonSkippableComposable
++    private fun LyricsView(lyrics: Lyrics?, position: Long, follows: Boolean, p: MprisPlayer, modifier: Modifier) {
++        val scheme = MaterialTheme.colorScheme
++        if (lyrics == null || lyrics.lines.isEmpty()) {
++            Box(modifier, contentAlignment = Alignment.Center) {
++                Text(
++                    if (lyrics == null) "Looking for lyrics\u2026" else "No lyrics found for this song",
++                    style = MaterialTheme.typography.bodyLarge,
++                    color = scheme.onSurfaceVariant,
++                )
++            }
++            return
+         }
+-
+-        val loopStatus = playerStatus.loopStatus
+-        when (loopStatus) {
+-            "None" -> mprisControlBinding.loopButton.setIconResource(R.drawable.ic_loop_none_black)
+-            "Track" -> mprisControlBinding.loopButton.setIconResource(R.drawable.ic_loop_track_black)
+-            "Playlist" -> mprisControlBinding.loopButton.setIconResource(R.drawable.ic_loop_playlist_black)
++        val timed = lyrics.timed && follows
++        val current = if (timed) lyrics.lines.indexOfLast { it.atMs <= position } else -1
++        val state = rememberLazyListState()
++        LaunchedEffect(current) {
++            if (current >= 0 && !state.isScrollInProgress) {
++                state.animateScrollToItem(current, -state.layoutInfo.viewportSize.height / 3)
++            }
+         }
+-        val shuffle = playerStatus.shuffle
+-        if (shuffle) {
+-            mprisControlBinding.shuffleButton.setIconResource(R.drawable.ic_shuffle_on_black)
+-        } else {
+-            mprisControlBinding.shuffleButton.setIconResource(R.drawable.ic_shuffle_off_black)
++        Column(modifier) {
++            if (lyrics.timed && !follows) {
++                Text(
++                    "This player doesn't say where it is in the song, so the lyrics can't follow along.",
++                    style = MaterialTheme.typography.labelMedium,
++                    color = scheme.onSurfaceVariant,
++                    modifier = Modifier.padding(vertical = 8.dp),
++                )
++            }
++            LazyColumn(state = state, modifier = Modifier.fillMaxSize()) {
++                itemsIndexed(lyrics.lines) { i, line ->
++                    val alpha by animateFloatAsState(
++                        when {
++                            !timed -> 0.9f
++                            i == current -> 1f
++                            else -> 0.4f
++                        },
++                        label = "lyric-line",
++                    )
++                    Text(
++                        line.text,
++                        style = MaterialTheme.typography.headlineSmall,
++                        fontWeight = FontWeight.Bold,
++                        color = scheme.onSurface.copy(alpha = alpha),
++                        modifier = Modifier
++                            .fillMaxWidth()
++                            .clickable(enabled = timed) { p.sendSetPosition(line.atMs.toInt()) }
++                            .padding(vertical = 10.dp),
++                    )
++                }
++            }
+         }
++    }
+ 
+-        mprisControlBinding.loopButton.visibility = if (playerStatus.isLoopStatusAllowed) View.VISIBLE else View.GONE
+-        mprisControlBinding.shuffleButton.visibility = if (playerStatus.isShuffleAllowed) View.VISIBLE else View.GONE
+-        mprisControlBinding.volumeLayout.visibility =
+-            if (playerStatus.isSetVolumeAllowed) View.VISIBLE else View.GONE
+-        mprisControlBinding.rewButton.visibility = if (playerStatus.isSeekAllowed) View.VISIBLE else View.GONE
+-        mprisControlBinding.ffButton.visibility =
+-            if (playerStatus.isSeekAllowed) View.VISIBLE else View.GONE
+-
+-        activity.invalidateOptionsMenu()
+-
+-        //Show and hide previous/next buttons simultaneously
+-        if (playerStatus.isGoPreviousAllowed || playerStatus.isGoNextAllowed) {
+-            mprisControlBinding.prevButton.visibility = View.VISIBLE
+-            mprisControlBinding.prevButton.isEnabled = playerStatus.isGoPreviousAllowed
+-            mprisControlBinding.nextButton.visibility = View.VISIBLE
+-            mprisControlBinding.nextButton.isEnabled = playerStatus.isGoNextAllowed
+-        } else {
+-            mprisControlBinding.prevButton.visibility = View.GONE
+-            mprisControlBinding.nextButton.visibility = View.GONE
++    /** Karaoke: the line being sung large, the next one faded under it. */
++    @Composable
++    @NonSkippableComposable
++    private fun SingAlong(lyrics: Lyrics?, position: Long, follows: Boolean, p: MprisPlayer) {
++        if (lyrics == null || lyrics.lines.isEmpty() || !lyrics.timed || !follows) {
++            // Needs timed lyrics and a player that gives its place: show what there is.
++            LyricsView(lyrics, position, follows, p, Modifier.fillMaxSize())
++            return
++        }
++        val current = lyrics.lines.indexOfLast { it.atMs <= position }
++        AnimatedContent(
++            targetState = current,
++            transitionSpec = {
++                (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut())
++            },
++            label = "sing-along",
++        ) { i ->
++            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
++                Text(
++                    lyrics.lines.getOrNull(i)?.text ?: "\u266a",
++                    style = MaterialTheme.typography.headlineLarge,
++                    fontWeight = FontWeight.Bold,
++                    textAlign = TextAlign.Center,
++                )
++                Spacer(Modifier.height(20.dp))
++                Text(
++                    lyrics.lines.getOrNull(i + 1)?.text ?: "",
++                    style = MaterialTheme.typography.titleLarge,
++                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
++                    textAlign = TextAlign.Center,
++                )
++            }
+         }
+     }
+ 
+-    private fun updateTimeViews() {
+-        val player = targetPlayer ?: return
+-        val currentPosition = mprisControlBinding.positionSeek.progress.toLong()
+-        mprisControlBinding.progressTextview.text = durationToProgress(currentPosition.milliseconds)
+-        if (showRemainingTime) {
+-            val remaining = (player.length - currentPosition).coerceAtLeast(0)
+-            mprisControlBinding.timeTextview.text = "-${durationToProgress(remaining.milliseconds)}"
+-        } else {
+-            mprisControlBinding.timeTextview.text = durationToProgress(player.length.milliseconds)
++    @Composable
++    @NonSkippableComposable
++    private fun SeekRow(p: MprisPlayer, position: Long) {
 +        var dragging by remember { mutableStateOf<Float?>(null) }
 +        var remaining by rememberSaveable { mutableStateOf(false) }
 +        val length = p.length
-+        val fraction = dragging ?: (if (now > 0) p.position.toFloat() / length else 0f).coerceIn(0f, 1f)
++        val fraction = dragging ?: (position.toFloat() / length).coerceIn(0f, 1f)
 +        val at = (fraction * length).toLong()
 +        val time = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
 +
@@ -850,20 +1163,17 @@ index 17460c1a..815a5602 100644
 +                modifier = Modifier.width(48.dp).clickable { remaining = !remaining },
 +            )
          }
-+    }
+     }
  
--        val loopStatus = playerStatus.loopStatus
--        when (loopStatus) {
--            "None" -> mprisControlBinding.loopButton.setIconResource(R.drawable.ic_loop_none_black)
--            "Track" -> mprisControlBinding.loopButton.setIconResource(R.drawable.ic_loop_track_black)
--            "Playlist" -> mprisControlBinding.loopButton.setIconResource(R.drawable.ic_loop_playlist_black)
--        }
--        val shuffle = playerStatus.shuffle
--        if (shuffle) {
--            mprisControlBinding.shuffleButton.setIconResource(R.drawable.ic_shuffle_on_black)
--        } else {
--            mprisControlBinding.shuffleButton.setIconResource(R.drawable.ic_shuffle_off_black)
+-    /**
+-     * Change current volume with provided step.
+-     *
+-     * @param step step size volume change
+-     */
+-    private fun updateVolume(step: Int) {
+-        val targetPlayer = targetPlayer ?: return
 +    @Composable
++    @NonSkippableComposable
 +    private fun Transport(p: MprisPlayer) {
 +        val scheme = MaterialTheme.colorScheme
 +        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -915,28 +1225,10 @@ index 17460c1a..815a5602 100644
 +                    )
 +                }
 +            }
-         }
++        }
 +    }
  
--        mprisControlBinding.loopButton.visibility = if (playerStatus.isLoopStatusAllowed) View.VISIBLE else View.GONE
--        mprisControlBinding.shuffleButton.visibility = if (playerStatus.isShuffleAllowed) View.VISIBLE else View.GONE
--        mprisControlBinding.volumeLayout.visibility =
--            if (playerStatus.isSetVolumeAllowed) View.VISIBLE else View.GONE
--        mprisControlBinding.rewButton.visibility = if (playerStatus.isSeekAllowed) View.VISIBLE else View.GONE
--        mprisControlBinding.ffButton.visibility =
--            if (playerStatus.isSeekAllowed) View.VISIBLE else View.GONE
--
--        activity.invalidateOptionsMenu()
--
--        //Show and hide previous/next buttons simultaneously
--        if (playerStatus.isGoPreviousAllowed || playerStatus.isGoNextAllowed) {
--            mprisControlBinding.prevButton.visibility = View.VISIBLE
--            mprisControlBinding.prevButton.isEnabled = playerStatus.isGoPreviousAllowed
--            mprisControlBinding.nextButton.visibility = View.VISIBLE
--            mprisControlBinding.nextButton.isEnabled = playerStatus.isGoNextAllowed
--        } else {
--            mprisControlBinding.prevButton.visibility = View.GONE
--            mprisControlBinding.nextButton.visibility = View.GONE
+-        val newVolume = calculateNewVolume(targetPlayer.volume, DEFAULT_MAX_VOLUME, step)
 +    @Composable
 +    private fun PillButton(icon: Int, label: String, enabled: Boolean, width: Dp, corner: Dp, main: Boolean, onClick: () -> Unit) {
 +        val scheme = MaterialTheme.colorScheme
@@ -951,18 +1243,11 @@ index 17460c1a..815a5602 100644
 +            Box(contentAlignment = Alignment.Center) {
 +                Icon(painterResource(icon), label, Modifier.size(if (main) 32.dp else 24.dp))
 +            }
-         }
-     }
++        }
++    }
  
--    private fun updateTimeViews() {
--        val player = targetPlayer ?: return
--        val currentPosition = mprisControlBinding.positionSeek.progress.toLong()
--        mprisControlBinding.progressTextview.text = durationToProgress(currentPosition.milliseconds)
--        if (showRemainingTime) {
--            val remaining = (player.length - currentPosition).coerceAtLeast(0)
--            mprisControlBinding.timeTextview.text = "-${durationToProgress(remaining.milliseconds)}"
--        } else {
--            mprisControlBinding.timeTextview.text = durationToProgress(player.length.milliseconds)
+-        if (targetPlayer.volume != newVolume) {
+-            targetPlayer.sendSetVolume(newVolume)
 +    /** Sung's seek bar: the played part a wave that moves while playing, the rest a pill. */
 +    @Composable
 +    private fun WavySeekBar(fraction: Float, playing: Boolean, onDrag: (Float) -> Unit, onRelease: (Float) -> Unit, modifier: Modifier) {
@@ -1032,26 +1317,16 @@ index 17460c1a..815a5602 100644
          }
      }
  
--    /**
--     * Change current volume with provided step.
--     *
--     * @param step step size volume change
--     */
-     private fun updateVolume(step: Int) {
--        val targetPlayer = targetPlayer ?: return
--
--        val newVolume = calculateNewVolume(targetPlayer.volume, DEFAULT_MAX_VOLUME, step)
--
--        if (targetPlayer.volume != newVolume) {
--            targetPlayer.sendSetVolume(newVolume)
--        }
++    private fun updateVolume(step: Int) {
 +        val p = targetPlayer ?: return
 +        val newVolume = calculateNewVolume(p.volume, DEFAULT_MAX_VOLUME, step)
 +        if (p.volume != newVolume) p.sendSetVolume(newVolume)
-     }
- 
++    }
++
      private fun addOpenUrlMenuProvider() {
-@@ -416,78 +497,53 @@ class MprisNowPlayingFragment : BaseFragment<MprisNowPlayingBinding>(), VolumeKe
+         activity?.addMenuProvider(object : MenuProvider {
+             override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+@@ -416,78 +667,56 @@ class MprisNowPlayingFragment : BaseFragment<MprisNowPlayingBinding>(), VolumeKe
              }
  
              override fun onPrepareMenu(menu: Menu) {
@@ -1119,8 +1394,11 @@ index 17460c1a..815a5602 100644
 +        if (targetPlayer != null) outState.putString("targetPlayer", targetPlayerName)
      }
  
++    private enum class MediaLayout(val label: String) { Cover("Cover"), Lyrics("Lyrics"), Split("Split"), Sing("Sing along") }
++
      companion object {
          const val EXTRA_DEVICE_ID: String = "deviceId"
++        private const val KEY_LAYOUT = "layout"
  
 -        fun newInstance(deviceId: String): MprisNowPlayingFragment {
 -            return MprisNowPlayingFragment().apply {
@@ -3311,3 +3589,30 @@ index 9a7dcf6b..1ac10731 100644
      @Test
      fun testNetworkPacket() {
          val np = NetworkPacket("com.test")
+diff --git a/src/test/java/org/kde/kdeconnect/plugins/mpris/LyricsTest.kt b/src/test/java/org/kde/kdeconnect/plugins/mpris/LyricsTest.kt
+new file mode 100644
+index 00000000..e61ac0e6
+--- /dev/null
++++ b/src/test/java/org/kde/kdeconnect/plugins/mpris/LyricsTest.kt
+@@ -0,0 +1,21 @@
++package org.kde.kdeconnect.plugins.mpris
++
++import org.junit.Assert.assertEquals
++import org.junit.Test
++
++class LyricsTest {
++    @Test
++    fun videoTitlesAreCleanedToSongAndArtist() {
++        assertEquals("Favorite" to "Isabel LaRosa", LyricsSource.clean("Isabel LaRosa - Favorite (Official Video)", "IsabelLaRosaVEVO"))
++        assertEquals("i'm yours" to "Isabel LaRosa", LyricsSource.clean("i'm yours", "Isabel LaRosa - Topic"))
++        assertEquals("Song [Live]" to "Band", LyricsSource.clean("Song [Live] [Lyric Video]", "Band"))
++    }
++
++    @Test
++    fun lrcIsParsedAndSorted() {
++        val lines = LyricsSource.parseLrc("[ar: x]\n[00:05.21] Say my name\n[01:02.50][00:10.00]Chorus\n[00:12.00]")
++        assertEquals(listOf(5210L, 10000L, 12000L, 62500L), lines.map { it.atMs })
++        assertEquals("Chorus", lines[1].text)
++        assertEquals("♪", lines[2].text)
++    }
++}
