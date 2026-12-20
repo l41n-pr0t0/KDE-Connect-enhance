@@ -1,7 +1,7 @@
 # Rust-connect handoff (2026-12-20)
 
 ## Where things live
-- Repo: this folder. Desktop app: `rust/kdeconnect-rs` (systemd --user `kdeconnect-rs`, control with `kdeconnect-rs ctl <cmd>`). Decisions: `rust/DECISIONS.md` (next free: **ADR-036**).
+- Repo: this folder. Desktop app: `rust/kdeconnect-rs` (systemd --user `kdeconnect-rs`, control with `kdeconnect-rs ctl <cmd>`). Decisions: `rust/DECISIONS.md` (next free: **ADR-040**).
 - Phone app (Rust-connect, `io.github.l41n_pr0t0.rustconnect`) = KDE Connect Android v1.37.6 + `android/kdeconnect-rs.patch`. Checkout **outside the repo**: `../apk-build/kdeconnect-android` (never add its Kotlin to the repo).
 - Session scratchpad (may be wiped): `/tmp/claude-1000/s/042199305354/scratchpad`. It has `prev.patch` (baseline), `ui_media.py` (applies all UI edits on top), `MprisNowPlayingFragment.kt`, `Lyrics.kt`, `LyricsTest.kt`, `RunCommandAuthActivity.kt`, `icons/`, `shots.sh` (screenshot helper). **If it's gone, the committed `android/kdeconnect-rs.patch` is the source of truth**: `git checkout -f v1.37.6 && git apply <repo>/android/kdeconnect-rs.patch`, then edit and regenerate the patch with `git add -N src/main/java src/main/res src/test/java && git diff > <repo>/android/kdeconnect-rs.patch`.
 - Build: `bash android/build-apk.sh` produces `../apk-build/rust-connect.apk`. `./gradlew compileDebugKotlin` alone fails, because icons and Rust bindings come from the script.
@@ -26,8 +26,8 @@ Tracked as GitHub issues #1–#11 (labels android / desktop / media). Close them
 2. Media screen: hide the toolbar heading "Multimedia control / Rust Desktop" together with the tabs when the controls auto-hide. `MprisActivity.showTabs(show)` exists; extend it to hide the AppBar.
 3. Visualizer layout: the desktop captures PipeWire output levels, only while the media screen is open, and sends them; the phone gets a "Visualizer" layout.
 4. Video mode: the phone plays the same video/link muted at the same second, plus hand-off (pause on the PC, continue on the phone).
-5. Sync play on both devices: same link or local file (served from the PC), play/pause/seek kept together.
-6. Switch sound phone↔PC: phone→PC via scrcpy audio; PC→phone by streaming PipeWire.
+5. ~~Sync play~~ done (ADR-039, issue #4). Not yet verified: Bluetooth headphones on the phone, the clock offset against an outside clock.
+6. ~~Switch sound~~ done (ADR-038, issue #5). Not yet verified: phone→PC sound over Wi-Fi without the cable (the cable was plugged back in during the test); PulseAudio-only systems (refused by design).
 7. Hyprland compatibility discussion (no code yet).
 8. Small things: friendlier player names (e.g. "Mozilla org.mozilla.firefox"); the desktop panel's 3 s `mpris status` poll logs a harmless `error no player ""`.
 

@@ -197,6 +197,22 @@ switches the phone's settings. Any scrcpy option passes through `mirror`, for ex
 `mirror <device> --new-display=1920x1080 --start-app=org.mozilla.firefox` opens one phone app
 in its own desktop-sized window.
 
+### Sound on the phone or the computer, and sync play
+
+The device page on the phone has **Sound** (the phone's sound plays here: scrcpy, over the cable,
+or over Wi-Fi without it) and **Sound on phone** (this computer's sound plays on the phone). Each
+stops the other, so the sound never loops. Sound on phone needs PipeWire (with pipewire-pulse,
+`pactl` and `parec`): a "Phone" output becomes the default, its sound goes to the phone as raw PCM
+over the paired TLS connection, and stopping puts every stream back where it was. It also comes
+back by itself if the phone app closes or the link drops. Commands: `sound-phone <device>`,
+`sound-stop`. The delay is about 130 ms to a Galaxy S24's speaker (ADR-038).
+
+**Sync play** plays one song or video on both at once: `sync-play <device> <link|file>`, or
+**Sync play** on the phone with a link. mpv plays here and keeps time (install `mpv` and `yt-dlp`).
+The phone gets the link's media address from yt-dlp, or the file itself over the paired
+connection (no HTTP port). Play, pause and seek on either side act on both. The phone stays
+within about one video frame (ADR-039). `sync-stop` closes it.
+
 ### Media players and volume
 
 `mpris <device> players` lists the other device's players; `mpris <device> play|pause|play-pause|next|previous|stop|status|art [player]`,

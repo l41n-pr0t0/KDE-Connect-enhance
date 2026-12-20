@@ -837,7 +837,13 @@ impl Core {
                         Ok(f) => f,
                         Err(e) => return emit(format!("error {}: {e}", json(&path.display().to_string()))),
                     };
-                    let size = file.metadata().await.map_or(-1, |m| i64::try_from(m.len()).unwrap_or(-1));
+                    // A pipe (a live stream) has no length: -1, read until it ends.
+                    let size = file
+                        .metadata()
+                        .await
+                        .ok()
+                        .filter(|m| m.is_file())
+                        .map_or(-1, |m| i64::try_from(m.len()).unwrap_or(-1));
                     np.payload = Some(api_rs::port::Payload { payload_size: size });
                     let r#type = np.r#type.clone();
                     match link.send_with_payload(np, file).await {

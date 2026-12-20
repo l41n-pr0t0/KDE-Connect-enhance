@@ -857,3 +857,31 @@ The device page and the screens behind it follow one design (mock-up: https://cl
 - Folders: each file packet carries `relativePath` (`Trip/day1`, the picked folder's name first). The Rust desktop rebuilds it under the download folder, making each part a valid file name and dropping empty, `.` and `..` parts so nothing leaves that folder. KDE's desktop ignores the field and saves the files side by side.
 
 Media stays as it is (ADR-034).
+
+## ADR-038: Switching sound between the phone and the computer (issue #5)
+
+Phone to computer stays scrcpy (`--no-video --no-window`, Android 11+). Without the cable, `mirror-audio` now goes over Wi-Fi the way `mirror-wifi` does (Wireless debugging).
+
+Computer to phone is new (`sound.rs`). A null sink named "Phone" becomes the default output, and every playing stream is moved onto it. `parec` records its monitor as raw s16le, 48 kHz stereo (1.5 Mbit/s), and its pipe goes to the phone as one payload of unknown size (`payloadSize` -1; a non-regular file now gets -1 in the core). That uses the paired TLS payload socket, the same way files go. There is no codec: Wi-Fi carries 1.5 Mbit/s easily, and raw PCM adds no codec delay.
+- Stop puts each moved stream back on the sink it came from, then the old default, then removes the sink. Restoring per stream matters: a filter's output (here "Speakers (enhanced)") would otherwise fall onto the filter's own input.
+- When the payload ends (the phone app closes, the link drops), parec gets a broken pipe. A watcher sees it exit and restores the sound here; measured: within 2 s of force-stopping the app. A run killed while streaming leaves the sink behind; the next start removes it.
+- Refused, with the reason shown on the phone: PulseAudio without PipeWire (untested there), and a phone that isn't reachable over Wi-Fi (otherwise the sound would go to a sink nobody hears).
+- The phone plays with `AudioTrack` (low-latency mode, start threshold one 20 ms chunk on Android 12+). It drops any chunk that would leave more than 60 ms queued, so a Wi-Fi burst can't build up delay.
+- The two buttons stop each other: both directions at once would loop the sound.
+
+Latency, measured on the Galaxy S24 speaker over home Wi-Fi with the phone half off Wi-Fi: about 130 ms median (118–136 ms; a Wi-Fi hiccup reached ~200 ms). Method: a beep played into the Phone sink, logged on both sides; the phone logged when it arrived and when `AudioTimestamp` said it was heard; the clock offset came from `adb shell date` with the shortest round trip (±27 ms). Breakdown: ~35 ms from the computer to the phone, ~90 ms on the phone (≤60 ms queue plus the speaker path). Before the queue cap it was 210 ms. 130 ms is at the edge of noticeable lip-sync for video on the computer; music is fine.
+
+Found while testing, fixed in `LanLink.kt`: when the phone is leaving a Wi-Fi network, its default network is mobile data. Its outgoing payload connection to the computer's LAN address then hangs, and because KDE connects without a timeout, the link's reader thread hangs with it (every payload, file sharing too). The payload socket is now bound to the network that carries the main link (`Network.bindSocket`), with a 10 s connect timeout. Payload sockets are also closed off the UI thread (Android refuses network writes there; it crashed the app).
+
+## ADR-039: Sync play (issue #4)
+
+mpv plays on the computer and is the clock (`syncplay.rs`, JSON IPC socket). Its play/pause and position, read on every change and every 2 s, go to the phone with this computer's Unix time (`pos` at `at`). The phone (`SyncPlayPlugin`, Android MediaPlayer) learns the clock offset from five round trips, keeping the one with the shortest round trip, refreshed every 10 s. From that it knows where the computer is now.
+- Every 500 ms it compares that with what it is playing: under 30 ms it leaves it alone; up to 500 ms it changes speed by up to ±10% (`PlaybackParams`, pitch kept); beyond that it seeks, aiming ahead by what the last seek lost.
+- Its position is what is heard: `MediaPlayer.getTimestamp` counts the output latency, which with Bluetooth headphones is a few hundred ms.
+- Play, pause and seek on the phone (the stock MediaController) are sent to the computer; mpv applies them, and the new state moves both.
+- mpv starts paused and plays when the phone says it is ready. Commands that arrive before mpv's socket exists are queued. If the phone can't play something it tells the computer to go ahead alone.
+- Links: mpv plays them through yt-dlp. The phone gets `yt-dlp -g -f b/ba --force-ipv4`'s direct address (IPv4 because sites like YouTube tie it to the asker's IP, and on one Wi-Fi the phone shares the computer's public IPv4, not its IPv6), or the link itself if yt-dlp can't resolve it.
+- Local files go as a payload over the paired TLS connection; the phone plays while it arrives (a `MediaDataSource` that waits for the bytes it needs). No HTTP port is opened.
+- Devices: one phone and the computer for now. The phone's Stop (in the notification) leaves; the computer keeps playing.
+
+Measured on the S24 with a 30 fps test video: starting 150 ms off, the phone was within ±10 ms after about 2.5 s and then held within about ±30 ms, one frame (mpv reports position per frame). Pause, seek and play from either side reached the other. A YouTube link converged from 166 ms to ~21 ms within a second. The clock offset itself was not checked independently of the phone's own estimate.

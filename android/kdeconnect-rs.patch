@@ -37,7 +37,7 @@ index befd003b..d417af07 100644
          exceptionFormat = TestExceptionFormat.FULL
      }
 diff --git a/src/main/AndroidManifest.xml b/src/main/AndroidManifest.xml
-index dd58a5c7..06491b28 100644
+index dd58a5c7..ad2a5719 100644
 --- a/src/main/AndroidManifest.xml
 +++ b/src/main/AndroidManifest.xml
 @@ -33,6 +33,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
@@ -191,7 +191,21 @@ index dd58a5c7..06491b28 100644
          <activity
              android:name="org.kde.kdeconnect.ui.PluginSettingsActivity"
              android:label="@string/device_menu_plugins"
-@@ -266,6 +373,12 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
+@@ -211,6 +318,13 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
+             android:theme="@style/Theme.Transparent"
+             android:excludeFromRecents="true"/>
+ 
++        <activity
++            android:name="org.kde.kdeconnect.plugins.syncplay.SyncPlayActivity"
++            android:label="Sync play"
++            android:launchMode="singleTop"
++            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
++            android:exported="false" />
++
+         <activity
+             android:name="org.kde.kdeconnect.plugins.mpris.MprisActivity"
+             android:label="@string/open_mpris_controls"
+@@ -266,6 +380,12 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
                  android:resource="@xml/remotecommandplugin_widget" />
          </receiver>
  
@@ -287,6 +301,45 @@ index d3999618..3182ed91 100644
 +    // android.util.Log isn't available in host unit tests
 +    private inline fun log(block: () -> Unit) = try { block() } catch (_: RuntimeException) { System.err.println("$TAG: codec active check ran without Android logging") }
 +}
+diff --git a/src/main/java/org/kde/kdeconnect/backends/lan/LanLink.kt b/src/main/java/org/kde/kdeconnect/backends/lan/LanLink.kt
+index 16d99366..dd275705 100644
+--- a/src/main/java/org/kde/kdeconnect/backends/lan/LanLink.kt
++++ b/src/main/java/org/kde/kdeconnect/backends/lan/LanLink.kt
+@@ -7,6 +7,8 @@
+ package org.kde.kdeconnect.backends.lan
+ 
+ import android.content.Context
++import android.net.ConnectivityManager
++import android.net.Network
+ import android.os.SystemClock
+ import android.util.Log
+ import androidx.annotation.WorkerThread
+@@ -236,7 +238,11 @@ class LanLink(
+             try {
+                 val tcpPort = np.payloadTransferInfo.getValue("port").jsonPrimitive.int
+                 val deviceAddress = socket.getRemoteSocketAddress() as InetSocketAddress
+-                payloadSocket.connect(InetSocketAddress(deviceAddress.address, tcpPort))
++                // Rust-connect: the way the main link goes. When the phone is leaving Wi-Fi its default
++                // network is mobile data, where the computer's LAN address hangs until TCP gives up,
++                // and with it this link's reader thread.
++                networkWith(socket.localAddress)?.bindSocket(payloadSocket)
++                payloadSocket.connect(InetSocketAddress(deviceAddress.address, tcpPort), 10_000)
+                 LanLinkProvider.enableKeepAlive(payloadSocket)
+                 payloadSocket = convertToSslSocket(context, payloadSocket, deviceId,
+                     isDeviceTrusted = true,
+@@ -252,6 +258,12 @@ class LanLink(
+         packetReceived(np)
+     }
+ 
++    @Suppress("DEPRECATION") // allNetworks: the replacement needs a callback for a one-off lookup.
++    private fun networkWith(local: java.net.InetAddress): Network? {
++        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return null
++        return cm.allNetworks.firstOrNull { n -> cm.getLinkProperties(n)?.linkAddresses?.any { it.address == local } == true }
++    }
++
+     companion object {
+         private const val TAG = "LanLink"
+         private const val MAX_PACKET_SIZE: Int = 32 * 1024 * 1024
 diff --git a/src/main/java/org/kde/kdeconnect/helpers/IntentHelper.kt b/src/main/java/org/kde/kdeconnect/helpers/IntentHelper.kt
 index d09d8905..41fa2972 100644
 --- a/src/main/java/org/kde/kdeconnect/helpers/IntentHelper.kt
@@ -4056,12 +4109,524 @@ index d13aa8ae..82a918c0 100644
          builder.setContentTitle(message)
              .setTicker(message)
              .setSmallIcon(android.R.drawable.stat_sys_upload_done)
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/syncplay/SyncPlayActivity.kt b/src/main/java/org/kde/kdeconnect/plugins/syncplay/SyncPlayActivity.kt
+new file mode 100644
+index 00000000..0b81aa90
+--- /dev/null
++++ b/src/main/java/org/kde/kdeconnect/plugins/syncplay/SyncPlayActivity.kt
+@@ -0,0 +1,152 @@
++/*
++ * SPDX-FileCopyrightText: 2026 l41n-pr0t0
++ *
++ * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
++ */
++
++package org.kde.kdeconnect.plugins.syncplay
++
++import android.content.Context
++import android.content.Intent
++import android.graphics.Color
++import android.os.Bundle
++import android.view.Gravity
++import android.view.SurfaceHolder
++import android.view.SurfaceView
++import android.view.ViewGroup.LayoutParams.MATCH_PARENT
++import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
++import android.view.inputmethod.EditorInfo
++import android.widget.Button
++import android.widget.EditText
++import android.widget.FrameLayout
++import android.widget.LinearLayout
++import android.widget.MediaController
++import androidx.appcompat.app.AppCompatActivity
++import org.kde.kdeconnect.KdeConnect
++
++/** Sync play's screen: the video (or nothing, for a song) with play, pause and seek, which act on
++ *  both devices; with nothing playing, a field for a link to play on both. */
++class SyncPlayActivity : AppCompatActivity(), SurfaceHolder.Callback, MediaController.MediaPlayerControl {
++    private lateinit var plugin: SyncPlayPlugin
++    private lateinit var root: FrameLayout
++    private lateinit var surface: SurfaceView
++    private lateinit var form: LinearLayout
++    private lateinit var controller: MediaController
++
++    override fun onCreate(savedInstanceState: Bundle?) {
++        super.onCreate(savedInstanceState)
++        plugin = KdeConnect.getInstance().getDevicePlugin<SyncPlayPlugin>(intent.getStringExtra(EXTRA_DEVICE_ID))
++            ?: return finish()
++        if (stopRequested(intent)) return
++        val pad = (24 * resources.displayMetrics.density).toInt()
++        surface = SurfaceView(this).apply { holder.addCallback(this@SyncPlayActivity) }
++        val link = EditText(this).apply {
++            hint = "Link"
++            setSingleLine()
++            inputType = EditorInfo.TYPE_TEXT_VARIATION_URI
++        }
++        val play = Button(this).apply {
++            text = "Play"
++            setOnClickListener { link.text.toString().trim().takeIf { it.isNotEmpty() }?.let(plugin::openLink) }
++        }
++        form = LinearLayout(this).apply {
++            orientation = LinearLayout.VERTICAL
++            setPadding(pad, pad, pad, pad)
++            addView(link, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
++            addView(play, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { gravity = Gravity.END })
++        }
++        root = FrameLayout(this).apply {
++            setBackgroundColor(Color.BLACK)
++            addView(surface, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT, Gravity.CENTER))
++            addView(form, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER))
++            setOnClickListener { if (plugin.active) controller.show() }
++        }
++        setContentView(root)
++        controller = MediaController(this).apply {
++            setMediaPlayer(this@SyncPlayActivity)
++            setAnchorView(root)
++        }
++    }
++
++    override fun onNewIntent(intent: Intent) {
++        super.onNewIntent(intent)
++        stopRequested(intent)
++    }
++
++    private fun stopRequested(intent: Intent): Boolean {
++        if (!intent.getBooleanExtra(EXTRA_STOP, false)) return false
++        plugin.leave()
++        finish()
++        return true
++    }
++
++    override fun onStart() {
++        super.onStart()
++        plugin.listener = { runOnUiThread(::refresh) }
++        refresh()
++    }
++
++    // Rotation keeps this screen (configChanges); fit the picture to the new shape.
++    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
++        super.onConfigurationChanged(newConfig)
++        root.post(::refresh)
++    }
++
++    override fun onStop() {
++        plugin.listener = null
++        controller.hide()
++        super.onStop()
++    }
++
++    /** The form while nothing plays; else the picture, fitted to the screen at its own shape. */
++    private fun refresh() {
++        form.visibility = if (plugin.active) FrameLayout.GONE else FrameLayout.VISIBLE
++        title = plugin.title
++        val p = plugin.mediaPlayer
++        val (w, h) = (p?.videoWidth ?: 0) to (p?.videoHeight ?: 0)
++        val lp = surface.layoutParams as FrameLayout.LayoutParams
++        if (w > 0 && h > 0 && root.width > 0) {
++            val scale = minOf(root.width.toFloat() / w, root.height.toFloat() / h)
++            lp.width = (w * scale).toInt()
++            lp.height = (h * scale).toInt()
++        } else {
++            lp.width = MATCH_PARENT
++            lp.height = MATCH_PARENT
++        }
++        surface.layoutParams = lp
++        // Its popup needs the window attached, which it is not yet during onStart.
++        root.post { if (!isFinishing && plugin.active) controller.show(0) }
++        if (!plugin.active) controller.hide()
++    }
++
++    override fun surfaceCreated(holder: SurfaceHolder) {
++        plugin.display = holder
++    }
++
++    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {}
++
++    override fun surfaceDestroyed(holder: SurfaceHolder) {
++        if (plugin.display === holder) plugin.display = null
++    }
++
++    // The controls ask the computer; its answer moves both players.
++    override fun start() = plugin.request("play")
++    override fun pause() = plugin.request("pause")
++    override fun seekTo(pos: Int) = plugin.request("seek", pos.toLong())
++    override fun isPlaying() = plugin.playing
++    override fun getDuration() = runCatching { plugin.mediaPlayer?.duration }.getOrNull() ?: 0
++    override fun getCurrentPosition() = runCatching { plugin.mediaPlayer?.currentPosition }.getOrNull() ?: 0
++    override fun getBufferPercentage() = 0
++    override fun canPause() = true
++    override fun canSeekBackward() = true
++    override fun canSeekForward() = true
++    override fun getAudioSessionId() = plugin.mediaPlayer?.audioSessionId ?: 0
++
++    companion object {
++        private const val EXTRA_DEVICE_ID = "deviceId"
++        const val EXTRA_STOP = "stop"
++
++        fun intent(context: Context, deviceId: String): Intent =
++            Intent(context, SyncPlayActivity::class.java).putExtra(EXTRA_DEVICE_ID, deviceId)
++    }
++}
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/syncplay/SyncPlayPlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/syncplay/SyncPlayPlugin.kt
+new file mode 100644
+index 00000000..42709de1
+--- /dev/null
++++ b/src/main/java/org/kde/kdeconnect/plugins/syncplay/SyncPlayPlugin.kt
+@@ -0,0 +1,348 @@
++/*
++ * SPDX-FileCopyrightText: 2026 l41n-pr0t0
++ *
++ * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
++ */
++
++package org.kde.kdeconnect.plugins.syncplay
++
++import android.app.Activity
++import android.app.NotificationManager
++import android.app.PendingIntent
++import android.content.Context
++import android.content.Intent
++import android.media.MediaDataSource
++import android.media.MediaPlayer
++import android.os.Build
++import android.os.Handler
++import android.os.Looper
++import android.view.SurfaceHolder
++import android.widget.Toast
++import androidx.core.content.getSystemService
++import org.kde.kdeconnect.NetworkPacket
++import org.kde.kdeconnect.helpers.NotificationHelper
++import org.kde.kdeconnect.plugins.Plugin
++import org.kde.kdeconnect.plugins.PluginFactory.LoadablePlugin
++import org.kde.kdeconnect_tp.R
++import java.io.File
++import java.io.FileOutputStream
++import java.io.RandomAccessFile
++import kotlin.math.abs
++
++/**
++ * Sync play (issue #4, ADR-039): plays what the computer plays (mpv), at the same moment. The
++ * computer is the clock: it sends play/pause and its position at its own time; this side learns
++ * the clocks' offset by round trip and follows, nudging the speed for small drift and seeking for
++ * large. Positions are what is heard ([MediaPlayer.getTimestamp], which counts the output's
++ * latency, Bluetooth headphones included). Play, pause and seek here go to the computer, which
++ * applies them and sends the new state back to both. See kdeconnect-rs syncplay.rs.
++ */
++@LoadablePlugin
++class SyncPlayPlugin : Plugin() {
++    private val main = Handler(Looper.getMainLooper())
++    private var player: MediaPlayer? = null
++    private var source: Download? = null
++    private var prepared = false
++    private var seeking = false
++    private var seekLead = 0L
++    private var speed = 1f
++
++    var title = ""
++        private set
++    val active get() = player != null
++    /** The computer's state: [pos] ms at its time [at]. */
++    var playing = false
++        private set
++    private var pos = 0L
++    private var at = 0L
++    private var haveState = false
++
++    /** Recent clock samples (round trip, offset): computer time = this phone's + offset. */
++    private val clock = ArrayDeque<Pair<Long, Long>>()
++
++    /** The open screen: told when anything changes. */
++    var listener: (() -> Unit)? = null
++    var display: SurfaceHolder? = null
++        set(value) {
++            field = value
++            runCatching { player?.setDisplay(value) }
++        }
++
++    override val displayName get() = "Sync play"
++    override val description get() = "Play the same song or video here and on the computer together"
++    override val supportedPacketTypes = arrayOf(PACKET_TYPE_SYNC)
++    override val outgoingPacketTypes = arrayOf(PACKET_TYPE_SYNC_REQUEST)
++
++    override fun getUiButtons() = listOf(PluginUiButton("Sync play", R.drawable.ic_play_black) { a: Activity ->
++        a.startActivity(SyncPlayActivity.intent(a, device.deviceId))
++    })
++
++    override fun onDestroy() {
++        main.post { release() }
++    }
++
++    override fun onPacketReceived(np: NetworkPacket): Boolean {
++        val received = System.currentTimeMillis()
++        main.post {
++            when {
++                np.has("t1") -> clockSample(np.getLong("t0"), np.getLong("t1"), received)
++                np.getBoolean("ended", false) -> {
++                    np.getStringOrNull("error")?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
++                    release()
++                }
++                np.has("url") || np.payload != null -> open(np)
++                np.has("pos") -> {
++                    playing = np.getBoolean("playing", false)
++                    pos = np.getLong("pos")
++                    at = np.getLong("at")
++                    haveState = true
++                    follow()
++                    listener?.invoke()
++                }
++            }
++        }
++        return true
++    }
++
++    fun request(action: String, position: Long? = null) = device.sendPacket(
++        NetworkPacket(PACKET_TYPE_SYNC_REQUEST).apply {
++            this["action"] = action
++            position?.let { this["pos"] = it }
++        },
++    )
++
++    fun openLink(url: String) =
++        device.sendPacket(NetworkPacket(PACKET_TYPE_SYNC_REQUEST).apply { this["action"] = "open"; this["url"] = url })
++
++    /** Leaves: the computer keeps playing. */
++    fun leave() {
++        request("stop")
++        release()
++    }
++
++    private fun clockSample(t0: Long, t1: Long, t2: Long) {
++        clock.addLast((t2 - t0) to (t1 - (t0 + t2) / 2))
++        while (clock.size > CLOCK_SAMPLES) clock.removeFirst()
++    }
++
++    /** The sample with the shortest round trip is the least skewed by the network. */
++    private fun offset() = clock.minByOrNull { it.first }?.second ?: 0L
++
++    private fun askClock() {
++        if (!active) return
++        device.sendPacket(NetworkPacket(PACKET_TYPE_SYNC_REQUEST).apply {
++            this["action"] = "clock"
++            this["t0"] = System.currentTimeMillis()
++        })
++        main.postDelayed(::askClock, if (clock.size < CLOCK_SAMPLES) 300 else 10_000)
++    }
++
++    private fun open(np: NetworkPacket) {
++        release()
++        title = np.getString("title", "")
++        val p = MediaPlayer()
++        player = p
++        try {
++            val payload = np.payload
++            if (payload != null) {
++                val d = Download(payload, File(context.cacheDir, "syncplay"))
++                source = d
++                p.setDataSource(d)
++            } else {
++                p.setDataSource(np.getString("url"))
++            }
++        } catch (e: Exception) {
++            Toast.makeText(context, e.message ?: "Cannot play this", Toast.LENGTH_LONG).show()
++            release()
++            return
++        }
++        p.setDisplay(display)
++        p.setOnPreparedListener {
++            prepared = true
++            request("ready")
++            tick()
++            listener?.invoke()
++        }
++        p.setOnSeekCompleteListener { seeking = false }
++        p.setOnVideoSizeChangedListener { _, _, _ -> listener?.invoke() }
++        p.setOnErrorListener { _, what, extra ->
++            Toast.makeText(context, "Cannot play this here ($what/$extra)", Toast.LENGTH_LONG).show()
++            // The computer waits for this phone before it starts: let it play alone.
++            request("ready")
++            leave()
++            true
++        }
++        p.prepareAsync()
++        askClock()
++        notifyPlaying()
++        // Shown at once when this app is open; from the background Android allows only the notification.
++        runCatching {
++            context.startActivity(SyncPlayActivity.intent(context, device.deviceId).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
++        }
++        listener?.invoke()
++    }
++
++    private fun release() {
++        main.removeCallbacksAndMessages(null)
++        player?.release()
++        player = null
++        source?.close()
++        source = null
++        prepared = false
++        haveState = false
++        playing = false
++        seeking = false
++        speed = 1f
++        clock.clear()
++        context.getSystemService<NotificationManager>()?.cancel(NOTIFICATION_ID)
++        listener?.invoke()
++    }
++
++    private fun tick() {
++        follow()
++        main.postDelayed(::tick, TICK_MS)
++    }
++
++    /** Where the computer is now, in its media's time. */
++    private fun expected(): Long = if (playing) pos + (System.currentTimeMillis() + offset() - at) else pos
++
++    /** What is being heard now, which with Bluetooth is well behind what has been decoded. */
++    @Suppress("DEPRECATION") // anchorSystemNanoTime needs API 29; this one is the same value.
++    private fun heard(p: MediaPlayer): Long {
++        val ts = p.timestamp ?: return p.currentPosition.toLong()
++        if (ts.mediaClockRate == 0f) return p.currentPosition.toLong()
++        return ts.anchorMediaTimeUs / 1000 + ((System.nanoTime() - ts.anchorSytemNanoTime) / 1_000_000 * ts.mediaClockRate).toLong()
++    }
++
++    private fun follow() {
++        val p = player ?: return
++        if (!prepared || !haveState || seeking) return
++        val want = expected()
++        if (!playing) {
++            if (p.isPlaying) p.pause()
++            if (abs(p.currentPosition - want) > SEEK_MS / 2) seek(p, want)
++            return
++        }
++        if (!p.isPlaying) {
++            seek(p, want + seekLead)
++            p.start()
++            return
++        }
++        val diff = want - heard(p)
++        when {
++            abs(diff) > SEEK_MS -> {
++                // Seeks land late by about the same amount each time: aim that much ahead.
++                seekLead = (seekLead + diff).coerceIn(0, 2000)
++                seek(p, want + seekLead)
++            }
++            abs(diff) > IN_SYNC_MS -> setSpeed(p, 1f + (diff / 2000f).coerceIn(-0.1f, 0.1f))
++            else -> setSpeed(p, 1f)
++        }
++    }
++
++    private fun seek(p: MediaPlayer, ms: Long) {
++        seeking = true
++        val to = ms.coerceAtLeast(0)
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) p.seekTo(to, MediaPlayer.SEEK_CLOSEST) else p.seekTo(to.toInt())
++    }
++
++    // Changing the speed starts playback, so only while playing.
++    private fun setSpeed(p: MediaPlayer, s: Float) {
++        if (s == speed) return
++        runCatching { p.playbackParams = p.playbackParams.setSpeed(s) }.onSuccess { speed = s }
++    }
++
++    private fun notifyPlaying() {
++        val open = PendingIntent.getActivity(
++            context, 0, SyncPlayActivity.intent(context, device.deviceId),
++            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
++        )
++        val stop = PendingIntent.getActivity(
++            context, 1, SyncPlayActivity.intent(context, device.deviceId).putExtra(SyncPlayActivity.EXTRA_STOP, true),
++            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
++        )
++        val n = NotificationHelper.builder(context, NotificationHelper.Channels.MEDIA_CONTROL)
++            .setSmallIcon(R.drawable.ic_notification)
++            .setContentTitle("Sync play")
++            .setContentText(title)
++            .setContentIntent(open)
++            .setOngoing(true)
++            .addAction(0, "Stop", stop)
++            .build()
++        runCatching { context.getSystemService<NotificationManager>()?.notify(NOTIFICATION_ID, n) }
++    }
++
++    /** The player, once it can answer questions: before that MediaPlayer reports them as errors. */
++    val mediaPlayer: MediaPlayer? get() = player.takeIf { prepared }
++
++    /** A file from the computer, played while it arrives: reads wait for the bytes they need. */
++    private class Download(private val payload: NetworkPacket.Payload, private val file: File) : MediaDataSource() {
++        private val lock = Object()
++        private var written = 0L
++        private var done = false
++        private val out = FileOutputStream(file)
++        private val reader = RandomAccessFile(file, "r")
++
++        init {
++            Thread({
++                val buf = ByteArray(64 * 1024)
++                try {
++                    val input = payload.inputStream ?: return@Thread
++                    while (true) {
++                        val n = input.read(buf)
++                        if (n < 0) break
++                        out.write(buf, 0, n)
++                        synchronized(lock) {
++                            written += n
++                            lock.notifyAll()
++                        }
++                    }
++                } catch (_: Exception) {
++                } finally {
++                    runCatching { out.close() }
++                    payload.close()
++                    synchronized(lock) {
++                        done = true
++                        lock.notifyAll()
++                    }
++                }
++            }, "SyncPlayDownload").start()
++        }
++
++        override fun getSize() = payload.payloadSize.takeIf { it > 0 } ?: -1L
++
++        override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
++            val have = synchronized(lock) {
++                while (written <= position && !done) lock.wait(1000)
++                written
++            }
++            if (position >= have) return -1
++            synchronized(reader) {
++                reader.seek(position)
++                return reader.read(buffer, offset, minOf(size.toLong(), have - position).toInt())
++            }
++        }
++
++        override fun close() {
++            // Closing a TLS socket writes to the network, which Android refuses on the UI thread.
++            Thread(payload::close).start()
++            synchronized(lock) {
++                done = true
++                lock.notifyAll()
++            }
++            runCatching { reader.close() }
++            file.delete()
++        }
++    }
++
++    companion object {
++        const val PACKET_TYPE_SYNC = "kdeconnect.rustconnect.syncplay"
++        const val PACKET_TYPE_SYNC_REQUEST = "kdeconnect.rustconnect.syncplay.request"
++        private const val NOTIFICATION_ID = 0x5c9
++        private const val CLOCK_SAMPLES = 5
++        private const val TICK_MS = 500L
++        /** Further off than this: seek. Closer than [IN_SYNC_MS]: leave it (about a video frame). */
++        private const val SEEK_MS = 500L
++        private const val IN_SYNC_MS = 30L
++    }
++}
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/usbactions/UsbActionsPlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/usbactions/UsbActionsPlugin.kt
 new file mode 100644
-index 00000000..6ac3792d
+index 00000000..814aab95
 --- /dev/null
 +++ b/src/main/java/org/kde/kdeconnect/plugins/usbactions/UsbActionsPlugin.kt
-@@ -0,0 +1,91 @@
+@@ -0,0 +1,203 @@
 +/*
 + * SPDX-FileCopyrightText: 2026 l41n-pr0t0
 + *
@@ -4070,6 +4635,9 @@ index 00000000..6ac3792d
 +
 +package org.kde.kdeconnect.plugins.usbactions
 +
++import android.media.AudioAttributes
++import android.media.AudioFormat
++import android.media.AudioTrack
 +import android.os.Build
 +import android.os.Handler
 +import android.os.Looper
@@ -4079,17 +4647,23 @@ index 00000000..6ac3792d
 +import org.kde.kdeconnect.plugins.Plugin
 +import org.kde.kdeconnect.plugins.PluginFactory.LoadablePlugin
 +import org.kde.kdeconnect_tp.R
++import java.io.DataInputStream
++import java.io.IOException
++import java.io.InputStream
 +
 +/**
 + * Rust-connect: the computer's USB features (screen mirroring, camera, sound), shown on the
 + * device page only while the Rust-connect desktop sees this phone plugged in, or mirroring it.
 + * The desktop runs them (adb and scrcpy); see kdeconnect-rs mirror.rs and ADR-031.
++ * Also the sound switch (issue #5, ADR-038): the phone's sound on the computer (scrcpy, cable or
++ * Wi-Fi) or the computer's sound here (raw PCM over the paired TLS payload socket, sound.rs).
 + */
 +@LoadablePlugin
 +class UsbActionsPlugin : Plugin() {
 +    @Volatile private var usb = false
 +    @Volatile private var mirroring = false
 +    @Volatile private var wifi = false
++    @Volatile private var soundHere: NetworkPacket.Payload? = null
 +
 +    override val displayName: String
 +        get() = "Screen mirroring and camera"
@@ -4097,13 +4671,16 @@ index 00000000..6ac3792d
 +    override val description: String
 +        get() = "While this phone is plugged into the computer by USB: show its screen, camera or sound there"
 +
-+    override val supportedPacketTypes: Array<String> = arrayOf(PACKET_TYPE_USB)
-+    override val outgoingPacketTypes: Array<String> = arrayOf(PACKET_TYPE_USB_REQUEST)
++    override val supportedPacketTypes: Array<String> = arrayOf(PACKET_TYPE_USB, PACKET_TYPE_SOUND)
++    override val outgoingPacketTypes: Array<String> = arrayOf(PACKET_TYPE_USB_REQUEST, PACKET_TYPE_SOUND_REQUEST)
 +
 +    // Ask for the state now: the desktop only sends it again when it changes.
 +    override fun onCreate() = device.sendPacket(NetworkPacket(PACKET_TYPE_USB_REQUEST))
 +
++    override fun onDestroy() = stopSoundHere()
++
 +    override fun onPacketReceived(np: NetworkPacket): Boolean {
++        if (np.type == PACKET_TYPE_SOUND) return onSound(np)
 +        val nowUsb = np.getBoolean("usb", false)
 +        val nowMirroring = np.getBoolean("mirroring", false)
 +        val nowWifi = np.getBoolean("wifi", false)
@@ -4112,11 +4689,93 @@ index 00000000..6ac3792d
 +        mirroring = nowMirroring
 +        wifi = nowWifi
 +        if (np.getBoolean("enableAdbWifi", false)) enableWirelessDebugging()
-+        np.getStringOrNull("error")?.let { error ->
-+            Handler(Looper.getMainLooper()).post { Toast.makeText(context, error, Toast.LENGTH_LONG).show() }
-+        }
++        np.getStringOrNull("error")?.let(::toast)
 +        if (changed) device.onPluginsChanged()
 +        return true
++    }
++
++    private fun toast(text: String) =
++        Handler(Looper.getMainLooper()).post { Toast.makeText(context, text, Toast.LENGTH_LONG).show() }
++
++    private fun onSound(np: NetworkPacket): Boolean {
++        np.getStringOrNull("error")?.let(::toast)
++        val payload = np.payload
++        val input = payload?.inputStream
++        if (np.getBoolean("playing", false) && payload != null && input != null) {
++            stopSoundHere()
++            soundHere = payload
++            val rate = np.getInt("rate", 48000)
++            val channels = np.getInt("channels", 2)
++            Thread({
++                play(input, rate, channels)
++                payload.close()
++                if (soundHere === payload) {
++                    soundHere = null
++                    device.onPluginsChanged()
++                }
++            }, "SoundHere").start()
++        } else if (payload == null) {
++            stopSoundHere()
++        }
++        device.onPluginsChanged()
++        return true
++    }
++
++    /** Plays raw s16le PCM until the stream ends. A chunk that would queue more than [QUEUE_MS] is
++     *  dropped, so a Wi-Fi burst cannot build up delay (phones ask for far bigger buffers). */
++    private fun play(input: InputStream, rate: Int, channels: Int) {
++        val mask = if (channels == 1) AudioFormat.CHANNEL_OUT_MONO else AudioFormat.CHANNEL_OUT_STEREO
++        val chunk = rate / 50 * 2 * channels // 20 ms
++        val size = maxOf(AudioTrack.getMinBufferSize(rate, mask, AudioFormat.ENCODING_PCM_16BIT), chunk * 4)
++        // A track starts only once this much is queued, by default its whole buffer; lower it so
++        // the cap can hold (Android 12+; older phones keep their buffer's delay).
++        val maxQueued = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) rate * QUEUE_MS / 1000L else Long.MAX_VALUE
++        val track = AudioTrack.Builder()
++            .setAudioAttributes(
++                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
++                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build(),
++            )
++            .setAudioFormat(
++                AudioFormat.Builder().setSampleRate(rate).setChannelMask(mask)
++                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build(),
++            )
++            .setBufferSizeInBytes(size)
++            .setTransferMode(AudioTrack.MODE_STREAM)
++            .apply {
++                // The fast output path: tens of ms less before the speaker, where the phone has one.
++                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
++            }
++            .build()
++        val buf = ByteArray(chunk)
++        val data = DataInputStream(input)
++        var written = 0L
++        try {
++            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) track.startThresholdInFrames = chunk / (2 * channels)
++            track.play()
++            while (true) {
++                data.readFully(buf)
++                val queued = written - (track.playbackHeadPosition.toLong() and 0xffffffffL)
++                if (queued > maxQueued) continue
++                written += track.write(buf, 0, buf.size, AudioTrack.WRITE_NON_BLOCKING) / (2 * channels)
++            }
++        } catch (_: IOException) {
++            // The computer stopped, or the link went.
++        } finally {
++            track.release()
++        }
++    }
++
++    private fun stopSoundHere() {
++        val p = soundHere ?: return
++        soundHere = null
++        // Closing a TLS socket writes to the network, which Android refuses on the UI thread.
++        Thread(p::close).start()
++    }
++
++    private fun sound(action: String) {
++        if (action == "stop") stopSoundHere()
++        device.sendPacket(NetworkPacket(PACKET_TYPE_SOUND_REQUEST).apply { this["action"] = action })
++        device.onPluginsChanged()
 +    }
 +
 +    private fun send(action: String) {
@@ -4135,22 +4794,40 @@ index 00000000..6ac3792d
 +    }
 +
 +    // The cable ones only while plugged in; Wi-Fi whenever the computer can (it needs the
-+    // cable once after the phone restarts, and says so if not).
-+    override fun getUiButtons(): List<PluginUiButton> = when {
-+        mirroring -> listOf(PluginUiButton("Stop mirroring", R.drawable.ic_stop) { send("stop") })
-+        else -> buildList {
-+            if (usb) {
-+                add(PluginUiButton("Mirror", R.drawable.ic_phonelink_36dp) { send("mirror") })
-+                add(PluginUiButton("Camera", R.drawable.rc_camera) { send("camera") })
-+                add(PluginUiButton("Sound", R.drawable.ic_volume) { send("audio") })
++    // cable once after the phone restarts, and says so if not). Each sound button stops the
++    // other direction first: both at once would loop the sound back and forth.
++    override fun getUiButtons(): List<PluginUiButton> = buildList {
++        val soundToComputer = PluginUiButton("Sound", R.drawable.ic_volume) {
++            if (soundHere != null) sound("stop")
++            send("audio")
++        }
++        when {
++            soundHere != null -> {
++                add(PluginUiButton("Stop sound", R.drawable.ic_volume_mute) { sound("stop") })
++                if (usb || wifi) add(soundToComputer)
 +            }
-+            if (wifi) add(PluginUiButton("Wi-Fi mirror", R.drawable.ic_wifi) { send("wifi") })
++            mirroring -> {
++                add(PluginUiButton("Stop mirroring", R.drawable.ic_stop) { send("stop") })
++                add(PluginUiButton("Sound on phone", R.drawable.ic_volume) { send("stop"); sound("phone") })
++            }
++            else -> {
++                if (usb) {
++                    add(PluginUiButton("Mirror", R.drawable.ic_phonelink_36dp) { send("mirror") })
++                    add(PluginUiButton("Camera", R.drawable.rc_camera) { send("camera") })
++                }
++                if (usb || wifi) add(soundToComputer)
++                if (wifi) add(PluginUiButton("Wi-Fi mirror", R.drawable.ic_wifi) { send("wifi") })
++                add(PluginUiButton("Sound on phone", R.drawable.ic_volume) { sound("phone") })
++            }
 +        }
 +    }
 +
 +    companion object {
 +        const val PACKET_TYPE_USB = "kdeconnect.rustconnect.usb"
 +        const val PACKET_TYPE_USB_REQUEST = "kdeconnect.rustconnect.usb.request"
++        const val PACKET_TYPE_SOUND = "kdeconnect.rustconnect.sound"
++        const val PACKET_TYPE_SOUND_REQUEST = "kdeconnect.rustconnect.sound.request"
++        private const val QUEUE_MS = 60
 +    }
 +}
 diff --git a/src/main/java/org/kde/kdeconnect/ui/AppIcon.kt b/src/main/java/org/kde/kdeconnect/ui/AppIcon.kt

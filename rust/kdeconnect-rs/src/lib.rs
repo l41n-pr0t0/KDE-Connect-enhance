@@ -30,5 +30,7 @@ pub mod remote;
 pub mod session;
 pub mod sftp;
 pub mod share;
+pub mod sound;
+pub mod syncplay;
 pub mod tls;
 pub mod videourls;

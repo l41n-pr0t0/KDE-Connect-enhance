@@ -717,7 +717,7 @@ impl UsbMirror {
     /// plugged in it is switched on through the cable and the phone app is granted the right to
     /// switch it on itself, so after a restart no cable is needed. Older phones: `adb tcpip`
     /// through the cable, which lasts until the phone restarts.
-    fn mirror_wifi(&self, opts: &Options, state: &mut State, q: &str) -> Result<(), String> {
+    fn mirror_wifi(&self, opts: &Options, state: &mut State, q: &str, extra: &[String]) -> Result<(), String> {
         let usb = self.find(state, q).ok().filter(|s| !state.wireless.contains(s));
         let id = match usb.as_ref().and_then(|s| state.phones[s].device.clone()) {
             Some(id) => id,
@@ -748,9 +748,9 @@ impl UsbMirror {
             .filter(|s| state.phones.get(*s).is_some_and(|p| p.state == "device"))
             .cloned()
         {
-            return start_mirror(opts, state, &s, &[]);
+            return start_mirror(opts, state, &s, extra);
         }
-        let (opts, shared) = (opts.clone(), self.shared.clone());
+        let (opts, shared, extra) = (opts.clone(), self.shared.clone(), extra.to_vec());
         std::thread::spawn(move || {
             let tls = match &usb {
                 Some(usb) => {
@@ -817,7 +817,7 @@ impl UsbMirror {
                     matched_with: generation,
                 },
             );
-            if let Err(e) = start_mirror(&opts, &mut state, &serial, &[]) {
+            if let Err(e) = start_mirror(&opts, &mut state, &serial, &extra) {
                 emit(format!("mirror-failed {serial} {}", json(&e)));
             }
         });
@@ -957,9 +957,13 @@ impl Plugin for UsbMirror {
                     // scrcpy forwards the phone's sound (Android 11+); without video it needs no window.
                     extra.extend(["--no-video".to_string(), "--no-window".to_string()]);
                 }
-                self.find(&state, q.trim())
-                    .and_then(|serial| start_mirror(&opts, &mut state, &serial, &extra))
-                    .map(|()| Out::default())
+                match self.find(&state, q.trim()) {
+                    Ok(serial) => start_mirror(&opts, &mut state, &serial, &extra),
+                    // No cable: the sound alone goes over Wi-Fi as well (Wireless debugging).
+                    Err(_) if w == "mirror-audio" => self.mirror_wifi(&opts, &mut state, q.trim(), &extra),
+                    Err(e) => Err(e),
+                }
+                .map(|()| Out::default())
             }
             "mirror-stop" => {
                 let serials: Vec<String> = if rest.trim().is_empty() {
@@ -1007,7 +1011,7 @@ impl Plugin for UsbMirror {
                     (false, _) => Err(format!("ambiguous device {q}")),
                 }
             }
-            "mirror-wifi" => self.mirror_wifi(&opts, &mut state, rest.trim()).map(|()| Out::default()),
+            "mirror-wifi" => self.mirror_wifi(&opts, &mut state, rest.trim(), &[]).map(|()| Out::default()),
             _ => {
                 let (q, args) = word(rest);
                 let line = if w == "phone-set" {
@@ -1035,7 +1039,7 @@ impl Plugin for UsbMirror {
         &[
             "usb (USB phones and their mirroring state)",
             "mirror [device|name|serial] [scrcpy args] (show and control the phone over USB)",
-            "mirror-audio [device|serial] (the phone's sound here, no window; Android 11+)",
+            "mirror-audio [device|serial] (the phone's sound here, no window; over Wi-Fi without the cable; Android 11+)",
             "mirror-wifi [device] (mirror over Wi-Fi; turns on adb over Wi-Fi when plugged in)",
             "mirror-stop [device|serial]",
             "phone-set <device|serial> wifi|bluetooth|data|dnd|location on|off",
