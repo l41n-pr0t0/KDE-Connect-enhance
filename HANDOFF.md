@@ -16,7 +16,7 @@
 - Media screen (Sung-style): Cover / Lyrics (LRCLIB) / Sing along. Auto-hiding controls. Song changes detected. Width capped at 640 dp, landscape cover beside the title (ADR-034 addenda). Tablet portrait and landscape verified; **real phone landscape not verified** (Samsung would not rotate over adb). Check it on the emulator: `adb emu rotate` or the emulator's rotate button.
 
 ## Remaining, in order (one section at a time, user's request)
-1. Responsiveness: finish on the emulator. Phone landscape for the media screen, device page, Run Command, pairing, settings, and a foldable/tablet AVD if possible.
+1. Responsiveness: device list landscape fixed and verified on the emulator (the footer scrolls with the list under 480 dp of height). **Still to check in phone landscape:** device page, media screen (side-by-side cover branch), Run Command. They need a paired, reachable desktop; the emulator `rc35` shows both desktops as "Not reachable", so pairing it over the emulator network is the first step (or check on the S24 with auto-rotate on).
 2. Media screen: hide the toolbar heading "Multimedia control / Rust Desktop" together with the tabs when the controls auto-hide. `MprisActivity.showTabs(show)` exists; extend it to hide the AppBar.
 3. Visualizer layout: the desktop captures PipeWire output levels, only while the media screen is open, and sends them; the phone gets a "Visualizer" layout.
 4. Video mode: the phone plays the same video/link muted at the same second, plus hand-off (pause on the PC, continue on the phone).
