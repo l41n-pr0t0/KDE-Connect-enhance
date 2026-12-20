@@ -91,14 +91,20 @@ async fn serve(stream: UnixStream, commands: mpsc::UnboundedSender<Command>) {
 pub fn one_line(words: &[String]) -> String {
     match words {
         [w, text @ ..] if w == "clip" => format!("clip {}", crate::more::json(&text.join(" "))),
-        [w, dev, text @ ..] if w == "share-text" => format!("share-text {dev} {}", crate::more::json(&text.join(" "))),
+        [w, dev, text @ ..] if w == "share-text" => {
+            format!("share-text {dev} {}", crate::more::json(&text.join(" ")))
+        }
         _ => words.join(" ").replace(['\n', '\r'], " "),
     }
 }
 
 /// Text a command carries as [one_line] sends it: a JSON string, or as typed.
 pub fn text_arg(s: &str) -> String {
-    if s.starts_with('"') { serde_json::from_str::<String>(s).unwrap_or_else(|_| s.to_string()) } else { s.to_string() }
+    if s.starts_with('"') {
+        serde_json::from_str::<String>(s).unwrap_or_else(|_| s.to_string())
+    } else {
+        s.to_string()
+    }
 }
 
 /// `kdeconnect-rs ctl [--control PATH] <command...>`: sends one command and prints the lines

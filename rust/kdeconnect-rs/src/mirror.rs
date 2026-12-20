@@ -792,7 +792,10 @@ impl Plugin for UsbMirror {
             "stop" => ("mirror-stop", device.to_string()),
             other => {
                 let why = format!("unknown action {other}");
-                return Out { send: vec![usb_packet(self.current(device), Some(&why), self.wifi())], ..Out::default() };
+                return Out {
+                    send: vec![usb_packet(self.current(device), Some(&why), self.wifi())],
+                    ..Out::default()
+                };
             }
         };
         if word.is_empty() {
@@ -800,7 +803,9 @@ impl Plugin for UsbMirror {
         }
         match self.command(word, &rest) {
             Some(Ok((_, out))) => out,
-            Some(Err(e)) => Out { send: vec![usb_packet(self.current(device), Some(&e), self.wifi())], ..Out::default() },
+            Some(Err(e)) => {
+                Out { send: vec![usb_packet(self.current(device), Some(&e), self.wifi())], ..Out::default() }
+            }
             None => Out::default(),
         }
     }
@@ -875,8 +880,18 @@ impl Plugin for UsbMirror {
                 let serials: Vec<String> = if rest.trim().is_empty() {
                     state.phones.iter().filter(|(_, p)| p.child.is_some()).map(|(s, _)| s.clone()).collect()
                 } else {
+                    // A phone on both the cable and Wi-Fi is one device: `find` names the cable,
+                    // but the mirror may run over Wi-Fi. Stop every link of that device.
                     match self.find(&state, rest.trim()) {
-                        Ok(s) => vec![s],
+                        Ok(s) => match state.phones[&s].device.clone() {
+                            Some(d) => state
+                                .phones
+                                .iter()
+                                .filter(|(_, p)| p.device.as_ref() == Some(&d))
+                                .map(|(s, _)| s.clone())
+                                .collect(),
+                            None => vec![s],
+                        },
                         Err(e) => return Some(Err(e)),
                     }
                 };
@@ -954,7 +969,14 @@ mod tests {
     use super::*;
 
     fn usb_phone(state: &str, device: Option<&str>, status: Status) -> Phone {
-        Phone { state: state.into(), model: String::new(), device: device.map(str::to_string), status, child: None, matched_with: 0 }
+        Phone {
+            state: state.into(),
+            model: String::new(),
+            device: device.map(str::to_string),
+            status,
+            child: None,
+            matched_with: 0,
+        }
     }
 
     #[test]
@@ -977,14 +999,22 @@ mod tests {
         let mut m = UsbMirror::default();
         let send = |m: &mut UsbMirror, map: &[(&str, (bool, bool))]| {
             let map: BTreeMap<String, (bool, bool)> = map.iter().map(|(k, v)| (k.to_string(), *v)).collect();
-            m.local(Box::new(map)).to.into_iter().map(|(id, np)| (id, np.get_boolean("usb", false), np.get_boolean("mirroring", false))).collect::<Vec<_>>()
+            m.local(Box::new(map))
+                .to
+                .into_iter()
+                .map(|(id, np)| (id, np.get_boolean("usb", false), np.get_boolean("mirroring", false)))
+                .collect::<Vec<_>>()
         };
         assert_eq!(send(&mut m, &[("a", (true, false))]), vec![("a".into(), true, false)]);
         assert_eq!(send(&mut m, &[("a", (true, false))]), vec![], "no change, nothing sent");
         assert_eq!(send(&mut m, &[]), vec![("a".into(), false, false)], "unplugged");
         let out = m.local(Box::new(WifiFailed("a".into(), "plug it in once".into())));
         assert_eq!(out.to.len(), 1);
-        assert_eq!(out.to[0].1.get_string("error", ""), "plug it in once", "a background failure reaches the phone");
+        assert_eq!(
+            out.to[0].1.get_string("error", ""),
+            "plug it in once",
+            "a background failure reaches the phone"
+        );
     }
 
     #[test]
@@ -998,6 +1028,25 @@ mod tests {
         np.set_string("action", "dance");
         let out = m.packet("a", &np);
         assert_eq!(out.send[0].get_string("error", ""), "unknown action dance");
+    }
+
+    #[test]
+    fn stop_reaches_a_wifi_mirror_while_the_cable_is_plugged_in() {
+        let mut m = UsbMirror::default();
+        let mut wifi = usb_phone("device", Some("a"), Status::Mirroring);
+        wifi.child = Some(std::process::Command::new("sleep").arg("30").spawn().unwrap());
+        {
+            let mut state = lock(&m.shared);
+            state.phones.insert("R58".into(), usb_phone("device", Some("a"), Status::Idle));
+            state.phones.insert("10.0.0.5:5555".into(), wifi);
+            state.wireless.insert("10.0.0.5:5555".into());
+        }
+        let mut np = NetworkPacket::new(USB_REQUEST);
+        np.set_string("action", "stop");
+        let out = m.packet("a", &np);
+        assert!(out.send.is_empty(), "stopped: no \"nothing is being mirrored\" error");
+        let state = lock(&m.shared);
+        assert!(state.phones.values().all(|p| p.child.is_none() && p.status == Status::Idle));
     }
 
     fn paired(id: &str, name: &str, ip: Option<&str>) -> PairedDevice {

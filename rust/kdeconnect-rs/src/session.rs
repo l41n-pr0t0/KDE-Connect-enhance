@@ -31,7 +31,9 @@ pub fn watch() {
     let _ = std::thread::Builder::new().name("session-watch".into()).spawn(|| {
         loop {
             std::thread::sleep(Duration::from_secs(3));
-            let Ok(out) = Command::new("systemctl").args(["--user", "show-environment"]).output() else { return };
+            let Ok(out) = Command::new("systemctl").args(["--user", "show-environment"]).output() else {
+                return;
+            };
             if has_display(&String::from_utf8_lossy(&out.stdout)) {
                 crate::core::emit("session-joined restarting with the desktop's display".into());
                 crate::mirror::shutdown();
@@ -57,7 +59,12 @@ pub fn set_clipboard(text: &str) -> Result<(), String> {
         .stderr(Stdio::null())
         .spawn()
         .map_err(|e| format!("{program}: {e}"))?;
-    child.stdin.take().map(|mut i| i.write_all(text.as_bytes())).transpose().map_err(|e| format!("{program}: {e}"))?;
+    child
+        .stdin
+        .take()
+        .map(|mut i| i.write_all(text.as_bytes()))
+        .transpose()
+        .map_err(|e| format!("{program}: {e}"))?;
     // wl-copy and xclip stay to serve the clipboard; reap them when they go.
     std::thread::spawn(move || child.wait());
     Ok(())
