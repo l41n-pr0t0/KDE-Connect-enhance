@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Rust-connect
+GenericName=Phone link
+Comment=Your phone at a glance: battery, files, clipboard, media, mirroring
+Exec=plasmawindowed --statusnotifier io.github.l41n_pr0t0.rustconnect
+Icon=rust-connect
+Categories=Network;Utility;
+Keywords=phone;android;kdeconnect;mirror;scrcpy;
+StartupNotify=false

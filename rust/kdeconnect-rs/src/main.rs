@@ -113,7 +113,8 @@ async fn main() {
             std::process::exit(2);
         }
         let quiet = std::time::Duration::from_millis(700);
-        if let Err(e) = kdeconnect_rs::control::ctl(&path, &words.join(" "), quiet).await {
+        let command = kdeconnect_rs::control::one_line(words);
+        if let Err(e) = kdeconnect_rs::control::ctl(&path, &command, quiet).await {
             eprintln!("cannot reach the client at {}: {e}", path.display());
             std::process::exit(1);
         }

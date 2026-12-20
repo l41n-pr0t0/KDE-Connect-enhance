@@ -143,6 +143,19 @@ for b in kdeconnect-rs kdeconnect-relay; do
     mv -f "$BIN/.$b.new" "$BIN/$b"
 done
 say "installed $BIN/kdeconnect-rs and $BIN/kdeconnect-relay"
+
+# The desktop panel (ADR-033): a Plasma widget, and the same as an app with a tray icon.
+SHARE=${XDG_DATA_HOME:-$HOME/.local/share}
+install -Dm644 "$SRC/desktop/rust-connect.svg" "$SHARE/icons/hicolor/scalable/apps/rust-connect.svg"
+if have kpackagetool6 && have plasmawindowed; then
+    kpackagetool6 -t Plasma/Applet -u "$SRC/desktop/plasma/io.github.l41n_pr0t0.rustconnect" >/dev/null 2>&1 \
+        || kpackagetool6 -t Plasma/Applet -i "$SRC/desktop/plasma/io.github.l41n_pr0t0.rustconnect" >/dev/null
+    install -Dm644 "$SRC/desktop/io.github.l41n_pr0t0.rustconnect.desktop" \
+        "$SHARE/applications/io.github.l41n_pr0t0.rustconnect.desktop"
+    say "installed the Rust-connect panel: add the widget to a panel, or open the Rust-connect app"
+else
+    say "no Plasma 6 here (kpackagetool6, plasmawindowed): skipping the desktop panel"
+fi
 case ":$PATH:" in *":$BIN:"*) ;; *) warn "$BIN is not on your PATH; add it in your shell's profile" ;; esac
 
 mkdir -p "$UNIT_DIR"

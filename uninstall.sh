@@ -46,6 +46,13 @@ fi
 rm -f "$BIN/kdeconnect-rs" "$BIN/kdeconnect-relay"
 say "removed $BIN/kdeconnect-rs and $BIN/kdeconnect-relay"
 
+SHARE=${XDG_DATA_HOME:-$HOME/.local/share}
+if have kpackagetool6; then
+    kpackagetool6 -t Plasma/Applet -r io.github.l41n_pr0t0.rustconnect >/dev/null 2>&1 || true
+fi
+rm -f "$SHARE/applications/io.github.l41n_pr0t0.rustconnect.desktop" "$SHARE/icons/hicolor/scalable/apps/rust-connect.svg"
+say "removed the Rust-connect panel"
+
 # Only the firewall rules install.sh added (it records them).
 FW_MARK=$DATA/firewall
 if [ -f "$FW_MARK" ]; then

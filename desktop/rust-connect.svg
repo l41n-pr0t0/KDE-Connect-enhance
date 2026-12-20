@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!-- K · Lavender, the app's default icon (android/branding/make-icons.py) -->
+  <rect width="108" height="108" rx="24" fill="#0B0B0B"/>
+  <path d="M38.1,36 L44.5,36 L44.5,72 L38.1,72 Z" fill="#4E3F86"/>
+  <path d="M49,54 L55.3,54 L70.7,72 L62.2,72 Z" fill="#8E78D9"/>
+  <path d="M62.2,36 L70.7,36 L55.3,54 L49,54 Z" fill="#C4B5F5"/>
+</svg>

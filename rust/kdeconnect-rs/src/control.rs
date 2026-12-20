@@ -85,6 +85,22 @@ async fn serve(stream: UnixStream, commands: mpsc::UnboundedSender<Command>) {
     writer.abort();
 }
 
+/// Joins `ctl`'s words into the one line the socket reads. Text that may hold line breaks (a
+/// clipboard, shared text) goes as a JSON string, which the client decodes; any other line
+/// break would start a second command, so it becomes a space.
+pub fn one_line(words: &[String]) -> String {
+    match words {
+        [w, text @ ..] if w == "clip" => format!("clip {}", crate::more::json(&text.join(" "))),
+        [w, dev, text @ ..] if w == "share-text" => format!("share-text {dev} {}", crate::more::json(&text.join(" "))),
+        _ => words.join(" ").replace(['\n', '\r'], " "),
+    }
+}
+
+/// Text a command carries as [one_line] sends it: a JSON string, or as typed.
+pub fn text_arg(s: &str) -> String {
+    if s.starts_with('"') { serde_json::from_str::<String>(s).unwrap_or_else(|_| s.to_string()) } else { s.to_string() }
+}
+
 /// `kdeconnect-rs ctl [--control PATH] <command...>`: sends one command and prints the lines
 /// that come back until none has come for `quiet`.
 pub async fn ctl(path: &Path, command: &str, quiet: Duration) -> std::io::Result<()> {
@@ -123,5 +139,25 @@ mod tests {
         publish("paired abc");
         assert_eq!(next().await.as_deref(), Some("paired abc"));
         let _ = std::fs::remove_file(&path);
+    }
+}
+
+#[cfg(test)]
+mod one_line_tests {
+    use super::*;
+
+    fn w(s: &[&str]) -> Vec<String> {
+        s.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn clipboard_with_line_breaks_stays_one_command() {
+        let line = one_line(&w(&["clip", "first\nunpair abc"]));
+        assert!(!line.contains('\n'), "{line}");
+        assert_eq!(text_arg(line.strip_prefix("clip ").unwrap()), "first\nunpair abc");
+        let line = one_line(&w(&["share-text", "abc", "a\nb"]));
+        assert_eq!(line, "share-text abc \"a\\nb\"");
+        assert_eq!(one_line(&w(&["ping", "abc", "hi\nthere"])), "ping abc hi there");
+        assert_eq!(text_arg("plain text"), "plain text");
     }
 }

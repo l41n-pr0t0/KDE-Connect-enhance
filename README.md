@@ -77,6 +77,7 @@ each other over protocol 8.
 | Presentation remote with laser pointer, drawing tablet (built from scratch) | `--input`, `present`, `pointer`, `draw-*`, `overlay-save` | `e2e/presenter.sh` (X11, with and without a compositor); Wayland by hand on sway |
 | Mirror and control the phone over USB (scrcpy) | `--mirror`, `mirror`, `usb-*` | `e2e/mirror.sh` (stand-in adb and scrcpy) |
 | Start mirroring, the camera or the sound from Rust-connect: buttons shown only while plugged in | `kdeconnect.rustconnect.usb(.request)` | unit tests; emulator with stand-in adb and scrcpy |
+| Desktop panel: Plasma widget and app (tray), tiles for the phone | `desktop/`, installed by `install.sh` | by hand on Plasma 6.8 |
 | No shared Wi-Fi: hotspot, connect by address, mDNS, remembered addresses, relay | `connect`, `--peer`, `--relay*` | `e2e/connectivity.sh` |
 | Bluetooth | on by default, `--no-bluetooth` | unit tests and two copies over one stream; no radio in the test machine |
 

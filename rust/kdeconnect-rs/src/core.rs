@@ -70,14 +70,14 @@ impl Command {
                     None => Command::Ping(rest, None),
                 }
             }
-            "clip" => Command::Clip(need("<text>")?),
+            "clip" => Command::Clip(crate::control::text_arg(&need("<text>")?)),
             "share" | "share-text" | "share-url" => {
                 let rest = need("<device> <path|text|url>")?;
                 let (dev, what) = rest.split_once(' ').ok_or(format!("usage: {word} <device> <what>"))?;
                 let (dev, what) = (dev.to_string(), what.to_string());
                 match word {
                     "share" => Command::ShareFile(dev, PathBuf::from(what)),
-                    "share-text" => Command::ShareText(dev, what),
+                    "share-text" => Command::ShareText(dev, crate::control::text_arg(&what)),
                     _ => Command::ShareUrl(dev, what),
                 }
             }
@@ -187,6 +187,8 @@ pub struct Core {
     /// What `refresh` also asks of the other backends (relay, Bluetooth).
     refreshers: Vec<Box<dyn Fn() + Send>>,
     devices: BTreeMap<String, Device>,
+    /// Each device's last battery report (charge, charging), shown by `devices` for the panel.
+    batteries: BTreeMap<String, (i32, bool)>,
     clipboard: Clipboard,
     timer_tx: mpsc::UnboundedSender<(String, u64)>,
     timer_rx: mpsc::UnboundedReceiver<(String, u64)>,
@@ -299,6 +301,7 @@ impl Core {
             config,
             provider,
             devices: BTreeMap::new(),
+            batteries: BTreeMap::new(),
             clipboard: Clipboard::default(),
             timer_tx,
             timer_rx,
@@ -566,6 +569,7 @@ impl Core {
         match plugins::packet_received(&np, &mut self.clipboard, now_millis()) {
             Some(PluginEvent::Ping(message)) => emit(format!("ping {id} {}", json(&message))),
             Some(PluginEvent::Battery(b)) => {
+                self.batteries.insert(id.to_string(), (b.current_charge, b.is_charging));
                 emit(format!(
                     "battery {id} charge={} charging={} threshold={}",
                     b.current_charge, b.is_charging, b.threshold_event
@@ -906,8 +910,12 @@ impl Core {
             Command::Devices => {
                 emit(format!("me {} name={}", self.config.device_id, json(&self.config.device_name)));
                 for (id, d) in &self.devices {
+                    let battery = match self.batteries.get(id) {
+                        Some((charge, charging)) => format!(" battery={charge} charging={charging}"),
+                        None => String::new(),
+                    };
                     emit(format!(
-                        "device {id} {:?} {} v{} name={}",
+                        "device {id} {:?} {} v{} name={}{battery}",
                         d.pairing.state,
                         if d.link.is_some() { "reachable" } else { "unreachable" },
                         d.identity.protocol_version,

@@ -750,3 +750,26 @@ settings open from its row), then the app's settings. The separate Plugin settin
 it too.
 
 Checked on the Galaxy S24 Ultra: mirroring and the camera open windows from the service.
+
+## ADR-033: A desktop panel for Rust-connect: Plasma widget and app
+
+Navi asked for a desktop UI like a quick-settings panel (tiles, a volume slider, a media card),
+both as a Plasma panel widget and as a standalone app.
+
+Decision: one QML Plasma widget (`desktop/plasma/io.github.l41n_pr0t0.rustconnect`), shown in a
+panel or, through `plasmawindowed --statusnotifier`, as its own window with a tray icon (the
+"Rust-connect" launcher). One design, one code. It drives the running service through
+`kdeconnect-rs ctl`, polling `devices` and `usb` (every 3 s while open, 15 s closed) and the
+phone's `mpris` status: a header card (the phone, battery, USB), tiles (Ping, Find phone, send
+the clipboard, Send file, Files over sshfs; Mirror, Camera, Sound and Wi-Fi mirror only while
+plugged in; Stop while mirrored), and the phone's media with a volume slider. Lavender, the app
+icon's shade, is the one accent, for the active state. It says what to do when the service is
+down (with a Start button) or nothing is paired.
+
+To serve it, `devices` now shows each device's last battery report, and `ctl` sends clipboard
+and shared text as a JSON string: the socket reads one command per line, and a line break in a
+clipboard would otherwise have run the rest as commands. install.sh installs the widget and the
+launcher when Plasma 6 is there; uninstall.sh removes them.
+
+Shortcut: the panel shows the first reachable paired phone; a picker comes when someone pairs
+several.
