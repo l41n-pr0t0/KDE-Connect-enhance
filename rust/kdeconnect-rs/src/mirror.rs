@@ -356,10 +356,21 @@ fn usb_report(state: &State) -> BTreeMap<String, (bool, bool)> {
     r
 }
 
-fn usb_packet((usb, mirroring): (bool, bool), error: Option<&str>) -> NetworkPacket {
+/// `wifi`: this computer can mirror over Wi-Fi (adb works here), plugged in or not.
+/// A Wi-Fi mirror that failed in the background, for the phone that asked: (device, why).
+struct WifiFailed(String, String);
+
+fn tell_failed(shared: &Mutex<State>, id: &str, why: String) {
+    if let Some(local) = &lock(shared).local {
+        local.send(WifiFailed(id.to_string(), why));
+    }
+}
+
+fn usb_packet((usb, mirroring): (bool, bool), error: Option<&str>, wifi: bool) -> NetworkPacket {
     let mut np = NetworkPacket::new(USB_STATE);
     np.set_boolean("usb", usb);
     np.set_boolean("mirroring", mirroring);
+    np.set_boolean("wifi", wifi);
     if let Some(e) = error {
         np.set_string("error", e);
     }
@@ -659,6 +670,10 @@ impl UsbMirror {
 }
 
 impl UsbMirror {
+    fn wifi(&self) -> bool {
+        lock(&self.shared).watching
+    }
+
     fn current(&self, device: &str) -> (bool, bool) {
         usb_report(&lock(&self.shared)).get(device).copied().unwrap_or_default()
     }
@@ -697,6 +712,7 @@ impl UsbMirror {
         std::thread::spawn(move || {
             if let Some(usb) = &usb {
                 if let Err(e) = adb(&opts, Some(usb), &["tcpip", &ADB_TCP_PORT.to_string()]) {
+                    tell_failed(&shared, &id, e.clone());
                     return emit(format!("mirror-wifi-failed {usb} {}", json(&e)));
                 }
                 std::thread::sleep(Duration::from_secs(2)); // adbd restarts in TCP mode
@@ -707,6 +723,7 @@ impl UsbMirror {
                 Ok(o) | Err(o) => {
                     let hint =
                         if usb.is_none() { " (plug it in once to turn on adb over Wi-Fi)" } else { "" };
+                    tell_failed(&shared, &id, format!("Mirror over Wi-Fi failed: {}{hint}", o.trim()));
                     return emit(format!("mirror-wifi-failed {serial} {}{hint}", json(o.trim())));
                 }
             }
@@ -743,12 +760,21 @@ impl Plugin for UsbMirror {
         lock(&self.shared).local = Some(local);
     }
     fn local(&mut self, msg: crate::more::LocalMsg) -> Out {
+        let wifi = lock(&self.shared).watching;
+        let msg = match msg.downcast::<WifiFailed>() {
+            Ok(f) => {
+                let WifiFailed(id, why) = *f;
+                let v = self.told.get(&id).copied().unwrap_or_default();
+                return Out { to: vec![(id, usb_packet(v, Some(&why), wifi))], ..Out::default() };
+            }
+            Err(msg) => msg,
+        };
         let Ok(now) = msg.downcast::<BTreeMap<String, (bool, bool)>>() else { return Out::default() };
         let mut out = Out::default();
         for id in now.keys().chain(self.told.keys()).collect::<BTreeSet<_>>() {
             let v = now.get(id).copied().unwrap_or_default();
             if self.told.get(id).copied().unwrap_or_default() != v {
-                out.to.push((id.clone(), usb_packet(v, None)));
+                out.to.push((id.clone(), usb_packet(v, None, wifi)));
             }
         }
         self.told = *now;
@@ -764,14 +790,17 @@ impl Plugin for UsbMirror {
             "audio" => ("mirror-audio", device.to_string()),
             "wifi" => ("mirror-wifi", device.to_string()),
             "stop" => ("mirror-stop", device.to_string()),
-            other => return Out { send: vec![usb_packet(self.current(device), Some(&format!("unknown action {other}")))], ..Out::default() },
+            other => {
+                let why = format!("unknown action {other}");
+                return Out { send: vec![usb_packet(self.current(device), Some(&why), self.wifi())], ..Out::default() };
+            }
         };
         if word.is_empty() {
-            return Out { send: vec![usb_packet(self.current(device), None)], ..Out::default() };
+            return Out { send: vec![usb_packet(self.current(device), None, self.wifi())], ..Out::default() };
         }
         match self.command(word, &rest) {
             Some(Ok((_, out))) => out,
-            Some(Err(e)) => Out { send: vec![usb_packet(self.current(device), Some(&e))], ..Out::default() },
+            Some(Err(e)) => Out { send: vec![usb_packet(self.current(device), Some(&e), self.wifi())], ..Out::default() },
             None => Out::default(),
         }
     }
@@ -953,6 +982,9 @@ mod tests {
         assert_eq!(send(&mut m, &[("a", (true, false))]), vec![("a".into(), true, false)]);
         assert_eq!(send(&mut m, &[("a", (true, false))]), vec![], "no change, nothing sent");
         assert_eq!(send(&mut m, &[]), vec![("a".into(), false, false)], "unplugged");
+        let out = m.local(Box::new(WifiFailed("a".into(), "plug it in once".into())));
+        assert_eq!(out.to.len(), 1);
+        assert_eq!(out.to[0].1.get_string("error", ""), "plug it in once", "a background failure reaches the phone");
     }
 
     #[test]

@@ -773,3 +773,10 @@ launcher when Plasma 6 is there; uninstall.sh removes them.
 
 Shortcut: the panel shows the first reachable paired phone; a picker comes when someone pairs
 several.
+
+Addendum (Wi-Fi mirror): the user wants "Mirror over Wi-Fi" visible without the cable, as it
+is the one mirroring action that does not need it. The state packet gains `wifi` (this
+computer runs adb); the phone and the panel show the Wi-Fi button whenever it is true, and the
+cable actions only while plugged in. Wi-Fi needs the cable once after the phone restarts (to
+turn on adb over TCP); when it fails in the background, the reason now reaches the phone as
+the state packet's error, shown as a toast.

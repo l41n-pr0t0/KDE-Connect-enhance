@@ -311,7 +311,7 @@ PlasmoidItem {
                 onActivated: root.ctl("mirror " + root.phone.id + " --video-source=camera --camera-facing=back --no-audio")
             }
             Tile { visible: root.usb && !root.mirroring; label: "Sound"; icon: "audio-speakers-symbolic"; onActivated: root.ctl("mirror-audio " + root.phone.id) }
-            Tile { visible: root.usb && !root.mirroring; label: "Wi-Fi mirror"; icon: "network-wireless"; onActivated: root.ctl("mirror-wifi " + root.phone.id) }
+            Tile { visible: !root.mirroring; label: "Wi-Fi mirror"; icon: "network-wireless"; onActivated: root.ctl("mirror-wifi " + root.phone.id) }
             Tile { visible: root.mirroring; active: true; label: "Stop"; icon: "media-playback-stop"; onActivated: root.ctl("mirror-stop " + root.phone.id) }
         }
 

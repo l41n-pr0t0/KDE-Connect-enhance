@@ -262,10 +262,10 @@ index 52421a5a..95d9c1d7 100644
          } else {
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/usbactions/UsbActionsPlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/usbactions/UsbActionsPlugin.kt
 new file mode 100644
-index 00000000..352b83ed
+index 00000000..6afeb2c4
 --- /dev/null
 +++ b/src/main/java/org/kde/kdeconnect/plugins/usbactions/UsbActionsPlugin.kt
-@@ -0,0 +1,70 @@
+@@ -0,0 +1,76 @@
 +/*
 + * SPDX-FileCopyrightText: 2026 l41n-pr0t0
 + *
@@ -291,6 +291,7 @@ index 00000000..352b83ed
 +class UsbActionsPlugin : Plugin() {
 +    @Volatile private var usb = false
 +    @Volatile private var mirroring = false
++    @Volatile private var wifi = false
 +
 +    override val displayName: String
 +        get() = "Screen mirroring and camera"
@@ -307,9 +308,11 @@ index 00000000..352b83ed
 +    override fun onPacketReceived(np: NetworkPacket): Boolean {
 +        val nowUsb = np.getBoolean("usb", false)
 +        val nowMirroring = np.getBoolean("mirroring", false)
-+        val changed = nowUsb != usb || nowMirroring != mirroring
++        val nowWifi = np.getBoolean("wifi", false)
++        val changed = nowUsb != usb || nowMirroring != mirroring || nowWifi != wifi
 +        usb = nowUsb
 +        mirroring = nowMirroring
++        wifi = nowWifi
 +        np.getStringOrNull("error")?.let { error ->
 +            Handler(Looper.getMainLooper()).post { Toast.makeText(context, error, Toast.LENGTH_LONG).show() }
 +        }
@@ -320,15 +323,18 @@ index 00000000..352b83ed
 +    private fun send(action: String) =
 +        device.sendPacket(NetworkPacket(PACKET_TYPE_USB_REQUEST).apply { this["action"] = action })
 +
++    // The cable ones only while plugged in; Wi-Fi whenever the computer can (it needs the
++    // cable once after the phone restarts, and says so if not).
 +    override fun getUiButtons(): List<PluginUiButton> = when {
 +        mirroring -> listOf(PluginUiButton("Stop mirroring", R.drawable.ic_stop) { send("stop") })
-+        usb -> listOf(
-+            PluginUiButton("Mirror screen", R.drawable.ic_phonelink_36dp) { send("mirror") },
-+            PluginUiButton("Camera on computer", R.drawable.rc_camera) { send("camera") },
-+            PluginUiButton("Sound on computer", R.drawable.ic_volume) { send("audio") },
-+            PluginUiButton("Mirror over Wi-Fi", R.drawable.ic_wifi) { send("wifi") },
-+        )
-+        else -> emptyList()
++        else -> buildList {
++            if (usb) {
++                add(PluginUiButton("Mirror screen", R.drawable.ic_phonelink_36dp) { send("mirror") })
++                add(PluginUiButton("Camera on computer", R.drawable.rc_camera) { send("camera") })
++                add(PluginUiButton("Sound on computer", R.drawable.ic_volume) { send("audio") })
++            }
++            if (wifi) add(PluginUiButton("Mirror over Wi-Fi", R.drawable.ic_wifi) { send("wifi") })
++        }
 +    }
 +
 +    companion object {
