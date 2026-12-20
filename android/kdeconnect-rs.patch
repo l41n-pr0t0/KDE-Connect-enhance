@@ -346,8 +346,32 @@ index 00000000..991d3576
 +        RegexOption.IGNORE_CASE,
 +    )
 +}
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisActivity.kt b/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisActivity.kt
+index f234b425..2d58a5ef 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisActivity.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisActivity.kt
+@@ -7,6 +7,7 @@ package org.kde.kdeconnect.plugins.mpris
+ 
+ import android.os.Bundle
+ import android.view.KeyEvent
++import android.view.View
+ import android.view.Menu
+ import android.view.MenuItem
+ import androidx.annotation.StringRes
+@@ -76,6 +77,11 @@ class MprisActivity : BaseActivity<ActivityMprisBinding>() {
+         supportActionBar!!.setDisplayHomeAsUpEnabled(true)
+     }
+ 
++    /** The media screen shows the tabs only with its other controls (on a tap, or while paused). */
++    fun showTabs(show: Boolean) {
++        binding.mprisTabs.visibility = if (show) View.VISIBLE else View.GONE
++    }
++
+     override fun onCreateOptionsMenu(menu: Menu): Boolean {
+         menu.add(0, MENU_OPEN_SETTINGS, Menu.NONE, R.string.device_menu_plugins)
+         return super.onCreateOptionsMenu(menu)
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisNowPlayingFragment.kt b/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisNowPlayingFragment.kt
-index 17460c1a..6525e2c8 100644
+index 17460c1a..626b859c 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisNowPlayingFragment.kt
 +++ b/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisNowPlayingFragment.kt
 @@ -1,5 +1,6 @@
@@ -357,7 +381,7 @@ index 17460c1a..6525e2c8 100644
   *
   * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
   */
-@@ -8,407 +9,657 @@ package org.kde.kdeconnect.plugins.mpris
+@@ -8,407 +9,697 @@ package org.kde.kdeconnect.plugins.mpris
  import android.content.ActivityNotFoundException
  import android.content.Intent
  import android.os.Bundle
@@ -386,6 +410,12 @@ index 17460c1a..6525e2c8 100644
 +import androidx.compose.animation.core.rememberInfiniteTransition
 +import androidx.compose.animation.core.animateFloat
 +import androidx.compose.animation.core.tween
++import android.content.Context
++import android.view.accessibility.AccessibilityManager
++import androidx.compose.animation.AnimatedVisibility
++import androidx.compose.foundation.gestures.awaitEachGesture
++import androidx.compose.foundation.gestures.awaitFirstDown
++import androidx.compose.ui.input.pointer.PointerEventPass
 +import androidx.compose.animation.AnimatedContent
 +import androidx.compose.animation.fadeIn
 +import androidx.compose.animation.fadeOut
@@ -518,6 +548,8 @@ index 17460c1a..6525e2c8 100644
 +/**
 + * The computer's media, Rust-connect style (after Sung's player, MIT): the cover large with its
 + * blur behind, the title, a wavy seek bar that moves while playing, and one row of controls.
++ * Lyrics (LRCLIB) in two more layouts: Lyrics and Sing along. Like a video player, the extras
++ * (tabs, player and layout pickers, time bar, volume) show on a tap and hide again while playing.
 + */
 +// The MprisPlayer object stays the same while its song and state change, so the parts that read
 +// it are @NonSkippableComposable: Compose would otherwise skip them as "same argument".
@@ -526,23 +558,25 @@ index 17460c1a..6525e2c8 100644
      private var targetPlayerName = ""
      private var targetPlayer: MprisPlayer? = null
 -    private var showRemainingTime = false
- 
+-
 -    override fun onCreate(savedInstanceState: Bundle?) {
 -        super.onCreate(savedInstanceState)
 -        showRemainingTime = savedInstanceState?.getBoolean("showRemainingTime") ?: false
 -    }
+-
+-    override fun onInflateBinding(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): MprisNowPlayingBinding {
+-        return MprisNowPlayingBinding.inflate(inflater, container, false)
+-    }
+ 
+-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+-        super.onViewCreated(view, savedInstanceState)
 +    // Bumped on every update from the computer; the screen reads it to redraw.
 +    private val version = mutableIntStateOf(0)
 +    private var players by mutableStateOf<List<String>>(emptyList())
 +    private var layout by mutableStateOf(MediaLayout.Cover)
++    private var controlsShown by mutableStateOf(true)
++    private var touchedAt by mutableLongStateOf(0L)
  
--    override fun onInflateBinding(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): MprisNowPlayingBinding {
--        return MprisNowPlayingBinding.inflate(inflater, container, false)
--    }
--
--    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
--        super.onViewCreated(view, savedInstanceState)
--
 -        val activityIntent = requireActivity().intent
 -
 -        val stringExtra = activityIntent.getStringExtra(MprisActivity.EXTRA_PLAYER)
@@ -724,9 +758,20 @@ index 17460c1a..6525e2c8 100644
 -                )
 -
 -                adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
--
++    private fun select(name: String) {
++        targetPlayerName = name
++        refresh()
++        targetPlayer?.takeIf { it.isPlaying }?.let { MprisMediaSession.instance.playerSelected(it) }
++    }
+ 
 -                mprisControlBinding.playerSpinner.adapter = adapter
--
++    @Composable
++    private fun NowPlaying(deviceName: String) {
++        @Suppress("UNUSED_VARIABLE") val v = version.intValue // redraw on updates
++        val p = targetPlayer
++        val scheme = MaterialTheme.colorScheme
++        val art = p?.getAlbumArt()?.asImageBitmap()
+ 
 -                if (playerList.isEmpty()) {
 -                    mprisControlBinding.noPlayers.visibility = View.VISIBLE
 -                    mprisControlBinding.playerSpinner.visibility = View.GONE
@@ -734,7 +779,36 @@ index 17460c1a..6525e2c8 100644
 -                } else {
 -                    mprisControlBinding.noPlayers.visibility = View.GONE
 -                    mprisControlBinding.playerSpinner.visibility = View.VISIBLE
--                }
++        // With TalkBack there is no "tap to show": keep everything on screen.
++        val touchExploration = remember {
++            (requireContext().getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager).isTouchExplorationEnabled
++        }
++        val show = controlsShown || touchExploration || p?.isPlaying != true
++        LaunchedEffect(controlsShown, touchedAt) {
++            if (controlsShown) {
++                delay(4000)
++                controlsShown = false
++            }
++        }
++        LaunchedEffect(show) { (activity as? MprisActivity)?.showTabs(show) }
++
++        Box(
++            Modifier.fillMaxSize().background(scheme.surface)
++                // Seen before anything inside. While the controls are hidden, a touch only brings
++                // them back (as in a video player: it neither seeks nor skips); else it keeps them up.
++                .pointerInput(show) {
++                    awaitEachGesture {
++                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
++                        touchedAt = SystemClock.uptimeMillis()
++                        if (show) return@awaitEachGesture
++                        controlsShown = true
++                        down.consume()
++                        do {
++                            val event = awaitPointerEvent(PointerEventPass.Initial)
++                            event.changes.forEach { it.consume() }
++                        } while (event.changes.any { it.pressed })
++                    }
+                 }
 -
 -                mprisControlBinding.playerSpinner.onItemSelectedListener =
 -                    object : AdapterView.OnItemSelectedListener {
@@ -751,22 +825,10 @@ index 17460c1a..6525e2c8 100644
 -                            }
 -
 -                            updatePlayerStatus(plugin)
-+    private fun select(name: String) {
-+        targetPlayerName = name
-+        refresh()
-+        targetPlayer?.takeIf { it.isPlaying }?.let { MprisMediaSession.instance.playerSelected(it) }
-+    }
- 
+-
 -                            if (targetPlayer?.isPlaying == true) {
 -                                MprisMediaSession.instance.playerSelected(targetPlayer)
-+    @Composable
-+    private fun NowPlaying(deviceName: String) {
-+        @Suppress("UNUSED_VARIABLE") val v = version.intValue // redraw on updates
-+        val p = targetPlayer
-+        val scheme = MaterialTheme.colorScheme
-+        val art = p?.getAlbumArt()?.asImageBitmap()
-+
-+        Box(Modifier.fillMaxSize().background(scheme.surface)) {
++        ) {
 +            if (art != null) {
 +                // The cover, blurred and dimmed, as the backdrop.
 +                Image(art, null, Modifier.fillMaxSize().blur(64.dp), contentScale = ContentScale.Crop, alpha = 0.6f)
@@ -781,7 +843,7 @@ index 17460c1a..6525e2c8 100644
 +                    Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp),
 +                    horizontalAlignment = Alignment.CenterHorizontally,
 +                ) {
-+                    if (players.size > 1) {
++                    AnimatedVisibility(show && players.size > 1) {
 +                        Row(
 +                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 8.dp),
 +                            horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -820,9 +882,13 @@ index 17460c1a..6525e2c8 100644
 +                        )
 +                        return@Column
                      }
-+                    LayoutPicker()
-+                    Spacer(Modifier.height(12.dp))
-+                    Player(p, art)
++                    AnimatedVisibility(show) {
++                        Column {
++                            LayoutPicker()
++                            Spacer(Modifier.height(12.dp))
++                        }
++                    }
++                    Player(p, art, show)
                  }
 -                //If no player selected, select the first one (if any)
 -                if (targetPlayer == null && playerList.isNotEmpty()) {
@@ -863,7 +929,7 @@ index 17460c1a..6525e2c8 100644
 -            return
 +    @Composable
 +    @NonSkippableComposable
-+    private fun ColumnScope.Player(p: MprisPlayer, art: ImageBitmap?) {
++    private fun ColumnScope.Player(p: MprisPlayer, art: ImageBitmap?, show: Boolean) {
 +        val position by produceState(p.position, p, version.intValue) {
 +            while (true) {
 +                value = p.position
@@ -889,7 +955,11 @@ index 17460c1a..6525e2c8 100644
 +        // Lyrics follow the song only when the player says where it is.
 +        val follows = p.isSeekAllowed && p.length > 0
 +
-+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
++        // A tap on the cover or lyrics shows or hides the extras (a lyric line's own tap seeks).
++        Box(
++            Modifier.weight(1f).fillMaxWidth().pointerInput(Unit) { detectTapGestures { controlsShown = !controlsShown } },
++            contentAlignment = Alignment.Center,
++        ) {
 +            when (layout) {
 +                MediaLayout.Cover -> Column(
 +                    Modifier.fillMaxSize(),
@@ -901,24 +971,17 @@ index 17460c1a..6525e2c8 100644
 +                    TitleBlock(p, centered = true)
 +                }
 +                MediaLayout.Lyrics -> LyricsView(lyrics, position, follows, p, Modifier.fillMaxSize())
-+                MediaLayout.Split -> Column(Modifier.fillMaxSize()) {
-+                    Row(verticalAlignment = Alignment.CenterVertically) {
-+                        CoverArt(art, Modifier.size(72.dp), 14.dp)
-+                        Spacer(Modifier.width(16.dp))
-+                        Column(Modifier.weight(1f)) { TitleBlock(p, centered = false) }
-+                    }
-+                    Spacer(Modifier.height(8.dp))
-+                    LyricsView(lyrics, position, follows, p, Modifier.weight(1f).fillMaxWidth())
-+                }
 +                MediaLayout.Sing -> SingAlong(lyrics, position, follows, p)
 +            }
          }
 -        if (mprisControlBinding.nowPlayingTextview.text.toString() != song) {
 -            mprisControlBinding.nowPlayingTextview.text = song
 +        Spacer(Modifier.height(16.dp))
-+        if (follows) {
-+            SeekRow(p, position)
-+            Spacer(Modifier.height(12.dp))
++        AnimatedVisibility(show && follows) {
++            Column {
++                SeekRow(p, position)
++                Spacer(Modifier.height(12.dp))
++            }
          }
 -
 -        val albumArt = playerStatus.getAlbumArt()
@@ -928,9 +991,8 @@ index 17460c1a..6525e2c8 100644
 -        } else {
 -            binding.albumArt.setImageBitmap(albumArt)
 +        Transport(p)
-+        if (p.isSetVolumeAllowed) {
-+            Spacer(Modifier.height(12.dp))
-+            Row(verticalAlignment = Alignment.CenterVertically) {
++        AnimatedVisibility(show && p.isSetVolumeAllowed) {
++            Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
 +                Icon(painterResource(R.drawable.ic_volume), "Volume", tint = MaterialTheme.colorScheme.onSurfaceVariant)
 +                Spacer(Modifier.width(12.dp))
 +                var volume by remember(p.volume) { mutableFloatStateOf(p.volume.toFloat()) }
@@ -1326,7 +1388,7 @@ index 17460c1a..6525e2c8 100644
      private fun addOpenUrlMenuProvider() {
          activity?.addMenuProvider(object : MenuProvider {
              override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-@@ -416,78 +667,56 @@ class MprisNowPlayingFragment : BaseFragment<MprisNowPlayingBinding>(), VolumeKe
+@@ -416,78 +707,56 @@ class MprisNowPlayingFragment : BaseFragment<MprisNowPlayingBinding>(), VolumeKe
              }
  
              override fun onPrepareMenu(menu: Menu) {
@@ -1394,7 +1456,7 @@ index 17460c1a..6525e2c8 100644
 +        if (targetPlayer != null) outState.putString("targetPlayer", targetPlayerName)
      }
  
-+    private enum class MediaLayout(val label: String) { Cover("Cover"), Lyrics("Lyrics"), Split("Split"), Sing("Sing along") }
++    private enum class MediaLayout(val label: String) { Cover("Cover"), Lyrics("Lyrics"), Sing("Sing along") }
 +
      companion object {
          const val EXTRA_DEVICE_ID: String = "deviceId"

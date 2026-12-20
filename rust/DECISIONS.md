@@ -814,3 +814,7 @@ Lyrics come from LRCLIB (lrclib.net, free, no account), which the user chose. Th
 Lyrics follow the song only when the player reports its position and length. Firefox often reports neither, and the screen says so.
 
 The computer no longer offers `playerctld`: it only mirrors the active player, so every player showed twice.
+
+Addendum (a cleaner player): Split is gone; it duplicated Lyrics with less room. Like a video player, while music plays the screen shows only the cover or lyrics, the title and previous/play/next. The Play/Devices tabs, the player chips, the layout picker, the time bar and the volume appear on a tap and hide 4 s after the last touch. While the controls are hidden, a tap only brings them back: it doesn't seek to a lyric line. They stay up while paused, and always with TalkBack on.
+
+Run commands on the computer (this ADR's first part) are now in: kept in order, `commandOrder` and `removeCommand` accepted, and Ping added once to a new install. Tested from the phone: drag to reorder, hold for Delete, tap Ping, and the order survived a restart.

@@ -41,7 +41,8 @@ fn string_field(obj: &kjson::Map, key: &str) -> Option<String> {
 
 /// `onPacketReceived`'s reading of `commandList`: a JSON object (sent as a string) of
 /// `key -> {name, command}`. An entry that is not a valid command is skipped; a list that is not
-/// a JSON object of objects gives no commands at all. Sorted by lowercase name, stably.
+/// a JSON object of objects gives no commands at all. In the list's own order: the order they
+/// were made in, or as the user arranged them (Rust-connect keeps it; KDE Connect sorts by name).
 pub fn parse_command_list(text: &str) -> Vec<CommandInfo> {
     let Ok(Value::Object(map)) = kjson::parse_to_json_element(text) else {
         return Vec::new();
@@ -50,7 +51,7 @@ pub fn parse_command_list(text: &str) -> Vec<CommandInfo> {
     if map.iter().any(|(_, v)| !matches!(v, Value::Object(_))) {
         return Vec::new();
     }
-    let mut list: Vec<CommandInfo> = map
+    let list: Vec<CommandInfo> = map
         .iter()
         .filter_map(|(key, v)| {
             let Value::Object(obj) = v else { return None };
@@ -61,7 +62,6 @@ pub fn parse_command_list(text: &str) -> Vec<CommandInfo> {
             })
         })
         .collect();
-    list.sort_by_cached_key(|c| c.name.to_lowercase());
     list
 }
 
@@ -181,12 +181,34 @@ impl Plugin for RunCommand {
 }
 
 /// The desktop's `commands` setting: a JSON object of `key -> {name, command}`.
+/// Written by hand, in the list's order: serde_json's map would sort the keys.
 pub fn command_list_json(list: &[CommandInfo]) -> String {
-    let map: serde_json::Map<String, serde_json::Value> = list
+    let items: Vec<String> = list
         .iter()
-        .map(|c| (c.key.clone(), serde_json::json!({ "name": c.name, "command": c.command })))
+        .map(|c| format!("{}:{}", json(&c.key), serde_json::json!({ "name": c.name, "command": c.command })))
         .collect();
-    serde_json::Value::Object(map).to_string()
+    format!("{{{}}}", items.join(","))
+}
+
+/// The commands a new install starts with. Added once, when there is no `runcommand.json` yet:
+/// one deleted stays deleted, through updates too.
+fn default_commands() -> Vec<CommandInfo> {
+    vec![CommandInfo {
+        key: "ping".into(),
+        name: "Ping".into(),
+        command: "notify-send -a Rust-connect -i phone Ping 'From your phone'".into(),
+    }]
+}
+
+/// Puts `order`'s keys first, in that order; commands it leaves out keep their place after them.
+fn reorder(list: &mut Vec<CommandInfo>, order: &[String]) {
+    let mut rest = std::mem::take(list);
+    for key in order {
+        if let Some(i) = rest.iter().position(|c| &c.key == key) {
+            list.push(rest.remove(i));
+        }
+    }
+    list.append(&mut rest);
 }
 
 /// The desktop's `RunCommandPlugin` (ADR-025): this computer's commands, kept in
@@ -202,16 +224,26 @@ impl RunCommandHost {
         crate::messages::data_dir().map(|d| d.join("runcommand.json"))
     }
     fn list(&mut self) -> &mut Vec<CommandInfo> {
-        self.list.get_or_insert_with(|| {
-            let text = Self::path().and_then(|p| std::fs::read_to_string(p).ok()).unwrap_or_default();
-            parse_command_list(&text)
-        })
+        if self.list.is_none() {
+            let path = Self::path();
+            match path.as_ref().map(std::fs::read_to_string) {
+                Some(Ok(text)) => self.list = Some(parse_command_list(&text)),
+                Some(Err(e)) if e.kind() == std::io::ErrorKind::NotFound => {
+                    self.list = Some(default_commands());
+                    let _ = self.save();
+                }
+                _ => self.list = Some(Vec::new()),
+            }
+        }
+        self.list.get_or_insert_with(Vec::new)
     }
     /// `sendConfig`.
     fn list_packet(&mut self) -> NetworkPacket {
         let mut np = NetworkPacket::new(PACKET_TYPE_RUNCOMMAND);
         np.set_string("commandList", &command_list_json(self.list()));
         np.set_boolean("canAddCommand", true);
+        // Rust-connect's own: the phone may reorder and delete (`commandOrder`, `removeCommand`).
+        np.set_boolean("canEditCommands", true);
         np
     }
     fn save(&mut self) -> Result<(), String> {
@@ -258,7 +290,20 @@ impl Plugin for RunCommandHost {
         if np.has("setup") {
             return Out::event(format!("command-setup-requested {device}"));
         }
-        Out::default()
+        let edited = if let Some(order) = np.get_string_list("commandOrder") {
+            reorder(self.list(), &order);
+            format!("commands-reordered {device}")
+        } else if np.has("removeCommand") {
+            let key = np.get_string("removeCommand", "");
+            self.list().retain(|c| c.key != key);
+            format!("command-removed {device} {}", json(&key))
+        } else {
+            return Out::default();
+        };
+        match self.save() {
+            Ok(()) => Out { broadcast: vec![self.list_packet()], events: vec![edited], ..Out::default() },
+            Err(e) => Out { send: vec![self.list_packet()], events: vec![format!("error {e}")], ..Out::default() },
+        }
     }
     fn command(&mut self, w: &str, rest: &str) -> Option<Result<(Target, Out), String>> {
         let rest = rest.trim();
@@ -522,14 +567,33 @@ mod tests {
     use super::*;
 
     #[test]
-    fn command_list_is_parsed_and_sorted() {
+    fn command_list_is_parsed_in_its_own_order() {
         let list = parse_command_list(
             r#"{"b":{"name":"zeta","command":"z"},"a":{"name":"Alpha","command":"echo 1","key":"a"},"c":{"name":"beta","command":"b"}}"#,
         );
         let names: Vec<_> = list.iter().map(|c| c.name.as_str()).collect();
-        assert_eq!(names, ["Alpha", "beta", "zeta"]);
-        assert_eq!(list[0].key, "a");
-        assert_eq!(list[0].command, "echo 1");
+        assert_eq!(names, ["zeta", "Alpha", "beta"]);
+        assert_eq!(list[1].key, "a");
+        assert_eq!(list[1].command, "echo 1");
+    }
+
+    #[test]
+    fn order_survives_saving_and_the_phone_can_reorder_and_delete() {
+        let c = |k: &str| CommandInfo { key: k.into(), name: k.to_uppercase(), command: "true".into() };
+        let mut list = vec![c("z"), c("a"), c("m")];
+        let keys = |l: &[CommandInfo]| l.iter().map(|c| c.key.clone()).collect::<Vec<_>>();
+        assert_eq!(keys(&parse_command_list(&command_list_json(&list))), ["z", "a", "m"], "saved in order");
+        reorder(&mut list, &["m".into(), "gone".into(), "z".into()]);
+        assert_eq!(keys(&list), ["m", "z", "a"], "listed first, the rest after, unknown keys ignored");
+
+        let mut host = RunCommandHost { list: Some(list) };
+        let mut np = NetworkPacket::new(PACKET_TYPE_RUNCOMMAND_REQUEST);
+        np.set_string("removeCommand", "z");
+        // No config folder in tests is fine: the list in memory changes either way.
+        let _ = host.packet("dev", &np);
+        assert_eq!(keys(host.list()), ["m", "a"]);
+        assert!(host.list_packet().get_boolean("canEditCommands", false));
+        assert_eq!(default_commands()[0].name, "Ping");
     }
 
     #[test]
