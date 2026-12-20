@@ -37,7 +37,7 @@ index befd003b..d417af07 100644
          exceptionFormat = TestExceptionFormat.FULL
      }
 diff --git a/src/main/AndroidManifest.xml b/src/main/AndroidManifest.xml
-index dd58a5c7..ee24a5a9 100644
+index dd58a5c7..06491b28 100644
 --- a/src/main/AndroidManifest.xml
 +++ b/src/main/AndroidManifest.xml
 @@ -33,6 +33,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
@@ -48,7 +48,13 @@ index dd58a5c7..ee24a5a9 100644
      <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
      <uses-permission android:name="android.permission.INTERNET" />
      <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
-@@ -75,7 +76,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
+@@ -71,11 +72,13 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
+     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
+     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+     <uses-permission android:name="android.permission.CAMERA" />
++    <!-- Rust-connect: granted over the cable by the desktop (pm grant), to turn Wireless debugging back on after a restart -->
++    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
+ 
      <application
          android:icon="@mipmap/ic_launcher"
          android:roundIcon="@mipmap/ic_launcher_round"
@@ -57,7 +63,7 @@ index dd58a5c7..ee24a5a9 100644
          android:banner="@mipmap/ic_launcher_banner"
          android:supportsRtl="true"
          android:allowBackup="false"
-@@ -128,11 +129,6 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
+@@ -128,11 +131,6 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
              android:name="org.kde.kdeconnect.ui.MainActivity"
              android:launchMode="singleTop"
              android:exported="true">
@@ -69,7 +75,7 @@ index dd58a5c7..ee24a5a9 100644
              <intent-filter>
                  <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES"/>
              </intent-filter>
-@@ -143,6 +139,115 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
+@@ -143,6 +141,115 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
              <meta-data android:name="android.app.shortcuts"
                  android:resource="@xml/shortcuts" />
          </activity>
@@ -185,7 +191,7 @@ index dd58a5c7..ee24a5a9 100644
          <activity
              android:name="org.kde.kdeconnect.ui.PluginSettingsActivity"
              android:label="@string/device_menu_plugins"
-@@ -266,6 +371,12 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
+@@ -266,6 +373,12 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
                  android:resource="@xml/remotecommandplugin_widget" />
          </receiver>
  
@@ -2331,10 +2337,10 @@ index d13aa8ae..82a918c0 100644
              .setSmallIcon(android.R.drawable.stat_sys_upload_done)
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/usbactions/UsbActionsPlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/usbactions/UsbActionsPlugin.kt
 new file mode 100644
-index 00000000..6afeb2c4
+index 00000000..c59fc393
 --- /dev/null
 +++ b/src/main/java/org/kde/kdeconnect/plugins/usbactions/UsbActionsPlugin.kt
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,91 @@
 +/*
 + * SPDX-FileCopyrightText: 2026 l41n-pr0t0
 + *
@@ -2343,8 +2349,10 @@ index 00000000..6afeb2c4
 +
 +package org.kde.kdeconnect.plugins.usbactions
 +
++import android.os.Build
 +import android.os.Handler
 +import android.os.Looper
++import android.provider.Settings
 +import android.widget.Toast
 +import org.kde.kdeconnect.NetworkPacket
 +import org.kde.kdeconnect.plugins.Plugin
@@ -2382,6 +2390,7 @@ index 00000000..6afeb2c4
 +        usb = nowUsb
 +        mirroring = nowMirroring
 +        wifi = nowWifi
++        if (np.getBoolean("enableAdbWifi", false)) enableWirelessDebugging()
 +        np.getStringOrNull("error")?.let { error ->
 +            Handler(Looper.getMainLooper()).post { Toast.makeText(context, error, Toast.LENGTH_LONG).show() }
 +        }
@@ -2389,8 +2398,20 @@ index 00000000..6afeb2c4
 +        return true
 +    }
 +
-+    private fun send(action: String) =
++    private fun send(action: String) {
++        if (action == "wifi") enableWirelessDebugging()
 +        device.sendPacket(NetworkPacket(PACKET_TYPE_USB_REQUEST).apply { this["action"] = action })
++    }
++
++    /** Android 11+ Wireless debugging, which a restart turns off. Works once the desktop has granted
++     *  WRITE_SECURE_SETTINGS over the cable; until then the desktop says to plug in once. */
++    private fun enableWirelessDebugging() {
++        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
++        try {
++            Settings.Global.putInt(context.contentResolver, "adb_wifi_enabled", 1)
++        } catch (_: SecurityException) {
++        }
++    }
 +
 +    // The cable ones only while plugged in; Wi-Fi whenever the computer can (it needs the
 +    // cable once after the phone restarts, and says so if not).

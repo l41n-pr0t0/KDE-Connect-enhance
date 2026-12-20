@@ -34,8 +34,11 @@ pub const USB_REQUEST: &str = "kdeconnect.rustconnect.usb.request";
 /// The Android app's package; its presence is reported, not required.
 const KDECONNECT_PACKAGE: &str = "org.kde.kdeconnect_tp";
 const POLL: Duration = Duration::from_millis(1500);
-/// The port `adb tcpip` opens for wireless mirroring.
+/// The port `adb tcpip` opens for wireless mirroring (Android 10 and older, and the fallback).
 const ADB_TCP_PORT: u16 = 5555;
+/// The Rust-connect phone app: granted WRITE_SECURE_SETTINGS over the cable once, so it can turn
+/// Android 11+'s Wireless debugging back on by itself after a restart.
+const RUSTCONNECT_PACKAGE: &str = "io.github.l41n_pr0t0.rustconnect";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
@@ -360,6 +363,32 @@ fn usb_report(state: &State) -> BTreeMap<String, (bool, bool)> {
 /// A Wi-Fi mirror that failed in the background, for the phone that asked: (device, why).
 struct WifiFailed(String, String);
 
+/// Asks a Rust-connect phone to turn on Wireless debugging (it can once granted; see [RUSTCONNECT_PACKAGE]).
+struct WifiEnable(String);
+
+/// The phone's Wireless debugging address (Android 11+), from adb's mDNS discovery.
+fn tls_serial(services: &str, ip: IpAddr) -> Option<String> {
+    services
+        .lines()
+        .filter(|l| l.contains("_adb-tls-connect._tcp"))
+        .filter_map(|l| l.split_whitespace().last())
+        .find(|a| a.parse::<std::net::SocketAddr>().is_ok_and(|s| s.ip() == ip))
+        .map(String::from)
+}
+
+/// Polls mDNS for up to `secs` seconds: Wireless debugging takes a moment to announce itself.
+fn wait_tls(opts: &Options, ip: IpAddr, secs: u64) -> Option<String> {
+    for i in 0..=secs {
+        if i > 0 {
+            std::thread::sleep(Duration::from_secs(1));
+        }
+        if let Some(s) = adb(opts, None, &["mdns", "services"]).ok().and_then(|o| tls_serial(&o, ip)) {
+            return Some(s);
+        }
+    }
+    None
+}
+
 fn tell_failed(shared: &Mutex<State>, id: &str, why: String) {
     if let Some(local) = &lock(shared).local {
         local.send(WifiFailed(id.to_string(), why));
@@ -678,9 +707,10 @@ impl UsbMirror {
         usb_report(&lock(&self.shared)).get(device).copied().unwrap_or_default()
     }
 
-    /// Mirrors a paired phone over Wi-Fi: `adb tcpip` through its cable when plugged in, then
-    /// `adb connect` to its KDE Connect address. adbd keeps listening until the phone reboots,
-    /// so later the cable is not needed.
+    /// Mirrors a paired phone over Wi-Fi. Android 11+: Wireless debugging, found by mDNS; when
+    /// plugged in it is switched on through the cable and the phone app is granted the right to
+    /// switch it on itself, so after a restart no cable is needed. Older phones: `adb tcpip`
+    /// through the cable, which lasts until the phone restarts.
     fn mirror_wifi(&self, opts: &Options, state: &State, q: &str) -> Result<(), String> {
         let usb = self.find(state, q).ok().filter(|s| !state.wireless.contains(s));
         let id = match usb.as_ref().and_then(|s| state.phones[s].device.clone()) {
@@ -704,25 +734,60 @@ impl UsbMirror {
             .find(|p| p.id == id)
             .and_then(|p| p.address)
             .ok_or("it is not connected over Wi-Fi now, so its address is unknown")?;
-        let serial = std::net::SocketAddr::new(addr, ADB_TCP_PORT).to_string();
-        if state.wireless.contains(&serial) {
-            return Err(format!("already connected as {serial}: mirror {serial}"));
+        if let Some(s) =
+            state.wireless.iter().find(|s| s.parse::<std::net::SocketAddr>().is_ok_and(|a| a.ip() == addr))
+        {
+            return Err(format!("already connected as {s}: mirror {s}"));
         }
         let (opts, shared) = (opts.clone(), self.shared.clone());
         std::thread::spawn(move || {
-            if let Some(usb) = &usb {
-                if let Err(e) = adb(&opts, Some(usb), &["tcpip", &ADB_TCP_PORT.to_string()]) {
-                    tell_failed(&shared, &id, e.clone());
-                    return emit(format!("mirror-wifi-failed {usb} {}", json(&e)));
+            let tls = match &usb {
+                Some(usb) => {
+                    let sh = |cmd: &str| adb(&opts, Some(usb), &["shell", cmd]);
+                    let sdk: u32 = sh("getprop ro.build.version.sdk")
+                        .ok()
+                        .and_then(|v| v.trim().parse().ok())
+                        .unwrap_or(0);
+                    if sdk >= 30 {
+                        // Fails harmlessly on a phone without the Rust-connect app.
+                        let _ = sh(&format!(
+                            "pm grant {RUSTCONNECT_PACKAGE} android.permission.WRITE_SECURE_SETTINGS"
+                        ));
+                        let _ = sh("settings put global adb_wifi_enabled 1");
+                        wait_tls(&opts, addr, 10)
+                    } else {
+                        None
+                    }
                 }
-                std::thread::sleep(Duration::from_secs(2)); // adbd restarts in TCP mode
-            }
+                None => wait_tls(&opts, addr, 0).or_else(|| {
+                    if let Some(local) = &lock(&shared).local {
+                        local.send(WifiEnable(id.clone()));
+                    }
+                    wait_tls(&opts, addr, 10)
+                }),
+            };
+            let serial = match tls {
+                Some(s) => s,
+                None => {
+                    if let Some(usb) = &usb {
+                        if let Err(e) = adb(&opts, Some(usb), &["tcpip", &ADB_TCP_PORT.to_string()]) {
+                            tell_failed(&shared, &id, e.clone());
+                            return emit(format!("mirror-wifi-failed {usb} {}", json(&e)));
+                        }
+                        std::thread::sleep(Duration::from_secs(2)); // adbd restarts in TCP mode
+                    }
+                    std::net::SocketAddr::new(addr, ADB_TCP_PORT).to_string()
+                }
+            };
             // `adb connect` exits 0 even when it fails; its message says which.
             match adb(&opts, None, &["connect", &serial]) {
                 Ok(o) if o.contains("connected to") => {}
                 Ok(o) | Err(o) => {
-                    let hint =
-                        if usb.is_none() { " (plug it in once to turn on adb over Wi-Fi)" } else { "" };
+                    let hint = if usb.is_none() {
+                        " (plug it in once: then Rust-connect turns on Wireless debugging by itself)"
+                    } else {
+                        ""
+                    };
                     tell_failed(&shared, &id, format!("Mirror over Wi-Fi failed: {}{hint}", o.trim()));
                     return emit(format!("mirror-wifi-failed {serial} {}{hint}", json(o.trim())));
                 }
@@ -761,6 +826,15 @@ impl Plugin for UsbMirror {
     }
     fn local(&mut self, msg: crate::more::LocalMsg) -> Out {
         let wifi = lock(&self.shared).watching;
+        let msg = match msg.downcast::<WifiEnable>() {
+            Ok(e) => {
+                let WifiEnable(id) = *e;
+                let mut np = usb_packet(self.told.get(&id).copied().unwrap_or_default(), None, wifi);
+                np.set_boolean("enableAdbWifi", true);
+                return Out { to: vec![(id, np)], ..Out::default() };
+            }
+            Err(msg) => msg,
+        };
         let msg = match msg.downcast::<WifiFailed>() {
             Ok(f) => {
                 let WifiFailed(id, why) = *f;
@@ -1015,6 +1089,20 @@ mod tests {
             "plug it in once",
             "a background failure reaches the phone"
         );
+    }
+
+    #[test]
+    fn wireless_debugging_address_comes_from_mdns() {
+        let services = "List of discovered mdns services\n\
+            adb-R58-x\t_adb._tcp\t192.168.1.20:5555\n\
+            adb-R58-x\t_adb-tls-pairing._tcp\t192.168.1.20:37111\n\
+            adb-R58-x\t_adb-tls-connect._tcp\t192.168.1.20:41235\n\
+            adb-P8-y\t_adb-tls-connect._tcp\t192.168.1.30:40001\n";
+        assert_eq!(
+            tls_serial(services, "192.168.1.20".parse().unwrap()).as_deref(),
+            Some("192.168.1.20:41235")
+        );
+        assert_eq!(tls_serial(services, "192.168.1.99".parse().unwrap()), None);
     }
 
     #[test]
