@@ -711,7 +711,7 @@ impl UsbMirror {
     /// plugged in it is switched on through the cable and the phone app is granted the right to
     /// switch it on itself, so after a restart no cable is needed. Older phones: `adb tcpip`
     /// through the cable, which lasts until the phone restarts.
-    fn mirror_wifi(&self, opts: &Options, state: &State, q: &str) -> Result<(), String> {
+    fn mirror_wifi(&self, opts: &Options, state: &mut State, q: &str) -> Result<(), String> {
         let usb = self.find(state, q).ok().filter(|s| !state.wireless.contains(s));
         let id = match usb.as_ref().and_then(|s| state.phones[s].device.clone()) {
             Some(id) => id,
@@ -734,10 +734,15 @@ impl UsbMirror {
             .find(|p| p.id == id)
             .and_then(|p| p.address)
             .ok_or("it is not connected over Wi-Fi now, so its address is unknown")?;
-        if let Some(s) =
-            state.wireless.iter().find(|s| s.parse::<std::net::SocketAddr>().is_ok_and(|a| a.ip() == addr))
+        // Still connected from an earlier mirror (adb stays connected after its window closes): mirror again.
+        if let Some(s) = state
+            .wireless
+            .iter()
+            .find(|s| s.parse::<std::net::SocketAddr>().is_ok_and(|a| a.ip() == addr))
+            .filter(|s| state.phones.get(*s).is_some_and(|p| p.state == "device"))
+            .cloned()
         {
-            return Err(format!("already connected as {s}: mirror {s}"));
+            return start_mirror(opts, state, &s, &[]);
         }
         let (opts, shared) = (opts.clone(), self.shared.clone());
         std::thread::spawn(move || {
@@ -996,7 +1001,7 @@ impl Plugin for UsbMirror {
                     (false, _) => Err(format!("ambiguous device {q}")),
                 }
             }
-            "mirror-wifi" => self.mirror_wifi(&opts, &state, rest.trim()).map(|()| Out::default()),
+            "mirror-wifi" => self.mirror_wifi(&opts, &mut state, rest.trim()).map(|()| Out::default()),
             _ => {
                 let (q, args) = word(rest);
                 let line = if w == "phone-set" {
