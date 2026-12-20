@@ -63,6 +63,9 @@ pub struct Options {
 
 /// Keep the phone's screen on while it is mirrored; scrcpy restores the setting on exit.
 pub const DEFAULT_SCRCPY_ARGS: &[&str] = &["--stay-awake"];
+/// Over Wi-Fi (an `ip:port` serial): full resolution at 8 Mbit/s stalls on an ordinary home link, and
+/// 50 ms of audio buffer crackles with Wi-Fi jitter. Given first, so `scrcpy_args` can override them.
+const WIFI_SCRCPY_ARGS: &[&str] = &["--max-size=1280", "--video-bit-rate=4M", "--audio-buffer=120"];
 
 impl Default for Options {
     fn default() -> Self {
@@ -468,6 +471,9 @@ fn start_mirror(opts: &Options, state: &mut State, serial: &str, extra: &[String
     };
     let mut cmd = Command::new(&opts.scrcpy);
     cmd.args(["--serial", serial, "--window-title", &title]);
+    if serial.contains(':') {
+        cmd.args(WIFI_SCRCPY_ARGS);
+    }
     match &opts.scrcpy_args {
         Some(args) => cmd.args(args),
         None => cmd.args(DEFAULT_SCRCPY_ARGS),
