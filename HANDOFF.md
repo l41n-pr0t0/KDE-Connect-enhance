@@ -17,6 +17,9 @@
 
 - App icon: PR #12 (NavyaTs22) brought the faceted K; **K · Barbie Pink is now the default** (was Lavender). `make-icons.py` centres and shrinks the K into the round mask's safe zone (radius 33 of 108) and asserts it; the themed (monochrome) icon has no black tile. Installed on the S24.
 
+- Mirror over Wi-Fi uses Android 11+ Wireless debugging: on the first plug-in the desktop grants the app WRITE_SECURE_SETTINGS and switches it on; later the phone switches it on itself (also after a reboot) and the desktop finds the port by mDNS (`adb mdns services`). Android 10 and older keep `tcpip 5555`. Verified on the S24 (connected on a random TLS port, no pairing). The reboot-without-cable path is not verified yet.
+- UI redesign mock-up (device page, Remote input, Drawing tablet, Presentation, Run command; Multimedia left as is): https://claude.ai/artifact/EH77TBvPJjGGJ8gLgr5DQ9 — waiting for the user's OK before coding.
+
 ## Remaining, in order (one section at a time, user's request)
 Tracked as GitHub issues #1–#11 (labels android / desktop / media). Close them as each lands.
 1. Responsiveness: device list landscape fixed and verified on the emulator (the footer scrolls with the list under 480 dp of height). **Still to check in phone landscape:** device page, media screen (side-by-side cover branch), Run Command. They need a paired, reachable desktop; the emulator `rc35` shows both desktops as "Not reachable", so pairing it over the emulator network is the first step (or check on the S24 with auto-rotate on).
