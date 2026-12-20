@@ -832,3 +832,5 @@ Both commands run `kdeconnect-rs session lock|unlock` (the absolute path of the 
 Windows and macOS are left for later ports.
 
 Deleted defaults stay deleted. The phone's overflow menu has "Add default commands", which sends `restoreDefaults: true`, and `ctl command-defaults` does the same. Both add back only the missing ones (matched by key or name), at the end of the list. Rows show an icon: a lock, an open lock or a bell for the defaults, and a terminal for anything else.
+
+Addendum to ADR-034 (screen sizes): the media screen's column is capped at 640 dp and centred, so the time bar, volume and layout picker don't stretch across a tablet. In the Cover layout, when the space is much wider than it is tall (a phone in landscape), the cover sits beside the title instead of shrinking to a thumbnail above it. Other screens were checked at 360×640 dp (small phone) and on a tablet in both orientations. The device page already goes to three columns there, and the lists are fine. Real phone landscape is still untested: Samsung kept snapping the phone back to portrait.

@@ -392,7 +392,7 @@ index f234b425..2d58a5ef 100644
          menu.add(0, MENU_OPEN_SETTINGS, Menu.NONE, R.string.device_menu_plugins)
          return super.onCreateOptionsMenu(menu)
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisNowPlayingFragment.kt b/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisNowPlayingFragment.kt
-index 17460c1a..626b859c 100644
+index 17460c1a..2161e64d 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisNowPlayingFragment.kt
 +++ b/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisNowPlayingFragment.kt
 @@ -1,5 +1,6 @@
@@ -402,7 +402,7 @@ index 17460c1a..626b859c 100644
   *
   * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
   */
-@@ -8,407 +9,697 @@ package org.kde.kdeconnect.plugins.mpris
+@@ -8,407 +9,707 @@ package org.kde.kdeconnect.plugins.mpris
  import android.content.ActivityNotFoundException
  import android.content.Intent
  import android.os.Bundle
@@ -467,6 +467,9 @@ index 17460c1a..626b859c 100644
 +import androidx.compose.foundation.layout.Spacer
 +import androidx.compose.foundation.layout.aspectRatio
 +import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.fillMaxHeight
++import androidx.compose.foundation.layout.BoxWithConstraints
 +import androidx.compose.foundation.layout.fillMaxWidth
 +import androidx.compose.foundation.layout.height
 +import androidx.compose.foundation.layout.padding
@@ -861,7 +864,7 @@ index 17460c1a..626b859c 100644
 +            }
 +            CompositionLocalProvider(LocalContentColor provides scheme.onSurface) {
 +                Column(
-+                    Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp),
++                    Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp).fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp),
 +                    horizontalAlignment = Alignment.CenterHorizontally,
 +                ) {
 +                    AnimatedVisibility(show && players.size > 1) {
@@ -982,14 +985,21 @@ index 17460c1a..626b859c 100644
 +            contentAlignment = Alignment.Center,
 +        ) {
 +            when (layout) {
-+                MediaLayout.Cover -> Column(
-+                    Modifier.fillMaxSize(),
-+                    horizontalAlignment = Alignment.CenterHorizontally,
-+                    verticalArrangement = Arrangement.Center,
-+                ) {
-+                    CoverArt(art, Modifier.weight(1f, fill = false).widthIn(max = 360.dp).aspectRatio(1f, matchHeightConstraintsFirst = true), 28.dp)
-+                    Spacer(Modifier.height(20.dp))
-+                    TitleBlock(p, centered = true)
++                MediaLayout.Cover -> BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
++                    // Wide and short (landscape phone): cover beside the title, not a thumbnail above it.
++                    if (maxWidth > maxHeight * 1.3f) {
++                        Row(verticalAlignment = Alignment.CenterVertically) {
++                            CoverArt(art, Modifier.heightIn(max = 360.dp).fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true), 28.dp)
++                            Spacer(Modifier.width(24.dp))
++                            Column(Modifier.weight(1f)) { TitleBlock(p, centered = false) }
++                        }
++                    } else {
++                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
++                            CoverArt(art, Modifier.weight(1f, fill = false).widthIn(max = 360.dp).aspectRatio(1f, matchHeightConstraintsFirst = true), 28.dp)
++                            Spacer(Modifier.height(20.dp))
++                            TitleBlock(p, centered = true)
++                        }
++                    }
 +                }
 +                MediaLayout.Lyrics -> LyricsView(lyrics, position, follows, p, Modifier.fillMaxSize())
 +                MediaLayout.Sing -> SingAlong(lyrics, position, follows, p)
@@ -1409,7 +1419,7 @@ index 17460c1a..626b859c 100644
      private fun addOpenUrlMenuProvider() {
          activity?.addMenuProvider(object : MenuProvider {
              override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-@@ -416,78 +707,56 @@ class MprisNowPlayingFragment : BaseFragment<MprisNowPlayingBinding>(), VolumeKe
+@@ -416,78 +717,56 @@ class MprisNowPlayingFragment : BaseFragment<MprisNowPlayingBinding>(), VolumeKe
              }
  
              override fun onPrepareMenu(menu: Menu) {
