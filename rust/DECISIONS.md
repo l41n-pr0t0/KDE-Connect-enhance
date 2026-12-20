@@ -780,3 +780,25 @@ computer runs adb); the phone and the panel show the Wi-Fi button whenever it is
 cable actions only while plugged in. Wi-Fi needs the cable once after the phone restarts (to
 turn on adb over TCP); when it fails in the background, the reason now reaches the phone as
 the state packet's error, shown as a toast.
+
+## ADR-034: The media screen after Sung; run commands in the user's order
+
+The user asked for the phone's media screen to look like Sung's player
+(github.com/yappologistic/Sung, MIT), and for run commands in an order of their own.
+
+Media: the Play tab is now one Compose screen. It has:
+- the cover large, with rounded 28dp corners, and the cover blurred and dimmed behind it;
+- the title, artist and album;
+- Sung's seek bar: the played part a wave that moves while playing and lies flat when paused, the rest a pill with a stop dot;
+- one row of controls: shuffle, previous, play/pause, next, repeat, where the play button is square while paused and round while playing;
+- a volume slider;
+- chips to pick the player when there are several.
+
+Rewind, fast-forward and stop were dropped: the seek bar does their job. The time row is hidden when the player gives no length. Firefox's own MPRIS player gives none for many videos, which showed as "0:00 / 0:00".
+
+Run commands: the computer keeps them in the order they were made, and the phone shows that order. Previously the phone sorted them by name, and the computer's saved file lost the order because its JSON map sorted the keys.
+- On the phone, holding a command and dragging moves it. Holding and letting go opens its menu, which gains Delete.
+- The phone sends `commandOrder` (the keys) or `removeCommand` in `kdeconnect.runcommand.request`. These fields are Rust-connect's own, offered only when the list says `canEditCommands`, so a KDE Connect desktop never gets them.
+- A new install starts with one command, Ping, which shows a notification on the computer. It replaces the device menu's Ping entry. It is added only when there is no `runcommand.json` yet, so once deleted it stays deleted, updates included.
+
+Also: IP devices can be deleted by holding them, as well as by swiping.

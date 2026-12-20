@@ -234,6 +234,929 @@ index d3999618..3182ed91 100644
 +    // android.util.Log isn't available in host unit tests
 +    private inline fun log(block: () -> Unit) = try { block() } catch (_: RuntimeException) { System.err.println("$TAG: codec active check ran without Android logging") }
 +}
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisNowPlayingFragment.kt b/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisNowPlayingFragment.kt
+index 17460c1a..815a5602 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisNowPlayingFragment.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisNowPlayingFragment.kt
+@@ -1,5 +1,6 @@
+ /*
+  * SPDX-FileCopyrightText: 2023 Albert Vaca Cintora <albertvaka@gmail.com>
++ * SPDX-FileCopyrightText: 2026 l41n-pr0t0
+  *
+  * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+  */
+@@ -8,405 +9,485 @@ package org.kde.kdeconnect.plugins.mpris
+ import android.content.ActivityNotFoundException
+ import android.content.Intent
+ import android.os.Bundle
+-import android.os.Handler
+-import android.os.Looper
+-import android.util.Log
++import android.os.SystemClock
+ import android.view.LayoutInflater
+ import android.view.Menu
+ import android.view.MenuInflater
+ import android.view.MenuItem
+ import android.view.View
+ import android.view.ViewGroup
+-import android.widget.AdapterView
+-import android.widget.ArrayAdapter
+-import android.widget.SeekBar
+-import android.widget.SeekBar.OnSeekBarChangeListener
+ import android.widget.Toast
+-import androidx.core.content.ContextCompat
+-import androidx.core.graphics.drawable.DrawableCompat
++import androidx.appcompat.app.AppCompatActivity
++import androidx.compose.animation.core.LinearEasing
++import androidx.compose.animation.core.animateDpAsState
++import androidx.compose.animation.core.animateFloatAsState
++import androidx.compose.animation.core.infiniteRepeatable
++import androidx.compose.animation.core.rememberInfiniteTransition
++import androidx.compose.animation.core.animateFloat
++import androidx.compose.animation.core.tween
++import androidx.compose.foundation.Canvas
++import androidx.compose.foundation.Image
++import androidx.compose.foundation.background
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.gestures.detectHorizontalDragGestures
++import androidx.compose.foundation.gestures.detectTapGestures
++import androidx.compose.foundation.horizontalScroll
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.aspectRatio
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.widthIn
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.material3.FilterChip
++import androidx.compose.material3.Icon
++import androidx.compose.material3.IconButton
++import androidx.compose.material3.LocalContentColor
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Slider
++import androidx.compose.material3.Surface
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableFloatStateOf
++import androidx.compose.runtime.mutableIntStateOf
++import androidx.compose.runtime.mutableLongStateOf
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.blur
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.geometry.CornerRadius
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.Path
++import androidx.compose.ui.graphics.StrokeCap
++import androidx.compose.ui.graphics.asImageBitmap
++import androidx.compose.ui.graphics.drawscope.Stroke
++import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.layout.ContentScale
++import androidx.compose.ui.layout.onSizeChanged
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.platform.ViewCompositionStrategy
++import androidx.compose.ui.res.painterResource
++import androidx.compose.ui.semantics.ProgressBarRangeInfo
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.progressBarRangeInfo
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.semantics.setProgress
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.Dp
++import androidx.compose.ui.unit.dp
+ import androidx.core.net.toUri
+ import androidx.core.view.MenuProvider
++import androidx.fragment.app.Fragment
+ import androidx.lifecycle.Lifecycle
++import kotlinx.coroutines.delay
+ import org.kde.kdeconnect.KdeConnect
+-import org.kde.kdeconnect.base.BaseFragment
+ import org.kde.kdeconnect.helpers.DEFAULT_MAX_VOLUME
+ import org.kde.kdeconnect.helpers.DEFAULT_VOLUME_STEP
+ import org.kde.kdeconnect.helpers.VideoUrlsHelper
+ import org.kde.kdeconnect.helpers.calculateNewVolume
+ import org.kde.kdeconnect.plugins.mpris.MprisActivity.Companion.MENU_OPEN_URL
+ import org.kde.kdeconnect.plugins.mpris.MprisPlugin.MprisPlayer
++import org.kde.kdeconnect.ui.compose.KdeTheme
+ import org.kde.kdeconnect_tp.R
+-import org.kde.kdeconnect_tp.databinding.MprisControlBinding
+-import org.kde.kdeconnect_tp.databinding.MprisNowPlayingBinding
+ import java.net.MalformedURLException
++import kotlin.math.PI
++import kotlin.math.sin
+ import kotlin.time.Duration
+ import kotlin.time.Duration.Companion.milliseconds
+ 
+-private typealias MprisPlayerCallback = (MprisPlayer) -> Unit
+-
+-class MprisNowPlayingFragment : BaseFragment<MprisNowPlayingBinding>(), VolumeKeyListener {
+-    private val mprisControlBinding: MprisControlBinding get() = binding.mprisControl
+-    private lateinit var plugin: MprisPlugin
+-
+-    private val positionSeekUpdateHandler = Handler(Looper.getMainLooper())
+-    private val positionSeekUpdateRunnable = object : Runnable {
+-        override fun run() {
+-            if (!hasBinding) return // View was already destroyed
+-
+-            targetPlayer?.let {
+-                mprisControlBinding.positionSeek.progress = it.position.toInt()
+-            }
+-            positionSeekUpdateHandler.removeCallbacks(this)
+-            positionSeekUpdateHandler.postDelayed(this, 1000)
+-        }
+-    }
+-
++/**
++ * The computer's media, Rust-connect style (after Sung's player, MIT): the cover large with its
++ * blur behind, the title, a wavy seek bar that moves while playing, and one row of controls.
++ */
++class MprisNowPlayingFragment : Fragment(), VolumeKeyListener {
++    private var plugin: MprisPlugin? = null
+     private var targetPlayerName = ""
+     private var targetPlayer: MprisPlayer? = null
+-    private var showRemainingTime = false
+-
+-    override fun onCreate(savedInstanceState: Bundle?) {
+-        super.onCreate(savedInstanceState)
+-        showRemainingTime = savedInstanceState?.getBoolean("showRemainingTime") ?: false
+-    }
+-
+-    override fun onInflateBinding(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): MprisNowPlayingBinding {
+-        return MprisNowPlayingBinding.inflate(inflater, container, false)
+-    }
+-
+-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+-        super.onViewCreated(view, savedInstanceState)
+ 
+-        val activityIntent = requireActivity().intent
+-
+-        val stringExtra = activityIntent.getStringExtra(MprisActivity.EXTRA_PLAYER)
+-        if (stringExtra != null) {
+-            activityIntent.removeExtra("player")
+-        }
+-        targetPlayerName = stringExtra
+-            ?: savedInstanceState?.getString("targetPlayer")
+-            ?: "".also {
+-                Log.i("MprisNowPlayingFragment", "No `targetPlayer` specified in savedInstanceState")
+-            }
++    // Bumped on every update from the computer; the screen reads it to redraw.
++    private val version = mutableIntStateOf(0)
++    private var players by mutableStateOf<List<String>>(emptyList())
+ 
++    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+         val deviceId = requireArguments().getString(EXTRA_DEVICE_ID)!!
+         val device = KdeConnect.getInstance().getDevice(deviceId)
+-        setActionBarText(getString(R.string.open_mpris_controls), device?.name)
+-        plugin = device?.getPlugin<MprisPlugin>() ?: run {
++        plugin = device?.getPlugin<MprisPlugin>()
++        if (plugin == null) {
+             requireActivity().finish()
+-            return
++            return View(requireContext())
+         }
+-        targetPlayer = plugin.getPlayerStatus(targetPlayerName)
+-        registerPluginHandlers()
+-
+-        // Despite being a number, mpris_time_key is a ListPreference, which are always stored as String
+-        val intervalTimeStr = plugin.preferences.getString(getString(R.string.mpris_time_key), null)
+-            ?: getString(R.string.mpris_time_default)
+-        val intervalTime = intervalTimeStr.toInt()
+-
+-        performActionOnClick(mprisControlBinding.loopButton) { p: MprisPlayer ->
+-            when (p.loopStatus) {
+-                "None" -> p.sendSetLoopStatus("Track")
+-                "Track" -> p.sendSetLoopStatus("Playlist")
+-                "Playlist" -> p.sendSetLoopStatus("None")
+-            }
++        (activity as? AppCompatActivity)?.supportActionBar?.apply {
++            title = getString(R.string.open_mpris_controls)
++            subtitle = device?.name
+         }
+-
+-        performActionOnClick(mprisControlBinding.playButton, MprisPlayer::sendPlayPause)
+-
+-        performActionOnClick(
+-            mprisControlBinding.shuffleButton
+-        ) { p -> p.sendSetShuffle(!p.shuffle) }
+-
+-        performActionOnClick(mprisControlBinding.prevButton, MprisPlayer::sendPrevious)
+-
+-        performActionOnClick(
+-            mprisControlBinding.rewButton
+-        ) { p -> p.sendSeek(intervalTime * -1) }
+-
+-        performActionOnClick(
+-            mprisControlBinding.ffButton
+-        ) { p -> p.sendSeek(intervalTime) }
+-
+-        performActionOnClick(mprisControlBinding.nextButton, MprisPlayer::sendNext)
+-
+-        performActionOnClick(mprisControlBinding.stopButton, MprisPlayer::sendStop)
+-
+-        mprisControlBinding.volumeSeek.setOnSeekBarChangeListener(object : OnSeekBarChangeListener {
+-            override fun onProgressChanged(seekBar: SeekBar, progress: Int, isFromUser: Boolean) {
+-                if (isFromUser) targetPlayer?.sendSetVolume(seekBar.progress)
+-            }
+-
+-            override fun onStartTrackingTouch(seekBar: SeekBar) {}
+-
+-            override fun onStopTrackingTouch(seekBar: SeekBar) {}
+-        })
+-
+-        positionSeekUpdateHandler.postDelayed(positionSeekUpdateRunnable, 200)
+-
+-        mprisControlBinding.timeTextview.setOnClickListener {
+-            showRemainingTime = !showRemainingTime
+-            updateTimeViews()
++        val intent = requireActivity().intent
++        targetPlayerName = intent.getStringExtra(MprisActivity.EXTRA_PLAYER)?.also {
++            intent.removeExtra(MprisActivity.EXTRA_PLAYER)
++        } ?: savedInstanceState?.getString("targetPlayer") ?: ""
++        return ComposeView(requireContext()).apply {
++            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
++            setContent { KdeTheme(context) { NowPlaying(device?.name ?: "") } }
+         }
++    }
+ 
+-        mprisControlBinding.positionSeek.setOnSeekBarChangeListener(object : OnSeekBarChangeListener {
+-            override fun onProgressChanged(seekBar: SeekBar, progress: Int, byUser: Boolean) {
+-                mprisControlBinding.progressTextview.text = durationToProgress(progress.milliseconds)
+-                if (showRemainingTime) {
+-                    val remaining = ((targetPlayer?.length ?: 0) - progress).coerceAtLeast(0)
+-                    mprisControlBinding.timeTextview.text = "-${durationToProgress(remaining.milliseconds)}"
+-                }
+-            }
+-
+-            override fun onStartTrackingTouch(seekBar: SeekBar) {
+-                positionSeekUpdateHandler.removeCallbacks(positionSeekUpdateRunnable)
+-            }
+-
+-            override fun onStopTrackingTouch(seekBar: SeekBar) {
+-                targetPlayer?.sendSetPosition(seekBar.progress)
+-                positionSeekUpdateHandler.postDelayed(positionSeekUpdateRunnable, 200)
+-            }
+-        })
+-
+-        mprisControlBinding.nowPlayingTextview.isSelected = true
+-
++    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
++        super.onViewCreated(view, savedInstanceState)
++        val plugin = plugin ?: return
++        plugin.setPlayerStatusUpdatedHandler("activity") { activity?.runOnUiThread { refresh() } }
++        plugin.setPlayerListUpdatedHandler("activity") { activity?.runOnUiThread { refresh() } }
++        refresh()
+         addOpenUrlMenuProvider()
+     }
+ 
+     override fun onResume() {
+         super.onResume()
+-        if (::plugin.isInitialized) {
+-            plugin.isControlActivityVisible = true
+-        }
++        plugin?.isControlActivityVisible = true
+     }
+ 
+     override fun onPause() {
+-        if (::plugin.isInitialized) {
+-            plugin.isControlActivityVisible = false
+-        }
++        plugin?.isControlActivityVisible = false
+         super.onPause()
+     }
+ 
+     override fun onDestroyView() {
+-        positionSeekUpdateHandler.removeCallbacks(positionSeekUpdateRunnable)
+-        unregisterPluginHandlers()
+-        mprisControlBinding.playerSpinner.adapter = null
++        plugin?.removePlayerListUpdatedHandler("activity")
++        plugin?.removePlayerStatusUpdatedHandler("activity")
+         super.onDestroyView()
+     }
+ 
+-    private fun unregisterPluginHandlers() {
+-        if (::plugin.isInitialized) {
+-            plugin.removePlayerListUpdatedHandler("activity")
+-            plugin.removePlayerStatusUpdatedHandler("activity")
+-        }
++    /** Keeps the chosen player if it is still there, else a playing one, else the first. */
++    private fun refresh() {
++        val plugin = plugin ?: return
++        val list = plugin.playerList
++        players = list
++        targetPlayer = plugin.getPlayerStatus(targetPlayerName)
++            ?: plugin.playingPlayer
++            ?: list.firstOrNull()?.let { plugin.getPlayerStatus(it) }
++        targetPlayer?.let { targetPlayerName = it.playerName }
++        version.intValue++
++        activity?.invalidateOptionsMenu()
+     }
+ 
+-    private fun registerPluginHandlers() {
+-        plugin.setPlayerStatusUpdatedHandler("activity") {
+-            val activity = activity ?: return@setPlayerStatusUpdatedHandler
+-            activity.runOnUiThread {
+-                updatePlayerStatus(plugin)
+-            }
+-        }
+-        plugin.setPlayerListUpdatedHandler("activity") {
+-            val activity = activity ?: return@setPlayerListUpdatedHandler
+-            activity.runOnUiThread {
+-                if (!hasBinding) return@runOnUiThread
+-                val playerList = plugin.playerList
+-                val adapter = ArrayAdapter(
+-                    activity,
+-                    android.R.layout.simple_spinner_item,
+-                    playerList.toTypedArray()
+-                )
+-
+-                adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+-
+-                mprisControlBinding.playerSpinner.adapter = adapter
+-
+-                if (playerList.isEmpty()) {
+-                    mprisControlBinding.noPlayers.visibility = View.VISIBLE
+-                    mprisControlBinding.playerSpinner.visibility = View.GONE
+-                    mprisControlBinding.nowPlayingTextview.text = ""
+-                } else {
+-                    mprisControlBinding.noPlayers.visibility = View.GONE
+-                    mprisControlBinding.playerSpinner.visibility = View.VISIBLE
+-                }
+-
+-                mprisControlBinding.playerSpinner.onItemSelectedListener =
+-                    object : AdapterView.OnItemSelectedListener {
+-                        override fun onItemSelected(arg0: AdapterView<*>?, arg1: View?, pos: Int, id: Long) {
+-
+-                            if (pos >= playerList.size) return
+-
+-                            val player = playerList[pos]
+-                            if (player == targetPlayer?.playerName) {
+-                                return  //Player hasn't actually changed
+-                            }
+-                            targetPlayer = plugin.getPlayerStatus(player)?.also {
+-                                targetPlayerName = it.playerName
+-                            }
+-
+-                            updatePlayerStatus(plugin)
++    private fun select(name: String) {
++        targetPlayerName = name
++        refresh()
++        targetPlayer?.takeIf { it.isPlaying }?.let { MprisMediaSession.instance.playerSelected(it) }
++    }
+ 
+-                            if (targetPlayer?.isPlaying == true) {
+-                                MprisMediaSession.instance.playerSelected(targetPlayer)
++    @Composable
++    private fun NowPlaying(deviceName: String) {
++        @Suppress("UNUSED_VARIABLE") val v = version.intValue // redraw on updates
++        val p = targetPlayer
++        val scheme = MaterialTheme.colorScheme
++        val art = p?.getAlbumArt()?.asImageBitmap()
++
++        Box(Modifier.fillMaxSize().background(scheme.surface)) {
++            if (art != null) {
++                // The cover, blurred and dimmed, as the backdrop.
++                Image(art, null, Modifier.fillMaxSize().blur(64.dp), contentScale = ContentScale.Crop, alpha = 0.6f)
++                Box(
++                    Modifier.fillMaxSize().background(
++                        Brush.verticalGradient(listOf(scheme.surface.copy(alpha = 0.55f), scheme.surface.copy(alpha = 0.92f)))
++                    )
++                )
++            }
++            CompositionLocalProvider(LocalContentColor provides scheme.onSurface) {
++                Column(
++                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
++                    horizontalAlignment = Alignment.CenterHorizontally,
++                ) {
++                    if (players.size > 1) {
++                        Row(
++                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 12.dp),
++                            horizontalArrangement = Arrangement.spacedBy(8.dp),
++                        ) {
++                            for (name in players) {
++                                FilterChip(selected = name == p?.playerName, onClick = { select(name) }, label = { Text(name) })
+                             }
+                         }
+-
+-                        override fun onNothingSelected(arg0: AdapterView<*>?) {
+-                            targetPlayer = null
+-                        }
+                     }
+-
+-                if (targetPlayer == null) {
+-                    //If no player is selected, try to select a playing player
+-                    targetPlayer = plugin.playingPlayer
+-                }
+-                //Try to select the specified player
+-                targetPlayer?.let {
+-                    val targetIndex = adapter.getPosition(it.playerName)
+-                    if (targetIndex >= 0) {
+-                        mprisControlBinding.playerSpinner.setSelection(targetIndex)
+-                    } else {
+-                        targetPlayer = null
++                    if (p == null) {
++                        Spacer(Modifier.height(96.dp))
++                        Icon(painterResource(R.drawable.ic_album_art_placeholder), null, Modifier.size(96.dp), tint = scheme.onSurfaceVariant)
++                        Spacer(Modifier.height(16.dp))
++                        Text("Nothing is playing", style = MaterialTheme.typography.titleMedium)
++                        Text(
++                            "Start a song or video on $deviceName and it shows up here.",
++                            style = MaterialTheme.typography.bodyMedium,
++                            color = scheme.onSurfaceVariant,
++                            textAlign = TextAlign.Center,
++                        )
++                        return@Column
+                     }
++                    Player(p)
+                 }
+-                //If no player selected, select the first one (if any)
+-                if (targetPlayer == null && playerList.isNotEmpty()) {
+-                    targetPlayer = plugin.getPlayerStatus(playerList[0])
+-                    mprisControlBinding.playerSpinner.setSelection(0)
+-                }
+-                updatePlayerStatus(plugin)
+             }
+         }
+     }
+ 
+-    private inline fun performActionOnClick(v: View, crossinline l: MprisPlayerCallback) {
+-        v.setOnClickListener {
+-            val targetPlayer = targetPlayer ?: return@setOnClickListener
+-            l(targetPlayer)
+-        }
+-    }
+-
+-    private fun updatePlayerStatus(plugin: MprisPlugin) {
+-        if (!hasBinding) {
+-            // View was already destroyed (or not created yet). We will crash if we try to do anything here.
+-            return
+-        }
+-        val activity = requireActivity()
+-
+-        var playerStatus = targetPlayer
+-        if (playerStatus == null) {
+-            //No player with that name found, just display "empty" data
+-            playerStatus = plugin.getEmptyPlayer()
++    @Composable
++    private fun Player(p: MprisPlayer) {
++        val scheme = MaterialTheme.colorScheme
++        val art = p.getAlbumArt()?.asImageBitmap()
++
++        Box(
++            Modifier.fillMaxWidth(0.8f).widthIn(max = 360.dp).aspectRatio(1f).clip(RoundedCornerShape(28.dp))
++                .background(scheme.surfaceVariant),
++            contentAlignment = Alignment.Center,
++        ) {
++            if (art != null) {
++                Image(art, "Cover", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
++            } else {
++                Icon(painterResource(R.drawable.ic_album_art_placeholder), null, Modifier.size(96.dp), tint = scheme.onSurfaceVariant)
++            }
+         }
+-
+-        val song = if (playerStatus.artist.isEmpty()) {
+-            playerStatus.title
+-        } else {
+-            "${playerStatus.title} - ${playerStatus.artist}"
++        Spacer(Modifier.height(24.dp))
++        Text(
++            p.title.ifEmpty { p.playerName },
++            style = MaterialTheme.typography.headlineSmall,
++            fontWeight = FontWeight.SemiBold,
++            textAlign = TextAlign.Center,
++            maxLines = 2,
++            overflow = TextOverflow.Ellipsis,
++        )
++        if (p.artist.isNotEmpty()) {
++            Spacer(Modifier.height(6.dp))
++            Text(p.artist, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+         }
+-        if (mprisControlBinding.nowPlayingTextview.text.toString() != song) {
+-            mprisControlBinding.nowPlayingTextview.text = song
++        if (p.album.isNotEmpty()) {
++            Text(p.album, style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+         }
++        Spacer(Modifier.height(28.dp))
+ 
+-        val albumArt = playerStatus.getAlbumArt()
+-        if (albumArt == null) {
+-            val drawable = ContextCompat.getDrawable(activity, R.drawable.ic_album_art_placeholder)!!
+-            binding.albumArt.setImageDrawable(DrawableCompat.wrap(drawable))
+-        } else {
+-            binding.albumArt.setImageBitmap(albumArt)
++        // Without a length (some browsers give none) there is no time to show: hide the bar.
++        if (p.isSeekAllowed && p.length > 0) {
++            SeekRow(p)
++            Spacer(Modifier.height(20.dp))
+         }
+-
+-        if (playerStatus.isSeekAllowed) {
+-            mprisControlBinding.positionSeek.max = playerStatus.length.toInt()
+-            mprisControlBinding.positionSeek.progress = playerStatus.position.toInt()
+-            updateTimeViews()
+-            mprisControlBinding.progressSlider.visibility = View.VISIBLE
+-        } else {
+-            mprisControlBinding.progressSlider.visibility = View.GONE
++        Transport(p)
++        if (p.isSetVolumeAllowed) {
++            Spacer(Modifier.height(24.dp))
++            Row(verticalAlignment = Alignment.CenterVertically) {
++                Icon(painterResource(R.drawable.ic_volume), "Volume", tint = scheme.onSurfaceVariant)
++                Spacer(Modifier.width(12.dp))
++                var volume by remember(p.volume) { mutableFloatStateOf(p.volume.toFloat()) }
++                Slider(
++                    value = volume,
++                    onValueChange = {
++                        volume = it
++                        p.sendSetVolume(it.toInt())
++                    },
++                    valueRange = 0f..100f,
++                    modifier = Modifier.weight(1f),
++                )
++            }
+         }
++    }
+ 
+-        val volume = playerStatus.volume
+-        mprisControlBinding.volumeSeek.progress = volume
+-        if (!playerStatus.isSetVolumeAllowed) {
+-            mprisControlBinding.volumeSeek.isEnabled = false
+-        }
+-        val isPlaying = playerStatus.isPlaying
+-        if (isPlaying) {
+-            mprisControlBinding.playButton.setIconResource(R.drawable.ic_pause_black)
+-            mprisControlBinding.playButton.isEnabled = playerStatus.isPauseAllowed
+-        } else {
+-            mprisControlBinding.playButton.setIconResource(R.drawable.ic_play_black)
+-            mprisControlBinding.playButton.isEnabled = playerStatus.isPlayAllowed
++    @Composable
++    private fun SeekRow(p: MprisPlayer) {
++        // The position moves on its own while playing: read the clock to redraw.
++        var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
++        LaunchedEffect(p.isPlaying) {
++            while (p.isPlaying) {
++                delay(250)
++                now = SystemClock.elapsedRealtime()
++            }
+         }
+-
+-        mprisControlBinding.stopButton.visibility = if (playerStatus.isStopAllowed) {
+-            View.VISIBLE
+-        } else {
+-            View.GONE
++        var dragging by remember { mutableStateOf<Float?>(null) }
++        var remaining by rememberSaveable { mutableStateOf(false) }
++        val length = p.length
++        val fraction = dragging ?: (if (now > 0) p.position.toFloat() / length else 0f).coerceIn(0f, 1f)
++        val at = (fraction * length).toLong()
++        val time = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
++
++        Row(verticalAlignment = Alignment.CenterVertically) {
++            Text(fmt(at.milliseconds), style = time, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(44.dp))
++            WavySeekBar(
++                fraction = fraction,
++                playing = p.isPlaying,
++                onDrag = { dragging = it },
++                onRelease = {
++                    p.sendSetPosition((it * length).toInt())
++                    dragging = null
++                },
++                modifier = Modifier.weight(1f),
++            )
++            Text(
++                if (remaining) "-" + fmt((length - at).coerceAtLeast(0).milliseconds) else fmt(length.milliseconds),
++                style = time,
++                color = MaterialTheme.colorScheme.onSurfaceVariant,
++                textAlign = TextAlign.End,
++                modifier = Modifier.width(48.dp).clickable { remaining = !remaining },
++            )
+         }
++    }
+ 
+-        val loopStatus = playerStatus.loopStatus
+-        when (loopStatus) {
+-            "None" -> mprisControlBinding.loopButton.setIconResource(R.drawable.ic_loop_none_black)
+-            "Track" -> mprisControlBinding.loopButton.setIconResource(R.drawable.ic_loop_track_black)
+-            "Playlist" -> mprisControlBinding.loopButton.setIconResource(R.drawable.ic_loop_playlist_black)
+-        }
+-        val shuffle = playerStatus.shuffle
+-        if (shuffle) {
+-            mprisControlBinding.shuffleButton.setIconResource(R.drawable.ic_shuffle_on_black)
+-        } else {
+-            mprisControlBinding.shuffleButton.setIconResource(R.drawable.ic_shuffle_off_black)
++    @Composable
++    private fun Transport(p: MprisPlayer) {
++        val scheme = MaterialTheme.colorScheme
++        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
++            if (p.isShuffleAllowed) {
++                IconButton(onClick = { p.sendSetShuffle(!p.shuffle) }) {
++                    Icon(
++                        painterResource(if (p.shuffle) R.drawable.ic_shuffle_on_black else R.drawable.ic_shuffle_off_black),
++                        "Shuffle",
++                        tint = if (p.shuffle) scheme.primary else scheme.onSurfaceVariant,
++                    )
++                }
++            }
++            if (p.isGoPreviousAllowed || p.isGoNextAllowed) {
++                PillButton(R.drawable.ic_previous_black, "Previous", p.isGoPreviousAllowed, 56.dp, 22.dp, false) { p.sendPrevious() }
++            }
++            // Square while paused, round while playing.
++            val corner by animateDpAsState(if (p.isPlaying) 36.dp else 20.dp, label = "play-shape")
++            PillButton(
++                if (p.isPlaying) R.drawable.ic_pause_black else R.drawable.ic_play_black,
++                if (p.isPlaying) "Pause" else "Play",
++                if (p.isPlaying) p.isPauseAllowed else p.isPlayAllowed,
++                104.dp,
++                corner,
++                true,
++            ) { p.sendPlayPause() }
++            if (p.isGoPreviousAllowed || p.isGoNextAllowed) {
++                PillButton(R.drawable.ic_next_black, "Next", p.isGoNextAllowed, 56.dp, 22.dp, false) { p.sendNext() }
++            }
++            if (p.isLoopStatusAllowed) {
++                IconButton(onClick = {
++                    p.sendSetLoopStatus(
++                        when (p.loopStatus) {
++                            "None" -> "Track"
++                            "Track" -> "Playlist"
++                            else -> "None"
++                        }
++                    )
++                }) {
++                    Icon(
++                        painterResource(
++                            when (p.loopStatus) {
++                                "Track" -> R.drawable.ic_loop_track_black
++                                "Playlist" -> R.drawable.ic_loop_playlist_black
++                                else -> R.drawable.ic_loop_none_black
++                            }
++                        ),
++                        "Repeat: ${p.loopStatus}",
++                        tint = if (p.loopStatus == "None") scheme.onSurfaceVariant else scheme.primary,
++                    )
++                }
++            }
+         }
++    }
+ 
+-        mprisControlBinding.loopButton.visibility = if (playerStatus.isLoopStatusAllowed) View.VISIBLE else View.GONE
+-        mprisControlBinding.shuffleButton.visibility = if (playerStatus.isShuffleAllowed) View.VISIBLE else View.GONE
+-        mprisControlBinding.volumeLayout.visibility =
+-            if (playerStatus.isSetVolumeAllowed) View.VISIBLE else View.GONE
+-        mprisControlBinding.rewButton.visibility = if (playerStatus.isSeekAllowed) View.VISIBLE else View.GONE
+-        mprisControlBinding.ffButton.visibility =
+-            if (playerStatus.isSeekAllowed) View.VISIBLE else View.GONE
+-
+-        activity.invalidateOptionsMenu()
+-
+-        //Show and hide previous/next buttons simultaneously
+-        if (playerStatus.isGoPreviousAllowed || playerStatus.isGoNextAllowed) {
+-            mprisControlBinding.prevButton.visibility = View.VISIBLE
+-            mprisControlBinding.prevButton.isEnabled = playerStatus.isGoPreviousAllowed
+-            mprisControlBinding.nextButton.visibility = View.VISIBLE
+-            mprisControlBinding.nextButton.isEnabled = playerStatus.isGoNextAllowed
+-        } else {
+-            mprisControlBinding.prevButton.visibility = View.GONE
+-            mprisControlBinding.nextButton.visibility = View.GONE
++    @Composable
++    private fun PillButton(icon: Int, label: String, enabled: Boolean, width: Dp, corner: Dp, main: Boolean, onClick: () -> Unit) {
++        val scheme = MaterialTheme.colorScheme
++        Surface(
++            onClick = onClick,
++            enabled = enabled,
++            shape = RoundedCornerShape(corner),
++            color = if (main) scheme.primary else scheme.secondaryContainer,
++            contentColor = if (main) scheme.onPrimary else scheme.onSecondaryContainer,
++            modifier = Modifier.width(width).height(72.dp),
++        ) {
++            Box(contentAlignment = Alignment.Center) {
++                Icon(painterResource(icon), label, Modifier.size(if (main) 32.dp else 24.dp))
++            }
+         }
+     }
+ 
+-    private fun updateTimeViews() {
+-        val player = targetPlayer ?: return
+-        val currentPosition = mprisControlBinding.positionSeek.progress.toLong()
+-        mprisControlBinding.progressTextview.text = durationToProgress(currentPosition.milliseconds)
+-        if (showRemainingTime) {
+-            val remaining = (player.length - currentPosition).coerceAtLeast(0)
+-            mprisControlBinding.timeTextview.text = "-${durationToProgress(remaining.milliseconds)}"
+-        } else {
+-            mprisControlBinding.timeTextview.text = durationToProgress(player.length.milliseconds)
++    /** Sung's seek bar: the played part a wave that moves while playing, the rest a pill. */
++    @Composable
++    private fun WavySeekBar(fraction: Float, playing: Boolean, onDrag: (Float) -> Unit, onRelease: (Float) -> Unit, modifier: Modifier) {
++        val primary = MaterialTheme.colorScheme.primary
++        val track = MaterialTheme.colorScheme.secondaryContainer
++        val amplitude by animateFloatAsState(if (playing) 3f else 0f, label = "wave-height")
++        val phase by rememberInfiniteTransition(label = "wave").animateFloat(
++            0f, 1f, infiniteRepeatable(tween(1000, easing = LinearEasing)), label = "wave-phase"
++        )
++        var width by remember { mutableFloatStateOf(1f) }
++        var last by remember { mutableFloatStateOf(0f) }
++        fun at(x: Float) = (x / width).coerceIn(0f, 1f)
++
++        Canvas(
++            modifier.height(44.dp)
++                .onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
++                .pointerInput(Unit) { detectTapGestures { onRelease(at(it.x)) } }
++                .pointerInput(Unit) {
++                    detectHorizontalDragGestures(
++                        onDragStart = { last = at(it.x); onDrag(last) },
++                        onDragEnd = { onRelease(last) },
++                        onDragCancel = { onRelease(last) },
++                        onHorizontalDrag = { change, _ -> last = at(change.position.x); onDrag(last) },
++                    )
++                }
++                .semantics {
++                    contentDescription = "Position"
++                    progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
++                    setProgress { onRelease(it.coerceIn(0f, 1f)); true }
++                }
++        ) {
++            val mid = size.height / 2
++            val x = size.width * fraction
++            val gap = 6.dp.toPx()
++            val trackHeight = 12.dp.toPx()
++            val start = x + gap
++            if (start < size.width) {
++                drawRoundRect(
++                    track,
++                    topLeft = Offset(start, mid - trackHeight / 2),
++                    size = Size(size.width - start, trackHeight),
++                    cornerRadius = CornerRadius(trackHeight / 2),
++                )
++                drawCircle(primary, radius = 2.dp.toPx(), center = Offset(size.width - trackHeight / 2, mid))
++            }
++            val end = x - gap
++            if (end > 0) {
++                val waveLength = 28.dp.toPx()
++                val a = amplitude.dp.toPx()
++                val shift = phase * waveLength
++                val path = Path().apply {
++                    moveTo(0f, mid + a * sin((-shift) * 2 * PI.toFloat() / waveLength))
++                    var px = 0f
++                    while (px < end) {
++                        px = (px + 2f).coerceAtMost(end)
++                        lineTo(px, mid + a * sin((px - shift) * 2 * PI.toFloat() / waveLength))
++                    }
++                }
++                drawPath(path, primary, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
++            }
++            drawRoundRect(
++                primary,
++                topLeft = Offset(x - 2.dp.toPx(), mid - 14.dp.toPx()),
++                size = Size(4.dp.toPx(), 28.dp.toPx()),
++                cornerRadius = CornerRadius(2.dp.toPx()),
++            )
+         }
+     }
+ 
+-    /**
+-     * Change current volume with provided step.
+-     *
+-     * @param step step size volume change
+-     */
+     private fun updateVolume(step: Int) {
+-        val targetPlayer = targetPlayer ?: return
+-
+-        val newVolume = calculateNewVolume(targetPlayer.volume, DEFAULT_MAX_VOLUME, step)
+-
+-        if (targetPlayer.volume != newVolume) {
+-            targetPlayer.sendSetVolume(newVolume)
+-        }
++        val p = targetPlayer ?: return
++        val newVolume = calculateNewVolume(p.volume, DEFAULT_MAX_VOLUME, step)
++        if (p.volume != newVolume) p.sendSetVolume(newVolume)
+     }
+ 
+     private fun addOpenUrlMenuProvider() {
+@@ -416,78 +497,53 @@ class MprisNowPlayingFragment : BaseFragment<MprisNowPlayingBinding>(), VolumeKe
+             }
+ 
+             override fun onPrepareMenu(menu: Menu) {
+-                menu.findItem(MENU_OPEN_URL).isVisible = !targetPlayer?.getHttpUrl().isNullOrEmpty()
++                menu.findItem(MENU_OPEN_URL)?.isVisible = !targetPlayer?.getHttpUrl().isNullOrEmpty()
+             }
+ 
+             override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
+-                val targetPlayer = targetPlayer
+-                if (targetPlayer != null && menuItem.itemId == MENU_OPEN_URL) {
+-                    try {
+-                        val httpUrl = targetPlayer.getHttpUrl() ?: return false
+-                        val transformedUrl = httpUrl
+-                            .let { VideoUrlsHelper.convertToAndFromYoutubeTvLinks(it) }
+-                            .let { VideoUrlsHelper.formatUriWithSeek(it, targetPlayer.position) }
+-                            .toUri()
+-                        val browserIntent = Intent(Intent.ACTION_VIEW, transformedUrl)
+-                        startActivity(browserIntent)
+-                        targetPlayer.sendPause()
+-                        return true
+-                    } catch (e: MalformedURLException) {
+-                        e.printStackTrace()
+-                        Toast.makeText(requireContext(), getString(R.string.cant_open_url), Toast.LENGTH_LONG).show()
+-                    } catch (e: ActivityNotFoundException) {
+-                        e.printStackTrace()
+-                        Toast.makeText(requireContext(), getString(R.string.cant_open_url), Toast.LENGTH_LONG).show()
+-                    }
++                val p = targetPlayer ?: return false
++                if (menuItem.itemId != MENU_OPEN_URL) return false
++                try {
++                    val httpUrl = p.getHttpUrl() ?: return false
++                    val url = httpUrl
++                        .let { VideoUrlsHelper.convertToAndFromYoutubeTvLinks(it) }
++                        .let { VideoUrlsHelper.formatUriWithSeek(it, p.position) }
++                        .toUri()
++                    startActivity(Intent(Intent.ACTION_VIEW, url))
++                    p.sendPause()
++                    return true
++                } catch (e: MalformedURLException) {
++                    Toast.makeText(requireContext(), getString(R.string.cant_open_url), Toast.LENGTH_LONG).show()
++                } catch (e: ActivityNotFoundException) {
++                    Toast.makeText(requireContext(), getString(R.string.cant_open_url), Toast.LENGTH_LONG).show()
+                 }
+                 return false
+             }
+         }, viewLifecycleOwner, Lifecycle.State.RESUMED)
+     }
+ 
+-    override fun onVolumeUp() {
+-        updateVolume(DEFAULT_VOLUME_STEP)
+-    }
++    override fun onVolumeUp() = updateVolume(DEFAULT_VOLUME_STEP)
+ 
+-    override fun onVolumeDown() {
+-        updateVolume(-DEFAULT_VOLUME_STEP)
+-    }
++    override fun onVolumeDown() = updateVolume(-DEFAULT_VOLUME_STEP)
+ 
+     override fun onSaveInstanceState(outState: Bundle) {
+         super.onSaveInstanceState(outState)
+-        outState.putBoolean("showRemainingTime", showRemainingTime)
+-        if (targetPlayer != null) {
+-            outState.putString("targetPlayer", targetPlayerName)
+-        }
++        if (targetPlayer != null) outState.putString("targetPlayer", targetPlayerName)
+     }
+ 
+     companion object {
+         const val EXTRA_DEVICE_ID: String = "deviceId"
+ 
+-        fun newInstance(deviceId: String): MprisNowPlayingFragment {
+-            return MprisNowPlayingFragment().apply {
+-                arguments = Bundle().apply {
+-                    putString(EXTRA_DEVICE_ID, deviceId)
+-                }
+-            }
++        fun newInstance(deviceId: String): MprisNowPlayingFragment = MprisNowPlayingFragment().apply {
++            arguments = Bundle().apply { putString(EXTRA_DEVICE_ID, deviceId) }
+         }
+ 
+-        private fun durationToProgress(duration: Duration): String = buildString {
+-            val length = duration.inWholeSeconds
+-            var minutes = length / 60
+-            if (minutes > 60) {
+-                val hours = minutes / 60
+-                minutes %= 60
+-                append(hours)
+-                append(':')
+-                if (minutes < 10) append('0')
+-            }
+-            append(minutes)
+-            append(':')
+-            val seconds = (length % 60)
+-            if (seconds < 10) append('0') // needed to show length properly (eg 4:05 instead of 4:5)
+-
+-            append(seconds)
++        private fun fmt(duration: Duration): String {
++            val total = duration.inWholeSeconds
++            val h = total / 3600
++            val m = (total % 3600) / 60
++            val s = total % 60
++            return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+         }
+     }
+ }
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/notifications/NotificationsPlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/notifications/NotificationsPlugin.kt
 index bc0efef2..e2a7f9a7 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/notifications/NotificationsPlugin.kt
@@ -247,6 +1170,378 @@ index bc0efef2..e2a7f9a7 100644
              // Don't send our own notifications
              return
          }
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/ping/PingPlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/ping/PingPlugin.kt
+index 154d15b2..a9e72701 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/ping/PingPlugin.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/ping/PingPlugin.kt
+@@ -80,13 +80,8 @@ class PingPlugin : Plugin() {
+         return true
+     }
+ 
+-    override fun getUiMenuEntries(): List<PluginUiMenuEntry> = listOf(
+-        PluginUiMenuEntry(context.getString(R.string.send_ping)) {
+-            if (isDeviceInitialized) {
+-                device.sendPacket(NetworkPacket(PACKET_TYPE_PING))
+-            }
+-        }
+-    )
++    // Rust-connect: no menu entry; Ping is a default command under Run command.
++    override fun getUiMenuEntries(): List<PluginUiMenuEntry> = emptyList()
+ 
+     override val supportedPacketTypes: Array<String> = arrayOf(PACKET_TYPE_PING)
+ 
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/runcommand/RunCommandPlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/runcommand/RunCommandPlugin.kt
+index 90218bc8..78e23e04 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/runcommand/RunCommandPlugin.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/runcommand/RunCommandPlugin.kt
+@@ -46,6 +46,7 @@ class RunCommandPlugin : Plugin() {
+     private val commandLineIndexById = HashMap<Int, Int>()
+ 
+     private var canAddCommand = false
++    private var canEditCommands = false
+ 
+     fun addCommandsUpdatedCallback(newCallback: CommandsChangedCallback) {
+         callbacks.add(newCallback)
+@@ -115,7 +116,8 @@ class RunCommandPlugin : Plugin() {
+                     }
+                 }
+ 
+-                commandList = newCommandList.sortedBy { it.name.lowercase() }
++                // In the computer's order: as made, or as arranged (Rust-connect).
++                commandList = newCommandList
+ 
+                 // Used only by RunCommandControlsProviderService to display controls correctly even when device is not available
+                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+@@ -129,6 +131,7 @@ class RunCommandPlugin : Plugin() {
+                 commandList = emptyList()
+             }
+ 
++            canEditCommands = np.getBoolean("canEditCommands", false)
+             forceRefreshWidgets(context)
+ 
+             for (aCallback in callbacks) {
+@@ -210,6 +213,21 @@ class RunCommandPlugin : Plugin() {
+ 
+     fun canAddCommand(): Boolean = canAddCommand
+ 
++    /** Rust-connect computers let the phone reorder and delete their commands. */
++    fun canEditCommands(): Boolean = canEditCommands
++
++    fun sendCommandOrder(keys: List<String>) {
++        val np = NetworkPacket(PACKET_TYPE_RUNCOMMAND_REQUEST)
++        np["commandOrder"] = keys
++        device.sendPacket(np)
++    }
++
++    fun removeCommand(key: String) {
++        val np = NetworkPacket(PACKET_TYPE_RUNCOMMAND_REQUEST)
++        np["removeCommand"] = key
++        device.sendPacket(np)
++    }
++
+     internal fun sendSetupPacket() {
+         val np = NetworkPacket(PACKET_TYPE_RUNCOMMAND_REQUEST)
+         np["setup"] = true
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/runcommand/RunCommandScreen.kt b/src/main/java/org/kde/kdeconnect/plugins/runcommand/RunCommandScreen.kt
+index 981b6652..c6521955 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/runcommand/RunCommandScreen.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/runcommand/RunCommandScreen.kt
+@@ -1,6 +1,21 @@
+ package org.kde.kdeconnect.plugins.runcommand
+ 
+ import androidx.activity.OnBackPressedDispatcher
++import androidx.compose.foundation.background
++import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
++import androidx.compose.foundation.indication
++import androidx.compose.foundation.interaction.PressInteraction
++import androidx.compose.runtime.mutableFloatStateOf
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
++import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
++import androidx.compose.ui.semantics.CustomAccessibilityAction
++import androidx.compose.ui.semantics.customActions
++import androidx.compose.ui.semantics.onClick
++import androidx.compose.ui.semantics.onLongClick
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.zIndex
+ import androidx.compose.foundation.combinedClickable
+ import androidx.compose.foundation.gestures.awaitEachGesture
+ import androidx.compose.foundation.gestures.awaitFirstDown
+@@ -154,85 +169,7 @@ fun RunCommandScreen(
+             }
+ 
+             if (!commandList.isEmpty()) {
+-                LazyColumn(
+-                    modifier = Modifier
+-                        .padding(it)
+-                        .fillMaxSize()
+-                ) {
+-                    if (showOutputCard) {
+-                        item {
+-                            OutputCard(outputList, plugin)
+-                        }
+-                    }
+-                    items(commandList) { command ->
+-                        var menuExpanded by remember { mutableStateOf(false) }
+-                        var pressOffset by remember { mutableStateOf(IntOffset.Zero) }
+-                        Box {
+-                            Row(
+-                                modifier = Modifier
+-                                    .pointerInput(command.key) {
+-                                        awaitEachGesture {
+-                                            val down = awaitFirstDown(
+-                                                requireUnconsumed = false,
+-                                                pass = PointerEventPass.Initial,
+-                                            )
+-                                            pressOffset = IntOffset(
+-                                                down.position.x.toInt(),
+-                                                down.position.y.toInt(),
+-                                            )
+-                                        }
+-                                    }
+-                                    .combinedClickable(
+-                                        indication = ripple(),
+-                                        interactionSource = remember { MutableInteractionSource() },
+-                                        onClick = { plugin.runCommand(command.key) },
+-                                        onLongClick = {
+-                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+-                                            menuExpanded = true
+-                                        }
+-                                    )
+-                            ) {
+-                                Column(
+-                                    modifier = Modifier
+-                                        .fillMaxWidth()
+-                                        .padding(horizontal = 20.dp, vertical = 10.dp)
+-                                ) {
+-                                    Text(
+-                                        text = command.name,
+-                                        maxLines = 1,
+-                                        overflow = TextOverflow.Ellipsis,
+-                                        style = MaterialTheme.typography.titleLarge,
+-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+-                                    )
+-                                    Text(
+-                                        text = command.command,
+-                                        maxLines = 1,
+-                                        overflow = TextOverflow.Ellipsis,
+-                                        style = MaterialTheme.typography.bodyMedium,
+-                                        color = Color.Gray,
+-                                    )
+-                                }
+-                            }
+-                            Box(modifier = Modifier.offset { pressOffset }) {
+-                                DropdownMenu(
+-                                    expanded = menuExpanded,
+-                                    onDismissRequest = { menuExpanded = false },
+-                                ) {
+-                                    KdeDropdownMenuItem(stringResource(R.string.copy_url_to_clipboard)) {
+-                                        menuExpanded = false
+-                                        onCopyUrlToClipboard(command)
+-                                    }
+-                                    if (onAddToHomeScreen != null) {
+-                                        KdeDropdownMenuItem(stringResource(R.string.add_to_home_screen)) {
+-                                            menuExpanded = false
+-                                            onAddToHomeScreen(command)
+-                                        }
+-                                    }
+-                                }
+-                            }
+-                        }
+-                    }
+-                }
++                CommandList(plugin, commandList, showOutputCard, outputList, onCopyUrlToClipboard, onAddToHomeScreen, Modifier.padding(it))
+             } else {
+                 Column(
+                     modifier = Modifier
+@@ -254,6 +191,186 @@ fun RunCommandScreen(
+     }
+ }
+ 
++/**
++ * The commands, in the computer's order. Tap runs one. Hold and drag moves it (where the
++ * computer allows it), hold and let go opens its menu.
++ */
++@Composable
++private fun CommandList(
++    plugin: RunCommandPlugin,
++    commandList: SnapshotStateList<CommandInfo>,
++    showOutputCard: Boolean,
++    outputList: SnapshotStateList<RunCommandOutput>,
++    onCopyUrlToClipboard: (CommandInfo) -> Unit,
++    onAddToHomeScreen: ((CommandInfo) -> Unit)?,
++    modifier: Modifier,
++) {
++    val haptics = LocalHapticFeedback.current
++    val listState = rememberLazyListState()
++    var dragging by remember { mutableStateOf<String?>(null) }
++    var dragOffset by remember { mutableFloatStateOf(0f) }
++    var menuFor by remember { mutableStateOf<String?>(null) }
++    var menuOffset by remember { mutableStateOf(IntOffset.Zero) }
++    var confirmDelete by remember { mutableStateOf<CommandInfo?>(null) }
++    val sources = remember { mutableMapOf<String, MutableInteractionSource>() }
++    val canMove = plugin.canEditCommands()
++
++    fun itemAt(y: Float) = listState.layoutInfo.visibleItemsInfo.firstOrNull { info ->
++        y.toInt() in info.offset until info.offset + info.size && commandList.any { it.key == info.key }
++    }
++
++    fun move(key: String, by: Int) {
++        val i = commandList.indexOfFirst { it.key == key }
++        val to = i + by
++        if (i < 0 || to !in commandList.indices) return
++        commandList.add(to, commandList.removeAt(i))
++        plugin.sendCommandOrder(commandList.map { it.key })
++    }
++
++    LazyColumn(
++        state = listState,
++        modifier = modifier
++            .fillMaxSize()
++            .pointerInput(canMove) {
++                awaitEachGesture {
++                    val down = awaitFirstDown(requireUnconsumed = false)
++                    val item = itemAt(down.position.y) ?: return@awaitEachGesture
++                    val key = item.key as String
++                    val source = sources[key]
++                    val press = PressInteraction.Press(Offset(down.position.x, down.position.y - item.offset))
++                    source?.tryEmit(press)
++                    val long = awaitLongPressOrCancellation(down.id)
++                    if (long == null) {
++                        source?.tryEmit(PressInteraction.Release(press))
++                        val up = currentEvent.changes.firstOrNull { it.id == down.id }
++                        val still = up != null && (up.position - down.position).getDistance() < viewConfiguration.touchSlop
++                        if (up != null && up.changedToUpIgnoreConsumed() && still) plugin.runCommand(key)
++                        return@awaitEachGesture
++                    }
++                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
++                    menuOffset = IntOffset(down.position.x.toInt(), (down.position.y - item.offset).toInt())
++                    var moved = false
++                    if (canMove) {
++                        dragging = key
++                        dragOffset = 0f
++                    }
++                    // Seen before the list, so holding and moving drags instead of scrolling.
++                    while (true) {
++                        val event = awaitPointerEvent(PointerEventPass.Initial)
++                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
++                        if (change.changedToUpIgnoreConsumed()) break
++                        if (!canMove) continue
++                        dragOffset += change.positionChangeIgnoreConsumed().y
++                        change.consume()
++                        if (kotlin.math.abs(dragOffset) > viewConfiguration.touchSlop) moved = true
++                        val infos = listState.layoutInfo.visibleItemsInfo
++                        val i = commandList.indexOfFirst { it.key == key }
++                        val next = commandList.getOrNull(i + 1)?.let { n -> infos.firstOrNull { it.key == n.key } }
++                        val prev = commandList.getOrNull(i - 1)?.let { p -> infos.firstOrNull { it.key == p.key } }
++                        if (next != null && dragOffset > next.size / 2f) {
++                            commandList.add(i + 1, commandList.removeAt(i))
++                            dragOffset -= next.size
++                        } else if (prev != null && -dragOffset > prev.size / 2f) {
++                            commandList.add(i - 1, commandList.removeAt(i))
++                            dragOffset += prev.size
++                        }
++                    }
++                    source?.tryEmit(PressInteraction.Release(press))
++                    dragging = null
++                    dragOffset = 0f
++                    if (moved) plugin.sendCommandOrder(commandList.map { it.key }) else menuFor = key
++                }
++            }
++    ) {
++        if (showOutputCard) {
++            item(key = "output") {
++                OutputCard(outputList, plugin)
++            }
++        }
++        items(commandList, key = { it.key }) { command ->
++            val isDragged = dragging == command.key
++            val source = sources.getOrPut(command.key) { MutableInteractionSource() }
++            Box(
++                (if (isDragged) Modifier.zIndex(1f).graphicsLayer { translationY = dragOffset } else Modifier.animateItem())
++                    .background(if (isDragged) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent)
++                    .semantics(mergeDescendants = true) {
++                        onClick { plugin.runCommand(command.key); true }
++                        onLongClick { menuFor = command.key; true }
++                        if (canMove) {
++                            customActions = listOf(
++                                CustomAccessibilityAction("Move up") { move(command.key, -1); true },
++                                CustomAccessibilityAction("Move down") { move(command.key, 1); true },
++                            )
++                        }
++                    }
++            ) {
++                Column(
++                    modifier = Modifier
++                        .fillMaxWidth()
++                        .indication(source, ripple())
++                        .padding(horizontal = 20.dp, vertical = 10.dp)
++                ) {
++                    Text(
++                        text = command.name,
++                        maxLines = 1,
++                        overflow = TextOverflow.Ellipsis,
++                        style = MaterialTheme.typography.titleLarge,
++                        color = MaterialTheme.colorScheme.onSurfaceVariant,
++                    )
++                    Text(
++                        text = command.command,
++                        maxLines = 1,
++                        overflow = TextOverflow.Ellipsis,
++                        style = MaterialTheme.typography.bodyMedium,
++                        color = Color.Gray,
++                    )
++                }
++                Box(modifier = Modifier.offset { menuOffset }) {
++                    DropdownMenu(
++                        expanded = menuFor == command.key,
++                        onDismissRequest = { menuFor = null },
++                    ) {
++                        KdeDropdownMenuItem(stringResource(R.string.copy_url_to_clipboard)) {
++                            menuFor = null
++                            onCopyUrlToClipboard(command)
++                        }
++                        if (onAddToHomeScreen != null) {
++                            KdeDropdownMenuItem(stringResource(R.string.add_to_home_screen)) {
++                                menuFor = null
++                                onAddToHomeScreen(command)
++                            }
++                        }
++                        if (canMove) {
++                            KdeDropdownMenuItem("Delete") {
++                                menuFor = null
++                                confirmDelete = command
++                            }
++                        }
++                    }
++                }
++            }
++        }
++    }
++
++    confirmDelete?.let { command ->
++        AlertDialog(
++            title = { Text("Delete \u201c${command.name}\u201d?") },
++            text = { Text("It is removed from ${plugin.device.name} too. It won't come back on its own.") },
++            onDismissRequest = { confirmDelete = null },
++            confirmButton = {
++                TextButton(onClick = {
++                    confirmDelete = null
++                    commandList.removeAll { it.key == command.key }
++                    plugin.removeCommand(command.key)
++                }) { Text("Delete") }
++            },
++            dismissButton = {
++                TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.cancel)) }
++            },
++        )
++    }
++}
++
+ @Composable
+ private fun OutputCard(
+     outputList: SnapshotStateList<RunCommandOutput>,
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/share/CompositeReceiveFileJob.kt b/src/main/java/org/kde/kdeconnect/plugins/share/CompositeReceiveFileJob.kt
 index 52421a5a..95d9c1d7 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/share/CompositeReceiveFileJob.kt
@@ -1099,6 +2394,53 @@ index 622702f3..eddd2699 100644
 +        colorScheme = scheme,
          content = content,
      )
+ }
+diff --git a/src/main/java/org/kde/kdeconnect/ui/compose/screen/customdevices/CustomDevicesScreen.kt b/src/main/java/org/kde/kdeconnect/ui/compose/screen/customdevices/CustomDevicesScreen.kt
+index f6774dac..2b33659c 100644
+--- a/src/main/java/org/kde/kdeconnect/ui/compose/screen/customdevices/CustomDevicesScreen.kt
++++ b/src/main/java/org/kde/kdeconnect/ui/compose/screen/customdevices/CustomDevicesScreen.kt
+@@ -11,7 +11,7 @@ import androidx.compose.animation.core.tween
+ import androidx.compose.animation.fadeIn
+ import androidx.compose.animation.fadeOut
+ import androidx.compose.foundation.background
+-import androidx.compose.foundation.clickable
++import androidx.compose.foundation.combinedClickable
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Column
+@@ -190,6 +190,7 @@ private fun CustomDeviceItem(
+     onDismissed: () -> Unit
+ ) {
+     val dismissState = rememberSwipeToDismissBoxState()
++    var menu by remember { mutableStateOf(false) }
+ 
+     SwipeToDismissBox(
+         state = dismissState,
+@@ -217,7 +218,7 @@ private fun CustomDeviceItem(
+             modifier = Modifier
+                 .fillMaxWidth()
+                 .background(MaterialTheme.colorScheme.surface)
+-                .clickable(onClick = onClick)
++                .combinedClickable(onClick = onClick, onLongClick = { menu = true }, onLongClickLabel = "Delete")
+                 .padding(horizontal = 16.dp, vertical = 12.dp),
+             verticalArrangement = Arrangement.spacedBy(2.dp)
+         ) {
+@@ -236,6 +237,16 @@ private fun CustomDeviceItem(
+                 style = MaterialTheme.typography.bodySmall,
+                 color = MaterialTheme.colorScheme.onSurfaceVariant
+             )
++            androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
++                androidx.compose.material3.DropdownMenuItem(
++                    text = { Text("Delete") },
++                    leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
++                    onClick = {
++                        menu = false
++                        onDismissed()
++                    },
++                )
++            }
+         }
+     }
  }
 diff --git a/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/DevicePairingScreen.kt b/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/DevicePairingScreen.kt
 index 6a047eda..3cce8913 100644
