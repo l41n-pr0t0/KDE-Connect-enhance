@@ -3,7 +3,15 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
     android:viewportWidth="40" android:viewportHeight="40">
-    <path android:pathData="M4.1,2 L10.5,2 L10.5,38 L4.1,38 Z" android:fillColor="#FFFFFF" android:fillAlpha="0.55"/>
-    <path android:pathData="M15,20 L21.3,20 L36.7,38 L28.2,38 Z" android:fillColor="#FFFFFF" android:fillAlpha="0.8"/>
-    <path android:pathData="M28.2,2 L36.7,2 L21.3,20 L15,20 Z" android:fillColor="#FFFFFF" android:fillAlpha="1.0"/>
+    <path android:pathData="M9.25926,8.14815 L14.8148,10.3704 L14.8148,28.1481 L9.25926,30 Z" android:fillColor="#FFFFFF" android:fillAlpha="0.45"/>
+    <path android:pathData="M10,8.88889 L14.4444,10.7407 L14.4444,27.7778 L10,29.2593 Z" android:fillColor="#FFFFFF" android:fillAlpha="0.75"/>
+    <path android:pathData="M9.25926,8.14815 L10,8.88889 L10,29.2593 L9.25926,30 Z" android:fillColor="#FFFFFF" android:fillAlpha="1.0"/>
+    <path android:pathData="M9.25926,8.14815 L14.8148,10.3704 L14.4444,11.1111 L10,8.88889 Z" android:fillColor="#FFFFFF" android:fillAlpha="1.0"/>
+    <path android:pathData="M10,29.2593 L14.4444,27.7778 L14.8148,28.1481 L9.25926,30 Z" android:fillColor="#FFFFFF" android:fillAlpha="0.75"/>
+    <path android:pathData="M14.8148,19.6296 L24.4444,14.0741 L32.2222,11.1111 L21.8519,18.1481 Z" android:fillColor="#FFFFFF" android:fillAlpha="0.45"/>
+    <path android:pathData="M14.8148,19.6296 L24.4444,14.0741 L32.2222,11.1111 Z" android:fillColor="#FFFFFF" android:fillAlpha="1.0"/>
+    <path android:pathData="M14.8148,19.6296 L32.2222,11.1111 L21.8519,18.1481 Z" android:fillColor="#FFFFFF" android:fillAlpha="0.75"/>
+    <path android:pathData="M14.8148,19.6296 L24.4444,23.7037 L30,29.2593 L21.8519,25.1852 Z" android:fillColor="#FFFFFF" android:fillAlpha="0.45"/>
+    <path android:pathData="M14.8148,19.6296 L24.4444,23.7037 L30,29.2593 Z" android:fillColor="#FFFFFF" android:fillAlpha="0.75"/>
+    <path android:pathData="M14.8148,19.6296 L30,29.2593 L21.8519,25.1852 Z" android:fillColor="#FFFFFF" android:fillAlpha="1.0"/>
 </vector>
