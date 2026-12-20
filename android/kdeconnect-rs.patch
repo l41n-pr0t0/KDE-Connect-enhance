@@ -198,6 +198,32 @@ index dd58a5c7..a3207cbf 100644
          <activity android:name="org.kde.kdeconnect.plugins.runcommand.RunCommandUrlActivity"
              android:exported="true">
              <intent-filter>
+diff --git a/src/main/java/org/kde/kdeconnect/BackgroundService.kt b/src/main/java/org/kde/kdeconnect/BackgroundService.kt
+index bc00e623..b8e2e01d 100644
+--- a/src/main/java/org/kde/kdeconnect/BackgroundService.kt
++++ b/src/main/java/org/kde/kdeconnect/BackgroundService.kt
+@@ -188,7 +188,7 @@ class BackgroundService : Service() {
+         }
+ 
+         val pi = PendingIntent.getActivity(this, 0, intent, UPDATE_IMMUTABLE_FLAGS)
+-        val notification = NotificationCompat.Builder(this, NotificationHelper.Channels.PERSISTENT).apply {
++        val notification = NotificationHelper.builder(this, NotificationHelper.Channels.PERSISTENT).apply {
+             setSmallIcon(R.drawable.ic_notification)
+             setOngoing(true)
+             setContentIntent(pi)
+diff --git a/src/main/java/org/kde/kdeconnect/Device.kt b/src/main/java/org/kde/kdeconnect/Device.kt
+index c8950786..1efb58f7 100644
+--- a/src/main/java/org/kde/kdeconnect/Device.kt
++++ b/src/main/java/org/kde/kdeconnect/Device.kt
+@@ -303,7 +303,7 @@ class Device : PacketReceiver {
+ 
+         val res = context.resources
+ 
+-        val noti = NotificationCompat.Builder(context, NotificationHelper.Channels.DEFAULT)
++        val noti = NotificationHelper.builder(context, NotificationHelper.Channels.DEFAULT)
+             .setContentTitle(res.getString(R.string.pairing_request_from, name))
+             .setContentText(res.getString(R.string.pairing_verification_code, verificationKey))
+             .setTicker(res.getString(R.string.pair_requested))
 diff --git a/src/main/java/org/kde/kdeconnect/NetworkPacket.kt b/src/main/java/org/kde/kdeconnect/NetworkPacket.kt
 index d3999618..3182ed91 100644
 --- a/src/main/java/org/kde/kdeconnect/NetworkPacket.kt
@@ -255,6 +281,54 @@ index d3999618..3182ed91 100644
 +    // android.util.Log isn't available in host unit tests
 +    private inline fun log(block: () -> Unit) = try { block() } catch (_: RuntimeException) { System.err.println("$TAG: codec active check ran without Android logging") }
 +}
+diff --git a/src/main/java/org/kde/kdeconnect/helpers/IntentHelper.kt b/src/main/java/org/kde/kdeconnect/helpers/IntentHelper.kt
+index d09d8905..41fa2972 100644
+--- a/src/main/java/org/kde/kdeconnect/helpers/IntentHelper.kt
++++ b/src/main/java/org/kde/kdeconnect/helpers/IntentHelper.kt
+@@ -34,7 +34,7 @@ object IntentHelper {
+         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !isInForeground) {
+             val flags = PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE
+             val pendingIntent = PendingIntent.getActivity(context, 0, intent, flags)
+-            val notification = NotificationCompat.Builder(context, NotificationHelper.Channels.HIGHPRIORITY)
++            val notification = NotificationHelper.builder(context, NotificationHelper.Channels.HIGHPRIORITY)
+                 .setContentIntent(pendingIntent)
+                 .setFullScreenIntent(pendingIntent, true)
+                 .setContentTitle(title)
+diff --git a/src/main/java/org/kde/kdeconnect/helpers/NotificationHelper.kt b/src/main/java/org/kde/kdeconnect/helpers/NotificationHelper.kt
+index ca3ad416..87e287cb 100644
+--- a/src/main/java/org/kde/kdeconnect/helpers/NotificationHelper.kt
++++ b/src/main/java/org/kde/kdeconnect/helpers/NotificationHelper.kt
+@@ -8,12 +8,17 @@ package org.kde.kdeconnect.helpers
+ import android.content.Context
+ import android.os.Build
+ import androidx.core.app.NotificationChannelCompat
++import androidx.core.app.NotificationCompat
+ import androidx.core.app.NotificationManagerCompat
+ import androidx.core.content.edit
+ import androidx.preference.PreferenceManager
+ import org.kde.kdeconnect_tp.R
+ 
+ object NotificationHelper {
++    /** Every Rust-connect notification: tinted with the chosen launcher icon's colour. */
++    fun builder(context: Context, channel: String): NotificationCompat.Builder =
++        NotificationCompat.Builder(context, channel).setColor(org.kde.kdeconnect.ui.AppIcon.current(context).swatches[1])
++
+     fun initializeChannels(context: Context) {
+         val persistentChannel = NotificationChannelCompat.Builder(Channels.PERSISTENT, NotificationManagerCompat.IMPORTANCE_MIN)
+             .setName(context.getString(R.string.notification_channel_persistent))
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/findmyphone/FindMyPhonePlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/findmyphone/FindMyPhonePlugin.kt
+index 14038301..76146d77 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/findmyphone/FindMyPhonePlugin.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/findmyphone/FindMyPhonePlugin.kt
+@@ -161,7 +161,7 @@ class FindMyPhonePlugin : Plugin() {
+     }
+ 
+     private fun createNotification(pendingIntent: PendingIntent) {
+-        val notification = NotificationCompat.Builder(context, NotificationHelper.Channels.HIGHPRIORITY)
++        val notification = NotificationHelper.builder(context, NotificationHelper.Channels.HIGHPRIORITY)
+             .setSmallIcon(R.drawable.ic_notification)
+             .setOngoing(true)
+             .setFullScreenIntent(pendingIntent, true)
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/mpris/Lyrics.kt b/src/main/java/org/kde/kdeconnect/plugins/mpris/Lyrics.kt
 new file mode 100644
 index 00000000..991d3576
@@ -391,6 +465,19 @@ index f234b425..2d58a5ef 100644
      override fun onCreateOptionsMenu(menu: Menu): Boolean {
          menu.add(0, MENU_OPEN_SETTINGS, Menu.NONE, R.string.device_menu_plugins)
          return super.onCreateOptionsMenu(menu)
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisMediaSession.kt b/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisMediaSession.kt
+index 18f9df13..5e5c5c87 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisMediaSession.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisMediaSession.kt
+@@ -340,7 +340,7 @@ class MprisMediaSession : OnSharedPreferenceChangeListener, NotificationReceiver
+             .addNextIntentWithParentStack(iOpenActivity)
+             .getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+ 
+-        val notification = NotificationCompat.Builder(context, NotificationHelper.Channels.MEDIA_CONTROL)
++        val notification = NotificationHelper.builder(context, NotificationHelper.Channels.MEDIA_CONTROL)
+ 
+         notification
+             .setAutoCancel(false)
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisNowPlayingFragment.kt b/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisNowPlayingFragment.kt
 index 17460c1a..2161e64d 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisNowPlayingFragment.kt
@@ -1528,6 +1615,19 @@ index 17460c1a..2161e64d 100644
          }
      }
  }
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisPlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisPlugin.kt
+index a9e40ea6..39e504e8 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisPlugin.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/mpris/MprisPlugin.kt
+@@ -405,7 +405,7 @@ class MprisPlugin : Plugin() {
+ 
+                     Handler(Looper.getMainLooper()).post {
+                         val notificationManager = context.getSystemService<NotificationManager>()!!
+-                        val builder = NotificationCompat.Builder(context, NotificationHelper.Channels.CONTINUEWATCHING)
++                        val builder = NotificationHelper.builder(context, NotificationHelper.Channels.CONTINUEWATCHING)
+                             .setContentTitle(context.resources.getString(R.string.kde_connect))
+                             .setSmallIcon(R.drawable.ic_play_white)
+                             .setTimeoutAfter(3000)
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/notifications/NotificationsPlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/notifications/NotificationsPlugin.kt
 index bc0efef2..e2a7f9a7 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/notifications/NotificationsPlugin.kt
@@ -1542,9 +1642,18 @@ index bc0efef2..e2a7f9a7 100644
              return
          }
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/ping/PingPlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/ping/PingPlugin.kt
-index 154d15b2..a9e72701 100644
+index 154d15b2..30162326 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/ping/PingPlugin.kt
 +++ b/src/main/java/org/kde/kdeconnect/plugins/ping/PingPlugin.kt
+@@ -64,7 +64,7 @@ class PingPlugin : Plugin() {
+ 
+         val notificationManager = context.getSystemService<NotificationManager>()!!
+ 
+-        val notification = NotificationCompat.Builder(context, NotificationHelper.Channels.DEFAULT)
++        val notification = NotificationHelper.builder(context, NotificationHelper.Channels.DEFAULT)
+             .setContentTitle(device.name)
+             .setContentText(message)
+             .setContentIntent(resultPendingIntent)
 @@ -80,13 +80,8 @@ class PingPlugin : Plugin() {
          return true
      }
@@ -1561,6 +1670,19 @@ index 154d15b2..a9e72701 100644
  
      override val supportedPacketTypes: Array<String> = arrayOf(PACKET_TYPE_PING)
  
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/receivenotifications/ReceiveNotificationsPlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/receivenotifications/ReceiveNotificationsPlugin.kt
+index 56471670..52f30d9e 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/receivenotifications/ReceiveNotificationsPlugin.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/receivenotifications/ReceiveNotificationsPlugin.kt
+@@ -70,7 +70,7 @@ class ReceiveNotificationsPlugin : Plugin() {
+         val notificationManager = context.getSystemService<NotificationManager>() ?: return true
+ 
+         val noti =
+-            NotificationCompat.Builder(context, NotificationHelper.Channels.RECEIVENOTIFICATION)
++            NotificationHelper.builder(context, NotificationHelper.Channels.RECEIVENOTIFICATION)
+                 .setContentTitle(np.getString("appName"))
+                 .setContentText(np.getString("ticker"))
+                 .setContentIntent(resultPendingIntent)
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/runcommand/CommandInfo.kt b/src/main/java/org/kde/kdeconnect/plugins/runcommand/CommandInfo.kt
 index 65ed262d..f0a846af 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/runcommand/CommandInfo.kt
@@ -2163,6 +2285,50 @@ index 52421a5a..95d9c1d7 100644
              intent.setDataAndType(contentUri, mimeType)
              intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
          } else {
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/share/ReceiveNotification.kt b/src/main/java/org/kde/kdeconnect/plugins/share/ReceiveNotification.kt
+index d743667d..103889cb 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/share/ReceiveNotification.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/share/ReceiveNotification.kt
+@@ -29,7 +29,7 @@ internal class ReceiveNotification(private val device: Device, private val jobId
+     private val notificationManager: NotificationManager = device.context.getSystemService<NotificationManager>()!!
+     private val notificationId: Int = SystemClock.elapsedRealtime().toInt()
+     private var builder: NotificationCompat.Builder =
+-        NotificationCompat.Builder(device.context, NotificationHelper.Channels.FILETRANSFER_DOWNLOAD)
++        NotificationHelper.builder(device.context, NotificationHelper.Channels.FILETRANSFER_DOWNLOAD)
+             .setSmallIcon(android.R.drawable.stat_sys_download)
+             .setAutoCancel(true)
+             .setOngoing(true)
+@@ -77,7 +77,7 @@ internal class ReceiveNotification(private val device: Device, private val jobId
+     }
+ 
+     fun setFinished(message: String) {
+-        builder = NotificationCompat.Builder(device.context, NotificationHelper.Channels.FILETRANSFER_COMPLETE)
++        builder = NotificationHelper.builder(device.context, NotificationHelper.Channels.FILETRANSFER_COMPLETE)
+         builder.setContentTitle(message)
+             .setTicker(message)
+             .setSmallIcon(android.R.drawable.stat_sys_download_done)
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/share/UploadNotification.kt b/src/main/java/org/kde/kdeconnect/plugins/share/UploadNotification.kt
+index d13aa8ae..82a918c0 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/share/UploadNotification.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/share/UploadNotification.kt
+@@ -21,7 +21,7 @@ internal class UploadNotification(private val device: Device, private val jobId:
+     private val notificationManager: NotificationManager = device.context.getSystemService<NotificationManager>()!!
+     private val notificationId: Int = SystemClock.elapsedRealtime().toInt()
+     private var builder: NotificationCompat.Builder =
+-        NotificationCompat.Builder(device.context, NotificationHelper.Channels.FILETRANSFER_UPLOAD)
++        NotificationHelper.builder(device.context, NotificationHelper.Channels.FILETRANSFER_UPLOAD)
+             .setSmallIcon(android.R.drawable.stat_sys_upload)
+             .setAutoCancel(true)
+             .setOngoing(true)
+@@ -70,7 +70,7 @@ internal class UploadNotification(private val device: Device, private val jobId:
+     }
+ 
+     fun setFinished(message: String) {
+-        builder = NotificationCompat.Builder(device.context, NotificationHelper.Channels.FILETRANSFER_UPLOAD)
++        builder = NotificationHelper.builder(device.context, NotificationHelper.Channels.FILETRANSFER_UPLOAD)
+         builder.setContentTitle(message)
+             .setTicker(message)
+             .setSmallIcon(android.R.drawable.stat_sys_upload_done)
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/usbactions/UsbActionsPlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/usbactions/UsbActionsPlugin.kt
 new file mode 100644
 index 00000000..6afeb2c4
