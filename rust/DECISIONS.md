@@ -849,4 +849,11 @@ The device page and the screens behind it follow one design (mock-up: https://cl
 - Remote input: the touchpad is a bordered panel; mouse buttons use drawn icons (left or right half filled, the wheel in the accent); Keyboard and Type and send are buttons under it instead of toolbar icons.
 - USB action labels are short (Mirror, Camera, Sound, Wi-Fi mirror) so they fit a small tile.
 
-Still to do in this design: Type and send, TV remote, the Run command list, Send files (LocalSend-like targets; folders need a relative-path field the Rust desktop rebuilds), Find my phone. Media stays as it is (ADR-034).
+- Type and send: a large text box, "Press Enter after sending" (remembered), and Send to computer. With little height (landscape with the keyboard up) it becomes one line: the text and a round Send.
+- TV remote: a round D-pad with OK in the middle; Back, Home, Speak and Close under it (beside it in landscape). Same view ids as KDE's layout.
+- Run command: each row is an icon and the name, nothing else; Add is a white button.
+- Find my phone: a pulsing bell in the accent, "<computer> is looking for this phone", and a big Found it.
+- Send files: LocalSend's idea, not its look. File, Folder, Media (the photo picker) and Clipboard fill a selection chip; each paired, reachable computer is a card, and tapping one sends; the card shows the upload's percent (`SharePlugin.sendProgress`). There is no Receive tab: the phone always receives, and the download folder is in the plugin's settings.
+- Folders: each file packet carries `relativePath` (`Trip/day1`, the picked folder's name first). The Rust desktop rebuilds it under the download folder, making each part a valid file name and dropping empty, `.` and `..` parts so nothing leaves that folder. KDE's desktop ignores the field and saves the files side by side.
+
+Media stays as it is (ADR-034).

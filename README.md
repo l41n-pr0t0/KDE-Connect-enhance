@@ -264,6 +264,12 @@ adb logcat -s KDE/RustCodec     # "Rust packet codec loaded: true"
 <img src="docs/screenshots/drawing-landscape.jpg" width="410" alt="Drawing tablet in landscape with the Ink options beside the pad">
 <img src="docs/screenshots/presentation-landscape.jpg" width="410" alt="Presentation remote in landscape: Next on the right half">
 </p>
+<p>
+<img src="docs/screenshots/send.jpg" width="200" alt="Send: File, Folder, Media, Clipboard, a picked folder and the computer to send to">
+<img src="docs/screenshots/run-command.jpg" width="200" alt="Run command: Ping, Lock, Unlock and Add">
+<img src="docs/screenshots/type-and-send.jpg" width="200" alt="Type and send: text, Press Enter after sending, Send to computer">
+<img src="docs/screenshots/find-my-phone.jpg" width="200" alt="Find my phone: a ringing bell and Found it">
+</p>
 
 Every screen also works in landscape and on tablets: the device page puts its small buttons in four columns, the
 drawing tablet's bar becomes a rail with its options beside the pad, and the presentation
@@ -294,6 +300,9 @@ not control it.
 
 ### Where things are
 
+- **Send files** works like LocalSend: pick a file, a folder, photos and videos or the
+  clipboard, then tap the computer. A folder keeps its subfolders on a Rust-connect desktop;
+  KDE Connect's own desktop receives its files side by side.
 - **Received files** go to Downloads; the gear on the device page > **Share and receive** chooses
   another folder.
 - **Run command**: the commands come from the computer; **All** opens the full list, and

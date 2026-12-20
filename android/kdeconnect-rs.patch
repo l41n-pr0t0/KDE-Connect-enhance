@@ -323,7 +323,7 @@ index ca3ad416..87e287cb 100644
          val persistentChannel = NotificationChannelCompat.Builder(Channels.PERSISTENT, NotificationManagerCompat.IMPORTANCE_MIN)
              .setName(context.getString(R.string.notification_channel_persistent))
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/digitizer/DigitizerActivity.kt b/src/main/java/org/kde/kdeconnect/plugins/digitizer/DigitizerActivity.kt
-index df516dd3..04826c23 100644
+index df516dd3..5c3eeedf 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/digitizer/DigitizerActivity.kt
 +++ b/src/main/java/org/kde/kdeconnect/plugins/digitizer/DigitizerActivity.kt
 @@ -1,164 +1,340 @@
@@ -769,7 +769,7 @@ index df516dd3..04826c23 100644
      }
  }
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/digitizer/DrawingPadView.kt b/src/main/java/org/kde/kdeconnect/plugins/digitizer/DrawingPadView.kt
-index c925f85c..1bb16da7 100644
+index c925f85c..a1905832 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/digitizer/DrawingPadView.kt
 +++ b/src/main/java/org/kde/kdeconnect/plugins/digitizer/DrawingPadView.kt
 @@ -1,5 +1,6 @@
@@ -1051,6 +1051,36 @@ index c925f85c..1bb16da7 100644
      }
 -
  }
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/findmyphone/FindMyPhoneActivity.kt b/src/main/java/org/kde/kdeconnect/plugins/findmyphone/FindMyPhoneActivity.kt
+index f0469869..ec1aa5af 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/findmyphone/FindMyPhoneActivity.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/findmyphone/FindMyPhoneActivity.kt
+@@ -45,6 +45,25 @@ class FindMyPhoneActivity : BaseActivity<ActivityFindMyPhoneBinding>() {
+         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+ 
+         binding.bFindMyPhone.setOnClickListener { finish() }
++
++        // Rust-connect (ADR-037): who is looking, and a pulse in the app icon's colour.
++        val accent = org.kde.kdeconnect.ui.AppIcon.current(this).swatches.first()
++        val name = KdeConnect.getInstance().getDevice(deviceId)?.name
++        binding.rcLooking.text = if (name != null) "$name is looking for this phone" else ""
++        (binding.rcPulse.background.mutate() as android.graphics.drawable.GradientDrawable)
++            .setStroke((2 * resources.displayMetrics.density).toInt(), accent)
++        binding.rcBell.imageTintList = android.content.res.ColorStateList.valueOf(accent)
++        binding.rcPulse.animate().cancel()
++        android.animation.ObjectAnimator.ofPropertyValuesHolder(
++            binding.rcPulse,
++            android.animation.PropertyValuesHolder.ofFloat(android.view.View.SCALE_X, 0.6f, 1.25f),
++            android.animation.PropertyValuesHolder.ofFloat(android.view.View.SCALE_Y, 0.6f, 1.25f),
++            android.animation.PropertyValuesHolder.ofFloat(android.view.View.ALPHA, 1f, 0f),
++        ).apply {
++            duration = 1400
++            repeatCount = android.animation.ValueAnimator.INFINITE
++            start()
++        }
+     }
+ 
+     override fun onStart() {
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/findmyphone/FindMyPhonePlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/findmyphone/FindMyPhonePlugin.kt
 index 14038301..76146d77 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/findmyphone/FindMyPhonePlugin.kt
@@ -1080,6 +1110,186 @@ index 14e69cd9..cee8daeb 100644
              device.sendPacket(NetworkPacket(FindMyPhonePlugin.PACKET_TYPE_FINDMYPHONE_REQUEST))
          }
      )
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/mousepad/ComposeSendActivity.kt b/src/main/java/org/kde/kdeconnect/plugins/mousepad/ComposeSendActivity.kt
+index 825704d1..8a4c798e 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/mousepad/ComposeSendActivity.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/mousepad/ComposeSendActivity.kt
+@@ -10,13 +10,42 @@ import android.os.Bundle
+ import android.widget.Toast
+ import androidx.activity.compose.setContent
+ import androidx.appcompat.app.AppCompatActivity
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.BoxWithConstraints
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.shape.CircleShape
++import androidx.compose.material3.Icon
++import androidx.compose.material3.Surface
++import androidx.compose.ui.res.painterResource
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.fillMaxHeight
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.imePadding
++import androidx.compose.foundation.selection.toggleable
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.foundation.text.BasicTextField
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Switch
++import androidx.compose.material3.Text
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.graphics.SolidColor
++import androidx.compose.ui.semantics.Role
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.text.TextStyle
++import androidx.compose.ui.unit.sp
++import org.kde.kdeconnect.ui.compose.RcPrimaryButton
++import org.kde.kdeconnect.ui.compose.rcAccent
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.safeDrawingPadding
+-import androidx.compose.material.icons.Icons
+-import androidx.compose.material.icons.filled.Send
+ import androidx.compose.material3.Scaffold
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+@@ -32,12 +61,12 @@ import androidx.core.content.edit
+ import androidx.preference.PreferenceManager
+ import org.kde.kdeconnect.KdeConnect
+ import org.kde.kdeconnect.ui.compose.KdeTextButton
+-import org.kde.kdeconnect.ui.compose.KdeTextField
+ import org.kde.kdeconnect.ui.compose.KdeTheme
+ import org.kde.kdeconnect.ui.compose.KdeTopAppBar
+ import org.kde.kdeconnect_tp.R
+ 
+ private const val INPUT_CACHE_KEY = "compose_send_input_cache"
++private const val ENTER_KEY = "rc_compose_send_enter"
+ 
+ class ComposeSendActivity : AppCompatActivity() {
+     private lateinit var plugin: MousePadPlugin
+@@ -63,13 +92,14 @@ class ComposeSendActivity : AppCompatActivity() {
+         }
+     }
+ 
+-    private fun sendComposed() {
++    private fun sendComposed(pressEnter: Boolean) {
+         if (!plugin.device.isReachable) {
+             // Keep the text so it can be sent once the device reconnects
+             Toast.makeText(this, R.string.error_not_reachable, Toast.LENGTH_SHORT).show()
+             return
+         }
+         plugin.sendText(userInput.value)
++        if (pressEnter) plugin.sendSelect()
+         clearComposeInput()
+     }
+ 
+@@ -77,9 +107,11 @@ class ComposeSendActivity : AppCompatActivity() {
+         userInput.value = String()
+     }
+ 
++    /** Rust-connect (ADR-037): the text, Enter-after-sending, one Send button. */
+     @Composable
+     private fun ComposeSendScreen() {
+         val focusRequester = remember { FocusRequester() }
++        var pressEnter by remember { mutableStateOf(prefs.getBoolean(ENTER_KEY, false)) }
+ 
+         LaunchedEffect(Unit) {
+             focusRequester.requestFocus()
+@@ -90,11 +122,11 @@ class ComposeSendActivity : AppCompatActivity() {
+                 modifier = Modifier.safeDrawingPadding(),
+                 topBar = {
+                     KdeTopAppBar(
+-                        title = stringResource(R.string.compose_send_title),
++                        title = "Type and send",
+                         navIconOnClick = { onBackPressedDispatcher.onBackPressed() },
+                         navIconDescription = getString(androidx.appcompat.R.string.abc_action_bar_up_description),
+                         actions = {
+-                            KdeTextButton(
++                            if (userInput.value.isNotEmpty()) KdeTextButton(
+                                 modifier = Modifier.padding(horizontal = 8.dp),
+                                 onClick = { clearComposeInput() },
+                                 text = stringResource(R.string.clear_compose),
+@@ -103,25 +135,59 @@ class ComposeSendActivity : AppCompatActivity() {
+                     )
+                 },
+             ) { scaffoldPadding ->
+-                Box(modifier = Modifier.padding(scaffoldPadding).fillMaxSize()) {
+-                    KdeTextField(
+-                        modifier = Modifier
+-                            .focusRequester(focusRequester)
+-                            .padding(horizontal = 16.dp)
+-                            .padding(bottom = 80.dp)
+-                            .align(Alignment.BottomStart)
+-                            .fillMaxWidth(),
+-                        input = userInput,
+-                        label = stringResource(R.string.click_here_to_type),
++                val accent = rcAccent()
++                val field: @Composable (Modifier, Boolean) -> Unit = { m, compact ->
++                    BasicTextField(
++                        value = userInput.value,
++                        onValueChange = { userInput.value = it },
++                        textStyle = TextStyle(fontSize = if (compact) 16.sp else 20.sp, color = MaterialTheme.colorScheme.onSurface),
++                        cursorBrush = SolidColor(accent),
++                        modifier = m.focusRequester(focusRequester)
++                            .clip(RoundedCornerShape(22.dp))
++                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
++                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(22.dp))
++                            .padding(horizontal = 18.dp, vertical = if (compact) 10.dp else 18.dp)
++                            .semantics { contentDescription = getString(R.string.click_here_to_type) },
+                     )
+-                    KdeTextButton(
+-                        onClick = { sendComposed() },
+-                        modifier = Modifier.padding(all = 16.dp).align(Alignment.BottomEnd),
++                }
++                val controls: @Composable () -> Unit = {
++                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()
++                        .toggleable(pressEnter, role = Role.Switch) { pressEnter = it; prefs.edit { putBoolean(ENTER_KEY, it) } }
++                        .padding(horizontal = 4.dp, vertical = 4.dp)) {
++                        Text("Press Enter after sending", fontSize = 15.sp, modifier = Modifier.weight(1f))
++                        Switch(checked = pressEnter, onCheckedChange = null)
++                    }
++                    RcPrimaryButton(
++                        text = "Send to computer",
++                        onClick = { sendComposed(pressEnter) },
+                         enabled = userInput.value.isNotEmpty(),
+-                        text = stringResource(R.string.send_compose),
+-                        iconLeft = Icons.Default.Send,
+                     )
+                 }
++                BoxWithConstraints(Modifier.padding(scaffoldPadding).fillMaxSize().imePadding().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
++                    // Little height (landscape with the keyboard up): one line, the text and a round Send.
++                    if (maxHeight < 300.dp) {
++                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxSize()) {
++                            field(Modifier.weight(1f).fillMaxHeight(), true)
++                            Surface(
++                                onClick = { sendComposed(pressEnter) },
++                                enabled = userInput.value.isNotEmpty(),
++                                shape = CircleShape,
++                                color = MaterialTheme.colorScheme.onSurface,
++                                contentColor = MaterialTheme.colorScheme.surface,
++                                modifier = Modifier.size(56.dp).semantics { contentDescription = "Send to computer" },
++                            ) {
++                                Box(contentAlignment = Alignment.Center) {
++                                    Icon(painterResource(R.drawable.rc_chevron_right), contentDescription = null)
++                                }
++                            }
++                        }
++                    } else {
++                        Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
++                            field(Modifier.weight(1f).fillMaxWidth(), false)
++                            controls()
++                        }
++                    }
++                }
+             }
+         }
+     }
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/mousepad/MousePadActivity.kt b/src/main/java/org/kde/kdeconnect/plugins/mousepad/MousePadActivity.kt
 index e1fc5037..6d2241a2 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/mousepad/MousePadActivity.kt
@@ -2480,7 +2690,7 @@ index 154d15b2..30162326 100644
      override val supportedPacketTypes: Array<String> = arrayOf(PACKET_TYPE_PING)
  
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/presenter/PresenterActivity.kt b/src/main/java/org/kde/kdeconnect/plugins/presenter/PresenterActivity.kt
-index 498a0405..ef934690 100644
+index 498a0405..b21c6e42 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/presenter/PresenterActivity.kt
 +++ b/src/main/java/org/kde/kdeconnect/plugins/presenter/PresenterActivity.kt
 @@ -6,6 +6,15 @@
@@ -3005,12 +3215,18 @@ index 90218bc8..5f20c9ad 100644
          val np = NetworkPacket(PACKET_TYPE_RUNCOMMAND_REQUEST)
          np["setup"] = true
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/runcommand/RunCommandScreen.kt b/src/main/java/org/kde/kdeconnect/plugins/runcommand/RunCommandScreen.kt
-index 981b6652..e1d4d545 100644
+index 981b6652..434f8992 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/runcommand/RunCommandScreen.kt
 +++ b/src/main/java/org/kde/kdeconnect/plugins/runcommand/RunCommandScreen.kt
-@@ -1,6 +1,26 @@
+@@ -1,6 +1,32 @@
  package org.kde.kdeconnect.plugins.runcommand
  
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.foundation.border
++import androidx.compose.material.icons.filled.Add
++import androidx.compose.material.icons.Icons
++import androidx.compose.material3.ExtendedFloatingActionButton
  import androidx.activity.OnBackPressedDispatcher
 +import androidx.compose.ui.draw.clip
 +import androidx.compose.foundation.shape.CircleShape
@@ -3035,7 +3251,12 @@ index 981b6652..e1d4d545 100644
  import androidx.compose.foundation.combinedClickable
  import androidx.compose.foundation.gestures.awaitEachGesture
  import androidx.compose.foundation.gestures.awaitFirstDown
-@@ -110,6 +130,9 @@ fun RunCommandScreen(
+@@ -106,23 +132,28 @@ fun RunCommandScreen(
+             modifier = Modifier.safeDrawingPadding(),
+             topBar = {
+                 RunCommandAppBar(
+-                    subTitle = device.name,
++                    subTitle = "",
                      onBackPressedDispatcher = onBackPressedDispatcher,
                      showClearOutput = showOutputCard,
                      onClearOutput = { plugin.clearOutput() },
@@ -3045,7 +3266,31 @@ index 981b6652..e1d4d545 100644
                  )
              },
              floatingActionButton = {
-@@ -154,85 +177,7 @@ fun RunCommandScreen(
+                 if (plugin.canAddCommand() && isReachable) {
+-                    FloatingActionButton(onClick = {
+-                        plugin.sendSetupPacket()
+-                        showDialog = true
+-                    }) {
+-                        Icon(
+-                            painterResource(R.drawable.ic_action_image_edit_24dp),
+-                            stringResource(R.string.add_command)
+-                        )
+-                    }
++                    ExtendedFloatingActionButton(
++                        onClick = {
++                            plugin.sendSetupPacket()
++                            showDialog = true
++                        },
++                        containerColor = MaterialTheme.colorScheme.onSurface,
++                        contentColor = MaterialTheme.colorScheme.surface,
++                        icon = { Icon(Icons.Default.Add, contentDescription = null) },
++                        text = { Text("Add") },
++                        modifier = Modifier.semantics { contentDescription = context.getString(R.string.add_command) },
++                    )
+                 }
+             },
+         ) {
+@@ -154,85 +185,7 @@ fun RunCommandScreen(
              }
  
              if (!commandList.isEmpty()) {
@@ -3132,7 +3377,7 @@ index 981b6652..e1d4d545 100644
              } else {
                  Column(
                      modifier = Modifier
-@@ -254,6 +199,209 @@ fun RunCommandScreen(
+@@ -254,6 +207,203 @@ fun RunCommandScreen(
      }
  }
  
@@ -3253,17 +3498,18 @@ index 981b6652..e1d4d545 100644
 +                    modifier = Modifier
 +                        .fillMaxWidth()
 +                        .indication(source, ripple())
-+                        .padding(horizontal = 20.dp, vertical = 10.dp),
++                        .padding(horizontal = 20.dp, vertical = 12.dp),
 +                    verticalAlignment = Alignment.CenterVertically,
 +                ) {
 +                Box(
-+                    Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
++                    Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
++                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp)),
 +                    contentAlignment = Alignment.Center,
 +                ) {
 +                    Icon(
 +                        painterResource(commandIcon(command)),
 +                        contentDescription = null,
-+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
++                        tint = MaterialTheme.colorScheme.onSurface,
 +                        modifier = Modifier.size(22.dp),
 +                    )
 +                }
@@ -3273,15 +3519,8 @@ index 981b6652..e1d4d545 100644
 +                        text = command.name,
 +                        maxLines = 1,
 +                        overflow = TextOverflow.Ellipsis,
-+                        style = MaterialTheme.typography.titleLarge,
-+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-+                    )
-+                    Text(
-+                        text = if (command.biometric) "Asks for your fingerprint or PIN" else command.command,
-+                        maxLines = 1,
-+                        overflow = TextOverflow.Ellipsis,
-+                        style = MaterialTheme.typography.bodyMedium,
-+                        color = Color.Gray,
++                        style = MaterialTheme.typography.titleMedium,
++                        color = MaterialTheme.colorScheme.onSurface,
 +                    )
 +                }
 +                }
@@ -3342,7 +3581,7 @@ index 981b6652..e1d4d545 100644
  @Composable
  private fun OutputCard(
      outputList: SnapshotStateList<RunCommandOutput>,
-@@ -356,6 +504,7 @@ fun RunCommandAppBar(
+@@ -356,18 +506,28 @@ fun RunCommandAppBar(
      onBackPressedDispatcher: OnBackPressedDispatcher,
      showClearOutput: Boolean,
      onClearOutput: () -> Unit,
@@ -3350,7 +3589,8 @@ index 981b6652..e1d4d545 100644
  ) {
      KdeTopAppBar(
          title = stringResource(R.string.pref_plugin_runcommand),
-@@ -363,11 +512,20 @@ fun RunCommandAppBar(
+-        subTitle = subTitle,
++        subTitle = subTitle.ifEmpty { null },
          navIconOnClick = { onBackPressedDispatcher.onBackPressed() },
          navIconDescription = stringResource(androidx.appcompat.R.string.abc_action_bar_up_description),
          actions = {
@@ -3388,6 +3628,27 @@ index 52421a5a..95d9c1d7 100644
              intent.setDataAndType(contentUri, mimeType)
              intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
          } else {
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/share/CompositeUploadFileJob.kt b/src/main/java/org/kde/kdeconnect/plugins/share/CompositeUploadFileJob.kt
+index b63cdea3..01ba73be 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/share/CompositeUploadFileJob.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/share/CompositeUploadFileJob.kt
+@@ -30,7 +30,7 @@ import org.kde.kdeconnect_tp.R
+  * @see CompositeReceiveFileJob
+  * @see Device.SendPacketStatusCallback
+  */
+-class CompositeUploadFileJob(device: Device, onFinished: (ShareJob) -> Unit)
++class CompositeUploadFileJob(device: Device, onFinished: (ShareJob) -> Unit, private val onProgress: (Int) -> Unit = {})
+     : ShareJob(device, onFinished)
+ {
+ 
+@@ -140,6 +140,7 @@ class CompositeUploadFileJob(device: Device, onFinished: (ShareJob) -> Unit)
+     }
+ 
+     private fun setProgress(progress: Int) {
++        onProgress(progress)
+         synchronized(lock) {
+             uploadNotification.setProgress(
+                 progress,
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/share/ReceiveNotification.kt b/src/main/java/org/kde/kdeconnect/plugins/share/ReceiveNotification.kt
 index d743667d..103889cb 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/share/ReceiveNotification.kt
@@ -3410,6 +3671,369 @@ index d743667d..103889cb 100644
          builder.setContentTitle(message)
              .setTicker(message)
              .setSmallIcon(android.R.drawable.stat_sys_download_done)
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/share/SendFileActivity.kt b/src/main/java/org/kde/kdeconnect/plugins/share/SendFileActivity.kt
+index b520c9af..70685a32 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/share/SendFileActivity.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/share/SendFileActivity.kt
+@@ -1,84 +1,269 @@
+ /*
+  * SPDX-FileCopyrightText: 2014 Albert Vaca Cintora <albertvaka@gmail.com>
++ * SPDX-FileCopyrightText: 2026 l41n-pr0t0
+  *
+  * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+  */
+ 
+ package org.kde.kdeconnect.plugins.share
+ 
+-import android.content.ActivityNotFoundException
+-import android.content.Intent
++import android.content.ClipboardManager
+ import android.net.Uri
+ import android.os.Bundle
+-import android.util.Log
+ import android.widget.Toast
++import androidx.activity.compose.setContent
++import androidx.activity.result.PickVisualMediaRequest
+ import androidx.activity.result.contract.ActivityResultContracts
+ import androidx.appcompat.app.AppCompatActivity
++import androidx.compose.foundation.BorderStroke
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.BoxWithConstraints
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.safeDrawingPadding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.material3.Icon
++import androidx.compose.material3.IconButton
++import androidx.compose.material3.LinearProgressIndicator
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Scaffold
++import androidx.compose.material3.Surface
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.alpha
++import androidx.compose.ui.res.painterResource
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
++import androidx.documentfile.provider.DocumentFile
++import androidx.lifecycle.lifecycleScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.withContext
++import org.kde.kdeconnect.Device
+ import org.kde.kdeconnect.KdeConnect
+ import org.kde.kdeconnect.helpers.ThreadHelper
++import org.kde.kdeconnect.ui.compose.KdeTheme
++import org.kde.kdeconnect.ui.compose.KdeTopAppBar
++import org.kde.kdeconnect.ui.compose.rcAccent
+ import org.kde.kdeconnect_tp.R
+ 
++/**
++ * Rust-connect's Send screen (ADR-037), after LocalSend's idea: pick files, a folder, photos and
++ * videos or the clipboard, then tap the computer to send to. A folder keeps its layout on the
++ * Rust desktop through `relativePath`; KDE's desktop puts its files side by side.
++ */
+ class SendFileActivity : AppCompatActivity() {
+ 
+-    private lateinit var deviceId: String
++    /** What is picked: files (with the folder each came from, for a folder) or clipboard text. */
++    private sealed interface Selection {
++        val label: String
++        data class Files(val uris: List<Uri>, val folders: Map<Uri, String>, override val label: String) : Selection
++        data class Text(val text: String) : Selection {
++            override val label get() = "Clipboard"
++        }
++    }
++
++    private var selection by mutableStateOf<Selection?>(null)
++    private var deviceId: String? = null
+ 
+-    private val chooseFilesLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+-        if (result.resultCode == RESULT_OK && result.data != null) {
+-            val data = result.data!!
+-            val uris = mutableListOf<Uri>()
++    private fun files(uris: List<Uri>, what: String) {
++        if (uris.isNotEmpty()) selection = Selection.Files(uris, emptyMap(), "${uris.size} $what${if (uris.size == 1) "" else "s"}")
++    }
+ 
+-            val uri = data.data
+-            if (uri != null) {
+-                uris.add(uri)
++    private val pickFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { files(it, "file") }
++    private val pickMedia = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { files(it, "item") }
++    private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
++        tree ?: return@registerForActivityResult
++        lifecycleScope.launch {
++            val root = DocumentFile.fromTreeUri(this@SendFileActivity, tree) ?: return@launch
++            val folders = withContext(Dispatchers.IO) {
++                buildMap { walk(root, root.name ?: "Folder", this) }
++            }
++            if (folders.isEmpty()) {
++                Toast.makeText(this@SendFileActivity, "That folder is empty", Toast.LENGTH_SHORT).show()
++            } else {
++                selection = Selection.Files(folders.keys.toList(), folders, "${root.name} · ${folders.size} files")
+             }
++        }
++    }
++
++    private fun walk(dir: DocumentFile, path: String, into: MutableMap<Uri, String>) {
++        for (f in dir.listFiles()) {
++            if (f.isDirectory) walk(f, "$path/${f.name}", into) else into[f.uri] = path
++        }
++    }
+ 
+-            val clipData = data.clipData
+-            if (clipData != null) {
+-                for (i in 0 until clipData.itemCount) {
+-                    uris.add(clipData.getItemAt(i).uri)
++    override fun onCreate(savedInstanceState: Bundle?) {
++        super.onCreate(savedInstanceState)
++        deviceId = intent.getStringExtra(EXTRA_DEVICE_ID) ?: return finish()
++        setContent { KdeTheme(this) { Screen() } }
++    }
++
++    private fun send(device: Device) {
++        val plugin = KdeConnect.getInstance().getDevicePlugin<SharePlugin>(device.deviceId) ?: return
++        when (val s = selection ?: return) {
++            is Selection.Text -> plugin.sendText(s.text)
++            // Opens every file before returning, so the picker's grants are used while we're alive.
++            is Selection.Files -> ThreadHelper.runOnNewThread { plugin.sendFiles(s.uris, folders = s.folders) }
++        }
++        selection = null
++    }
++
++    private fun clipboard() {
++        val text = getSystemService(ClipboardManager::class.java).primaryClip
++            ?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()
++        if (text.isNullOrEmpty()) Toast.makeText(this, "The clipboard is empty", Toast.LENGTH_SHORT).show()
++        else selection = Selection.Text(text)
++    }
++
++    /** Paired, reachable devices that take files; the one this screen was opened for first. */
++    private fun targets(): List<Device> = KdeConnect.getInstance().devices.values
++        .filter { it.isPaired && it.isReachable && KdeConnect.getInstance().getDevicePlugin<SharePlugin>(it.deviceId) != null }
++        .sortedBy { if (it.deviceId == deviceId) "" else it.name }
++
++    @Composable
++    private fun Screen() {
++        Scaffold(
++            modifier = Modifier.safeDrawingPadding(),
++            topBar = {
++                KdeTopAppBar(
++                    title = "Send",
++                    navIconOnClick = { onBackPressedDispatcher.onBackPressed() },
++                    navIconDescription = getString(androidx.appcompat.R.string.abc_action_bar_up_description),
++                )
++            },
++        ) { insets ->
++            BoxWithConstraints(Modifier.padding(insets).fillMaxSize()) {
++                if (maxWidth > 640.dp) {
++                    Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
++                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { Pickers() }
++                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { Nearby() }
++                    }
++                } else {
++                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
++                        Pickers()
++                        Spacer(Modifier.height(12.dp))
++                        Nearby()
++                    }
+                 }
+             }
++        }
++    }
+ 
+-            if (uris.isEmpty()) {
+-                Log.w("SendFileActivity", "No files to send?")
+-                finish()
+-            } else {
+-                ThreadHelper.runOnNewThread {
+-                    try {
+-                        KdeConnect.getInstance().getDevicePlugin<SharePlugin>(deviceId)
+-                            ?.sendFiles(uris)
+-                    } finally {
+-                        // The read permissions ACTION_GET_CONTENT grants for these URIs are tied to
+-                        // this activity's lifetime, so we can't finish() until sendFiles() has opened
+-                        // all of them -- otherwise any URI not yet opened throws a SecurityException
+-                        // ("... requires that you obtain access using ACTION_OPEN_DOCUMENT").
+-                        runOnUiThread(this::finish)
++    @Composable
++    private fun Label(text: String) {
++        Text(text.uppercase(), fontSize = 11.sp, letterSpacing = 1.4.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
++            modifier = Modifier.padding(top = 8.dp, bottom = 10.dp, start = 4.dp))
++    }
++
++    @Composable
++    private fun Pickers() {
++        Label("Selection")
++        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
++            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
++                Pick(R.drawable.rc_file, "File", Modifier.weight(1f)) { pickFiles.launch(arrayOf("*/*")) }
++                Pick(R.drawable.rc_folder, "Folder", Modifier.weight(1f)) { pickFolder.launch(null) }
++            }
++            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
++                Pick(R.drawable.rc_media, "Media", Modifier.weight(1f)) {
++                    pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
++                }
++                Pick(R.drawable.rc_clipboard, "Clipboard", Modifier.weight(1f)) { clipboard() }
++            }
++            selection?.let { s ->
++                Surface(
++                    shape = RoundedCornerShape(16.dp),
++                    color = rcAccent().copy(alpha = 0.1f),
++                    border = BorderStroke(1.dp, rcAccent()),
++                ) {
++                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp)) {
++                        Text(s.label, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
++                        IconButton(onClick = { selection = null }) {
++                            Icon(painterResource(R.drawable.ic_close), contentDescription = getString(R.string.cancel))
++                        }
+                     }
+                 }
+             }
+-        } else {
+-            finish()
+         }
+     }
+ 
+-    override fun onCreate(savedInstanceState: Bundle?) {
+-        super.onCreate(savedInstanceState)
+-
+-        deviceId = intent.getStringExtra(EXTRA_DEVICE_ID)
+-            ?: return finish()
++    @Composable
++    private fun Pick(icon: Int, label: String, modifier: Modifier, onClick: () -> Unit) {
++        Surface(
++            onClick = onClick,
++            shape = RoundedCornerShape(22.dp),
++            color = MaterialTheme.colorScheme.surfaceContainerLow,
++            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
++            modifier = modifier.height(92.dp),
++        ) {
++            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
++                Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp))
++                Text(label, fontWeight = FontWeight.SemiBold)
++            }
++        }
++    }
+ 
+-        val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+-            type = "*/*"
+-            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+-            addCategory(Intent.CATEGORY_OPENABLE)
++    @Composable
++    private fun Nearby() {
++        Label("Nearby")
++        val devices = targets()
++        if (devices.isEmpty()) {
++            Text(getString(R.string.error_not_reachable), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(4.dp))
++        }
++        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
++            for (d in devices) Target(d)
+         }
+-        try {
+-            chooseFilesLauncher.launch(
+-                Intent.createChooser(intent, getString(R.string.send_files))
+-            )
+-        } catch (_: ActivityNotFoundException) {
+-            Toast.makeText(this, R.string.no_file_browser, Toast.LENGTH_SHORT).show()
+-            finish()
++    }
++
++    @Composable
++    private fun Target(device: Device) {
++        val plugin = KdeConnect.getInstance().getDevicePlugin<SharePlugin>(device.deviceId) ?: return
++        val progress by plugin.sendProgress.collectAsState()
++        val ready = selection != null
++        Surface(
++            onClick = { send(device) },
++            enabled = ready,
++            shape = RoundedCornerShape(22.dp),
++            color = MaterialTheme.colorScheme.surfaceContainerLow,
++            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
++            modifier = Modifier.fillMaxWidth().alpha(if (ready || progress != null) 1f else 0.55f),
++        ) {
++            Column {
++                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(14.dp)) {
++                    Box(
++                        contentAlignment = Alignment.Center,
++                        modifier = Modifier.size(48.dp),
++                    ) {
++                        Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxSize()) {}
++                        Icon(painterResource(device.iconDrawable), contentDescription = null, modifier = Modifier.size(24.dp))
++                    }
++                    Spacer(Modifier.width(14.dp))
++                    Text(device.name, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
++                    progress?.let { Text("$it%", fontWeight = FontWeight.SemiBold, color = rcAccent()) }
++                        ?: Icon(painterResource(R.drawable.rc_chevron_right), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
++                }
++                progress?.let {
++                    LinearProgressIndicator(progress = { it / 100f }, color = rcAccent(), modifier = Modifier.fillMaxWidth().height(3.dp))
++                }
++            }
+         }
+     }
+ 
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/share/SharePlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/share/SharePlugin.kt
+index 4599453f..4cbfb473 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/share/SharePlugin.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/share/SharePlugin.kt
+@@ -232,9 +232,17 @@ class SharePlugin : Plugin() {
+         device.sendPacket(np)
+     }
+ 
+-    fun sendFiles(uriList: List<Uri>, onComplete: (() -> Unit)? = null) {
++    /** Rust-connect (ADR-037): percent of the files being sent, or null when nothing is. */
++    val sendProgress = kotlinx.coroutines.flow.MutableStateFlow<Int?>(null)
++
++    /** [folders]: Rust-connect's `relativePath` per file, the folder it came from (`Trip/day1`). */
++    fun sendFiles(uriList: List<Uri>, onComplete: (() -> Unit)? = null, folders: Map<Uri, String> = emptyMap()) {
+         //Read all the data early, as we only have permissions to do it while the activity is alive
+-        val packets = uriList.mapNotNull { uriToNetworkPacket(context, it, PACKET_TYPE_SHARE_REQUEST) }
++        val packets = uriList.mapNotNull { uri ->
++            uriToNetworkPacket(context, uri, PACKET_TYPE_SHARE_REQUEST)?.also { np ->
++                folders[uri]?.let { np["relativePath"] = it }
++            }
++        }
+ 
+         try {
+             if (packets.isEmpty()) {
+@@ -247,7 +255,8 @@ class SharePlugin : Plugin() {
+                 return
+             }
+ 
+-            val job = CompositeUploadFileJob(device, ::jobDone)
++            val job = CompositeUploadFileJob(device, ::jobDone) { sendProgress.value = it }
++            sendProgress.value = 0
+             job.addNetworkPackets(packets)
+             uploadFileJob = job
+             job.start()
+@@ -307,6 +316,7 @@ class SharePlugin : Plugin() {
+             receiveFileJob = null
+         } else if (job === uploadFileJob) {
+             uploadFileJob = null
++            sendProgress.value = null
+         }
+     }
+ 
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/share/UploadNotification.kt b/src/main/java/org/kde/kdeconnect/plugins/share/UploadNotification.kt
 index d13aa8ae..82a918c0 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/share/UploadNotification.kt
@@ -4372,6 +4996,57 @@ index 622702f3..13b780ec 100644
 +    val swatches = org.kde.kdeconnect.ui.AppIcon.current(androidx.compose.ui.platform.LocalContext.current).swatches
 +    return Color(if (isSystemInDarkTheme()) swatches.first() else swatches[1])
 +}
+diff --git a/src/main/java/org/kde/kdeconnect/ui/compose/RcComponents.kt b/src/main/java/org/kde/kdeconnect/ui/compose/RcComponents.kt
+new file mode 100644
+index 00000000..f4f70f39
+--- /dev/null
++++ b/src/main/java/org/kde/kdeconnect/ui/compose/RcComponents.kt
+@@ -0,0 +1,45 @@
++/*
++ * SPDX-FileCopyrightText: 2026 l41n-pr0t0
++ *
++ * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
++ */
++
++package org.kde.kdeconnect.ui.compose
++
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.Icon
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Surface
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.painter.Painter
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
++
++/** Rust-connect (ADR-037): the one white-filled action on a screen. */
++@Composable
++fun RcPrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: Painter? = null, enabled: Boolean = true) {
++    Surface(
++        onClick = onClick,
++        enabled = enabled,
++        shape = RoundedCornerShape(18.dp),
++        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.3f),
++        contentColor = MaterialTheme.colorScheme.surface,
++        modifier = modifier.fillMaxWidth().height(60.dp),
++    ) {
++        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
++            if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
++            Text(text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
++                modifier = if (icon != null) Modifier.padding(start = 10.dp) else Modifier)
++        }
++    }
++}
 diff --git a/src/main/java/org/kde/kdeconnect/ui/compose/screen/customdevices/CustomDevicesScreen.kt b/src/main/java/org/kde/kdeconnect/ui/compose/screen/customdevices/CustomDevicesScreen.kt
 index f6774dac..2b33659c 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/compose/screen/customdevices/CustomDevicesScreen.kt
@@ -4635,7 +5310,7 @@ index 6a047eda..3cce8913 100644
              }
          }
 diff --git a/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/PluginsScreen.kt b/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/PluginsScreen.kt
-index 9a2e94ed..8b3ad936 100644
+index 9a2e94ed..f89048ce 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/PluginsScreen.kt
 +++ b/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/PluginsScreen.kt
 @@ -1,142 +1,125 @@
@@ -5410,6 +6085,18 @@ index 3e7c8400..2872acfa 100644
  @KdeThemePreviews
  @Composable
  private fun PreviewCompose() {
+diff --git a/src/main/res/drawable/rc_bell_circle.xml b/src/main/res/drawable/rc_bell_circle.xml
+new file mode 100644
+index 00000000..17c59653
+--- /dev/null
++++ b/src/main/res/drawable/rc_bell_circle.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: the circle behind Find my phone's bell -->
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
++    <solid android:color="?attr/colorSurfaceContainerHigh"/>
++    <stroke android:width="1dp" android:color="?attr/colorOutlineVariant"/>
++</shape>
 diff --git a/src/main/res/drawable/rc_camera.xml b/src/main/res/drawable/rc_camera.xml
 new file mode 100644
 index 00000000..c7e7c62d
@@ -5459,6 +6146,21 @@ index 00000000..68151933
 +    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
 +        android:strokeLineCap="round" android:strokeLineJoin="round"
 +        android:pathData="M9,5l7,7 -7,7"/>
++</vector>
+diff --git a/src/main/res/drawable/rc_clipboard.xml b/src/main/res/drawable/rc_clipboard.xml
+new file mode 100644
+index 00000000..4a0cbcc4
+--- /dev/null
++++ b/src/main/res/drawable/rc_clipboard.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: clipboard -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
++        android:strokeLineCap="round" android:strokeLineJoin="round"
++        android:pathData="M9,4h6v3H9zM9,5.5H7a2,2 0,0 0,-2 2V19a2,2 0,0 0,2 2h10a2,2 0,0 0,2 -2V7.5a2,2 0,0 0,-2 -2h-2"/>
 +</vector>
 diff --git a/src/main/res/drawable/rc_cmd_lock.xml b/src/main/res/drawable/rc_cmd_lock.xml
 new file mode 100644
@@ -5511,6 +6213,48 @@ index 00000000..73aca4ef
 +    android:width="24dp" android:height="24dp"
 +    android:viewportWidth="24" android:viewportHeight="24">
 +    <path android:fillColor="#FF000000" android:pathData="M12,17c1.1,0 2,-0.9 2,-2s-0.9,-2 -2,-2 -2,0.9 -2,2 0.9,2 2,2zM18,8h-1V6c0,-2.76 -2.24,-5 -5,-5S7,3.24 7,6h1.9c0,-1.71 1.39,-3.1 3.1,-3.1 1.71,0 3.1,1.39 3.1,3.1v2H6c-1.1,0 -2,0.9 -2,2v10c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V10c0,-1.1 -0.9,-2 -2,-2zM18,20H6V10h12v10z"/>
++</vector>
+diff --git a/src/main/res/drawable/rc_dpad_bg.xml b/src/main/res/drawable/rc_dpad_bg.xml
+new file mode 100644
+index 00000000..1824632c
+--- /dev/null
++++ b/src/main/res/drawable/rc_dpad_bg.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: the TV remote's round D-pad -->
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
++    <solid android:color="?attr/colorSurfaceContainerLow"/>
++    <stroke android:width="1dp" android:color="?attr/colorOutlineVariant"/>
++</shape>
+diff --git a/src/main/res/drawable/rc_file.xml b/src/main/res/drawable/rc_file.xml
+new file mode 100644
+index 00000000..de8d6039
+--- /dev/null
++++ b/src/main/res/drawable/rc_file.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: file -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
++        android:strokeLineCap="round" android:strokeLineJoin="round"
++        android:pathData="M14,3H7a2,2 0,0 0,-2 2v14a2,2 0,0 0,2 2h10a2,2 0,0 0,2 -2V8zM14,3v5h5"/>
++</vector>
+diff --git a/src/main/res/drawable/rc_folder.xml b/src/main/res/drawable/rc_folder.xml
+new file mode 100644
+index 00000000..563e671a
+--- /dev/null
++++ b/src/main/res/drawable/rc_folder.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: folder -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
++        android:strokeLineCap="round" android:strokeLineJoin="round"
++        android:pathData="M3,7a2,2 0,0 1,2 -2h4l2,2h8a2,2 0,0 1,2 2v8a2,2 0,0 1,-2 2H5a2,2 0,0 1,-2 -2z"/>
 +</vector>
 diff --git a/src/main/res/drawable/rc_fullscreen.xml b/src/main/res/drawable/rc_fullscreen.xml
 new file mode 100644
@@ -5570,6 +6314,21 @@ index 00000000..81baf516
 +    android:tint="?attr/colorControlNormal">
 +    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
 +        android:pathData="M2,6h20v12H2zM6,10h0.01M10,10h0.01M14,10h0.01M18,10h0.01M7,14h10"/>
++</vector>
+diff --git a/src/main/res/drawable/rc_media.xml b/src/main/res/drawable/rc_media.xml
+new file mode 100644
+index 00000000..7cee2a4b
+--- /dev/null
++++ b/src/main/res/drawable/rc_media.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: photos and videos -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
++        android:strokeLineCap="round" android:strokeLineJoin="round"
++        android:pathData="M4,5h16v14H4zM4,16l5,-5 4,4 2,-2 5,5M15.5,9.5h0.01"/>
 +</vector>
 diff --git a/src/main/res/drawable/rc_mouse_left.xml b/src/main/res/drawable/rc_mouse_left.xml
 new file mode 100644
@@ -5658,6 +6417,17 @@ index 00000000..06b9c794
 +    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:pathData="M12,4a8,8 0,1 1,0 16a8,8 0,1 1,0 -16z"/>
 +    <path android:fillColor="#FFFFFFFF" android:pathData="M12,9.5a2.5,2.5 0,1 1,0 5a2.5,2.5 0,1 1,0 -5z"/>
 +</vector>
+diff --git a/src/main/res/drawable/rc_pulse_ring.xml b/src/main/res/drawable/rc_pulse_ring.xml
+new file mode 100644
+index 00000000..d1d9ee95
+--- /dev/null
++++ b/src/main/res/drawable/rc_pulse_ring.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: Find my phone's pulse; the accent colour is set in code -->
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
++    <stroke android:width="2dp" android:color="#FFFF66B3"/>
++</shape>
 diff --git a/src/main/res/drawable/rc_ring.xml b/src/main/res/drawable/rc_ring.xml
 new file mode 100644
 index 00000000..74cc48dc
@@ -5714,8 +6484,492 @@ index 00000000..618fcf25
 +    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
 +        android:pathData="M4,6h16M4,12h10M4,18h7M17,15l4,3 -4,3"/>
 +</vector>
+diff --git a/src/main/res/layout-land/activity_bigscreen.xml b/src/main/res/layout-land/activity_bigscreen.xml
+new file mode 100644
+index 00000000..7ee8c9f9
+--- /dev/null
++++ b/src/main/res/layout-land/activity_bigscreen.xml
+@@ -0,0 +1,140 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++SPDX-FileCopyrightText: 2026 l41n-pr0t0
++
++SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
++-->
++<!-- Rust-connect TV remote (ADR-037): a round D-pad with OK in the middle; Back, Home, Speak and Close under it
++     (beside it in layout-land). Same ids as KDE's, so BigscreenActivity binds unchanged. -->
++<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent">
++
++    <include layout="@layout/toolbar" android:id="@+id/toolbar_layout" />
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:gravity="center"
++        android:orientation="horizontal"
++        android:padding="16dp"
++        app:layout_behavior="@string/appbar_scrolling_view_behavior">
++
++        <FrameLayout
++            android:layout_width="288dp"
++            android:layout_height="288dp"
++            android:background="@drawable/rc_dpad_bg">
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/up_button"
++                android:layout_width="84dp"
++                android:layout_height="84dp"
++                android:layout_gravity="top|center_horizontal"
++                android:insetTop="0dp" android:insetBottom="0dp"
++                android:contentDescription="@string/bigscreen_up"
++                android:rotation="-90"
++                app:icon="@drawable/rc_chevron_right"
++                style="@style/RcDpadArrow" />
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/down_button"
++                android:layout_width="84dp"
++                android:layout_height="84dp"
++                android:layout_gravity="bottom|center_horizontal"
++                android:insetTop="0dp" android:insetBottom="0dp"
++                android:contentDescription="@string/bigscreen_down"
++                android:rotation="90"
++                app:icon="@drawable/rc_chevron_right"
++                style="@style/RcDpadArrow" />
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/left_button"
++                android:layout_width="84dp"
++                android:layout_height="84dp"
++                android:layout_gravity="start|center_vertical"
++                android:insetTop="0dp" android:insetBottom="0dp"
++                android:contentDescription="@string/bigscreen_left"
++                android:rotation="180"
++                app:icon="@drawable/rc_chevron_right"
++                style="@style/RcDpadArrow" />
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/right_button"
++                android:layout_width="84dp"
++                android:layout_height="84dp"
++                android:layout_gravity="end|center_vertical"
++                android:insetTop="0dp" android:insetBottom="0dp"
++                android:contentDescription="@string/bigscreen_right"
++                android:rotation="0"
++                app:icon="@drawable/rc_chevron_right"
++                style="@style/RcDpadArrow" />
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/select_button"
++                android:layout_width="112dp"
++                android:layout_height="112dp"
++                android:layout_gravity="center"
++                android:insetTop="0dp" android:insetBottom="0dp"
++                android:contentDescription="@string/bigscreen_select"
++                android:text="OK"
++                android:textSize="18sp"
++                android:textStyle="bold"
++                android:textColor="?attr/colorSurface"
++                app:backgroundTint="?attr/colorOnSurface"
++                app:cornerRadius="56dp" />
++        </FrameLayout>
++
++        <LinearLayout
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_marginStart="32dp"
++            android:orientation="horizontal">
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/back_button"
++                android:layout_width="96dp"
++                android:layout_height="64dp"
++                android:layout_marginHorizontal="5dp"
++                android:insetTop="0dp" android:insetBottom="0dp"
++                android:contentDescription="@string/bigscreen_back"
++                android:text="Back"
++                app:icon="@drawable/rc_chevron_left"
++                style="@style/RcTvKey" />
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/home_button"
++                android:layout_width="96dp"
++                android:layout_height="64dp"
++                android:layout_marginHorizontal="5dp"
++                android:insetTop="0dp" android:insetBottom="0dp"
++                android:contentDescription="@string/bigscreen_home"
++                android:text="Home"
++                app:icon="@drawable/ic_home_black_24dp"
++                style="@style/RcTvKey" />
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/mic_button"
++                android:layout_width="96dp"
++                android:layout_height="64dp"
++                android:layout_marginHorizontal="5dp"
++                android:insetTop="0dp" android:insetBottom="0dp"
++                android:contentDescription="@string/bigscreen_mic"
++                android:text="Speak"
++                app:icon="@drawable/ic_mic_black"
++                style="@style/RcTvKey" />
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/close_button"
++                android:layout_width="96dp"
++                android:layout_height="64dp"
++                android:layout_marginHorizontal="5dp"
++                android:insetTop="0dp" android:insetBottom="0dp"
++                android:contentDescription="@string/bigscreen_close"
++                android:text="Close"
++                app:icon="@drawable/ic_close"
++                style="@style/RcTvKey" />
++
++        </LinearLayout>
++    </LinearLayout>
++</androidx.coordinatorlayout.widget.CoordinatorLayout>
+diff --git a/src/main/res/layout/activity_bigscreen.xml b/src/main/res/layout/activity_bigscreen.xml
+index 1590d47c..d1a34b71 100644
+--- a/src/main/res/layout/activity_bigscreen.xml
++++ b/src/main/res/layout/activity_bigscreen.xml
+@@ -1,125 +1,144 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-
+ <!--
+-SPDX-FileCopyrightText: 2020 Sylvia van Os <sylvia@hackerchick.me>
++SPDX-FileCopyrightText: 2026 l41n-pr0t0
+ 
+ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+ -->
+-
+-<androidx.coordinatorlayout.widget.CoordinatorLayout
+-    xmlns:android="http://schemas.android.com/apk/res/android"
++<!-- Rust-connect TV remote (ADR-037): a round D-pad with OK in the middle; Back, Home, Speak and Close under it
++     (beside it in layout-land). Same ids as KDE's, so BigscreenActivity binds unchanged. -->
++<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:layout_width="match_parent"
+-    android:layout_height="match_parent"
+-    xmlns:tools="http://schemas.android.com/tools"
+-    tools:context="org.kde.kdeconnect.plugins.mousepad.BigscreenActivity">
++    android:layout_height="match_parent">
+ 
+     <include layout="@layout/toolbar" android:id="@+id/toolbar_layout" />
+ 
+-    <androidx.gridlayout.widget.GridLayout
++    <LinearLayout
+         android:layout_width="match_parent"
+         android:layout_height="match_parent"
+-        app:useDefaultMargins="true"
++        android:gravity="center"
++        android:orientation="vertical"
++        android:padding="16dp"
+         app:layout_behavior="@string/appbar_scrolling_view_behavior">
+ 
+-        <com.google.android.material.button.MaterialButton
+-            android:id="@+id/home_button"
+-            app:layout_column="0"
+-            app:layout_row="0"
+-            app:layout_columnWeight="1"
+-            app:layout_rowWeight="1"
+-            android:contentDescription="@string/bigscreen_home"
+-            app:iconSize="32dp"
+-            app:icon="@drawable/ic_home_black_24dp"
+-            style="@style/KdeConnectButton.IconButton" />
++        <FrameLayout
++            android:layout_width="288dp"
++            android:layout_height="288dp"
++            android:background="@drawable/rc_dpad_bg">
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/up_button"
++                android:layout_width="84dp"
++                android:layout_height="84dp"
++                android:layout_gravity="top|center_horizontal"
++                android:insetTop="0dp" android:insetBottom="0dp"
++                android:contentDescription="@string/bigscreen_up"
++                android:rotation="-90"
++                app:icon="@drawable/rc_chevron_right"
++                style="@style/RcDpadArrow" />
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/down_button"
++                android:layout_width="84dp"
++                android:layout_height="84dp"
++                android:layout_gravity="bottom|center_horizontal"
++                android:insetTop="0dp" android:insetBottom="0dp"
++                android:contentDescription="@string/bigscreen_down"
++                android:rotation="90"
++                app:icon="@drawable/rc_chevron_right"
++                style="@style/RcDpadArrow" />
+ 
+-        <com.google.android.material.button.MaterialButton
+-            android:id="@+id/up_button"
+-            app:layout_column="1"
+-            app:layout_row="0"
+-            app:layout_columnWeight="1"
+-            app:layout_rowWeight="1"
+-            android:contentDescription="@string/bigscreen_up"
+-            app:iconSize="42dp"
+-            app:icon="@drawable/outline_arrow_drop_up_24"
+-            style="@style/KdeConnectButton.IconButton" />
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/left_button"
++                android:layout_width="84dp"
++                android:layout_height="84dp"
++                android:layout_gravity="start|center_vertical"
++                android:insetTop="0dp" android:insetBottom="0dp"
++                android:contentDescription="@string/bigscreen_left"
++                android:rotation="180"
++                app:icon="@drawable/rc_chevron_right"
++                style="@style/RcDpadArrow" />
+ 
+-        <com.google.android.material.button.MaterialButton
+-            android:id="@+id/mic_button"
+-            app:layout_column="2"
+-            app:layout_columnWeight="1"
+-            app:layout_row="2"
+-            app:layout_rowWeight="1"
+-            android:contentDescription="@string/bigscreen_mic"
+-            app:iconSize="32dp"
+-            app:icon="@drawable/ic_mic_black"
+-            style="@style/KdeConnectButton.IconButton" />
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/right_button"
++                android:layout_width="84dp"
++                android:layout_height="84dp"
++                android:layout_gravity="end|center_vertical"
++                android:insetTop="0dp" android:insetBottom="0dp"
++                android:contentDescription="@string/bigscreen_right"
++                android:rotation="0"
++                app:icon="@drawable/rc_chevron_right"
++                style="@style/RcDpadArrow" />
+ 
+-        <com.google.android.material.button.MaterialButton
+-            android:id="@+id/left_button"
+-            app:layout_column="0"
+-            app:layout_row="1"
+-            app:layout_columnWeight="1"
+-            app:layout_rowWeight="1"
+-            android:contentDescription="@string/bigscreen_left"
+-            app:iconSize="42dp"
+-            app:icon="@drawable/outline_arrow_left_24"
+-            style="@style/KdeConnectButton.IconButton" />
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/select_button"
++                android:layout_width="112dp"
++                android:layout_height="112dp"
++                android:layout_gravity="center"
++                android:insetTop="0dp" android:insetBottom="0dp"
++                android:contentDescription="@string/bigscreen_select"
++                android:text="OK"
++                android:textSize="18sp"
++                android:textStyle="bold"
++                android:textColor="?attr/colorSurface"
++                app:backgroundTint="?attr/colorOnSurface"
++                app:cornerRadius="56dp" />
++        </FrameLayout>
+ 
+-        <com.google.android.material.button.MaterialButton
+-            android:id="@+id/select_button"
+-            app:layout_column="1"
+-            app:layout_row="1"
+-            app:layout_columnWeight="1"
+-            app:layout_rowWeight="1"
+-            android:contentDescription="@string/bigscreen_select"
+-            app:iconSize="32dp"
+-            app:icon="@drawable/ic_keyboard_return_black_24dp"
+-            style="@style/KdeConnectButton.IconButton" />
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="32dp"
++            android:orientation="horizontal">
+ 
+-        <com.google.android.material.button.MaterialButton
+-            android:id="@+id/right_button"
+-            app:layout_column="2"
+-            app:layout_row="1"
+-            app:layout_columnWeight="1"
+-            app:layout_rowWeight="1"
+-            android:contentDescription="@string/bigscreen_right"
+-            app:iconSize="42dp"
+-            app:icon="@drawable/outline_arrow_right_24"
+-            style="@style/KdeConnectButton.IconButton" />
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/back_button"
++                android:layout_width="0dp"
++                android:layout_height="64dp"
++                android:layout_weight="1"
++                android:layout_marginHorizontal="5dp"
++                android:insetTop="0dp" android:insetBottom="0dp"
++                android:contentDescription="@string/bigscreen_back"
++                android:text="Back"
++                app:icon="@drawable/rc_chevron_left"
++                style="@style/RcTvKey" />
+ 
+-        <com.google.android.material.button.MaterialButton
+-            android:id="@+id/down_button"
+-            app:layout_column="1"
+-            app:layout_row="2"
+-            app:layout_columnWeight="1"
+-            app:layout_rowWeight="1"
+-            android:contentDescription="@string/bigscreen_down"
+-            app:iconSize="42dp"
+-            app:icon="@drawable/outline_arrow_drop_down_24"
+-            style="@style/KdeConnectButton.IconButton"  />
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/home_button"
++                android:layout_width="0dp"
++                android:layout_height="64dp"
++                android:layout_weight="1"
++                android:layout_marginHorizontal="5dp"
++                android:insetTop="0dp" android:insetBottom="0dp"
++                android:contentDescription="@string/bigscreen_home"
++                android:text="Home"
++                app:icon="@drawable/ic_home_black_24dp"
++                style="@style/RcTvKey" />
+ 
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/mic_button"
++                android:layout_width="0dp"
++                android:layout_height="64dp"
++                android:layout_weight="1"
++                android:layout_marginHorizontal="5dp"
++                android:insetTop="0dp" android:insetBottom="0dp"
++                android:contentDescription="@string/bigscreen_mic"
++                android:text="Speak"
++                app:icon="@drawable/ic_mic_black"
++                style="@style/RcTvKey" />
+ 
+-        <com.google.android.material.button.MaterialButton
+-            android:id="@+id/back_button"
+-            app:layout_column="0"
+-            app:layout_row="2"
+-            app:layout_columnWeight="1"
+-            app:layout_rowWeight="1"
+-            android:contentDescription="@string/bigscreen_back"
+-            app:iconSize="32dp"
+-            app:icon="@drawable/ic_arrow_back_black_24dp"
+-            style="@style/KdeConnectButton.IconButton"  />
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/close_button"
++                android:layout_width="0dp"
++                android:layout_height="64dp"
++                android:layout_weight="1"
++                android:layout_marginHorizontal="5dp"
++                android:insetTop="0dp" android:insetBottom="0dp"
++                android:contentDescription="@string/bigscreen_close"
++                android:text="Close"
++                app:icon="@drawable/ic_close"
++                style="@style/RcTvKey" />
+ 
+-        <com.google.android.material.button.MaterialButton
+-            android:id="@+id/close_button"
+-            style="@style/KdeConnectButton.IconButton"
+-            android:contentDescription="@string/bigscreen_close"
+-            app:icon="@drawable/ic_close"
+-            app:iconSize="32dp"
+-            app:layout_column="2"
+-            app:layout_columnWeight="1"
+-            app:layout_row="0"
+-            app:layout_rowWeight="1" />
+-    </androidx.gridlayout.widget.GridLayout>
++        </LinearLayout>
++    </LinearLayout>
+ </androidx.coordinatorlayout.widget.CoordinatorLayout>
+diff --git a/src/main/res/layout/activity_find_my_phone.xml b/src/main/res/layout/activity_find_my_phone.xml
+index 35cf2854..4026f770 100644
+--- a/src/main/res/layout/activity_find_my_phone.xml
++++ b/src/main/res/layout/activity_find_my_phone.xml
+@@ -1,11 +1,10 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-
+ <!--
+ SPDX-FileCopyrightText: 2015 David Edmundson <kde@davidedmundson.co.uk>
+-
++SPDX-FileCopyrightText: 2026 l41n-pr0t0
+ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+ -->
+-
++<!-- Rust-connect (ADR-037): a pulsing bell, who is looking, and one big Found it. -->
+ <androidx.coordinatorlayout.widget.CoordinatorLayout
+     xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:app="http://schemas.android.com/apk/res-auto"
+@@ -16,23 +15,56 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
+ 
+     <include layout="@layout/toolbar" android:id="@+id/toolbar_layout" />
+ 
+-    <RelativeLayout
++    <LinearLayout
+         android:layout_width="match_parent"
+         android:layout_height="match_parent"
+-        android:paddingBottom="@dimen/activity_vertical_margin"
+-        android:paddingLeft="@dimen/activity_horizontal_margin"
+-        android:paddingRight="@dimen/activity_horizontal_margin"
+-        android:paddingTop="@dimen/activity_vertical_margin"
++        android:gravity="center_horizontal"
++        android:orientation="vertical"
++        android:padding="20dp"
+         app:layout_behavior="@string/appbar_scrolling_view_behavior">
+ 
+-        <androidx.appcompat.widget.AppCompatButton
++        <FrameLayout
++            android:layout_width="match_parent"
++            android:layout_height="0dp"
++            android:layout_weight="1">
++
++            <View
++                android:id="@+id/rc_pulse"
++                android:layout_width="220dp"
++                android:layout_height="220dp"
++                android:layout_gravity="center"
++                android:background="@drawable/rc_pulse_ring" />
++
++            <ImageView
++                android:id="@+id/rc_bell"
++                android:layout_width="128dp"
++                android:layout_height="128dp"
++                android:layout_gravity="center"
++                android:background="@drawable/rc_bell_circle"
++                android:padding="36dp"
++                android:src="@drawable/rc_ring"
++                android:importantForAccessibility="no" />
++        </FrameLayout>
++
++        <TextView
++            android:id="@+id/rc_looking"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_marginBottom="24dp"
++            android:gravity="center"
++            android:textAppearance="?attr/textAppearanceTitleLarge"
++            tools:text="Rust Desktop is looking for this phone" />
++
++        <com.google.android.material.button.MaterialButton
+             android:id="@+id/bFindMyPhone"
+-            android:layout_width="fill_parent"
+-            android:layout_height="fill_parent"
+-            android:layout_alignParentBottom="true"
+-            android:layout_alignParentStart="true"
++            android:layout_width="match_parent"
++            android:layout_height="72dp"
++            android:insetTop="0dp" android:insetBottom="0dp"
+             android:text="@string/findmyphone_found"
+-            android:textSize="50sp" />
+-
+-    </RelativeLayout>
++            android:textSize="20sp"
++            android:textStyle="bold"
++            android:textColor="?attr/colorSurface"
++            app:backgroundTint="?attr/colorOnSurface"
++            app:cornerRadius="22dp" />
++    </LinearLayout>
+ </androidx.coordinatorlayout.widget.CoordinatorLayout>
 diff --git a/src/main/res/layout/activity_mousepad.xml b/src/main/res/layout/activity_mousepad.xml
-index 5b45e54d..79b23cce 100644
+index 5b45e54d..e8e0c75e 100644
 --- a/src/main/res/layout/activity_mousepad.xml
 +++ b/src/main/res/layout/activity_mousepad.xml
 @@ -24,16 +24,24 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
@@ -5913,10 +7167,10 @@ index 00000000..47755e1e
 +</resources>
 diff --git a/src/main/res/values/rc_styles.xml b/src/main/res/values/rc_styles.xml
 new file mode 100644
-index 00000000..aee80c13
+index 00000000..44a6415e
 --- /dev/null
 +++ b/src/main/res/values/rc_styles.xml
-@@ -0,0 +1,16 @@
+@@ -0,0 +1,41 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<!-- Rust-connect: shared widget styles (ADR-037). -->
 +<resources>
@@ -5931,6 +7185,31 @@ index 00000000..aee80c13
 +        <item name="cornerRadius">20dp</item>
 +        <item name="android:paddingStart">0dp</item>
 +        <item name="android:paddingEnd">0dp</item>
++    </style>
++    <style name="RcDpadArrow" parent="Widget.Material3.Button.TextButton">
++        <item name="iconTint">?attr/colorOnSurface</item>
++        <item name="iconSize">34dp</item>
++        <item name="iconPadding">0dp</item>
++        <item name="iconGravity">textStart</item>
++        <item name="cornerRadius">42dp</item>
++        <item name="android:paddingStart">0dp</item>
++        <item name="android:paddingEnd">0dp</item>
++    </style>
++    <style name="RcTvKey" parent="Widget.Material3.Button">
++        <item name="backgroundTint">?attr/colorSurfaceContainerLow</item>
++        <item name="strokeColor">?attr/colorOutlineVariant</item>
++        <item name="strokeWidth">1dp</item>
++        <item name="iconTint">?attr/colorOnSurface</item>
++        <item name="iconGravity">top</item>
++        <item name="iconPadding">2dp</item>
++        <item name="iconSize">20dp</item>
++        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
++        <item name="android:textSize">11sp</item>
++        <item name="android:paddingTop">8dp</item>
++        <item name="android:paddingBottom">6dp</item>
++        <item name="android:paddingStart">0dp</item>
++        <item name="android:paddingEnd">0dp</item>
++        <item name="cornerRadius">18dp</item>
 +    </style>
 +</resources>
 diff --git a/src/main/res/values/styles.xml b/src/main/res/values/styles.xml

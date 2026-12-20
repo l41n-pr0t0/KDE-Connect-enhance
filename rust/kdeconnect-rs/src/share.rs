@@ -200,6 +200,7 @@ pub async fn receive_file(
     let _can_add_to_batch = share::receive_file_batch(&mut np);
     let now = millis(SystemTime::now()).unwrap_or(0);
     let filename = np.get_string("filename", &now.to_string());
+    let dir = &dir.join(folder_of(&np.get_string("relativePath", "")));
     tokio::fs::create_dir_all(dir).await.map_err(|e| e.to_string())?;
     let mut existing = Vec::new();
     let mut entries = tokio::fs::read_dir(dir).await.map_err(|e| e.to_string())?;
@@ -246,6 +247,17 @@ pub async fn receive_file(
     }
 }
 
+/// Rust-connect's `relativePath` (ADR-037): the folder a shared file came from, such as
+/// `Trip/day1`, rebuilt under the download folder. Each part is made a valid file name, and
+/// empty, `.` and `..` parts are dropped, so it can never leave the download folder.
+fn folder_of(relative: &str) -> PathBuf {
+    relative
+        .split(['/', '\\'])
+        .filter(|part| !matches!(*part, "" | "." | ".."))
+        .map(|part| share::find_valid_non_existing_file_name(&[], part))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -282,6 +294,11 @@ mod tests {
         let err = receive_file(packet("short.bin", 9), Some(Box::new(data)), &dir).await.unwrap_err();
         assert_eq!(err, "Size mismatch: received:5 bytes, expected: 9 bytes");
         assert!(!dir.join("short.bin").exists());
+        let mut np = packet("c.txt", 5);
+        np.set_string("relativePath", "../Trip/./day:1/");
+        let (p, _) = receive_file(np, Some(Box::new(data)), &dir).await.unwrap();
+        assert_eq!(p, dir.join("Trip").join("day_1").join("c.txt"));
+        assert_eq!(folder_of("/etc/../..\\x"), PathBuf::from("etc").join("x"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
