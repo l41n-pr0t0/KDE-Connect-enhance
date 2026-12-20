@@ -150,7 +150,7 @@ cat >"$UNIT_DIR/$UNIT" <<'EOF'
 [Unit]
 Description=KDE Connect client in Rust (kdeconnect-rs)
 Documentation=https://github.com/l41n-pr0t0/KDE-Connect-enhance
-After=network-online.target
+After=network-online.target graphical-session.target
 
 [Service]
 ExecStart=%h/.local/bin/kdeconnect-rs --control %t/kdeconnect-rs.sock

@@ -726,3 +726,27 @@ Addendum (settings screens): Settings is grouped under the same monospace sectio
 with hairline dividers, and the top-bar gear is 24 dp in the theme's icon colour. Every screen
 was checked in the emulator in Light, Dark and Black. The Black theme keeps true #000000 for
 AMOLED, on purpose.
+
+## ADR-032: The service joins the desktop session; the phone's clipboard reaches this computer
+
+Navi found mirroring, the camera and clipboard sending broken from the phone. The phone's
+requests arrived; the service failed to act on them. It starts at login (`default.target`),
+before Plasma shares its display, D-Bus address and PATH with systemd, so scrcpy had no
+display ("No available video device") and, with the bare PATH, used another adb build than
+the one serving the phone, which killed the adb server. The pointer overlay, notifications,
+typing and run commands needed the display too. Separately, the clipboard plugin kept what the
+phone sent to itself: nothing put it on this computer's clipboard.
+
+Decision: under systemd and without a display, the service watches
+`systemctl --user show-environment`; once the desktop has shared a display, it exits for
+`Restart=on-failure` to start it again with the desktop's environment (`session.rs`). One
+restart fixes every helper and the overlay alike, and a headless login is left alone. The unit
+also orders itself after `graphical-session.target`. The phone's clipboard is put on this
+computer's with `wl-copy` (Wayland) or `xclip` (X11).
+
+On the phone: one Settings. Opened from a device page (a gear in its top bar, or the
+"Settings" link at its foot), it starts with that device's plugins (switches; a plugin's own
+settings open from its row), then the app's settings. The separate Plugin settings entry opens
+it too.
+
+Checked on the Galaxy S24 Ultra: mirroring and the camera open windows from the service.

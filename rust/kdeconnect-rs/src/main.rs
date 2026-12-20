@@ -131,6 +131,7 @@ async fn main() {
     let mut mirror = args.mirror.clone();
     mirror.store = Some(args.config.clone());
     kdeconnect_rs::mirror::configure(mirror);
+    kdeconnect_rs::session::watch();
     let config = match Config::load_or_create(&args.config, args.name.as_deref()) {
         Ok(c) => Arc::new(c),
         Err(e) => {

@@ -571,7 +571,13 @@ impl Core {
                     b.current_charge, b.is_charging, b.threshold_event
                 ));
             }
-            Some(PluginEvent::Clipboard(content)) => emit(format!("clipboard {id} {}", json(&content))),
+            Some(PluginEvent::Clipboard(content)) => {
+                emit(format!("clipboard {id} {}", json(&content)));
+                // Onto this computer's clipboard too, as the desktop app does.
+                if let Err(e) = crate::session::set_clipboard(&content) {
+                    emit(format!("error clipboard {id} {}", json(&e)));
+                }
+            }
             None => {}
         }
     }

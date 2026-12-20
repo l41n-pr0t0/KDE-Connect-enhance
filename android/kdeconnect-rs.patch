@@ -557,10 +557,37 @@ index 00000000..a408270c
 +    }
 +}
 diff --git a/src/main/java/org/kde/kdeconnect/ui/DeviceFragment.kt b/src/main/java/org/kde/kdeconnect/ui/DeviceFragment.kt
-index b9bde728..cc8a3724 100644
+index b9bde728..4a692f00 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/DeviceFragment.kt
 +++ b/src/main/java/org/kde/kdeconnect/ui/DeviceFragment.kt
-@@ -145,13 +145,7 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
+@@ -97,6 +97,15 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
+         override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+             menu.clear()
+             val device = device ?: return
++            // Rust-connect: the gear, as on the device list (menu.clear() removed the activity's).
++            menu.add(R.string.settings).apply {
++                setIcon(R.drawable.rc_settings_24dp)
++                setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
++                setOnMenuItemClickListener {
++                    (activity as? MainActivity)?.openSettings()
++                    true
++                }
++            }
+ 
+             //Plugins button list
+             val menuEntries: Collection<Plugin.PluginUiMenuEntry> = if (device.isReachable) {
+@@ -111,9 +120,8 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
+                 }
+             }
+             if (device.isPaired || device.isReachable) {
+-                val intent = PluginSettingsActivity.createIntent(requireActivity(), deviceId)
+                 menu.add(R.string.device_menu_plugins).setOnMenuItemClickListener {
+-                    startActivity(intent)
++                    (activity as? MainActivity)?.openSettings()
+                     true
+                 }
+             }
+@@ -145,13 +153,7 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
              }
              if (device.isPaired) {
                  menu.add(R.string.device_menu_unpair).setOnMenuItemClickListener {
@@ -575,7 +602,7 @@ index b9bde728..cc8a3724 100644
                      true
                  }
              }
-@@ -244,7 +238,10 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
+@@ -244,7 +246,10 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
                          PairingHandler.PairState.Paired -> {
                              if (device.isReachable) {
                                  val pluginsWithButtons =
@@ -587,15 +614,13 @@ index b9bde728..cc8a3724 100644
                                  val pluginsNeedPermissions =
                                      device.pluginsWithoutPermissions.values.filter { plugin ->
                                          device.isPluginEnabled(plugin.pluginKey)
-@@ -269,7 +266,18 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
+@@ -269,7 +274,16 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
                                              childFragmentManager,
                                              null
                                          )
 -                                    }
 +                                    },
-+                                    onPluginSettings = {
-+                                        startActivity(PluginSettingsActivity.createIntent(requireActivity(), deviceId))
-+                                    },
++                                    onPluginSettings = { (activity as? MainActivity)?.openSettings() },
 +                                    onUnpair = {
 +                                        MaterialAlertDialogBuilder(requireContext())
 +                                            .setTitle("Unpair ${device.name}?")
@@ -607,7 +632,7 @@ index b9bde728..cc8a3724 100644
                                  )
                              } else {
                                  DeviceErrorScreen(
-@@ -290,6 +298,8 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
+@@ -290,6 +304,8 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
                              DevicePairingScreen(
                                  pairStatus = device.pairStatus,
                                  verificationKey = device.verificationKey ?: "",
@@ -616,7 +641,7 @@ index b9bde728..cc8a3724 100644
                                  pairMessage = pairingErrorMessage,
                                  onRequestPairing = {
                                      viewModel.setPairingErrorMessage(message =null)
-@@ -358,6 +368,16 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
+@@ -358,6 +374,16 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
      /**
       * This method tries to display status info (battery and connectivity) for the remote device.
       */
@@ -634,7 +659,7 @@ index b9bde728..cc8a3724 100644
          val batteryPlugin = device?.getPlugin<BatteryPlugin>()
          val connectivityPlugin = device?.getPlugin<ConnectivityReportPlugin>()
 diff --git a/src/main/java/org/kde/kdeconnect/ui/MainActivity.kt b/src/main/java/org/kde/kdeconnect/ui/MainActivity.kt
-index 30a12780..c229f322 100644
+index 30a12780..a0a7ae83 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/MainActivity.kt
 +++ b/src/main/java/org/kde/kdeconnect/ui/MainActivity.kt
 @@ -77,8 +77,10 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
@@ -684,17 +709,26 @@ index 30a12780..c229f322 100644
          } ?: {
              supportActionBar?.setDisplayShowHomeEnabled(false)
              supportActionBar?.setHomeButtonEnabled(false)
-@@ -263,12 +269,26 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
+@@ -263,12 +269,35 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
          return MENU_ENTRY_DEVICE_UNKNOWN
      }
  
++    /** The device whose page is open, or was when Settings opened from it. */
++    val currentDeviceId: String? get() = mCurrentDevice
++
++    /** Rust-connect: one Settings, the open device's plugins first. */
++    fun openSettings() {
++        mNavigationView.menu.performIdentifierAction(MENU_ENTRY_SETTINGS, 0)
++    }
++
 +    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-+        if (mDrawerLayout != null && mCurrentMenuEntry == MENU_ENTRY_ADD_DEVICE) {
++        // The gear on the device list and on device pages.
++        if (mDrawerLayout != null && mCurrentMenuEntry != MENU_ENTRY_SETTINGS && mCurrentMenuEntry != MENU_ENTRY_ABOUT) {
 +            menu.add(Menu.NONE, MENU_ENTRY_SETTINGS, 0, R.string.settings).apply {
 +                setIcon(R.drawable.rc_settings_24dp)
 +                setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
 +            }
-+            menu.add(Menu.NONE, MENU_ENTRY_ABOUT, 100, R.string.about)
++            if (mCurrentMenuEntry == MENU_ENTRY_ADD_DEVICE) menu.add(Menu.NONE, MENU_ENTRY_ABOUT, 100, R.string.about)
 +        }
 +        return true
 +    }
@@ -769,14 +803,37 @@ index e56706f7..03d09231 100644
          if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.N) {
              return // PacketStats not working in API < 24
 diff --git a/src/main/java/org/kde/kdeconnect/ui/SettingsFragment.kt b/src/main/java/org/kde/kdeconnect/ui/SettingsFragment.kt
-index 16d45d6f..e9d1f3fe 100644
+index 16d45d6f..68339edf 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/SettingsFragment.kt
 +++ b/src/main/java/org/kde/kdeconnect/ui/SettingsFragment.kt
-@@ -61,16 +61,17 @@ class SettingsFragment : PreferenceFragmentCompat() {
+@@ -38,6 +38,7 @@ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.launch
+ import org.kde.kdeconnect.BackgroundService
++import org.kde.kdeconnect.KdeConnect
+ import org.kde.kdeconnect.extensions.setupBottomPadding
+ import org.kde.kdeconnect.helpers.CreateFileParams
+ import org.kde.kdeconnect.helpers.CreateFileResultContract
+@@ -61,16 +62,32 @@ class SettingsFragment : PreferenceFragmentCompat() {
          val context = preferenceManager.context
          val screen = preferenceManager.createPreferenceScreen(context)
  
-+        // Rust-connect: grouped, so a setting is found by what it is about.
++        // Rust-connect: one Settings. Opened from a device, its plugins come first.
++        val device = (activity as? MainActivity)?.currentDeviceId?.let { KdeConnect.getInstance().getDevice(it) }
++        if (device != null && device.isPaired) {
++            val section = ThemeUtil.section(context, "${device.name} · plugins")
++            screen.addPreference(section)
++            val callback = object : PluginPreference.PluginPreferenceCallback {
++                override fun onStartPluginSettingsFragment(plugin: org.kde.kdeconnect.plugins.Plugin) {
++                    startActivity(PluginSettingsActivity.createIntent(requireActivity(), device.deviceId, plugin.pluginKey))
++                }
++                override fun onFinish() {}
++            }
++            org.kde.kdeconnect.plugins.PluginFactory.sortPluginList(device.supportedPlugins).forEach { key ->
++                section.addPreference(PluginPreference(context, key, device, callback))
++            }
++        }
++        // Grouped, so a setting is found by what it is about.
          listOf(
 -            deviceNamePref(context),
 -            themePref(context),
@@ -790,7 +847,7 @@ index 16d45d6f..e9d1f3fe 100644
 +            "Appearance" to listOf(themePref(context), appIconPref(context)),
 +            "This phone" to listOf(deviceNamePref(context), persistentNotificationPref(context)),
 +            "Connections" to listOf(trustedNetworkPref(context), devicesByIpPref(context), bluetoothSupportPref(context)),
-+            "Help" to listOf(exportLogsPref(context), moreSettingsPref(context)),
++            "Help" to listOf(exportLogsPref(context)),
 +        ).forEach { (title, prefs) ->
 +            val section = ThemeUtil.section(context, title)
 +            screen.addPreference(section)
@@ -799,7 +856,7 @@ index 16d45d6f..e9d1f3fe 100644
  
          preferenceScreen = screen
      }
-@@ -78,6 +79,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
+@@ -78,6 +95,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
      override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
          super.onViewCreated(view, savedInstanceState)
          listView.setupBottomPadding()
@@ -807,7 +864,7 @@ index 16d45d6f..e9d1f3fe 100644
      }
  
      override fun onDestroyView() {
-@@ -130,18 +132,32 @@ class SettingsFragment : PreferenceFragmentCompat() {
+@@ -130,18 +148,32 @@ class SettingsFragment : PreferenceFragmentCompat() {
          key = KEY_APP_THEME
          setTitle(R.string.theme_dialog_title)
          setDialogTitle(R.string.theme_dialog_title)
@@ -1253,7 +1310,7 @@ index 6a047eda..3cce8913 100644
              }
          }
 diff --git a/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/PluginsScreen.kt b/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/PluginsScreen.kt
-index 9a2e94ed..6de7da2e 100644
+index 9a2e94ed..96fcde48 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/PluginsScreen.kt
 +++ b/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/PluginsScreen.kt
 @@ -6,6 +6,15 @@
@@ -1332,7 +1389,7 @@ index 9a2e94ed..6de7da2e 100644
 +                modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 32.dp),
 +                horizontalArrangement = Arrangement.SpaceBetween,
 +            ) {
-+                TextButton(onClick = onPluginSettings) { Text("Plugin settings", color = MaterialTheme.colorScheme.onSurfaceVariant) }
++                TextButton(onClick = onPluginSettings) { Text("Settings", color = MaterialTheme.colorScheme.onSurfaceVariant) }
 +                TextButton(onClick = onUnpair) { Text("Unpair", textDecoration = TextDecoration.Underline, color = MaterialTheme.colorScheme.onSurface) }
 +            }
          }

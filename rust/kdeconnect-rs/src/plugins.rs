@@ -1,5 +1,6 @@
 //! The wave-1 plugins: `PingPlugin`, `BatteryPlugin` and `ClipboardPlugin`, with
-//! `ClipboardListener` reduced to the client's own clipboard (there is no system clipboard).
+//! `ClipboardListener` reduced to the client's own clipboard; what the other device sends is also
+//! put on this computer's clipboard (`session::set_clipboard`).
 
 use api_rs::port::NetworkPacket;
 use sftpapi_rs::port::sftp;
