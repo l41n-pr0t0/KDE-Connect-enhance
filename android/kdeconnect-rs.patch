@@ -322,6 +322,735 @@ index ca3ad416..87e287cb 100644
      fun initializeChannels(context: Context) {
          val persistentChannel = NotificationChannelCompat.Builder(Channels.PERSISTENT, NotificationManagerCompat.IMPORTANCE_MIN)
              .setName(context.getString(R.string.notification_channel_persistent))
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/digitizer/DigitizerActivity.kt b/src/main/java/org/kde/kdeconnect/plugins/digitizer/DigitizerActivity.kt
+index df516dd3..04826c23 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/digitizer/DigitizerActivity.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/digitizer/DigitizerActivity.kt
+@@ -1,164 +1,340 @@
+ /*
+  * SPDX-FileCopyrightText: 2025 Martin Sh <hemisputnik@proton.me>
++ * SPDX-FileCopyrightText: 2026 l41n-pr0t0
+  *
+  * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+  */
+ 
+ package org.kde.kdeconnect.plugins.digitizer
+ 
+-import android.annotation.SuppressLint
++import android.content.SharedPreferences
+ import android.os.Bundle
+-import android.view.Gravity
+-import android.view.Menu
+-import android.view.MenuItem
+-import android.view.MotionEvent
+-import android.view.View
+-import android.widget.FrameLayout
+-import androidx.activity.OnBackPressedCallback
++import android.view.WindowManager
+ import androidx.activity.addCallback
++import androidx.activity.compose.setContent
++import androidx.appcompat.app.AppCompatActivity
++import androidx.compose.animation.AnimatedVisibility
++import androidx.compose.animation.fadeIn
++import androidx.compose.animation.fadeOut
++import androidx.compose.foundation.BorderStroke
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.BoxWithConstraints
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxHeight
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.safeDrawingPadding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.layout.widthIn
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.material3.Icon
++import androidx.compose.material3.IconButton
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Surface
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.toArgb
++import androidx.compose.ui.res.painterResource
++import androidx.compose.ui.semantics.Role
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.role
++import androidx.compose.ui.semantics.selected
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
++import androidx.compose.ui.viewinterop.AndroidView
++import androidx.core.content.edit
+ import androidx.core.view.WindowCompat
+ import androidx.core.view.WindowInsetsCompat
+ import androidx.core.view.WindowInsetsControllerCompat
+ import org.kde.kdeconnect.KdeConnect
+-import org.kde.kdeconnect.base.BaseActivity
+-import org.kde.kdeconnect.extensions.viewBinding
+-import org.kde.kdeconnect.ui.PluginSettingsActivity
+-import org.kde.kdeconnect.ui.compose.components.addDeviceDisconnectedOverlay
++import org.kde.kdeconnect.ui.compose.KdeTheme
++import org.kde.kdeconnect.ui.compose.components.DeviceDisconnectedOverlay
++import org.kde.kdeconnect.ui.compose.rcAccent
+ import org.kde.kdeconnect_tp.R
+-import org.kde.kdeconnect_tp.databinding.ActivityDigitizerBinding
+ import kotlin.math.roundToInt
+ 
+-class DigitizerActivity : BaseActivity<ActivityDigitizerBinding>(), DrawingPadView.EventListener {
+-    override val binding: ActivityDigitizerBinding by viewBinding(ActivityDigitizerBinding::inflate)
+-
+-    private lateinit var fullscreenBackCallback: OnBackPressedCallback
+-
++/** Rust-connect drawing tablet (ADR-037): Finger and Pen modes, fading ink, options beside the pad. */
++class DigitizerActivity : AppCompatActivity(), DrawingPadView.EventListener {
+     private lateinit var plugin: DigitizerPlugin
++    private lateinit var prefs: SharedPreferences
++    private var pad: DrawingPadView? = null
++
++    private var mode by mutableStateOf(DrawingPadView.Mode.Finger)
++    private var ink by mutableStateOf(DrawingPadView.Ink.Fades)
++    private var fadeMs by mutableStateOf(1000L)
++    private var fingersPoint by mutableStateOf(true)
++    private var optionsOpen by mutableStateOf(false)
++    private var fullscreen by mutableStateOf(false)
++    private var hint by mutableStateOf(true)
+ 
+     override fun onCreate(savedInstanceState: Bundle?) {
+         super.onCreate(savedInstanceState)
+-
++        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+         plugin = KdeConnect.getInstance().getDevicePlugin<DigitizerPlugin>(intent.getStringExtra(EXTRA_DEVICE_ID))
+             ?: return finish()
+-        binding.root.addDeviceDisconnectedOverlay(plugin.device)
+-
+-        setSupportActionBar(binding.toolbarLayout.toolbar)
+-        supportActionBar!!.setDisplayHomeAsUpEnabled(true)
+-        supportActionBar!!.setDisplayShowHomeEnabled(true)
+-
+-        binding.drawingPad.eventListener = this
+-
+-        @SuppressLint("ClickableViewAccessibility")
+-        binding.buttonDraw.setOnTouchListener { _, event ->
+-            when (event.action) {
+-                MotionEvent.ACTION_DOWN -> {
+-                    binding.drawingPad.fingerTouchEventsEnabled = true
+-                    true
+-                }
+-                MotionEvent.ACTION_UP -> {
+-                    binding.drawingPad.fingerTouchEventsEnabled = false
+-                    true
+-                }
+-                else -> false
++        prefs = plugin.preferences
++        mode = if (prefs.getString(KEY_MODE, "finger") == "pen") DrawingPadView.Mode.Pen else DrawingPadView.Mode.Finger
++        ink = when (prefs.getString(KEY_INK, "fades")) { "stays" -> DrawingPadView.Ink.Stays; "hidden" -> DrawingPadView.Ink.Hidden; else -> DrawingPadView.Ink.Fades }
++        fadeMs = prefs.getString(KEY_FADE, "1000")?.toLongOrNull() ?: 1000L
++        fingersPoint = prefs.getString(KEY_PEN_FINGERS, "pointer") != "ignore"
++        onBackPressedDispatcher.addCallback(this) {
++            when {
++                optionsOpen -> optionsOpen = false
++                fullscreen -> applyFullscreen(false)
++                else -> finish()
+             }
+         }
+-
+-        fullscreenBackCallback = onBackPressedDispatcher.addCallback(this) {
+-            disableFullscreen()
+-        }
++        setContent { KdeTheme(this) { Screen() } }
+     }
+ 
+-    private fun enableFullscreen() {
+-        val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
+-        windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
++    private fun save() = prefs.edit {
++        putString(KEY_MODE, if (mode == DrawingPadView.Mode.Pen) "pen" else "finger")
++        putString(KEY_INK, ink.name.lowercase())
++        putString(KEY_FADE, fadeMs.toString())
++        putString(KEY_PEN_FINGERS, if (fingersPoint) "pointer" else "ignore")
++    }
+ 
+-        supportActionBar!!.hide()
+-        windowInsetsController.hide(WindowInsetsCompat.Type.systemBars())
++    private fun applyFullscreen(on: Boolean) {
++        fullscreen = on
++        val c = WindowCompat.getInsetsController(window, window.decorView)
++        c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
++        if (on) c.hide(WindowInsetsCompat.Type.systemBars()) else c.show(WindowInsetsCompat.Type.systemBars())
++    }
+ 
+-        fullscreenBackCallback.isEnabled = true
++    override fun onStop() {
++        super.onStop()
++        if (::plugin.isInitialized) plugin.endSession()
+     }
+ 
+-    private fun disableFullscreen() {
+-        val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
+-        windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
++    private fun startSession(view: DrawingPadView) = view.post {
++        plugin.startSession(
++            view.width, view.height,
++            (resources.displayMetrics.xdpi * INCHES_TO_MM).roundToInt(),
++            (resources.displayMetrics.ydpi * INCHES_TO_MM).roundToInt(),
++        )
++    }
+ 
+-        supportActionBar!!.show()
+-        windowInsetsController.show(WindowInsetsCompat.Type.systemBars())
++    override fun onToolEvent(event: ToolEvent) {
++        if (hint) hint = false
++        plugin.reportEvent(event)
++    }
+ 
+-        fullscreenBackCallback.isEnabled = false
++    override fun onPenSeen() {
++        mode = DrawingPadView.Mode.Pen
++        save()
+     }
+ 
+-    override fun onSupportNavigateUp(): Boolean {
+-        onBackPressedDispatcher.onBackPressed()
+-        return true
++    @Composable
++    private fun Screen() {
++        val accent = rcAccent()
++        BoxWithConstraints(Modifier.fillMaxSize().then(if (fullscreen) Modifier else Modifier.safeDrawingPadding())) {
++            val landscape = maxWidth > maxHeight
++            if (landscape) {
++                Row(Modifier.fillMaxSize()) {
++                    Bar(vertical = true, accent = accent)
++                    Pad(Modifier.weight(1f).fillMaxHeight(), accent)
++                    if (optionsOpen) Options(Modifier.width(320.dp).fillMaxHeight())
++                }
++            } else {
++                Column(Modifier.fillMaxSize()) {
++                    Pad(Modifier.weight(1f).fillMaxWidth(), accent)
++                    if (optionsOpen) Options(Modifier.fillMaxWidth())
++                    Bar(vertical = false, accent = accent)
++                }
++            }
++            DeviceDisconnectedOverlay(plugin.device)
++        }
+     }
+ 
+-    override fun onStart() {
+-        super.onStart()
+-        // During onStart, the views aren't laid out yet.
+-        // We must wait a frame for the view to get laid out before we can query its size.
+-        binding.drawingPad.post {
+-            plugin.startSession(
+-                binding.drawingPad.width,
+-                binding.drawingPad.height,
+-                (resources.displayMetrics.xdpi * INCHES_TO_MM).roundToInt(),
+-                (resources.displayMetrics.ydpi * INCHES_TO_MM).roundToInt()
++    @Composable
++    private fun Pad(modifier: Modifier, accent: Color) {
++        Box(modifier) {
++            AndroidView(
++                factory = { ctx ->
++                    DrawingPadView(ctx, null).also {
++                        it.eventListener = this@DigitizerActivity
++                        pad = it
++                        it.addOnLayoutChangeListener { v, l, t, r, b, ol, ot, or, ob ->
++                            if (r - l != or - ol || b - t != ob - ot) startSession(v as DrawingPadView)
++                        }
++                    }
++                },
++                update = {
++                    it.mode = mode
++                    it.ink = ink
++                    it.fadeAfterMs = fadeMs
++                    it.fingersMovePointer = fingersPoint
++                    it.inkColor = accent.toArgb()
++                },
++                modifier = Modifier.fillMaxSize(),
+             )
++            AnimatedVisibility(
++                visible = hint && mode == DrawingPadView.Mode.Finger,
++                enter = fadeIn(), exit = fadeOut(),
++                modifier = Modifier.align(Alignment.TopCenter).padding(top = 14.dp),
++            ) {
++                Surface(
++                    shape = RoundedCornerShape(16.dp),
++                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
++                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
++                ) {
++                    Text("One finger draws · two fingers move the pointer", fontSize = 12.sp,
++                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
++                }
++            }
+         }
++    }
+ 
+-        val prefHideDrawButton = plugin.preferences.getBoolean(getString(R.string.digitizer_preference_key_hide_draw_button), false)
+-        if (prefHideDrawButton) {
+-            binding.buttonDraw.visibility = View.GONE
++    /** Back, Finger/Pen, ink, full screen: a rail in landscape, a bar in portrait. */
++    @Composable
++    private fun Bar(vertical: Boolean, accent: Color) {
++        val top: @Composable () -> Unit = {
++            IconButton(onClick = { onBackPressedDispatcher.onBackPressed() }) {
++                Icon(painterResource(R.drawable.ic_arrow_back_black_24dp), contentDescription = getString(androidx.appcompat.R.string.abc_action_bar_up_description))
++            }
++            ModeSwitch(vertical)
++            ToolButton(R.drawable.rc_ink, "Ink", selected = optionsOpen, tint = accent) { optionsOpen = !optionsOpen }
+         }
+-
+-        binding.buttonDraw.layoutParams = (binding.buttonDraw.layoutParams as FrameLayout.LayoutParams).also {
+-            @SuppressLint("RtlHardcoded")
+-            when (plugin.preferences.getString(getString(R.string.digitizer_preference_key_draw_button_side), "bottom_left")) {
+-                "top_left" -> it.gravity = Gravity.TOP or Gravity.LEFT
+-                "top_right" -> it.gravity = Gravity.TOP or Gravity.RIGHT
+-                "bottom_left" -> it.gravity = Gravity.BOTTOM or Gravity.LEFT
+-                "bottom_right" -> it.gravity = Gravity.BOTTOM or Gravity.RIGHT
++        val end: @Composable () -> Unit = {
++            IconButton(onClick = { applyFullscreen(!fullscreen) }) {
++                Icon(painterResource(if (fullscreen) R.drawable.rc_fullscreen_exit else R.drawable.rc_fullscreen),
++                    contentDescription = if (fullscreen) "Leave full screen" else "Full screen")
+             }
+         }
++        Surface(color = MaterialTheme.colorScheme.surface) {
++            if (vertical) Column(
++                horizontalAlignment = Alignment.CenterHorizontally,
++                verticalArrangement = Arrangement.spacedBy(8.dp),
++                modifier = Modifier.fillMaxHeight().width(88.dp).padding(vertical = 8.dp),
++            ) { top(); Spacer(Modifier.weight(1f)); end() }
++            else Row(
++                verticalAlignment = Alignment.CenterVertically,
++                horizontalArrangement = Arrangement.spacedBy(8.dp),
++                modifier = Modifier.fillMaxWidth().height(80.dp).padding(horizontal = 8.dp),
++            ) { top(); Spacer(Modifier.weight(1f)); end() }
++        }
+     }
+ 
+-    override fun onStop() {
+-        super.onStop()
+-        if (::plugin.isInitialized) {
+-            plugin.endSession()
++    @Composable
++    private fun ModeSwitch(vertical: Boolean) {
++        Surface(
++            shape = RoundedCornerShape(18.dp),
++            color = MaterialTheme.colorScheme.surfaceContainerLow,
++            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
++        ) {
++            val content: @Composable () -> Unit = {
++                ModeButton(DrawingPadView.Mode.Finger, R.drawable.ic_finger_24dp, "Finger")
++                ModeButton(DrawingPadView.Mode.Pen, R.drawable.rc_pen, "Pen")
++            }
++            if (vertical) Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
++            else Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) { content() }
+         }
+     }
+ 
+-    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
+-        val inflater = menuInflater
+-        inflater.inflate(R.menu.menu_digitizer, menu)
+-        return true
++    @Composable
++    private fun ModeButton(m: DrawingPadView.Mode, icon: Int, label: String) {
++        val on = mode == m
++        Surface(
++            onClick = { mode = m; save(); pad?.clearInk() },
++            shape = RoundedCornerShape(14.dp),
++            color = if (on) MaterialTheme.colorScheme.onSurface else Color.Transparent,
++            contentColor = if (on) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant,
++            modifier = Modifier.size(width = 60.dp, height = 56.dp).semantics { role = Role.RadioButton; selected = on },
++        ) {
++            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
++                Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
++                Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
++            }
++        }
+     }
+ 
+-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+-        return when (item.itemId) {
+-            R.id.menu_fullscreen -> {
+-                enableFullscreen()
+-                true
++    @Composable
++    private fun ToolButton(icon: Int, label: String, selected: Boolean, tint: Color, onClick: () -> Unit) {
++        Surface(
++            onClick = onClick,
++            shape = RoundedCornerShape(14.dp),
++            color = if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
++            modifier = Modifier.size(width = 64.dp, height = 56.dp).semantics { contentDescription = "Ink options" },
++        ) {
++            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
++                Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
++                Text(label, fontSize = 11.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+             }
+-            R.id.menu_open_settings -> {
+-                startActivity(PluginSettingsActivity.createIntent(this, plugin.device.deviceId, DigitizerPlugin::class.java.simpleName))
+-                true
+-            }
+-            else -> super.onOptionsItemSelected(item)
+         }
+     }
+ 
+-    override fun onToolEvent(event: ToolEvent) {
+-        plugin.reportEvent(event)
++    @Composable
++    private fun Options(modifier: Modifier) {
++        Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = modifier) {
++            Column(
++                verticalArrangement = Arrangement.spacedBy(14.dp),
++                modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp).widthIn(max = 520.dp),
++            ) {
++                Segments("Ink on this phone", listOf("Fades", "Stays", "Hidden"), ink.ordinal) {
++                    ink = DrawingPadView.Ink.entries[it]; save(); pad?.clearInk()
++                }
++                if (ink == DrawingPadView.Ink.Fades) {
++                    val fades = listOf(500L, 1000L, 2000L)
++                    Segments("Fades after", listOf("0.5 s", "1 s", "2 s"), fades.indexOf(fadeMs).coerceAtLeast(0)) {
++                        fadeMs = fades[it]; save()
++                    }
++                }
++                Segments("Fingers in pen mode", listOf("Move pointer", "Ignored"), if (fingersPoint) 0 else 1) {
++                    fingersPoint = it == 0; save()
++                }
++            }
++        }
+     }
+ 
+-    override fun onFingerTouchEvent(touching: Boolean) {
+-        binding.buttonDraw.isEnabled = touching
++    @Composable
++    private fun Segments(title: String, options: List<String>, selected: Int, onPick: (Int) -> Unit) {
++        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
++            Text(title.uppercase(), fontSize = 10.sp, letterSpacing = 1.2.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
++            Surface(
++                shape = RoundedCornerShape(14.dp),
++                color = MaterialTheme.colorScheme.surfaceContainerLow,
++                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
++            ) {
++                Row(Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
++                    options.forEachIndexed { i, o ->
++                        val on = i == selected
++                        Surface(
++                            onClick = { onPick(i) },
++                            shape = RoundedCornerShape(10.dp),
++                            color = if (on) MaterialTheme.colorScheme.onSurface else Color.Transparent,
++                            contentColor = if (on) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurfaceVariant,
++                            modifier = Modifier.weight(1f).height(40.dp).semantics { role = Role.RadioButton; this.selected = on },
++                        ) {
++                            Box(contentAlignment = Alignment.Center) { Text(o, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
++                        }
++                    }
++                }
++            }
++        }
+     }
+ 
+     companion object {
+         const val EXTRA_DEVICE_ID = "deviceId"
+         private const val INCHES_TO_MM = 0.0393701
++        const val KEY_MODE = "rc_digitizer_mode"
++        const val KEY_INK = "rc_digitizer_ink"
++        const val KEY_FADE = "rc_digitizer_fade_ms"
++        const val KEY_PEN_FINGERS = "rc_digitizer_pen_fingers"
+     }
+ }
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/digitizer/DrawingPadView.kt b/src/main/java/org/kde/kdeconnect/plugins/digitizer/DrawingPadView.kt
+index c925f85c..1bb16da7 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/digitizer/DrawingPadView.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/digitizer/DrawingPadView.kt
+@@ -1,5 +1,6 @@
+ /*
+  * SPDX-FileCopyrightText: 2025 Martin Sh <hemisputnik@proton.me>
++ * SPDX-FileCopyrightText: 2026 l41n-pr0t0
+  *
+  * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+  */
+@@ -11,150 +12,163 @@ import android.content.Context
+ import android.graphics.Canvas
+ import android.graphics.Color
+ import android.graphics.Paint
++import android.os.SystemClock
+ import android.util.AttributeSet
+-import android.util.TypedValue
+ import android.view.MotionEvent
+ import android.view.View
+ import com.google.android.material.R
+ import com.google.android.material.color.MaterialColors
+-import kotlin.math.ceil
+ import kotlin.math.roundToInt
+ 
++/**
++ * Rust-connect drawing pad (ADR-037).
++ * - [Mode.Finger]: one finger draws; a second finger lifts the pen and the fingers move the pointer.
++ * - [Mode.Pen]: only a pen draws; fingers move the pointer or are ignored ([fingersMovePointer]).
++ * What is drawn shows here in the accent colour and, with [Ink.Fades], fades after [fadeAfterMs]:
++ * the computer keeps the drawing, so this screen stays clean.
++ */
+ class DrawingPadView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
+-    private fun mmToPixels(mm: Float): Float =
+-        TypedValue.applyDimension(
+-            TypedValue.COMPLEX_UNIT_MM,
+-            mm,
+-            resources.displayMetrics
+-        )
+-
+-    val gridSpacing = mmToPixels(5.0f)
+-    val gridOffset = mmToPixels(2.5f)
+-
+-    val backgroundPaint = Paint().apply {
+-        color = MaterialColors.getColor(this@DrawingPadView, R.attr.colorSurfaceContainer, Color.WHITE)
+-        style = Paint.Style.FILL
+-    }
++    enum class Mode { Finger, Pen }
++    enum class Ink { Fades, Stays, Hidden }
++
++    var mode = Mode.Finger
++    var ink = Ink.Fades
++    var fadeAfterMs = 1000L
++    var fingersMovePointer = true
++    var inkColor = Color.MAGENTA
++    var eventListener: EventListener? = null
+ 
+-    val linePaint = Paint().apply {
+-        color = MaterialColors.getColor(this@DrawingPadView, R.attr.colorOutlineVariant, Color.WHITE)
++    private val density = resources.displayMetrics.density
++    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        color = MaterialColors.getColor(this@DrawingPadView, R.attr.colorOutlineVariant, Color.GRAY)
++    }
++    private val inkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+         style = Paint.Style.STROKE
+-        strokeWidth = 1.0f
++        strokeCap = Paint.Cap.ROUND
+     }
+ 
+-    var eventListener: EventListener? = null
+-    var fingerTouchEventsEnabled: Boolean = false
++    /** A point of ink: where, how hard, and when it was drawn; [start] begins a new line. */
++    private class Dot(val x: Float, val y: Float, val pressure: Float, val time: Long, val start: Boolean)
++    private val dots = ArrayDeque<Dot>()
++    private var drawing = false
++    private var pointing = false
+ 
+-    private fun convertTool(motionEventTool: Int): ToolEvent.Tool =
+-        when (motionEventTool) {
+-            MotionEvent.TOOL_TYPE_ERASER -> ToolEvent.Tool.Rubber
+-            else -> ToolEvent.Tool.Pen
+-        }
++    private fun send(event: ToolEvent) = eventListener?.onToolEvent(event)
++
++    private fun isPen(event: MotionEvent, i: Int = 0) = event.getToolType(i).let {
++        it == MotionEvent.TOOL_TYPE_STYLUS || it == MotionEvent.TOOL_TYPE_ERASER
++    }
++
++    private fun tool(event: MotionEvent) =
++        if (event.getToolType(0) == MotionEvent.TOOL_TYPE_ERASER) ToolEvent.Tool.Rubber else ToolEvent.Tool.Pen
+ 
+     override fun onHoverEvent(event: MotionEvent): Boolean {
+-        when (event.action) {
+-            MotionEvent.ACTION_HOVER_ENTER -> eventListener?.onToolEvent(
+-                ToolEvent(
+-                    active = true,
+-                    x = event.x.roundToInt(),
+-                    y = event.y.roundToInt()
+-                )
+-            )
+-
+-            MotionEvent.ACTION_HOVER_EXIT -> eventListener?.onToolEvent(
+-                ToolEvent(
+-                    active = false,
+-                )
+-            )
+-
+-            MotionEvent.ACTION_HOVER_MOVE -> eventListener?.onToolEvent(
+-                ToolEvent(
+-                    tool = convertTool(event.getToolType(0)),
+-                    x = event.x.roundToInt(),
+-                    y = event.y.roundToInt()
+-                )
+-            )
++        when (event.actionMasked) {
++            MotionEvent.ACTION_HOVER_ENTER, MotionEvent.ACTION_HOVER_MOVE ->
++                send(ToolEvent(active = true, tool = tool(event), x = event.x.roundToInt(), y = event.y.roundToInt()))
++            MotionEvent.ACTION_HOVER_EXIT -> send(ToolEvent(active = false))
+         }
+         return true
+     }
+ 
+-    private fun findPressure(event: MotionEvent): Double =
+-        if (event.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER)
+-            // We report constant 1.0 pressure for fingers, since most devices can't report
+-            // pressure for fingers (so they report a constant 0.001).
+-            if (fingerTouchEventsEnabled) 1.0
+-            else 0.0
+-        else
+-            event.pressure.toDouble()
+-
+     @SuppressLint("ClickableViewAccessibility")
+     override fun onTouchEvent(event: MotionEvent): Boolean {
+-        val toolType = event.getToolType(0)
++        if (isPen(event) && mode == Mode.Finger) eventListener?.onPenSeen()
++        val pen = isPen(event)
++        when {
++            pen -> penOrDraw(event, event.pressure.toDouble())
++            mode == Mode.Finger && event.pointerCount == 1 && !pointing -> penOrDraw(event, 1.0)
++            mode == Mode.Pen && !fingersMovePointer -> Unit
++            else -> point(event)
++        }
++        if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) pointing = false
++        return true
++    }
+ 
+-        when (event.action) {
++    /** Draws: down, move and up of one finger or the pen. */
++    private fun penOrDraw(event: MotionEvent, pressure: Double) {
++        val x = event.x.roundToInt()
++        val y = event.y.roundToInt()
++        when (event.actionMasked) {
+             MotionEvent.ACTION_DOWN -> {
+-                eventListener?.onToolEvent(
+-                    ToolEvent(
+-                        active = true,
+-                        touching = toolType != MotionEvent.TOOL_TYPE_FINGER,
+-                        tool = convertTool(toolType),
+-                        x = event.x.roundToInt(),
+-                        y = event.y.roundToInt(),
+-                        pressure = findPressure(event)
+-                    )
+-                )
+-
+-                if (toolType == MotionEvent.TOOL_TYPE_FINGER)
+-                    eventListener?.onFingerTouchEvent(true)
++                drawing = true
++                send(ToolEvent(active = true, touching = true, tool = tool(event), x = x, y = y, pressure = pressure))
++                addInk(event.x, event.y, pressure, start = true)
+             }
+-
+-            MotionEvent.ACTION_UP -> {
+-                eventListener?.onToolEvent(
+-                    ToolEvent(
+-                        // If the finger is lifted from the screen,
+-                        // we consider the device as "not tracking the tool".
+-                        active = toolType != MotionEvent.TOOL_TYPE_FINGER,
+-                        touching = false,
+-                    )
+-                )
+-
+-                if (toolType == MotionEvent.TOOL_TYPE_FINGER)
+-                    eventListener?.onFingerTouchEvent(false)
+-
+-                // Set this variable to `false` if the user stopped drawing without first letting go
+-                // of the "draw" button.
+-                fingerTouchEventsEnabled = false
++            MotionEvent.ACTION_MOVE -> if (drawing) {
++                for (h in 0 until event.historySize) {
++                    addInk(event.getHistoricalX(h), event.getHistoricalY(h), pressure, start = false)
++                }
++                send(ToolEvent(tool = tool(event), x = x, y = y, pressure = pressure))
++                addInk(event.x, event.y, pressure, start = false)
+             }
++            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
++                drawing = false
++                send(ToolEvent(active = isPen(event), touching = false))
++            }
++        }
++    }
+ 
+-            MotionEvent.ACTION_MOVE -> eventListener?.onToolEvent(
+-                ToolEvent(
+-                    tool = convertTool(toolType),
+-                    x = event.x.roundToInt(),
+-                    y = event.y.roundToInt(),
+-                    pressure = findPressure(event)
+-                )
+-            )
++    /** Moves the pointer without drawing: the first finger leads; a second finger lifts the pen first. */
++    private fun point(event: MotionEvent) {
++        if (drawing) {
++            drawing = false
++            send(ToolEvent(touching = false))
++        }
++        pointing = true
++        when (event.actionMasked) {
++            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> send(ToolEvent(active = false))
++            else -> send(ToolEvent(active = true, touching = false, x = event.x.roundToInt(), y = event.y.roundToInt()))
+         }
+-        return true
+     }
+ 
+-    override fun onDraw(canvas: Canvas) {
+-        canvas.drawPaint(backgroundPaint)
++    private fun addInk(x: Float, y: Float, pressure: Double, start: Boolean) {
++        if (ink == Ink.Hidden) return
++        dots.addLast(Dot(x, y, pressure.toFloat().coerceIn(0.2f, 1f), SystemClock.uptimeMillis(), start))
++        postInvalidateOnAnimation()
++    }
+ 
+-        for (i in 0..<ceil(width / gridSpacing).toInt()) {
+-            val x = gridOffset + i * gridSpacing
+-            canvas.drawLine(x, 0f, x, height.toFloat(), linePaint)
++    fun clearInk() {
++        dots.clear()
++        invalidate()
++    }
++
++    override fun onDraw(canvas: Canvas) {
++        val step = 22 * density
++        var y = step / 2
++        while (y < height) {
++            var x = step / 2
++            while (x < width) {
++                canvas.drawCircle(x, y, density, dotPaint)
++                x += step
++            }
++            y += step
+         }
+ 
+-        for (i in 0..<ceil(height / gridSpacing).toInt()) {
+-            val y = gridOffset + i * gridSpacing
+-            canvas.drawLine(0f, y, width.toFloat(), y, linePaint)
++        val now = SystemClock.uptimeMillis()
++        val fadeMs = 600L
++        if (ink == Ink.Fades) {
++            while (dots.isNotEmpty() && now - dots.first().time > fadeAfterMs + fadeMs) dots.removeFirst()
+         }
++        var prev: Dot? = null
++        for (d in dots) {
++            val p = prev
++            if (p != null && !d.start) {
++                val age = now - d.time
++                val alpha = if (ink == Ink.Fades) (1f - (age - fadeAfterMs).toFloat() / fadeMs).coerceIn(0f, 1f) else 1f
++                inkPaint.color = inkColor
++                inkPaint.alpha = (alpha * 255).roundToInt()
++                inkPaint.strokeWidth = 4 * density * d.pressure
++                canvas.drawLine(p.x, p.y, d.x, d.y, inkPaint)
++            }
++            prev = d
++        }
++        if (ink == Ink.Fades && dots.isNotEmpty()) postInvalidateOnAnimation()
+     }
+ 
+     interface EventListener {
+         fun onToolEvent(event: ToolEvent)
+-        fun onFingerTouchEvent(touching: Boolean)
++        /** A pen touched the pad while in [Mode.Finger]. */
++        fun onPenSeen()
+     }
+-
+ }
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/findmyphone/FindMyPhonePlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/findmyphone/FindMyPhonePlugin.kt
 index 14038301..76146d77 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/findmyphone/FindMyPhonePlugin.kt
@@ -335,6 +1064,80 @@ index 14038301..76146d77 100644
              .setSmallIcon(R.drawable.ic_notification)
              .setOngoing(true)
              .setFullScreenIntent(pendingIntent, true)
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/findremotedevice/FindRemoteDevicePlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/findremotedevice/FindRemoteDevicePlugin.kt
+index 14e69cd9..cee8daeb 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/findremotedevice/FindRemoteDevicePlugin.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/findremotedevice/FindRemoteDevicePlugin.kt
+@@ -21,8 +21,9 @@ class FindRemoteDevicePlugin : Plugin() {
+ 
+     override fun onPacketReceived(np: NetworkPacket): Boolean = true
+ 
+-    override fun getUiMenuEntries(): List<PluginUiMenuEntry> = listOf(
+-        PluginUiMenuEntry(context.getString(R.string.ring)) {
++    // Rust-connect: a tile on the device page, not an overflow-menu entry.
++    override fun getUiButtons(): List<PluginUiButton> = listOf(
++        PluginUiButton(context.getString(R.string.ring), R.drawable.rc_ring) {
+             device.sendPacket(NetworkPacket(FindMyPhonePlugin.PACKET_TYPE_FINDMYPHONE_REQUEST))
+         }
+     )
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/mousepad/MousePadActivity.kt b/src/main/java/org/kde/kdeconnect/plugins/mousepad/MousePadActivity.kt
+index e1fc5037..6d2241a2 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/mousepad/MousePadActivity.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/mousepad/MousePadActivity.kt
+@@ -137,7 +137,11 @@ class MousePadActivity :
+         plugin = KdeConnect.getInstance().getDevicePlugin<MousePadPlugin>(intent.getStringExtra(EXTRA_DEVICE_ID))
+             ?: return finish()
+         binding.root.addDeviceDisconnectedOverlay(plugin.device)
+-        supportActionBar?.subtitle = plugin.device.name
++        // Rust-connect: Keyboard and Type and send as buttons under the touchpad; the wheel in the accent.
++        binding.rcKeyboard.setOnClickListener { keyboardOrCompose(R.id.menu_show_keyboard) }
++        binding.rcTypeSend.setOnClickListener { keyboardOrCompose(R.id.menu_open_compose_send) }
++        binding.mouseClickMiddle.iconTint = android.content.res.ColorStateList.valueOf(
++            org.kde.kdeconnect.ui.AppIcon.current(this).swatches.first())
+ 
+         window.decorView.isHapticFeedbackEnabled = true
+ 
+@@ -232,6 +236,17 @@ class MousePadActivity :
+         return true
+     }
+ 
++    /** Rust-connect: shared by the menu and the Keyboard / Type and send buttons. */
++    private fun keyboardOrCompose(id: Int) {
++        if (!plugin.isKeyboardEnabled) {
++            Toast.makeText(this, R.string.mousepad_keyboard_input_not_supported, Toast.LENGTH_SHORT).show()
++        } else if (id == R.id.menu_show_keyboard) {
++            toggleKeyboard()
++        } else {
++            showCompose()
++        }
++    }
++
+     override fun onOptionsItemSelected(item: MenuItem): Boolean {
+         return when (item.itemId) {
+             R.id.menu_right_click -> {
+@@ -247,20 +262,8 @@ class MousePadActivity :
+                 startActivity(intent)
+                 true
+             }
+-            R.id.menu_show_keyboard -> {
+-                if (plugin.isKeyboardEnabled) {
+-                    toggleKeyboard()
+-                } else {
+-                    Toast.makeText(this, R.string.mousepad_keyboard_input_not_supported, Toast.LENGTH_SHORT).show()
+-                }
+-                true
+-            }
+-            R.id.menu_open_compose_send -> {
+-                if (plugin.isKeyboardEnabled) {
+-                    showCompose()
+-                } else {
+-                    Toast.makeText(this, R.string.mousepad_keyboard_input_not_supported, Toast.LENGTH_SHORT).show()
+-                }
++            R.id.menu_show_keyboard, R.id.menu_open_compose_send -> {
++                keyboardOrCompose(item.itemId)
+                 true
+             }
+             else -> super.onOptionsItemSelected(item)
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/mpris/Lyrics.kt b/src/main/java/org/kde/kdeconnect/plugins/mpris/Lyrics.kt
 new file mode 100644
 index 00000000..991d3576
@@ -1676,6 +2479,300 @@ index 154d15b2..30162326 100644
  
      override val supportedPacketTypes: Array<String> = arrayOf(PACKET_TYPE_PING)
  
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/presenter/PresenterActivity.kt b/src/main/java/org/kde/kdeconnect/plugins/presenter/PresenterActivity.kt
+index 498a0405..ef934690 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/presenter/PresenterActivity.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/presenter/PresenterActivity.kt
+@@ -6,6 +6,15 @@
+ 
+ package org.kde.kdeconnect.plugins.presenter
+ 
++import androidx.compose.foundation.BorderStroke
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.BoxWithConstraints
++import androidx.compose.foundation.layout.fillMaxHeight
++import androidx.compose.foundation.layout.size
++import androidx.compose.material3.Surface
++import androidx.compose.material3.TextButton
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.unit.sp
+ import android.content.SharedPreferences
+ import android.content.SharedPreferences.OnSharedPreferenceChangeListener
+ import android.hardware.Sensor
+@@ -194,93 +203,118 @@ class PresenterActivity : AppCompatActivity(), SensorEventListener, OnSharedPref
+         PresenterScreen("TestDevice")
+     }
+ 
++    /** Rust-connect (ADR-037): a big Next to hit without looking, Previous and the pointer beside
++     *  it, the timer always there. Next on the right half in landscape. */
+     @Composable
+     private fun PresenterScreen(deviceName: String, device: Device? = null) {
+-
+         val sensorManager = LocalContext.current.getSystemService<SensorManager>()
+         val haptics = LocalHapticFeedback.current
++        val next: () -> Unit = { plugin.sendNext(); haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
++        val previous: () -> Unit = { plugin.sendPrevious(); haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
+ 
+         KdeTheme(this) {
++            val accent = org.kde.kdeconnect.ui.compose.rcAccent()
+             Scaffold(
+                 modifier = Modifier.safeDrawingPadding(),
+                 topBar = { PresenterAppBar(deviceName) }
+-            ) {
+-                Column(
+-                    modifier = Modifier
+-                        .fillMaxSize()
+-                        .padding(it)
+-                        .padding(16.dp),
+-                    verticalArrangement = Arrangement.spacedBy(20.dp),
+-                ) {
+-                    if (volumeKeys) Text(
+-                        text = stringResource(if (offScreenControlsSupported) R.string.presenter_volume_keys_tip else R.string.presenter_volume_keys_foreground_tip),
+-                        modifier = Modifier
+-                            .padding(bottom = 8.dp)
+-                            .padding(horizontal = 16.dp),
+-                        style = MaterialTheme.typography.bodyLarge,
+-                    )
+-                    if (timerVisible) PresentationTimer(onClose = { timerVisible = false })
+-                    if (zoomControlsVisible) ZoomControls(onClose = { zoomControlsVisible = false })
+-                    Row(
+-                        modifier = Modifier
+-                            .fillMaxSize()
+-                            .weight(3f),
+-                        horizontalArrangement = Arrangement.spacedBy(20.dp),
+-                    ) {
+-                        KdeButton(
+-                            onClick = {
+-                                plugin.sendPrevious()
+-                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+-                            },
+-                            modifier = Modifier
+-                                .fillMaxSize()
+-                                .weight(1f),
+-                            contentDescription = getString(R.string.mpris_previous),
+-                            icon = Icons.AutoMirrored.Filled.ArrowBack,
+-                        )
+-                        KdeButton(
+-                            onClick = {
+-                                plugin.sendNext()
+-                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+-                            },
+-                            contentDescription = getString(R.string.mpris_next),
+-                            modifier = Modifier
+-                                .fillMaxSize()
+-                                .weight(1f),
+-                            icon = Icons.AutoMirrored.Filled.ArrowForward,
+-                        )
+-                    }
+-                    if (sensorManager != null) KdeButton(
+-                        onClick = {},
+-                        colors = ButtonDefaults.filledTonalButtonColors(),
+-                        modifier = Modifier
+-                            .fillMaxSize()
+-                            .weight(1f)
+-                            .pointerInteropFilter { event ->
+-                                when (event.action) {
+-                                    MotionEvent.ACTION_DOWN -> {
+-                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+-                                        sensorManager.registerListener(
+-                                            this@PresenterActivity,
+-                                            sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE),
+-                                            SensorManager.SENSOR_DELAY_GAME
+-                                        )
+-                                    }
+-
+-                                    MotionEvent.ACTION_UP -> {
+-                                        haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
+-                                        sensorManager.unregisterListener(this@PresenterActivity)
+-                                        plugin.stopPointer()
+-                                        false
+-                                    }
+-                                    else -> false
++            ) { insets ->
++                BoxWithConstraints(Modifier.fillMaxSize().padding(insets).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
++                    val gap = 10.dp
++                    val pointer: @Composable (Modifier) -> Unit = { m -> if (sensorManager != null) PointerButton(sensorManager, accent, m) }
++                    if (maxWidth > maxHeight) {
++                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
++                            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
++                                if (zoomControlsVisible) ZoomControls(onClose = { zoomControlsVisible = false })
++                                else PresentationTimer(accent)
++                                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
++                                    PreviousButton(previous, Modifier.weight(1f).fillMaxHeight())
++                                    pointer(Modifier.weight(1f).fillMaxHeight())
+                                 }
+-                            },
+-                        text = stringResource(R.string.presenter_pointer),
+-                    )
++                            }
++                            NextButton(next, Modifier.weight(1.4f).fillMaxHeight())
++                        }
++                    } else {
++                        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
++                            PresentationTimer(accent)
++                            if (zoomControlsVisible) ZoomControls(onClose = { zoomControlsVisible = false })
++                            NextButton(next, Modifier.weight(1f).fillMaxWidth())
++                            Row(Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.spacedBy(gap)) {
++                                PreviousButton(previous, Modifier.weight(1f).fillMaxHeight())
++                                pointer(Modifier.weight(1f).fillMaxHeight())
++                            }
++                        }
++                    }
+                 }
++                device?.let { device -> DeviceDisconnectedOverlay(device, Modifier.padding(insets)) }
++            }
++        }
++    }
++
++    @Composable
++    private fun NextButton(onClick: () -> Unit, modifier: Modifier) {
++        Surface(
++            onClick = onClick,
++            shape = RoundedCornerShape(28.dp),
++            color = MaterialTheme.colorScheme.onSurface,
++            contentColor = MaterialTheme.colorScheme.surface,
++            modifier = modifier.semantics { contentDescription = getString(R.string.mpris_next) },
++        ) {
++            Box(contentAlignment = Alignment.Center) {
++                Icon(painterResource(R.drawable.rc_chevron_right), contentDescription = null, modifier = Modifier.size(56.dp))
++            }
++        }
++    }
++
++    @Composable
++    private fun PreviousButton(onClick: () -> Unit, modifier: Modifier) {
++        Surface(
++            onClick = onClick,
++            shape = RoundedCornerShape(24.dp),
++            color = MaterialTheme.colorScheme.surfaceContainerLow,
++            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
++            modifier = modifier.semantics { contentDescription = getString(R.string.mpris_previous) },
++        ) {
++            Box(contentAlignment = Alignment.Center) {
++                Icon(painterResource(R.drawable.rc_chevron_left), contentDescription = null, modifier = Modifier.size(32.dp))
++            }
++        }
++    }
+ 
+-                device?.let { device -> DeviceDisconnectedOverlay(device, Modifier.padding(it)) }
++    /** Hold and tilt: the gyroscope moves the computer's pointer while held. */
++    @Composable
++    private fun PointerButton(sensorManager: SensorManager, accent: androidx.compose.ui.graphics.Color, modifier: Modifier) {
++        val haptics = LocalHapticFeedback.current
++        Surface(
++            shape = RoundedCornerShape(24.dp),
++            color = accent.copy(alpha = 0.08f),
++            border = BorderStroke(1.5.dp, accent),
++            modifier = modifier
++                .semantics { contentDescription = getString(R.string.presenter_pointer) }
++                .pointerInteropFilter { event ->
++                    when (event.action) {
++                        MotionEvent.ACTION_DOWN -> {
++                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
++                            sensorManager.registerListener(
++                                this@PresenterActivity,
++                                sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE),
++                                SensorManager.SENSOR_DELAY_GAME
++                            )
++                            true
++                        }
++                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
++                            haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
++                            sensorManager.unregisterListener(this@PresenterActivity)
++                            plugin.stopPointer()
++                            true
++                        }
++                        else -> true
++                    }
++                },
++        ) {
++            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
++                Icon(painterResource(R.drawable.rc_pointer), contentDescription = null, tint = accent, modifier = Modifier.size(30.dp))
++                Text("Tilt the phone to aim", style = MaterialTheme.typography.bodySmall,
++                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
+             }
+         }
+     }
+@@ -289,23 +323,16 @@ class PresenterActivity : AppCompatActivity(), SensorEventListener, OnSharedPref
+     private fun PresenterAppBar(subTitle: String) {
+         KdeTopAppBar(
+             title = stringResource(R.string.pref_plugin_presenter),
+-            subTitle = subTitle,
+             navIconOnClick = { onBackPressedDispatcher.onBackPressed() },
+             navIconDescription = getString(androidx.appcompat.R.string.abc_action_bar_up_description),
+             actions = {
++                IconButton(onClick = { plugin.sendFullscreen() }) {
++                    Icon(painterResource(R.drawable.rc_fullscreen), stringResource(R.string.presenter_fullscreen))
++                }
++                IconButton(onClick = { plugin.sendEsc() }) {
++                    Icon(painterResource(R.drawable.rc_stop_square), stringResource(R.string.presenter_exit))
++                }
+                 KdeOverflowMenu { dismiss ->
+-                    KdeDropdownMenuItem(stringResource(R.string.presenter_fullscreen)) {
+-                        dismiss()
+-                        plugin.sendFullscreen()
+-                    }
+-                    KdeDropdownMenuItem(stringResource(R.string.presenter_exit)) {
+-                        dismiss()
+-                        plugin.sendEsc()
+-                    }
+-                    KdeDropdownMenuItem(stringResource(R.string.presenter_show_timer)) {
+-                        dismiss()
+-                        timerVisible = true
+-                    }
+                     KdeDropdownMenuItem(stringResource(R.string.presenter_change_zoom)) {
+                         dismiss()
+                         zoomControlsVisible = true
+@@ -316,7 +343,7 @@ class PresenterActivity : AppCompatActivity(), SensorEventListener, OnSharedPref
+     }
+ 
+     @Composable
+-    private fun PresentationTimer(onClose: () -> Unit) {
++    private fun PresentationTimer(accent: androidx.compose.ui.graphics.Color) {
+         var elapsedMillis by rememberSaveable { mutableLongStateOf(0L) }
+         var running by rememberSaveable { mutableStateOf(false) }
+ 
+@@ -329,32 +356,19 @@ class PresenterActivity : AppCompatActivity(), SensorEventListener, OnSharedPref
+             }
+         }
+ 
+-        Row(
+-            modifier = Modifier
+-                .fillMaxWidth()
+-                .padding(start = 16.dp),
+-            verticalAlignment = Alignment.CenterVertically,
+-        ) {
++        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 8.dp)) {
+             Text(
+                 text = DateUtils.formatElapsedTime(elapsedMillis / 1000),
++                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
++                fontSize = 40.sp,
+                 modifier = Modifier.weight(1f),
+-                style = MaterialTheme.typography.displaySmall,
+             )
+-            IconButton(onClick = { running = !running }) {
+-                if (running) {
+-                    Icon(painterResource(R.drawable.ic_pause_black), stringResource(R.string.mpris_pause))
+-                } else {
+-                    Icon(Icons.Default.PlayArrow, stringResource(R.string.mpris_play))
+-                }
+-            }
+-            IconButton(onClick = {
+-                running = false
+-                elapsedMillis = 0
+-            }) {
+-                Icon(Icons.Default.Refresh, stringResource(R.string.presenter_reset_timer))
++            TextButton(onClick = { running = !running }) {
++                Text(if (running) "Pause" else if (elapsedMillis == 0L) "Start" else "Resume",
++                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
+             }
+-            IconButton(onClick = onClose) {
+-                Icon(Icons.Default.Close, stringResource(R.string.close))
++            TextButton(onClick = { running = false; elapsedMillis = 0 }) {
++                Text("Reset", color = accent, fontWeight = FontWeight.SemiBold)
+             }
+         }
+     }
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/receivenotifications/ReceiveNotificationsPlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/receivenotifications/ReceiveNotificationsPlugin.kt
 index 56471670..52f30d9e 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/receivenotifications/ReceiveNotificationsPlugin.kt
@@ -2337,7 +3434,7 @@ index d13aa8ae..82a918c0 100644
              .setSmallIcon(android.R.drawable.stat_sys_upload_done)
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/usbactions/UsbActionsPlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/usbactions/UsbActionsPlugin.kt
 new file mode 100644
-index 00000000..c59fc393
+index 00000000..6ac3792d
 --- /dev/null
 +++ b/src/main/java/org/kde/kdeconnect/plugins/usbactions/UsbActionsPlugin.kt
 @@ -0,0 +1,91 @@
@@ -2419,11 +3516,11 @@ index 00000000..c59fc393
 +        mirroring -> listOf(PluginUiButton("Stop mirroring", R.drawable.ic_stop) { send("stop") })
 +        else -> buildList {
 +            if (usb) {
-+                add(PluginUiButton("Mirror screen", R.drawable.ic_phonelink_36dp) { send("mirror") })
-+                add(PluginUiButton("Camera on computer", R.drawable.rc_camera) { send("camera") })
-+                add(PluginUiButton("Sound on computer", R.drawable.ic_volume) { send("audio") })
++                add(PluginUiButton("Mirror", R.drawable.ic_phonelink_36dp) { send("mirror") })
++                add(PluginUiButton("Camera", R.drawable.rc_camera) { send("camera") })
++                add(PluginUiButton("Sound", R.drawable.ic_volume) { send("audio") })
 +            }
-+            if (wifi) add(PluginUiButton("Mirror over Wi-Fi", R.drawable.ic_wifi) { send("wifi") })
++            if (wifi) add(PluginUiButton("Wi-Fi mirror", R.drawable.ic_wifi) { send("wifi") })
 +        }
 +    }
 +
@@ -2654,10 +3751,19 @@ index 00000000..1b7150d3
 +    }
 +}
 diff --git a/src/main/java/org/kde/kdeconnect/ui/DeviceFragment.kt b/src/main/java/org/kde/kdeconnect/ui/DeviceFragment.kt
-index b9bde728..4a692f00 100644
+index b9bde728..f67c9ff5 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/DeviceFragment.kt
 +++ b/src/main/java/org/kde/kdeconnect/ui/DeviceFragment.kt
-@@ -97,6 +97,15 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
+@@ -43,6 +43,8 @@ import org.kde.kdeconnect.ui.compose.screen.device.DeviceErrorScreen
+ import org.kde.kdeconnect.ui.compose.screen.device.DevicePairingScreen
+ import org.kde.kdeconnect.ui.compose.screen.device.DeviceViewModel
+ import org.kde.kdeconnect.ui.compose.screen.device.PluginsScreen
++import org.kde.kdeconnect.ui.compose.screen.device.DeviceAction
++import androidx.compose.ui.res.painterResource
+ import org.kde.kdeconnect_tp.R
+ import org.kde.kdeconnect_tp.databinding.ActivityDeviceBinding
+ 
+@@ -97,6 +99,15 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
          override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
              menu.clear()
              val device = device ?: return
@@ -2673,7 +3779,7 @@ index b9bde728..4a692f00 100644
  
              //Plugins button list
              val menuEntries: Collection<Plugin.PluginUiMenuEntry> = if (device.isReachable) {
-@@ -111,9 +120,8 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
+@@ -111,9 +122,8 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
                  }
              }
              if (device.isPaired || device.isReachable) {
@@ -2684,7 +3790,7 @@ index b9bde728..4a692f00 100644
                      true
                  }
              }
-@@ -145,13 +153,7 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
+@@ -145,13 +155,7 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
              }
              if (device.isPaired) {
                  menu.add(R.string.device_menu_unpair).setOnMenuItemClickListener {
@@ -2699,37 +3805,87 @@ index b9bde728..4a692f00 100644
                      true
                  }
              }
-@@ -244,7 +246,10 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
+@@ -172,7 +176,6 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
+         super.onViewCreated(view, savedInstanceState)
+         binding.deviceView.setupBottomPadding()
+         device?.apply {
+-            setActionBarText(name)
+             removePairingCallback(pairingCallback)
+             addPairingCallback(pairingCallback)
+             removePluginsChangedListener(pluginsChangedListener)
+@@ -227,11 +230,8 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
+         //Once in-app, there is no point in keep displaying the notification if any
+         device.hidePairingNotification()
+ 
+-        if (device.isPaired && device.isReachable) {
+-            displayBatteryInfoIfPossible()
+-        } else {
+-            setActionBarSubtitle(null)
+-        }
++        val status = if (device.isPaired && device.isReachable) statusText() else null
++        setActionBarText(if (device.isPaired && device.isReachable) "" else device.name, null)
+ 
+         binding.deviceView.apply {
+             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+@@ -243,33 +243,33 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
+                     when (device.pairStatus) {
                          PairingHandler.PairState.Paired -> {
                              if (device.isReachable) {
-                                 val pluginsWithButtons =
+-                                val pluginsWithButtons =
 -                                    device.loadedPlugins.values.flatMap { plugin -> plugin.getUiButtons() }
-+                                    // The USB actions first: they show only while plugged in, when they are wanted.
-+                                    device.loadedPlugins.values
-+                                        .sortedByDescending { it is org.kde.kdeconnect.plugins.usbactions.UsbActionsPlugin }
-+                                        .flatMap { plugin -> plugin.getUiButtons() }
-                                 val pluginsNeedPermissions =
-                                     device.pluginsWithoutPermissions.values.filter { plugin ->
-                                         device.isPluginEnabled(plugin.pluginKey)
-@@ -269,7 +274,16 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
-                                             childFragmentManager,
-                                             null
-                                         )
+-                                val pluginsNeedPermissions =
+-                                    device.pluginsWithoutPermissions.values.filter { plugin ->
+-                                        device.isPluginEnabled(plugin.pluginKey)
 -                                    }
-+                                    },
-+                                    onPluginSettings = { (activity as? MainActivity)?.openSettings() },
-+                                    onUnpair = {
+-                                val pluginsNeedOptionalPermissions =
+-                                    device.pluginsWithoutOptionalPermissions.values.filter { plugin ->
+-                                        device.isPluginEnabled(plugin.pluginKey)
+-                                    }
++                                // The USB actions first: they show only while plugged in, when they are wanted.
++                                val actions = device.loadedPlugins.values
++                                    .sortedByDescending { it is org.kde.kdeconnect.plugins.usbactions.UsbActionsPlugin }
++                                    .flatMap { plugin -> plugin.getUiButtons().map { DeviceAction(plugin, it) } }
++                                val runCommand = device.getPlugin<org.kde.kdeconnect.plugins.runcommand.RunCommandPlugin>()
++                                val needPermissions = (device.pluginsWithoutPermissions.values.map { it to false } +
++                                    device.pluginsWithoutOptionalPermissions.values.map { it to true })
++                                    .filter { (plugin, _) -> device.isPluginEnabled(plugin.pluginKey) }
+                                 PluginsScreen(
+-                                    pluginsWithButtons = pluginsWithButtons,
+-                                    pluginsNeedPermissions = pluginsNeedPermissions,
+-                                    pluginsNeedOptionalPermissions = pluginsNeedOptionalPermissions,
++                                    deviceName = device.name,
++                                    deviceIcon = painterResource(device.iconDrawable),
++                                    status = status ?: "Connected",
++                                    actions = actions,
++                                    commands = runCommand?.commandList.orEmpty(),
++                                    permissionCount = needPermissions.size,
+                                     onButtonClick = { button -> button.onClick(requireActivity()) },
+-                                    actionNeedPermissions = { plugin ->
+-                                        plugin.permissionExplanationDialog.show(
+-                                            childFragmentManager,
+-                                            null
+-                                        )
++                                    onRunCommand = { c -> runCommand?.runCommand(c.key) },
++                                    onReviewPermissions = {
 +                                        MaterialAlertDialogBuilder(requireContext())
-+                                            .setTitle("Unpair ${device.name}?")
-+                                            .setMessage("It will need to be paired again to connect.")
-+                                            .setNegativeButton(R.string.cancel, null)
-+                                            .setPositiveButton(R.string.device_menu_unpair) { _, _ -> unpairDevice() }
++                                            .setTitle("Allow")
++                                            .setItems(needPermissions.map { it.first.displayName }.toTypedArray()) { _, i ->
++                                                val (plugin, optional) = needPermissions[i]
++                                                (if (optional) plugin.optionalPermissionExplanationDialog else plugin.permissionExplanationDialog)
++                                                    .show(childFragmentManager, null)
++                                            }
 +                                            .show()
-+                                    },
+                                     },
+-                                    actionNeedOptionalPermissions = { plugin ->
+-                                        plugin.optionalPermissionExplanationDialog.show(
+-                                            childFragmentManager,
+-                                            null
+-                                        )
+-                                    }
                                  )
                              } else {
                                  DeviceErrorScreen(
-@@ -290,6 +304,8 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
+@@ -290,6 +290,8 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
                              DevicePairingScreen(
                                  pairStatus = device.pairStatus,
                                  verificationKey = device.verificationKey ?: "",
@@ -2738,10 +3894,11 @@ index b9bde728..4a692f00 100644
                                  pairMessage = pairingErrorMessage,
                                  onRequestPairing = {
                                      viewModel.setPairingErrorMessage(message =null)
-@@ -358,6 +374,16 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
+@@ -358,7 +360,18 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
      /**
       * This method tries to display status info (battery and connectivity) for the remote device.
       */
+-    private fun displayBatteryInfoIfPossible() {
 +    private fun unpairDevice() {
 +        device?.apply {
 +            // Remove listener so buttons don't show for an instant before changing the view
@@ -2752,9 +3909,26 @@ index b9bde728..4a692f00 100644
 +        (activity as? MainActivity)?.onDeviceSelected(null)
 +    }
 +
-     private fun displayBatteryInfoIfPossible() {
++    /** Battery and network of the other device, for under its name; null when unknown. */
++    private fun statusText(): String? {
          val batteryPlugin = device?.getPlugin<BatteryPlugin>()
          val connectivityPlugin = device?.getPlugin<ConnectivityReportPlugin>()
+ 
+@@ -387,13 +400,6 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
+             null
+         }
+ 
+-        val fullSubtitle = when {
+-            batteryStatus != null && connectivityStatus != null -> "$batteryStatus  •  $connectivityStatus"
+-            batteryStatus != null -> batteryStatus
+-            connectivityStatus != null -> connectivityStatus
+-            else -> null
+-        }
+-
+-        setActionBarSubtitle(fullSubtitle)
++        return listOfNotNull("Connected", batteryStatus, connectivityStatus).joinToString(" · ")
+     }
+ }
 diff --git a/src/main/java/org/kde/kdeconnect/ui/MainActivity.kt b/src/main/java/org/kde/kdeconnect/ui/MainActivity.kt
 index 30a12780..a0a7ae83 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/MainActivity.kt
@@ -3163,7 +4337,7 @@ index 4a902f8e..10875d85 100644
      }
  }
 diff --git a/src/main/java/org/kde/kdeconnect/ui/compose/KdeTheme.kt b/src/main/java/org/kde/kdeconnect/ui/compose/KdeTheme.kt
-index 622702f3..eddd2699 100644
+index 622702f3..13b780ec 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/compose/KdeTheme.kt
 +++ b/src/main/java/org/kde/kdeconnect/ui/compose/KdeTheme.kt
 @@ -15,6 +15,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
@@ -3174,7 +4348,7 @@ index 622702f3..eddd2699 100644
  
  @Composable
  fun KdeTheme(context : Context, content: @Composable () -> Unit) {
-@@ -29,8 +30,15 @@ fun KdeTheme(context : Context, content: @Composable () -> Unit) {
+@@ -29,8 +30,22 @@ fun KdeTheme(context : Context, content: @Composable () -> Unit) {
              false -> lightColorScheme()
          }
      }
@@ -3191,6 +4365,13 @@ index 622702f3..eddd2699 100644
          content = content,
      )
  }
++
++/** Rust-connect: the accent, from the chosen app icon (light shade on dark, mid shade on light). */
++@Composable
++fun rcAccent(): Color {
++    val swatches = org.kde.kdeconnect.ui.AppIcon.current(androidx.compose.ui.platform.LocalContext.current).swatches
++    return Color(if (isSystemInDarkTheme()) swatches.first() else swatches[1])
++}
 diff --git a/src/main/java/org/kde/kdeconnect/ui/compose/screen/customdevices/CustomDevicesScreen.kt b/src/main/java/org/kde/kdeconnect/ui/compose/screen/customdevices/CustomDevicesScreen.kt
 index f6774dac..2b33659c 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/compose/screen/customdevices/CustomDevicesScreen.kt
@@ -3454,109 +4635,191 @@ index 6a047eda..3cce8913 100644
              }
          }
 diff --git a/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/PluginsScreen.kt b/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/PluginsScreen.kt
-index 9a2e94ed..96fcde48 100644
+index 9a2e94ed..8b3ad936 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/PluginsScreen.kt
 +++ b/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/PluginsScreen.kt
-@@ -6,6 +6,15 @@
+@@ -1,142 +1,125 @@
+ /*
+  * SPDX-FileCopyrightText: 2026 Saul Cintero Chocarro <scintero@gmail.com>
++ * SPDX-FileCopyrightText: 2026 l41n-pr0t0
+  *
+  * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+  */
  
  package org.kde.kdeconnect.ui.compose.screen.device
  
-+import androidx.compose.foundation.layout.IntrinsicSize
-+import androidx.compose.foundation.layout.fillMaxHeight
-+import androidx.compose.foundation.layout.height
-+import androidx.compose.foundation.layout.size
-+import androidx.compose.material3.HorizontalDivider
-+import androidx.compose.material3.VerticalDivider
-+import androidx.compose.material3.TextButton
-+import androidx.compose.ui.text.style.TextDecoration
-+import org.kde.kdeconnect.ui.compose.screen.pairing.MonoLabel
- import androidx.compose.foundation.clickable
+-import androidx.compose.foundation.clickable
++import androidx.compose.foundation.BorderStroke
  import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.BoxWithConstraints
  import androidx.compose.foundation.layout.Column
-@@ -54,6 +63,8 @@ fun PluginsScreen(
-     onButtonClick: (Plugin.PluginUiButton) -> Unit,
-     actionNeedPermissions: (plugin: Plugin) -> Unit,
-     actionNeedOptionalPermissions: (plugin: Plugin) -> Unit,
-+    onPluginSettings: () -> Unit = {},
-+    onUnpair: () -> Unit = {},
- ) {
-     PluginsScreenContent(
-         pluginsWithButtons = pluginsWithButtons,
-@@ -62,6 +73,8 @@ fun PluginsScreen(
-         onButtonClick = onButtonClick,
-         actionNeedPermissions = actionNeedPermissions,
-         actionNeedOptionalPermissions = actionNeedOptionalPermissions,
-+        onPluginSettings = onPluginSettings,
-+        onUnpair = onUnpair,
-     )
- }
++import androidx.compose.foundation.layout.FlowRow
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.widthIn
+ import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.shape.CircleShape
++import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.verticalScroll
+-import androidx.compose.material3.Card
+-import androidx.compose.material3.ExperimentalMaterial3Api
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Surface
+ import androidx.compose.material3.Text
++import androidx.compose.material3.TextButton
+ import androidx.compose.runtime.Composable
++import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+-import androidx.compose.ui.platform.LocalContext
+-import androidx.compose.ui.platform.LocalResources
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.painter.Painter
+ import androidx.compose.ui.res.painterResource
+-import androidx.compose.ui.res.stringResource
+-import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.semantics.heading
+-import androidx.compose.ui.semantics.role
+ import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.Dp
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.sp
+ import org.kde.kdeconnect.extensions.safeDrawingBottomPadding
+ import org.kde.kdeconnect.plugins.Plugin
+ import org.kde.kdeconnect.plugins.clipboard.ClipboardPlugin
++import org.kde.kdeconnect.plugins.digitizer.DigitizerPlugin
++import org.kde.kdeconnect.plugins.findremotedevice.FindRemoteDevicePlugin
++import org.kde.kdeconnect.plugins.mousepad.MousePadPlugin
+ import org.kde.kdeconnect.plugins.mpris.MprisPlugin
+-import org.kde.kdeconnect.plugins.ping.PingPlugin
+ import org.kde.kdeconnect.plugins.presenter.PresenterPlugin
++import org.kde.kdeconnect.plugins.runcommand.CommandInfo
+ import org.kde.kdeconnect.plugins.runcommand.RunCommandPlugin
+-import org.kde.kdeconnect.ui.compose.KdeTheme
+-import org.kde.kdeconnect.ui.compose.components.KdeThemePreviews
+-import org.kde.kdeconnect_tp.R
++import org.kde.kdeconnect.plugins.share.SharePlugin
++import org.kde.kdeconnect.ui.compose.rcAccent
  
-@@ -73,6 +86,8 @@ private fun PluginsScreenContent(
-     onButtonClick: (Plugin.PluginUiButton) -> Unit,
-     actionNeedPermissions: (plugin: Plugin) -> Unit,
-     actionNeedOptionalPermissions: (plugin: Plugin) -> Unit,
-+    onPluginSettings: () -> Unit = {},
-+    onUnpair: () -> Unit = {},
- ) {
-     val bottomPadding = safeDrawingBottomPadding().calculateBottomPadding()
- 
-@@ -81,7 +96,7 @@ private fun PluginsScreenContent(
-             modifier = Modifier
-                 .fillMaxSize()
-                 .verticalScroll(state = rememberScrollState())
--                .padding(top = 16.dp, bottom = bottomPadding)
-+                .padding(top = 8.dp, bottom = bottomPadding)
-         ) {
-             val numColumns = LocalResources.current.getInteger(R.integer.plugins_columns)
- 
-@@ -93,7 +108,7 @@ private fun PluginsScreenContent(
-             Spacer(modifier = Modifier.padding(vertical = 6.dp))
-             if (pluginsNeedPermissions.isNotEmpty()) {
-                 PluginsWithoutPermissions(
--                    title = stringResource(id = R.string.plugins_need_permission),
-+                    title = "Needs permission · tap to allow",
-                     plugins = pluginsNeedPermissions,
-                     action = actionNeedPermissions,
-                 )
-@@ -101,78 +116,64 @@ private fun PluginsScreenContent(
-             }
-             if (pluginsNeedOptionalPermissions.isNotEmpty()) {
-                 PluginsWithoutPermissions(
--                    title = stringResource(id = R.string.plugins_need_optional_permission),
-+                    title = "Optional permissions",
-                     plugins = pluginsNeedOptionalPermissions,
-                     action = actionNeedOptionalPermissions
-                 )
-             }
-+            Spacer(modifier = Modifier.weight(1f).padding(vertical = 12.dp))
-+            Row(
-+                modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 32.dp),
-+                horizontalArrangement = Arrangement.SpaceBetween,
-+            ) {
-+                TextButton(onClick = onPluginSettings) { Text("Settings", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-+                TextButton(onClick = onUnpair) { Text("Unpair", textDecoration = TextDecoration.Underline, color = MaterialTheme.colorScheme.onSurface) }
-+            }
-         }
-     }
- }
- 
-+// Rust-connect: a flat grid with hairlines, as one sheet, not separate cards.
++/** One button of one plugin on the device page. */
++data class DeviceAction(val plugin: Plugin, val button: Plugin.PluginUiButton)
++
++/**
++ * Rust-connect device page (ADR-037): the device's name and state, Send files, the three big
++ * controls, Run command's commands as chips, then every other action as a small tile. Two columns
++ * on a phone in portrait, four when there is room (landscape, tablets).
++ */
  @Composable
- private fun PluginButtons(
-     buttons: List<Plugin.PluginUiButton>,
-     numColumns: Int,
-     onButtonClick: (Plugin.PluginUiButton) -> Unit
+ fun PluginsScreen(
+-    pluginsWithButtons: List<Plugin.PluginUiButton>,
+-    pluginsNeedPermissions: List<Plugin>,
+-    pluginsNeedOptionalPermissions: List<Plugin>,
++    deviceName: String,
++    deviceIcon: Painter,
++    status: String,
++    actions: List<DeviceAction>,
++    commands: List<CommandInfo>,
++    permissionCount: Int,
+     onButtonClick: (Plugin.PluginUiButton) -> Unit,
+-    actionNeedPermissions: (plugin: Plugin) -> Unit,
+-    actionNeedOptionalPermissions: (plugin: Plugin) -> Unit,
++    onRunCommand: (CommandInfo) -> Unit,
++    onReviewPermissions: () -> Unit,
  ) {
+-    PluginsScreenContent(
+-        pluginsWithButtons = pluginsWithButtons,
+-        pluginsNeedPermissions = pluginsNeedPermissions,
+-        pluginsNeedOptionalPermissions = pluginsNeedOptionalPermissions,
+-        onButtonClick = onButtonClick,
+-        actionNeedPermissions = actionNeedPermissions,
+-        actionNeedOptionalPermissions = actionNeedOptionalPermissions,
++    val accent = rcAccent()
++    val send = actions.firstOrNull { it.plugin is SharePlugin }
++    val big = listOfNotNull(
++        actions.firstOrNull { it.plugin is MousePadPlugin },
++        actions.firstOrNull { it.plugin is DigitizerPlugin },
++        actions.firstOrNull { it.plugin is PresenterPlugin },
+     )
+-}
+-
+-@Composable
+-private fun PluginsScreenContent(
+-    pluginsWithButtons: List<Plugin.PluginUiButton>,
+-    pluginsNeedPermissions: List<Plugin>,
+-    pluginsNeedOptionalPermissions: List<Plugin>,
+-    onButtonClick: (Plugin.PluginUiButton) -> Unit,
+-    actionNeedPermissions: (plugin: Plugin) -> Unit,
+-    actionNeedOptionalPermissions: (plugin: Plugin) -> Unit,
+-) {
+-    val bottomPadding = safeDrawingBottomPadding().calculateBottomPadding()
++    val runCommand = actions.firstOrNull { it.plugin is RunCommandPlugin }
++    val small = actions.filter { it != send && it !in big && !(it == runCommand && commands.isNotEmpty()) }
+ 
+     Surface(modifier = Modifier.fillMaxSize()) {
+-        Column(
+-            modifier = Modifier
+-                .fillMaxSize()
+-                .verticalScroll(state = rememberScrollState())
+-                .padding(top = 16.dp, bottom = bottomPadding)
+-        ) {
+-            val numColumns = LocalResources.current.getInteger(R.integer.plugins_columns)
+-
+-            PluginButtons(
+-                buttons = pluginsWithButtons,
+-                numColumns = numColumns,
+-                onButtonClick = onButtonClick
+-            )
+-            Spacer(modifier = Modifier.padding(vertical = 6.dp))
+-            if (pluginsNeedPermissions.isNotEmpty()) {
+-                PluginsWithoutPermissions(
+-                    title = stringResource(id = R.string.plugins_need_permission),
+-                    plugins = pluginsNeedPermissions,
+-                    action = actionNeedPermissions,
+-                )
+-                Spacer(modifier = Modifier.padding(vertical = 2.dp))
+-            }
+-            if (pluginsNeedOptionalPermissions.isNotEmpty()) {
+-                PluginsWithoutPermissions(
+-                    title = stringResource(id = R.string.plugins_need_optional_permission),
+-                    plugins = pluginsNeedOptionalPermissions,
+-                    action = actionNeedOptionalPermissions
+-                )
+-            }
+-        }
+-    }
+-}
+-
+-@Composable
+-private fun PluginButtons(
+-    buttons: List<Plugin.PluginUiButton>,
+-    numColumns: Int,
+-    onButtonClick: (Plugin.PluginUiButton) -> Unit
+-) {
 -    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
 -        val buttonIter = buttons.iterator()
 -
 -        while (buttonIter.hasNext()) {
 -            Row(
--                modifier = Modifier
--                    .fillMaxWidth()
++        BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
++            val wide = maxWidth >= 600.dp
++            Column(
++                verticalArrangement = Arrangement.spacedBy(10.dp),
+                 modifier = Modifier
++                    .widthIn(max = 760.dp)
+                     .fillMaxWidth()
 -                    .padding(bottom = 8.dp),
 -                horizontalArrangement = Arrangement.spacedBy(8.dp)
--            ) {
++                    .verticalScroll(rememberScrollState())
++                    .padding(start = 16.dp, end = 16.dp, bottom = safeDrawingBottomPadding().calculateBottomPadding() + 16.dp),
+             ) {
 -                repeat(times = numColumns) {
 -                    if (buttonIter.hasNext()) {
 -                        val button = buttonIter.next()
@@ -3565,46 +4828,76 @@ index 9a2e94ed..96fcde48 100644
 -                            button = button,
 -                            modifier = Modifier.weight(1f),
 -                            onClick = { onButtonClick(button) }
--                        )
++                Header(deviceName, deviceIcon, status, accent)
++                send?.let { SendButton(it, onButtonClick) }
++                if (big.isNotEmpty()) BigTiles(big, wide, onButtonClick)
++                if (commands.isNotEmpty()) Commands(commands, runCommand, onRunCommand, onButtonClick, accent)
++                val columns = if (wide) 4 else 2
++                small.chunked(columns).forEach { row ->
++                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
++                        row.forEach { SmallTile(it, Modifier.weight(1f), onButtonClick) }
++                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
++                    }
++                }
++                if (permissionCount > 0) {
++                    Row(
++                        verticalAlignment = Alignment.CenterVertically,
++                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
++                    ) {
++                        Text(
++                            text = if (permissionCount == 1) "1 more feature needs a permission" else "$permissionCount more features need a permission",
++                            style = MaterialTheme.typography.bodyMedium,
++                            color = MaterialTheme.colorScheme.onSurfaceVariant,
++                            modifier = Modifier.weight(1f).padding(start = 4.dp),
+                         )
 -                    } else {
 -                        Spacer(modifier = Modifier.weight(1f))
--                    }
-+    val line = MaterialTheme.colorScheme.outlineVariant
-+    Column {
-+        HorizontalDivider(thickness = 0.5.dp, color = line)
-+        buttons.chunked(numColumns).forEach { row ->
-+            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-+                row.forEachIndexed { i, button ->
-+                    if (i > 0) VerticalDivider(thickness = 0.5.dp, color = line)
-+                    PluginButton(button = button, modifier = Modifier.weight(1f), onClick = { onButtonClick(button) })
-+                }
-+                repeat(numColumns - row.size) {
-+                    VerticalDivider(thickness = 0.5.dp, color = line)
-+                    Spacer(modifier = Modifier.weight(1f))
++                        TextButton(onClick = onReviewPermissions) { Text("Review", color = accent, fontWeight = FontWeight.SemiBold) }
+                     }
                  }
              }
-+            HorizontalDivider(thickness = 0.5.dp, color = line)
-         }
+@@ -144,83 +127,141 @@ private fun PluginButtons(
      }
  }
  
 -@OptIn(ExperimentalMaterial3Api::class)
++private val tileShape = RoundedCornerShape(22.dp)
++
  @Composable
- private fun PluginButton(
-     button: Plugin.PluginUiButton,
-     modifier: Modifier,
-     onClick: () -> Unit
- ) {
+-private fun PluginButton(
+-    button: Plugin.PluginUiButton,
+-    modifier: Modifier,
+-    onClick: () -> Unit
+-) {
 -    Card(
 -        shape = MaterialTheme.shapes.medium,
 -        modifier = modifier.semantics { role = Role.Button },
 -        onClick = onClick
-+    Column(
-+        verticalArrangement = Arrangement.spacedBy(14.dp),
-+        modifier = modifier
-+            .fillMaxHeight()
-+            .clickable(role = Role.Button, onClick = onClick)
-+            .padding(horizontal = 20.dp, vertical = 18.dp)
++private fun Header(name: String, icon: Painter, status: String, accent: Color) {
++    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 10.dp)) {
++        Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.size(56.dp)) {
++            Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = null, modifier = Modifier.size(28.dp)) }
++        }
++        Column(modifier = Modifier.padding(start = 14.dp)) {
++            Text(name, fontSize = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
++                modifier = Modifier.semantics { heading() })
++            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
++                Box(Modifier.size(7.dp).padding(0.dp)) { Surface(shape = CircleShape, color = accent, modifier = Modifier.fillMaxSize()) {} }
++                Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
++                    modifier = Modifier.padding(start = 6.dp))
++            }
++        }
++    }
++}
++
++@Composable
++private fun SendButton(action: DeviceAction, onClick: (Plugin.PluginUiButton) -> Unit) {
++    Surface(
++        onClick = { onClick(action.button) },
++        shape = tileShape,
++        color = MaterialTheme.colorScheme.onSurface,
++        contentColor = MaterialTheme.colorScheme.surface,
++        modifier = Modifier.fillMaxWidth().height(68.dp),
      ) {
 -        Column(
 -            verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -3622,38 +4915,154 @@ index 9a2e94ed..96fcde48 100644
 -                fontSize = 18.sp,
 -                overflow = TextOverflow.Ellipsis
 -            )
--        }
-+        Icon(painter = painterResource(id = button.iconRes), modifier = Modifier.size(22.dp), contentDescription = null)
-+        Text(text = button.name, maxLines = 2, style = MaterialTheme.typography.bodyLarge, overflow = TextOverflow.Ellipsis)
++        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
++            Icon(painterResource(action.button.iconRes), contentDescription = null, modifier = Modifier.size(22.dp))
++            Text(label(action), fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 10.dp))
+         }
      }
  }
  
-@@ -182,20 +183,16 @@ private fun PluginsWithoutPermissions(
-     plugins: Collection<Plugin>,
-     action: (plugin: Plugin) -> Unit
- ) {
++/** Remote input tall beside the other two on a phone; in one row when there is room. */
+ @Composable
+-private fun PluginsWithoutPermissions(
+-    title: String,
+-    plugins: Collection<Plugin>,
+-    action: (plugin: Plugin) -> Unit
+-) {
 -    Text(
 -        text = title,
 -        modifier = Modifier
 -            .padding(horizontal = 16.dp, vertical = 6.dp)
 -            .semantics { heading() }
 -    )
-+    MonoLabel(text = title.trimEnd(':', ' '), modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 8.dp).semantics { heading() })
-     plugins.forEach { plugin ->
-+        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
-         Text(
-             text = plugin.displayName,
-+            style = MaterialTheme.typography.bodyLarge,
-             modifier = Modifier
-                 .fillMaxWidth()
+-    plugins.forEach { plugin ->
+-        Text(
+-            text = plugin.displayName,
+-            modifier = Modifier
+-                .fillMaxWidth()
 -                .clickable { action(plugin) }
 -                .padding(start = 28.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
 -                .semantics { role = Role.Button }
-+                .clickable(role = Role.Button) { action(plugin) }
-+                .padding(horizontal = 20.dp, vertical = 14.dp)
-         )
+-        )
++private fun BigTiles(tiles: List<DeviceAction>, wide: Boolean, onClick: (Plugin.PluginUiButton) -> Unit) {
++    val gap = 10.dp
++    if (wide || tiles.size < 3) {
++        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
++            tiles.forEach { BigTile(it, Modifier.weight(1f), 128.dp, onClick) }
++        }
++    } else {
++        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
++            BigTile(tiles[0], Modifier.weight(1f), 104.dp * 2 + gap, onClick)
++            Column(verticalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.weight(1f)) {
++                BigTile(tiles[1], Modifier, 104.dp, onClick)
++                BigTile(tiles[2], Modifier, 104.dp, onClick)
++            }
++        }
      }
  }
+ 
+-@KdeThemePreviews
+ @Composable
+-private fun PluginsScreenPreview() {
+-    KdeTheme(context = LocalContext.current) {
+-        val mprisPlugin = MprisPlugin().also { it.setContext(LocalContext.current, null) }
+-        val runCommandPlugin = RunCommandPlugin().also { it.setContext(LocalContext.current, null) }
+-        val presenterPlugin = PresenterPlugin().also { it.setContext(LocalContext.current, null) }
+-        val pingPlugin = PingPlugin().also { it.setContext(LocalContext.current, null) }
+-        val clipboardPlugin = ClipboardPlugin().also { it.setContext(LocalContext.current, null) }
++private fun BigTile(action: DeviceAction, modifier: Modifier, height: Dp, onClick: (Plugin.PluginUiButton) -> Unit) {
++    Surface(
++        onClick = { onClick(action.button) },
++        shape = tileShape,
++        color = MaterialTheme.colorScheme.surfaceContainerLow,
++        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
++        modifier = modifier.fillMaxWidth().height(height),
++    ) {
++        Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.padding(16.dp)) {
++            Icon(painterResource(action.button.iconRes), contentDescription = null, modifier = Modifier.size(24.dp))
++            Text(label(action), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
++        }
++    }
++}
+ 
+-        val pluginsWithButtons = listOf(pingPlugin, mprisPlugin, presenterPlugin, runCommandPlugin)
+-        val pluginsWithoutPermissions = listOf(clipboardPlugin, presenterPlugin)
+-        val pluginsWithoutOptionalPermissions = listOf(mprisPlugin, presenterPlugin)
++@Composable
++private fun SmallTile(action: DeviceAction, modifier: Modifier, onClick: (Plugin.PluginUiButton) -> Unit) {
++    Surface(
++        onClick = { onClick(action.button) },
++        shape = tileShape,
++        color = MaterialTheme.colorScheme.surfaceContainerLow,
++        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
++        modifier = modifier.height(64.dp),
++    ) {
++        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
++            Icon(painterResource(action.button.iconRes), contentDescription = null, modifier = Modifier.size(22.dp))
++            Text(label(action), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
++                lineHeight = 18.sp, modifier = Modifier.padding(start = 12.dp))
++        }
++    }
++}
+ 
+-        PluginsScreenContent(
+-            pluginsWithButtons = pluginsWithButtons.flatMap { plugin -> plugin.getUiButtons() },
+-            pluginsNeedPermissions = pluginsWithoutPermissions,
+-            pluginsNeedOptionalPermissions = pluginsWithoutOptionalPermissions,
+-            onButtonClick = { /* Do nothing */ },
+-            actionNeedPermissions = { /* Do nothing */ },
+-            actionNeedOptionalPermissions = { /* Do nothing */ },
+-        )
++/** The computer's commands, run with one tap; "All" opens Run command for editing. */
++@Composable
++private fun Commands(
++    commands: List<CommandInfo>,
++    open: DeviceAction?,
++    onRun: (CommandInfo) -> Unit,
++    onClick: (Plugin.PluginUiButton) -> Unit,
++    accent: Color,
++) {
++    Surface(
++        shape = tileShape,
++        color = MaterialTheme.colorScheme.surfaceContainerLow,
++        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
++        modifier = Modifier.fillMaxWidth(),
++    ) {
++        Column(modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 14.dp)) {
++            Row(verticalAlignment = Alignment.CenterVertically) {
++                Text("Run command", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
++                if (open != null) TextButton(onClick = { onClick(open.button) }) { Text("All", color = accent, fontWeight = FontWeight.SemiBold) }
++            }
++            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
++                commands.forEach { c ->
++                    Surface(
++                        onClick = { onRun(c) },
++                        shape = RoundedCornerShape(20.dp),
++                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
++                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
++                        modifier = Modifier.height(40.dp),
++                    ) {
++                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 16.dp)) {
++                            Text(c.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
++                        }
++                    }
++                }
++            }
++        }
+     }
+ }
++
++/** Short names for the tiles; other plugins keep their own. */
++private fun label(a: DeviceAction): String = when (a.plugin) {
++    is MousePadPlugin -> if (a.button.iconRes == org.kde.kdeconnect_tp.R.drawable.tv_remote_24px) "TV remote" else "Remote input"
++    is DigitizerPlugin -> "Drawing tablet"
++    is PresenterPlugin -> "Presentation"
++    is MprisPlugin -> "Media"
++    is ClipboardPlugin -> "Clipboard"
++    is SharePlugin -> "Send files"
++    is FindRemoteDevicePlugin -> "Ring computer"
++    else -> a.button.name
++}
 diff --git a/src/main/java/org/kde/kdeconnect/ui/compose/screen/pairing/PairingScreen.kt b/src/main/java/org/kde/kdeconnect/ui/compose/screen/pairing/PairingScreen.kt
 index 3e7c8400..2872acfa 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/compose/screen/pairing/PairingScreen.kt
@@ -4021,6 +5430,36 @@ index 00000000..c7e7c62d
 +        android:fillColor="#000000"
 +        android:pathData="M9,2L7.17,4H4c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V6c0,-1.1 -0.9,-2 -2,-2h-3.17L15,2H9zM12,17c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5z" />
 +</vector>
+diff --git a/src/main/res/drawable/rc_chevron_left.xml b/src/main/res/drawable/rc_chevron_left.xml
+new file mode 100644
+index 00000000..d1a8e854
+--- /dev/null
++++ b/src/main/res/drawable/rc_chevron_left.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: previous -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal" android:autoMirrored="true">
++    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
++        android:strokeLineCap="round" android:strokeLineJoin="round"
++        android:pathData="M15,19l-7,-7 7,-7"/>
++</vector>
+diff --git a/src/main/res/drawable/rc_chevron_right.xml b/src/main/res/drawable/rc_chevron_right.xml
+new file mode 100644
+index 00000000..68151933
+--- /dev/null
++++ b/src/main/res/drawable/rc_chevron_right.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: next -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal" android:autoMirrored="true">
++    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
++        android:strokeLineCap="round" android:strokeLineJoin="round"
++        android:pathData="M9,5l7,7 -7,7"/>
++</vector>
 diff --git a/src/main/res/drawable/rc_cmd_lock.xml b/src/main/res/drawable/rc_cmd_lock.xml
 new file mode 100644
 index 00000000..bdd14496
@@ -4073,6 +5512,167 @@ index 00000000..73aca4ef
 +    android:viewportWidth="24" android:viewportHeight="24">
 +    <path android:fillColor="#FF000000" android:pathData="M12,17c1.1,0 2,-0.9 2,-2s-0.9,-2 -2,-2 -2,0.9 -2,2 0.9,2 2,2zM18,8h-1V6c0,-2.76 -2.24,-5 -5,-5S7,3.24 7,6h1.9c0,-1.71 1.39,-3.1 3.1,-3.1 1.71,0 3.1,1.39 3.1,3.1v2H6c-1.1,0 -2,0.9 -2,2v10c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V10c0,-1.1 -0.9,-2 -2,-2zM18,20H6V10h12v10z"/>
 +</vector>
+diff --git a/src/main/res/drawable/rc_fullscreen.xml b/src/main/res/drawable/rc_fullscreen.xml
+new file mode 100644
+index 00000000..66125276
+--- /dev/null
++++ b/src/main/res/drawable/rc_fullscreen.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: full screen -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
++        android:strokeLineCap="round" android:strokeLineJoin="round"
++        android:pathData="M4,9V4h5M20,9V4h-5M4,15v5h5M20,15v5h-5"/>
++</vector>
+diff --git a/src/main/res/drawable/rc_fullscreen_exit.xml b/src/main/res/drawable/rc_fullscreen_exit.xml
+new file mode 100644
+index 00000000..892910d1
+--- /dev/null
++++ b/src/main/res/drawable/rc_fullscreen_exit.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: leave full screen -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
++        android:strokeLineCap="round" android:strokeLineJoin="round"
++        android:pathData="M9,4v5H4M15,4v5h5M9,20v-5H4M15,20v-5h5"/>
++</vector>
+diff --git a/src/main/res/drawable/rc_ink.xml b/src/main/res/drawable/rc_ink.xml
+new file mode 100644
+index 00000000..4e419c94
+--- /dev/null
++++ b/src/main/res/drawable/rc_ink.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: ink drop -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
++        android:strokeLineCap="round" android:strokeLineJoin="round"
++        android:pathData="M12,3c3,4 6,7.5 6,11a6,6 0,0 1,-12 0c0,-3.5 3,-7 6,-11z"/>
++</vector>
+diff --git a/src/main/res/drawable/rc_keyboard.xml b/src/main/res/drawable/rc_keyboard.xml
+new file mode 100644
+index 00000000..81baf516
+--- /dev/null
++++ b/src/main/res/drawable/rc_keyboard.xml
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: keyboard -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
++        android:pathData="M2,6h20v12H2zM6,10h0.01M10,10h0.01M14,10h0.01M18,10h0.01M7,14h10"/>
++</vector>
+diff --git a/src/main/res/drawable/rc_mouse_left.xml b/src/main/res/drawable/rc_mouse_left.xml
+new file mode 100644
+index 00000000..bf017296
+--- /dev/null
++++ b/src/main/res/drawable/rc_mouse_left.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: left click -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="34dp" android:height="34dp" android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.5" android:strokeLineJoin="round"
++        android:pathData="M6,9a6,6 0,0 1,12 0v6a6,6 0,0 1,-12 0zM6,9.5h12M12,3v6.5"/>
++    <path android:fillColor="#FFFFFFFF" android:pathData="M6,9.5V9a6,6 0,0 1,6 -6v6.5z"/>
++</vector>
+diff --git a/src/main/res/drawable/rc_mouse_middle.xml b/src/main/res/drawable/rc_mouse_middle.xml
+new file mode 100644
+index 00000000..a4417bbd
+--- /dev/null
++++ b/src/main/res/drawable/rc_mouse_middle.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: middle click -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="34dp" android:height="34dp" android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.5" android:strokeLineJoin="round"
++        android:pathData="M6,9a6,6 0,0 1,12 0v6a6,6 0,0 1,-12 0zM6,9.5h12M12,3v6.5"/>
++    <path android:fillColor="#FFFFFFFF" android:pathData="M12,4.6a1.4,1.4 0,0 1,1.4 1.4v1.6a1.4,1.4 0,0 1,-2.8 0V6a1.4,1.4 0,0 1,1.4 -1.4z"/>
++</vector>
+diff --git a/src/main/res/drawable/rc_mouse_right.xml b/src/main/res/drawable/rc_mouse_right.xml
+new file mode 100644
+index 00000000..2f910215
+--- /dev/null
++++ b/src/main/res/drawable/rc_mouse_right.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: right click -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="34dp" android:height="34dp" android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.5" android:strokeLineJoin="round"
++        android:pathData="M6,9a6,6 0,0 1,12 0v6a6,6 0,0 1,-12 0zM6,9.5h12M12,3v6.5"/>
++    <path android:fillColor="#FFFFFFFF" android:pathData="M18,9.5V9a6,6 0,0 0,-6 -6v6.5z"/>
++</vector>
+diff --git a/src/main/res/drawable/rc_pad_bg.xml b/src/main/res/drawable/rc_pad_bg.xml
+new file mode 100644
+index 00000000..d67687d9
+--- /dev/null
++++ b/src/main/res/drawable/rc_pad_bg.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: the touchpad panel -->
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
++    <solid android:color="?attr/colorSurfaceContainerLow"/>
++    <stroke android:width="1dp" android:color="?attr/colorOutlineVariant"/>
++    <corners android:radius="28dp"/>
++</shape>
+diff --git a/src/main/res/drawable/rc_pen.xml b/src/main/res/drawable/rc_pen.xml
+new file mode 100644
+index 00000000..e2537bc4
+--- /dev/null
++++ b/src/main/res/drawable/rc_pen.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: pen -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
++        android:strokeLineCap="round" android:strokeLineJoin="round"
++        android:pathData="M12,20h9M16.5,3.5a2.1,2.1 0,0 1,3 3L7,19l-4,1 1,-4z"/>
++</vector>
+diff --git a/src/main/res/drawable/rc_pointer.xml b/src/main/res/drawable/rc_pointer.xml
+new file mode 100644
+index 00000000..06b9c794
+--- /dev/null
++++ b/src/main/res/drawable/rc_pointer.xml
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: pointer -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:pathData="M12,4a8,8 0,1 1,0 16a8,8 0,1 1,0 -16z"/>
++    <path android:fillColor="#FFFFFFFF" android:pathData="M12,9.5a2.5,2.5 0,1 1,0 5a2.5,2.5 0,1 1,0 -5z"/>
++</vector>
+diff --git a/src/main/res/drawable/rc_ring.xml b/src/main/res/drawable/rc_ring.xml
+new file mode 100644
+index 00000000..74cc48dc
+--- /dev/null
++++ b/src/main/res/drawable/rc_ring.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: bell, for Ring computer -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
++        android:strokeLineCap="round" android:strokeLineJoin="round"
++        android:pathData="M18,8a6,6 0,0 0,-12 0c0,7 -3,9 -3,9h18s-3,-2 -3,-9M13.7,21a2,2 0,0 1,-3.4 0"/>
++</vector>
 diff --git a/src/main/res/drawable/rc_settings_24dp.xml b/src/main/res/drawable/rc_settings_24dp.xml
 new file mode 100644
 index 00000000..1f0bbe4a
@@ -4085,6 +5685,172 @@ index 00000000..1f0bbe4a
 +    android:width="24dp" xmlns:android="http://schemas.android.com/apk/res/android">
 +    <path android:fillColor="#FF000000" android:pathData="M19.1,12.9a2.8,2.8 0,0 0,0.1 -0.9,2.8 2.8,0 0,0 -0.1,-0.9l2.1,-1.6a0.7,0.7 0,0 0,0.1 -0.6L19.4,5.5a0.7,0.7 0,0 0,-0.6 -0.2l-2.4,1a6.5,6.5 0,0 0,-1.6 -0.9l-0.4,-2.6a0.5,0.5 0,0 0,-0.5 -0.4H10.1a0.5,0.5 0,0 0,-0.5 0.4L9.3,5.4a5.6,5.6 0,0 0,-1.7 0.9l-2.4,-1a0.4,0.4 0,0 0,-0.5 0.2l-2,3.4c-0.1,0.2 0,0.4 0.2,0.6l2,1.6a2.8,2.8 0,0 0,-0.1 0.9,2.8 2.8,0 0,0 0.1,0.9L2.8,14.5a0.7,0.7 0,0 0,-0.1 0.6l1.9,3.4a0.7,0.7 0,0 0,0.6 0.2l2.4,-1a6.5,6.5 0,0 0,1.6 0.9l0.4,2.6a0.5,0.5 0,0 0,0.5 0.4h3.8a0.5,0.5 0,0 0,0.5 -0.4l0.3,-2.6a5.6,5.6 0,0 0,1.7 -0.9l2.4,1a0.4,0.4 0,0 0,0.5 -0.2l2,-3.4c0.1,-0.2 0,-0.4 -0.2,-0.6ZM12,15.6A3.6,3.6 0,1 1,15.6 12,3.6 3.6,0 0,1 12,15.6Z"/>
 +</vector>
+diff --git a/src/main/res/drawable/rc_stop_square.xml b/src/main/res/drawable/rc_stop_square.xml
+new file mode 100644
+index 00000000..1c2a3ddd
+--- /dev/null
++++ b/src/main/res/drawable/rc_stop_square.xml
+@@ -0,0 +1,9 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: end slideshow -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal" android:autoMirrored="false">
++    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8"
++        android:strokeLineCap="round" android:strokeLineJoin="round"
++        android:pathData="M6,6h12v12H6z"/>
++</vector>
+diff --git a/src/main/res/drawable/rc_type_send.xml b/src/main/res/drawable/rc_type_send.xml
+new file mode 100644
+index 00000000..618fcf25
+--- /dev/null
++++ b/src/main/res/drawable/rc_type_send.xml
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: type and send -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
++        android:pathData="M4,6h16M4,12h10M4,18h7M17,15l4,3 -4,3"/>
++</vector>
+diff --git a/src/main/res/layout/activity_mousepad.xml b/src/main/res/layout/activity_mousepad.xml
+index 5b45e54d..79b23cce 100644
+--- a/src/main/res/layout/activity_mousepad.xml
++++ b/src/main/res/layout/activity_mousepad.xml
+@@ -24,16 +24,24 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
+         android:orientation="vertical"
+         app:layout_behavior="@string/appbar_scrolling_view_behavior">
+ 
++        <!-- Rust-connect (ADR-037): the touchpad as a panel, mouse buttons with drawn icons, Keyboard and Type and send below. -->
+         <TextView
+             android:id="@+id/mousepad_info"
+-            style="@android:style/TextAppearance.Medium"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+-            android:layout_centerInParent="true"
+-            android:gravity="center"
+-            android:padding="12dip"
+-            android:importantForAccessibility="no"
+-            android:text="@string/mousepad_info" />
++            android:visibility="gone"
++            android:importantForAccessibility="no" />
++
++        <View
++            android:id="@+id/rc_pad"
++            android:layout_width="match_parent"
++            android:layout_height="match_parent"
++            android:layout_above="@id/mouse_buttons"
++            android:layout_marginHorizontal="16dp"
++            android:layout_marginTop="4dp"
++            android:layout_marginBottom="10dp"
++            android:background="@drawable/rc_pad_bg"
++            android:importantForAccessibility="no" />
+ 
+         <org.kde.kdeconnect.plugins.mousepad.KeyListenerView
+             android:id="@+id/keyListener"
+@@ -48,36 +56,87 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
+                 android:id="@+id/mouse_buttons"
+                 android:layoutDirection="ltr"
+                 android:layout_width="match_parent"
+-                android:layout_height="70dp"
++                android:layout_height="84dp"
++                android:layout_marginHorizontal="16dp"
++                android:layout_marginBottom="10dp"
+                 android:orientation="horizontal"
+-                android:layout_alignParentBottom="true">
++                android:layout_above="@id/rc_input_row">
+ 
+             <com.google.android.material.button.MaterialButton
+                     android:id="@+id/mouse_click_left"
+-                    android:layout_width="wrap_content"
++                    android:layout_width="0dp"
+                     android:layout_height="match_parent"
+-                    android:contentDescription="@string/left_click"
+                     android:layout_weight="3"
+-                    app:icon="@drawable/left_click_48dp"
+-                    style="@style/KdeConnectButton.IconButton" />
++                    android:insetTop="0dp" android:insetBottom="0dp"
++                    android:contentDescription="@string/left_click"
++                    app:icon="@drawable/rc_mouse_left"
++                    style="@style/RcMouseButton" />
+ 
+             <com.google.android.material.button.MaterialButton
+                     android:id="@+id/mouse_click_middle"
+-                    android:layout_width="wrap_content"
+-                    android:contentDescription="@string/middle_click"
++                    android:layout_width="0dp"
+                     android:layout_height="match_parent"
+-                    android:layout_weight="1"
+-                    style="@style/KdeConnectButton.IconButton.Secondary" />
++                    android:layout_weight="1.3"
++                    android:layout_marginHorizontal="8dp"
++                    android:insetTop="0dp" android:insetBottom="0dp"
++                    android:contentDescription="@string/middle_click"
++                    app:icon="@drawable/rc_mouse_middle"
++                    app:iconTint="?attr/colorPrimary"
++                    style="@style/RcMouseButton" />
+ 
+             <com.google.android.material.button.MaterialButton
+                     android:id="@+id/mouse_click_right"
+-                    android:layout_width="wrap_content"
+-                    android:contentDescription="@string/right_click"
++                    android:layout_width="0dp"
+                     android:layout_height="match_parent"
+                     android:layout_weight="3"
+-                    app:icon="@drawable/right_click_48dp"
+-                    style="@style/KdeConnectButton.IconButton" />
++                    android:insetTop="0dp" android:insetBottom="0dp"
++                    android:contentDescription="@string/right_click"
++                    app:icon="@drawable/rc_mouse_right"
++                    style="@style/RcMouseButton" />
++        </LinearLayout>
++
++        <LinearLayout
++            android:id="@+id/rc_input_row"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_alignParentBottom="true"
++            android:layout_marginHorizontal="16dp"
++            android:layout_marginBottom="16dp"
++            android:orientation="horizontal">
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/rc_keyboard"
++                android:layout_width="0dp"
++                android:layout_height="56dp"
++                android:layout_weight="1"
++                android:layout_marginEnd="5dp"
++                android:insetTop="0dp" android:insetBottom="0dp"
++                android:text="Keyboard"
++                android:textStyle="bold"
++                android:textColor="?attr/colorSurface"
++                app:backgroundTint="?attr/colorOnSurface"
++                app:icon="@drawable/rc_keyboard"
++                app:iconTint="?attr/colorSurface"
++                app:iconGravity="textStart"
++                app:cornerRadius="16dp" />
+ 
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/rc_type_send"
++                android:layout_width="0dp"
++                android:layout_height="56dp"
++                android:layout_weight="1"
++                android:layout_marginStart="5dp"
++                android:insetTop="0dp" android:insetBottom="0dp"
++                android:text="Type and send"
++                android:textStyle="bold"
++                android:textColor="?attr/colorOnSurface"
++                app:backgroundTint="?attr/colorSurfaceContainerLow"
++                app:strokeColor="?attr/colorOutlineVariant"
++                app:strokeWidth="1dp"
++                app:icon="@drawable/rc_type_send"
++                app:iconTint="?attr/colorOnSurface"
++                app:iconGravity="textStart"
++                app:cornerRadius="16dp" />
+         </LinearLayout>
+     </RelativeLayout>
+ </androidx.coordinatorlayout.widget.CoordinatorLayout>
 diff --git a/src/main/res/layout/rc_pref_category.xml b/src/main/res/layout/rc_pref_category.xml
 new file mode 100644
 index 00000000..95f8eb6f
@@ -4106,6 +5872,67 @@ index 00000000..95f8eb6f
 +    android:textAllCaps="true"
 +    android:textColor="?android:attr/textColorSecondary"
 +    android:textSize="11sp" />
+diff --git a/src/main/res/menu/menu_mousepad.xml b/src/main/res/menu/menu_mousepad.xml
+index 5f64abe1..0256c9ac 100644
+--- a/src/main/res/menu/menu_mousepad.xml
++++ b/src/main/res/menu/menu_mousepad.xml
+@@ -14,14 +14,14 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
+         android:icon="@drawable/ic_action_keyboard_24dp"
+         android:title="@string/show_keyboard"
+         kdeconnect:iconTint="?colorOnBackground"
+-        kdeconnect:showAsAction="ifRoom" />
++        kdeconnect:showAsAction="never" />
+ 
+     <item
+         android:id="@+id/menu_open_compose_send"
+         android:icon="@drawable/ic_edit_note_24dp"
+         android:title="@string/open_compose_send"
+         kdeconnect:iconTint="?colorOnBackground"
+-        kdeconnect:showAsAction="ifRoom" />
++        kdeconnect:showAsAction="never" />
+ 
+     <item
+         android:id="@+id/menu_open_mousepad_settings"
+diff --git a/src/main/res/values/rc_digitizer.xml b/src/main/res/values/rc_digitizer.xml
+new file mode 100644
+index 00000000..47755e1e
+--- /dev/null
++++ b/src/main/res/values/rc_digitizer.xml
+@@ -0,0 +1,12 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: drawing tablet options (DigitizerActivity). -->
++<resources>
++    <string-array name="rc_digitizer_mode_entries" translatable="false"><item>Finger</item><item>Pen</item></string-array>
++    <string-array name="rc_digitizer_mode_values" translatable="false"><item>finger</item><item>pen</item></string-array>
++    <string-array name="rc_digitizer_ink_entries" translatable="false"><item>Fades</item><item>Stays</item><item>Hidden</item></string-array>
++    <string-array name="rc_digitizer_ink_values" translatable="false"><item>fades</item><item>stays</item><item>hidden</item></string-array>
++    <string-array name="rc_digitizer_fade_entries" translatable="false"><item>0.5 s</item><item>1 s</item><item>2 s</item></string-array>
++    <string-array name="rc_digitizer_fade_values" translatable="false"><item>500</item><item>1000</item><item>2000</item></string-array>
++    <string-array name="rc_digitizer_fingers_entries" translatable="false"><item>Move pointer</item><item>Ignored</item></string-array>
++    <string-array name="rc_digitizer_fingers_values" translatable="false"><item>pointer</item><item>ignore</item></string-array>
++</resources>
+diff --git a/src/main/res/values/rc_styles.xml b/src/main/res/values/rc_styles.xml
+new file mode 100644
+index 00000000..aee80c13
+--- /dev/null
++++ b/src/main/res/values/rc_styles.xml
+@@ -0,0 +1,16 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: shared widget styles (ADR-037). -->
++<resources>
++    <style name="RcMouseButton" parent="Widget.Material3.Button">
++        <item name="backgroundTint">?attr/colorSurfaceContainerHigh</item>
++        <item name="strokeColor">?attr/colorOutlineVariant</item>
++        <item name="strokeWidth">1dp</item>
++        <item name="iconTint">?attr/colorOnSurface</item>
++        <item name="iconGravity">textStart</item>
++        <item name="iconPadding">0dp</item>
++        <item name="iconSize">34dp</item>
++        <item name="cornerRadius">20dp</item>
++        <item name="android:paddingStart">0dp</item>
++        <item name="android:paddingEnd">0dp</item>
++    </style>
++</resources>
 diff --git a/src/main/res/values/styles.xml b/src/main/res/values/styles.xml
 index 20718e6a..53e81172 100644
 --- a/src/main/res/values/styles.xml
@@ -4142,6 +5969,54 @@ index 20718e6a..53e81172 100644
          <item name="android:statusBarColor">@android:color/transparent</item>
          <item name="android:windowLightStatusBar">?attr/isLightTheme</item>
      </style>
+diff --git a/src/main/res/xml/digitizer_preferences.xml b/src/main/res/xml/digitizer_preferences.xml
+index 3447d020..e9b02fc1 100644
+--- a/src/main/res/xml/digitizer_preferences.xml
++++ b/src/main/res/xml/digitizer_preferences.xml
+@@ -1,31 +1,20 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-
+ <!--
+ SPDX-FileCopyrightText: 2025 Martin Sh <hemisputnik@proton.me>
++SPDX-FileCopyrightText: 2026 l41n-pr0t0
+ 
+ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+ -->
+-
++<!-- Rust-connect: the same options as the drawing screen's Ink panel (DigitizerActivity). -->
+ <androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:tools="http://schemas.android.com/tools"
+-    android:layout_width="match_parent"
+-    android:layout_height="match_parent"
+     tools:keep="@xml/digitizer_preferences">
+-
+-    <SwitchPreference
+-        android:id="@+id/digitizer_preference_key_hide_draw_button"
+-        android:defaultValue="false"
+-        android:key="@string/digitizer_preference_key_hide_draw_button"
+-        android:title="@string/digitizer_preference_title_hide_draw_button"
+-        android:summary="@string/digitizer_preference_summary_hide_draw_button"/>
+-
+-    <ListPreference
+-        android:id="@+id/digitizer_preference_key_draw_button_side"
+-        android:defaultValue="@string/digitizer_preference_value_default_draw_button_side"
+-        android:entries="@array/digitizer_preference_entries_draw_button_side"
+-        android:entryValues="@array/digitizer_preference_values_draw_button_side"
+-        android:key="@string/digitizer_preference_key_draw_button_side"
+-        android:summary="%s"
+-        android:title="@string/digitizer_preference_title_draw_button_side" />
+-
+-</androidx.preference.PreferenceScreen>
+\ No newline at end of file
++    <ListPreference android:key="rc_digitizer_mode" android:title="Draw with" android:summary="%s"
++        android:defaultValue="finger" android:entries="@array/rc_digitizer_mode_entries" android:entryValues="@array/rc_digitizer_mode_values" />
++    <ListPreference android:key="rc_digitizer_ink" android:title="Ink on this phone" android:summary="%s"
++        android:defaultValue="fades" android:entries="@array/rc_digitizer_ink_entries" android:entryValues="@array/rc_digitizer_ink_values" />
++    <ListPreference android:key="rc_digitizer_fade_ms" android:title="Fades after" android:summary="%s"
++        android:defaultValue="1000" android:entries="@array/rc_digitizer_fade_entries" android:entryValues="@array/rc_digitizer_fade_values" />
++    <ListPreference android:key="rc_digitizer_pen_fingers" android:title="Fingers in pen mode" android:summary="%s"
++        android:defaultValue="pointer" android:entries="@array/rc_digitizer_fingers_entries" android:entryValues="@array/rc_digitizer_fingers_values" />
++</androidx.preference.PreferenceScreen>
 diff --git a/src/main/res/xml/fileprovider_paths.xml b/src/main/res/xml/fileprovider_paths.xml
 index 62f0b5fb..c6dd7461 100644
 --- a/src/main/res/xml/fileprovider_paths.xml

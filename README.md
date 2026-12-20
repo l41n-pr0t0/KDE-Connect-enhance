@@ -151,8 +151,11 @@ is the TV remote. The desktop's **Remote keyboard** types here too, and every ke
 
 Pair your phone with the client running on the computer you present from, then use the
 Android app's **Presentation remote** and **Drawing tablet**: slide keys go to the focused app,
-the gyroscope moves a red laser pointer over everything, and what you draw on the phone (with a
-stylus, or a finger while holding the draw button) appears on screen. The overlay never takes
+the gyroscope moves a red laser pointer over everything (hold the round button and tilt the
+phone), and what you draw on the phone appears on screen. In **Finger** mode one finger draws
+and two fingers move the pointer; in **Pen** mode only a stylus draws (the app switches to it
+the first time it sees one). On the phone the ink fades after a second, so the pad stays clean
+while the computer keeps the drawing; **Ink** changes that to Stays or Hidden. The overlay never takes
 focus and lets clicks through. Keys need one of:
 
 - uinput, for any session including Wayland: `sudo modprobe uinput` and a udev rule such as
@@ -241,7 +244,7 @@ the phone rings or you talk and resumed after the call.
 
 `android/build-apk.sh` builds **Rust-connect** (`io.github.l41n_pr0t0.rustconnect`): the KDE
 Connect Android app at v1.37.6 with its own name and icons (`android/branding`, ADR-029; nine
-launcher icons, K · Lavender by default, chosen in Settings > App icon) and
+launcher icons, K · Barbie Pink by default, chosen in Settings > App icon) and
 `rust/api-rs` linked through JNI, so every packet the phone sends or receives is encoded and
 decoded by the Rust codec (ADR-027). It is a separate app and can sit beside KDE Connect.
 
@@ -250,6 +253,57 @@ android/build-apk.sh            # fetches a JDK 21 and the Android SDK into your
 adb install ../apk-build/rust-connect.apk
 adb logcat -s KDE/RustCodec     # "Rust packet codec loaded: true"
 ```
+
+<p>
+<img src="docs/screenshots/device.jpg" width="200" alt="Device page: Send files, Remote input, Drawing tablet, Presentation, Run command, Wi-Fi mirror">
+<img src="docs/screenshots/drawing.jpg" width="200" alt="Drawing tablet in Finger mode with fading pink ink">
+<img src="docs/screenshots/presentation.jpg" width="200" alt="Presentation remote: timer, big Next, Previous and the pointer button">
+<img src="docs/screenshots/remote-input.jpg" width="200" alt="Remote input: touchpad, mouse buttons, Keyboard and Type and send">
+</p>
+<p>
+<img src="docs/screenshots/drawing-landscape.jpg" width="410" alt="Drawing tablet in landscape with the Ink options beside the pad">
+<img src="docs/screenshots/presentation-landscape.jpg" width="410" alt="Presentation remote in landscape: Next on the right half">
+</p>
+
+Every screen also works in landscape and on tablets: the device page puts its small buttons in four columns, the
+drawing tablet's bar becomes a rail with its options beside the pad, and the presentation
+remote puts Next on the right half.
+
+### Mirror over Wi-Fi: the one-time setup
+
+The **Wi-Fi mirror** button shows the phone's screen on the computer with no cable. It needs a
+cable only for the first setup:
+
+1. Turn on **Developer options** on the phone (Settings > About phone, tap **Build number**
+   7 times).
+2. Turn on **USB debugging** in Developer options.
+3. Plug the phone into the computer once and accept the **Allow USB debugging?** prompt.
+4. Tap **Wi-Fi mirror** once while it is plugged in. That gives Rust-connect permission to
+   switch on Wireless debugging by itself from then on.
+
+After that no cable is needed and you don't touch any settings, even after the phone restarts.
+Leave USB debugging switched on, though: Wireless debugging lives under Developer options, so
+turning Developer options off breaks the Wi-Fi mirror until you set it up again. (The app could
+switch USB debugging back on by itself with the permission it now has; it deliberately does
+not, because quietly re-enabling debugging you turned off would be a security surprise.)
+Leaving both USB debugging and Developer options on is the tested setup.
+
+Skipping Developer options completely would need Android's own screen sharing
+(MediaProjection), which is planned: it needs no debugging, but you could only watch the phone,
+not control it.
+
+### Where things are
+
+- **Received files** go to Downloads; the gear on the device page > **Share and receive** chooses
+  another folder.
+- **Run command**: the commands come from the computer; **All** opens the full list, and
+  Lock and Unlock ask for your fingerprint, face or PIN.
+- **Ring computer** makes the computer ring; **Find my phone** on the computer rings the phone,
+  even on silent.
+- **N more features need a permission** at the bottom of the device page lists what is off and
+  asks for each permission in turn.
+- Sharing a file from any app's share sheet to Rust-connect needs no storage permission: Android
+  hands over only that file.
 
 The app's source is fetched outside the repository; `android/kdeconnect-rs.patch` holds our
 changes. Needs rustup's `aarch64-linux-android` target and `cargo-ndk`.

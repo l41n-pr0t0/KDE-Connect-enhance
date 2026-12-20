@@ -838,3 +838,15 @@ Addendum to ADR-034 (screen sizes): the media screen's column is capped at 640 d
 ## ADR-036: Notifications take the chosen app icon's colour
 
 Every notification the app posts is built by `NotificationHelper.builder`, which sets `setColor` to the mid shade of the launcher icon chosen in Settings > App icon (Lavender `#8E78D9` by default). That colour tints the icon circle and the app name in the notification shade. The status-bar glyph itself stays white: Android draws every small icon as a white silhouette, whatever colour the app sets. A changed icon colours notifications posted after the change; ones already showing keep the old colour until they are updated.
+
+## ADR-037: One look for the device page and the plugin screens
+
+The device page and the screens behind it follow one design (mock-up: https://claude.ai/artifact/EH77TBvPJjGGJ8gLgr5DQ9): true black, hairline borders, 22 dp tiles, the primary action filled white, and the chosen app icon's colour (`rcAccent()`) only for live things such as the connected dot, the pointer and ink. Text is kept to what a control can't say by itself: no device name repeated under titles, no how-to captions; "Tilt the phone to aim" stays because it tells you something you can't see.
+
+- Device page (`PluginsScreen`): name and state, Send files, the three big tiles (Remote input, Drawing tablet, Presentation), Run command chips, then small tiles; features that need a permission collapse into one "N more features need a permission · Review" line. Four columns of small tiles from 600 dp.
+- Drawing tablet (Compose, `DigitizerActivity`): no hold-to-draw button. Finger mode: one finger draws, a second finger lifts the pen and moves the pointer. Pen mode: only a stylus draws, fingers move the pointer or are ignored; the first stylus touch switches to it. Ink is drawn on the phone and fades after 0.5/1/2 s (or stays, or is hidden): the computer keeps the drawing, the phone stays clean. A bar in portrait, a rail with the options beside the pad in landscape. KDE's draw-button preferences are replaced by these four.
+- Presentation: the timer is always shown; Next is the big white button (right half in landscape), Previous and the hold-to-point button beside it; full screen and end slideshow sit in the top bar, zoom in the overflow.
+- Remote input: the touchpad is a bordered panel; mouse buttons use drawn icons (left or right half filled, the wheel in the accent); Keyboard and Type and send are buttons under it instead of toolbar icons.
+- USB action labels are short (Mirror, Camera, Sound, Wi-Fi mirror) so they fit a small tile.
+
+Still to do in this design: Type and send, TV remote, the Run command list, Send files (LocalSend-like targets; folders need a relative-path field the Rust desktop rebuilds), Find my phone. Media stays as it is (ADR-034).
