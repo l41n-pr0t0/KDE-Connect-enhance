@@ -15,6 +15,8 @@
 - Run commands: user order, drag reorder, hold → Delete, default **Lock / Unlock / Ping**. Lock/Unlock need fingerprint/face or the phone's PIN (BiometricPrompt, `"biometric": true` in the command list). Overflow menu "Add default commands" / `ctl command-defaults` restores deleted ones. Icons per command. Desktop `kdeconnect-rs session lock|unlock` uses logind, then hyprlock/swaylock fallbacks. **Verified on the phone + KDE.** (ADR-035)
 - Media screen (Sung-style): Cover / Lyrics (LRCLIB) / Sing along. Auto-hiding controls. Song changes detected. Width capped at 640 dp, landscape cover beside the title (ADR-034 addenda). Tablet portrait and landscape verified; **real phone landscape not verified** (Samsung would not rotate over adb). Check it on the emulator: `adb emu rotate` or the emulator's rotate button.
 
+- App icon: PR #12 (NavyaTs22) brought the faceted K; **K · Barbie Pink is now the default** (was Lavender). `make-icons.py` centres and shrinks the K into the round mask's safe zone (radius 33 of 108) and asserts it; the themed (monochrome) icon has no black tile. Installed on the S24.
+
 ## Remaining, in order (one section at a time, user's request)
 Tracked as GitHub issues #1–#11 (labels android / desktop / media). Close them as each lands.
 1. Responsiveness: device list landscape fixed and verified on the emulator (the footer scrolls with the list under 480 dp of height). **Still to check in phone landscape:** device page, media screen (side-by-side cover branch), Run Command. They need a paired, reachable desktop; the emulator `rc35` shows both desktops as "Not reachable", so pairing it over the emulator network is the first step (or check on the S24 with auto-rotate on).

@@ -62,6 +62,18 @@ K_FACES = [
     (LOWER_ARM_LIGHT, 2),
 ]
 
+def fit(faces, radius=32):
+    """Centres the glyph on the 108 canvas and shrinks it so no corner leaves the round mask's safe zone (radius 33)."""
+    pts = [p for poly, _ in faces for p in poly]
+    cx = (min(x for x, _ in pts) + max(x for x, _ in pts)) / 2
+    cy = (min(y for _, y in pts) + max(y for _, y in pts)) / 2
+    k = radius / max(((x - cx) ** 2 + (y - cy) ** 2) ** 0.5 for x, y in pts)
+    return [([(round(54 + (x - cx) * k, 2), round(54 + (y - cy) * k, 2)) for x, y in poly], shade) for poly, shade in faces]
+
+
+K_FACES = fit(K_FACES)
+assert all(((x - 54) ** 2 + (y - 54) ** 2) ** 0.5 <= 33 for poly, _ in K_FACES for x, y in poly)
+
 C_FACES = [
     (C_BODY, 1),
     (DOT, 2),
@@ -148,10 +160,6 @@ def main():
         )
         write(f"drawable-anydpi-v26/rc_icon_{name}.xml", adaptive)
 
-        legacy = fill(
-            [(x, y) for x, y in [(0, 0), (72, 0), (72, 72), (0, 72)]],
-            "#000000",
-        )
         legacy = (
             f'    <path android:pathData="{tile}" '
             'android:fillColor="#000000"/>\n'
@@ -176,9 +184,7 @@ def main():
         + "".join(fill(poly, colour) for poly, colour, _ in default_parts)
     )
     monochrome = (
-        '    <path android:pathData="M0,0h108v108h-108z" '
-        'android:fillColor="#000000"/>\n'
-        + "".join(
+        "".join(
             fill(poly, "#FFFFFF", alpha=MONO_ALPHA[shade])
             for poly, _, shade in default_parts
         )
@@ -195,7 +201,7 @@ def main():
     # Notification icons must remain white; Android applies the display tint.
     notification_parts = []
     for poly, _, shade in default_parts:
-        scaled = [(x * 40 / 108, y * 40 / 108) for x, y in poly]
+        scaled = [((x - 54) * 40 / 66 + 20, (y - 54) * 40 / 66 + 20) for x, y in poly]  # glyph fills the 24 dp status-bar box
         notification_parts.append(
             fill(scaled, "#FFFFFF", alpha=MONO_ALPHA[shade])
         )
