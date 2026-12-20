@@ -720,3 +720,9 @@ Decision:
 Checked in the emulator against a second desktop with a stand-in adb and scrcpy: buttons appear on
 plug-in, Camera starts scrcpy with the camera flags, the phone switches to Stop mirroring, Stop
 closes the window, unplugging hides the buttons. Not yet checked on the Galaxy S24 Ultra.
+
+Addendum (settings screens): Settings is grouped under the same monospace section labels
+(Appearance, This phone, Connections, Help) and Plugin settings under one ("Plugins · <device>"),
+with hairline dividers, and the top-bar gear is 24 dp in the theme's icon colour. Every screen
+was checked in the emulator in Light, Dark and Black. The Black theme keeps true #000000 for
+AMOLED, on purpose.

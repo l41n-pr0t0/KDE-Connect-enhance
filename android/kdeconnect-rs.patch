@@ -634,18 +634,10 @@ index b9bde728..cc8a3724 100644
          val batteryPlugin = device?.getPlugin<BatteryPlugin>()
          val connectivityPlugin = device?.getPlugin<ConnectivityReportPlugin>()
 diff --git a/src/main/java/org/kde/kdeconnect/ui/MainActivity.kt b/src/main/java/org/kde/kdeconnect/ui/MainActivity.kt
-index 30a12780..cc07d8e9 100644
+index 30a12780..c229f322 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/MainActivity.kt
 +++ b/src/main/java/org/kde/kdeconnect/ui/MainActivity.kt
-@@ -33,6 +33,7 @@ import androidx.core.view.get
- import androidx.core.view.size
- import androidx.core.view.updatePadding
- import androidx.drawerlayout.widget.DrawerLayout
-+import com.google.android.material.color.MaterialColors
- import androidx.fragment.app.Fragment
- import androidx.preference.PreferenceManager
- import com.google.android.material.navigation.NavigationView
-@@ -77,8 +78,10 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
+@@ -77,8 +77,10 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
      private var mCurrentMenuEntry = 0
          set(value) {
              field = value
@@ -658,7 +650,7 @@ index 30a12780..cc07d8e9 100644
          }
      private val preferences: SharedPreferences by lazy { getSharedPreferences("stored_menu_selection", MODE_PRIVATE) }
      private val mMapMenuToDeviceId = HashMap<MenuItem, String>()
-@@ -91,6 +94,10 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
+@@ -91,6 +93,10 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
  
      private val mainFragmentCallback = object : OnBackPressedCallback(false) {
          override fun handleOnBackPressed() {
@@ -669,7 +661,7 @@ index 30a12780..cc07d8e9 100644
              mCurrentMenuEntry = mCurrentDevice?.let { deviceIdToMenuEntryId(it) } ?: MENU_ENTRY_ADD_DEVICE
              mNavigationView.setCheckedItem(mCurrentMenuEntry)
              setContentFragment(mCurrentDevice?.let { DeviceFragment.newInstance(it, false) } ?: PairingFragment())
-@@ -104,6 +111,8 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
+@@ -104,6 +110,8 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
  
          val root = binding.root
          setContentView(root)
@@ -678,7 +670,7 @@ index 30a12780..cc07d8e9 100644
          mDrawerLayout = root as? DrawerLayout
  
          // Pad the drawer header directly: DrawerLayout's default child dispatch stops at
-@@ -121,11 +130,9 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
+@@ -121,11 +129,9 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
          val mNavViewDeviceType = mDrawerHeader.findViewById<ImageView>(R.id.device_type)
  
          setSupportActionBar(binding.toolbarLayout.toolbar)
@@ -692,15 +684,14 @@ index 30a12780..cc07d8e9 100644
          } ?: {
              supportActionBar?.setDisplayShowHomeEnabled(false)
              supportActionBar?.setHomeButtonEnabled(false)
-@@ -263,12 +270,27 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
+@@ -263,12 +269,26 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
          return MENU_ENTRY_DEVICE_UNKNOWN
      }
  
 +    override fun onCreateOptionsMenu(menu: Menu): Boolean {
 +        if (mDrawerLayout != null && mCurrentMenuEntry == MENU_ENTRY_ADD_DEVICE) {
 +            menu.add(Menu.NONE, MENU_ENTRY_SETTINGS, 0, R.string.settings).apply {
-+                setIcon(R.drawable.ic_settings_white_32dp)
-+                icon?.mutate()?.setTint(MaterialColors.getColor(binding.toolbarLayout.toolbar, com.google.android.material.R.attr.colorOnSurface))
++                setIcon(R.drawable.rc_settings_24dp)
 +                setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
 +            }
 +            menu.add(Menu.NONE, MENU_ENTRY_ABOUT, 100, R.string.about)
@@ -754,19 +745,69 @@ index 881987c0..f390fa8b 100644
                      )
                  }
              }
+diff --git a/src/main/java/org/kde/kdeconnect/ui/PluginSettingsListFragment.kt b/src/main/java/org/kde/kdeconnect/ui/PluginSettingsListFragment.kt
+index e56706f7..03d09231 100644
+--- a/src/main/java/org/kde/kdeconnect/ui/PluginSettingsListFragment.kt
++++ b/src/main/java/org/kde/kdeconnect/ui/PluginSettingsListFragment.kt
+@@ -73,14 +73,17 @@ class PluginSettingsListFragment : PreferenceFragmentCompat() {
+         }
+ 
+         val plugins = PluginFactory.sortPluginList(device.supportedPlugins)
++        val section = ThemeUtil.section(preferenceManager.context, "Plugins · ${device.name}")
++        preferenceScreen.addPreference(section)
+         for (pluginKey in plugins) {
+             val pref = PluginPreference(preferenceManager.context, pluginKey, device, cb)
+-            preferenceScreen.addPreference(pref)
++            section.addPreference(pref)
+         }
+     }
+ 
+     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+         super.onViewCreated(view, savedInstanceState)
++        ThemeUtil.flatList(this)
+ 
+         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.N) {
+             return // PacketStats not working in API < 24
 diff --git a/src/main/java/org/kde/kdeconnect/ui/SettingsFragment.kt b/src/main/java/org/kde/kdeconnect/ui/SettingsFragment.kt
-index 16d45d6f..4d4fae3f 100644
+index 16d45d6f..e9d1f3fe 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/SettingsFragment.kt
 +++ b/src/main/java/org/kde/kdeconnect/ui/SettingsFragment.kt
-@@ -64,6 +64,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
+@@ -61,16 +61,17 @@ class SettingsFragment : PreferenceFragmentCompat() {
+         val context = preferenceManager.context
+         val screen = preferenceManager.createPreferenceScreen(context)
+ 
++        // Rust-connect: grouped, so a setting is found by what it is about.
          listOf(
-             deviceNamePref(context),
-             themePref(context),
-+            appIconPref(context),
-             persistentNotificationPref(context),
-             trustedNetworkPref(context),
-             devicesByIpPref(context),
-@@ -130,18 +131,32 @@ class SettingsFragment : PreferenceFragmentCompat() {
+-            deviceNamePref(context),
+-            themePref(context),
+-            persistentNotificationPref(context),
+-            trustedNetworkPref(context),
+-            devicesByIpPref(context),
+-            bluetoothSupportPref(context),
+-            exportLogsPref(context),
+-            moreSettingsPref(context),
+-        ).forEach(screen::addPreference)
++            "Appearance" to listOf(themePref(context), appIconPref(context)),
++            "This phone" to listOf(deviceNamePref(context), persistentNotificationPref(context)),
++            "Connections" to listOf(trustedNetworkPref(context), devicesByIpPref(context), bluetoothSupportPref(context)),
++            "Help" to listOf(exportLogsPref(context), moreSettingsPref(context)),
++        ).forEach { (title, prefs) ->
++            val section = ThemeUtil.section(context, title)
++            screen.addPreference(section)
++            prefs.forEach(section::addPreference)
++        }
+ 
+         preferenceScreen = screen
+     }
+@@ -78,6 +79,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
+     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+         super.onViewCreated(view, savedInstanceState)
+         listView.setupBottomPadding()
++        ThemeUtil.flatList(this)
+     }
+ 
+     override fun onDestroyView() {
+@@ -130,18 +132,32 @@ class SettingsFragment : PreferenceFragmentCompat() {
          key = KEY_APP_THEME
          setTitle(R.string.theme_dialog_title)
          setDialogTitle(R.string.theme_dialog_title)
@@ -887,7 +928,7 @@ index 00000000..e9d5ffeb
 +    }
 +}
 diff --git a/src/main/java/org/kde/kdeconnect/ui/ThemeUtil.kt b/src/main/java/org/kde/kdeconnect/ui/ThemeUtil.kt
-index 4a902f8e..e0fadcf9 100644
+index 4a902f8e..10875d85 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/ThemeUtil.kt
 +++ b/src/main/java/org/kde/kdeconnect/ui/ThemeUtil.kt
 @@ -6,6 +6,12 @@
@@ -924,7 +965,26 @@ index 4a902f8e..e0fadcf9 100644
                  AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
              }
  
-@@ -57,5 +69,23 @@ object ThemeUtil {
+@@ -51,11 +63,42 @@ object ThemeUtil {
+     /**
+      * Called when an activity is created for the first time to reliably load the correct theme.
+      */
++    /** Rust-connect: settings lists as flat sheets with hairlines; a section label to group them. */
++    fun flatList(fragment: androidx.preference.PreferenceFragmentCompat) {
++        fragment.setDivider(ColorDrawable(com.google.android.material.color.MaterialColors.getColor(
++            fragment.requireView(), com.google.android.material.R.attr.colorOutlineVariant)))
++        fragment.setDividerHeight(1)
++    }
++
++    fun section(context: Context, title: String) = androidx.preference.PreferenceCategory(context).apply {
++        this.title = title
++        layoutResource = R.layout.rc_pref_category
++        isIconSpaceReserved = false
++    }
++
+     fun setUserPreferredTheme(application: Application) {
+         val appTheme = PreferenceManager
+             .getDefaultSharedPreferences(application)
              .getString("theme_pref", DEFAULT_MODE)!!
          DynamicColors.applyToActivitiesIfAvailable(application)
          applyTheme(appTheme)
@@ -1744,6 +1804,39 @@ index 00000000..c7e7c62d
 +        android:fillColor="#000000"
 +        android:pathData="M9,2L7.17,4H4c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V6c0,-1.1 -0.9,-2 -2,-2h-3.17L15,2H9zM12,17c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5z" />
 +</vector>
+diff --git a/src/main/res/drawable/rc_settings_24dp.xml b/src/main/res/drawable/rc_settings_24dp.xml
+new file mode 100644
+index 00000000..1f0bbe4a
+--- /dev/null
++++ b/src/main/res/drawable/rc_settings_24dp.xml
+@@ -0,0 +1,6 @@
++<!-- Rust-connect: the settings gear at toolbar size -->
++<vector android:height="24dp" android:tint="?attr/colorControlNormal"
++    android:viewportHeight="24" android:viewportWidth="24"
++    android:width="24dp" xmlns:android="http://schemas.android.com/apk/res/android">
++    <path android:fillColor="#FF000000" android:pathData="M19.1,12.9a2.8,2.8 0,0 0,0.1 -0.9,2.8 2.8,0 0,0 -0.1,-0.9l2.1,-1.6a0.7,0.7 0,0 0,0.1 -0.6L19.4,5.5a0.7,0.7 0,0 0,-0.6 -0.2l-2.4,1a6.5,6.5 0,0 0,-1.6 -0.9l-0.4,-2.6a0.5,0.5 0,0 0,-0.5 -0.4H10.1a0.5,0.5 0,0 0,-0.5 0.4L9.3,5.4a5.6,5.6 0,0 0,-1.7 0.9l-2.4,-1a0.4,0.4 0,0 0,-0.5 0.2l-2,3.4c-0.1,0.2 0,0.4 0.2,0.6l2,1.6a2.8,2.8 0,0 0,-0.1 0.9,2.8 2.8,0 0,0 0.1,0.9L2.8,14.5a0.7,0.7 0,0 0,-0.1 0.6l1.9,3.4a0.7,0.7 0,0 0,0.6 0.2l2.4,-1a6.5,6.5 0,0 0,1.6 0.9l0.4,2.6a0.5,0.5 0,0 0,0.5 0.4h3.8a0.5,0.5 0,0 0,0.5 -0.4l0.3,-2.6a5.6,5.6 0,0 0,1.7 -0.9l2.4,1a0.4,0.4 0,0 0,0.5 -0.2l2,-3.4c0.1,-0.2 0,-0.4 -0.2,-0.6ZM12,15.6A3.6,3.6 0,1 1,15.6 12,3.6 3.6,0 0,1 12,15.6Z"/>
++</vector>
+diff --git a/src/main/res/layout/rc_pref_category.xml b/src/main/res/layout/rc_pref_category.xml
+new file mode 100644
+index 00000000..95f8eb6f
+--- /dev/null
++++ b/src/main/res/layout/rc_pref_category.xml
+@@ -0,0 +1,15 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Rust-connect: section label, as on the device list -->
++<TextView xmlns:android="http://schemas.android.com/apk/res/android"
++    android:id="@android:id/title"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:paddingStart="?android:attr/listPreferredItemPaddingStart"
++    android:paddingEnd="?android:attr/listPreferredItemPaddingEnd"
++    android:paddingTop="24dp"
++    android:paddingBottom="8dp"
++    android:fontFamily="monospace"
++    android:letterSpacing="0.09"
++    android:textAllCaps="true"
++    android:textColor="?android:attr/textColorSecondary"
++    android:textSize="11sp" />
 diff --git a/src/main/res/values/styles.xml b/src/main/res/values/styles.xml
 index 20718e6a..53e81172 100644
 --- a/src/main/res/values/styles.xml
