@@ -818,3 +818,17 @@ The computer no longer offers `playerctld`: it only mirrors the active player, s
 Addendum (a cleaner player): Split is gone; it duplicated Lyrics with less room. Like a video player, while music plays the screen shows only the cover or lyrics, the title and previous/play/next. The Play/Devices tabs, the player chips, the layout picker, the time bar and the volume appear on a tap and hide 4 s after the last touch. While the controls are hidden, a tap only brings them back: it doesn't seek to a lyric line. They stay up while paused, and always with TalkBack on.
 
 Run commands on the computer (this ADR's first part) are now in: kept in order, `commandOrder` and `removeCommand` accepted, and Ping added once to a new install. Tested from the phone: drag to reorder, hold for Delete, tap Ping, and the order survived a restart.
+
+## ADR-035: Lock and Unlock as default commands, behind the owner's fingerprint
+
+New installs start with three commands: Lock, Unlock and Ping. Lock and Unlock carry `"biometric": true` in the command list, a field stock KDE Connect ignores. Rust-connect sends every run (list, widget, quick controls, links) through one `runCommand`. For those two commands it first shows Android's `BiometricPrompt`, which falls back to the phone's PIN, pattern or password (`BIOMETRIC_STRONG | DEVICE_CREDENTIAL`; `KeyguardManager` before Android 9). A phone with no screen lock is refused with a message: otherwise anyone holding it could unlock the computer.
+
+Both commands run `kdeconnect-rs session lock|unlock` (the absolute path of the installed binary), not a per-desktop shell line. The phone can't know which desktop the computer runs.
+- Lock and unlock go to logind (or elogind) on the user's graphical session, found with `loginctl show-user <uid> -p Display`. That covers KDE, GNOME, Cinnamon, XFCE and LXQt on Fedora, Debian, Arch and others.
+- Unlock also sends SIGUSR1 to hyprlock or swaylock, which ignore logind's Unlock.
+- Lock waits 1.5 s. If logind's LockedHint is still off and no locker is running, it starts the desktop's own locker: hyprlock on Hyprland, swaylock on other wlroots desktops, then `xdg-screensaver lock`.
+- Failures show as a desktop notification.
+
+Windows and macOS are left for later ports.
+
+Deleted defaults stay deleted. The phone's overflow menu has "Add default commands", which sends `restoreDefaults: true`, and `ctl command-defaults` does the same. Both add back only the missing ones (matched by key or name), at the end of the list. Rows show an icon: a lock, an open lock or a bell for the defaults, and a terminal for anything else.

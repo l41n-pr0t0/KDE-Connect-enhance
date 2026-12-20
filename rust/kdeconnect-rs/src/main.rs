@@ -31,7 +31,8 @@ const USAGE: &str = "usage: kdeconnect-rs [--config DIR] [--name NAME] [--downlo
 [--accept-remote none|paired|all] [--no-mdns] [--no-bluetooth] [--relay HOST[:PORT] --relay-group PHRASE [--relay-key KEY]] \
 [--sftp-dir DIR]... [--input auto|uinput|wtype|x11|none] [--contacts DIR] [--mirror auto|manual|off] [--adb PATH] \
 [--scrcpy PATH] [--scrcpy-arg ARG]... [--control PATH]
-       kdeconnect-rs ctl [--control PATH] <command...>";
+       kdeconnect-rs ctl [--control PATH] <command...>
+       kdeconnect-rs session lock|unlock";
 
 struct Args {
     config: PathBuf,
@@ -103,6 +104,29 @@ fn parse_args() -> Result<Args, String> {
 #[tokio::main]
 async fn main() {
     let argv: Vec<String> = std::env::args().collect();
+    if argv.get(1).map(String::as_str) == Some("session") {
+        let unlock = match argv.get(2).map(String::as_str) {
+            Some("lock") => false,
+            Some("unlock") => true,
+            _ => {
+                eprintln!("{USAGE}");
+                std::process::exit(2);
+            }
+        };
+        match kdeconnect_rs::session::lock(unlock) {
+            Ok(how) => println!("{how}"),
+            Err(e) => {
+                eprintln!("{e}");
+                // Run from the phone, nobody sees stderr: say it on the desktop.
+                let what = if unlock { "unlock" } else { "lock" };
+                let _ = std::process::Command::new("notify-send")
+                    .args(["-a", "Rust-connect", &format!("Could not {what} the screen"), &e])
+                    .status();
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
     if argv.get(1).map(String::as_str) == Some("ctl") {
         let (path, words) = match argv.get(2).map(String::as_str) {
             Some("--control") if argv.len() > 3 => (PathBuf::from(&argv[3]), &argv[4..]),

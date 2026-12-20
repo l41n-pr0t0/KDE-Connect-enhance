@@ -24,11 +24,13 @@ pub fn plugins() -> Vec<Box<dyn Plugin>> {
 }
 
 /// `CommandInfo`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CommandInfo {
     pub key: String,
     pub name: String,
     pub command: String,
+    /// Rust-connect: the phone asks for the owner's fingerprint (or PIN) before running it.
+    pub biometric: bool,
 }
 
 /// A kotlinx `String` property: only a quoted literal decodes (the app's `Json` is not lenient).
@@ -59,6 +61,7 @@ pub fn parse_command_list(text: &str) -> Vec<CommandInfo> {
                 key: key.clone(),
                 name: string_field(obj, "name")?,
                 command: string_field(obj, "command")?,
+                biometric: matches!(obj.get("biometric"), Some(Value::Literal { content, is_string: false }) if content == "true"),
             })
         })
         .collect();
@@ -185,19 +188,58 @@ impl Plugin for RunCommand {
 pub fn command_list_json(list: &[CommandInfo]) -> String {
     let items: Vec<String> = list
         .iter()
-        .map(|c| format!("{}:{}", json(&c.key), serde_json::json!({ "name": c.name, "command": c.command })))
+        .map(|c| {
+            let mut v = serde_json::json!({ "name": c.name, "command": c.command });
+            if c.biometric {
+                v["biometric"] = true.into();
+            }
+            format!("{}:{}", json(&c.key), v)
+        })
         .collect();
     format!("{{{}}}", items.join(","))
 }
 
 /// The commands a new install starts with. Added once, when there is no `runcommand.json` yet:
-/// one deleted stays deleted, through updates too.
+/// one deleted stays deleted, through updates too, until the user asks for the defaults back.
+/// Lock and Unlock ask for the phone owner's fingerprint first.
 fn default_commands() -> Vec<CommandInfo> {
-    vec![CommandInfo {
-        key: "ping".into(),
-        name: "Ping".into(),
-        command: "notify-send -a Rust-connect -i phone Ping 'From your phone'".into(),
-    }]
+    // This program, quoted for sh: it does the locking on any desktop (`session::lock`).
+    let me = std::env::current_exe()
+        .map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_else(|_| "kdeconnect-rs".into());
+    let me = format!("'{}'", me.replace('\'', r"'\''"));
+    vec![
+        CommandInfo {
+            key: "lock".into(),
+            name: "Lock".into(),
+            command: format!("{me} session lock"),
+            biometric: true,
+        },
+        CommandInfo {
+            key: "unlock".into(),
+            name: "Unlock".into(),
+            command: format!("{me} session unlock"),
+            biometric: true,
+        },
+        CommandInfo {
+            key: "ping".into(),
+            name: "Ping".into(),
+            command: "notify-send -a Rust-connect -i phone Ping 'From your phone'".into(),
+            biometric: false,
+        },
+    ]
+}
+
+/// Adds back the defaults the user deleted (none with the same key or name is there); returns
+/// how many. The rest of the list and its order stay.
+fn restore_defaults(list: &mut Vec<CommandInfo>) -> usize {
+    let missing: Vec<CommandInfo> = default_commands()
+        .into_iter()
+        .filter(|d| !list.iter().any(|c| c.key == d.key || c.name.eq_ignore_ascii_case(&d.name)))
+        .collect();
+    let n = missing.len();
+    list.extend(missing);
+    n
 }
 
 /// Puts `order`'s keys first, in that order; commands it leaves out keep their place after them.
@@ -293,6 +335,9 @@ impl Plugin for RunCommandHost {
         let edited = if let Some(order) = np.get_string_list("commandOrder") {
             reorder(self.list(), &order);
             format!("commands-reordered {device}")
+        } else if np.get_boolean("restoreDefaults", false) {
+            let n = restore_defaults(self.list());
+            format!("commands-restored {device} {n}")
         } else if np.has("removeCommand") {
             let key = np.get_string("removeCommand", "");
             self.list().retain(|c| c.key != key);
@@ -302,7 +347,9 @@ impl Plugin for RunCommandHost {
         };
         match self.save() {
             Ok(()) => Out { broadcast: vec![self.list_packet()], events: vec![edited], ..Out::default() },
-            Err(e) => Out { send: vec![self.list_packet()], events: vec![format!("error {e}")], ..Out::default() },
+            Err(e) => {
+                Out { send: vec![self.list_packet()], events: vec![format!("error {e}")], ..Out::default() }
+            }
         }
     }
     fn command(&mut self, w: &str, rest: &str) -> Option<Result<(Target, Out), String>> {
@@ -322,6 +369,7 @@ impl Plugin for RunCommandHost {
                         key: uuid::Uuid::new_v4().simple().to_string(),
                         name: name.to_string(),
                         command: cmd.to_string(),
+                        biometric: false,
                     }),
                 }
             }
@@ -331,6 +379,12 @@ impl Plugin for RunCommandHost {
                 list.retain(|c| c.key != rest && c.name != rest);
                 if list.len() == before {
                     return Some(Err(format!("no command {rest}")));
+                }
+            }
+            "command-defaults" => {
+                let n = restore_defaults(self.list());
+                if n == 0 {
+                    return Some(Err("all the default commands are there".into()));
                 }
             }
             "command-list" => {
@@ -348,6 +402,7 @@ impl Plugin for RunCommandHost {
         &[
             "command-add <name> | <shell command>   (offered to paired devices)",
             "command-remove <name|key>",
+            "command-defaults   (adds back deleted default commands: Lock, Unlock, Ping)",
             "command-list",
         ]
     }
@@ -579,7 +634,12 @@ mod tests {
 
     #[test]
     fn order_survives_saving_and_the_phone_can_reorder_and_delete() {
-        let c = |k: &str| CommandInfo { key: k.into(), name: k.to_uppercase(), command: "true".into() };
+        let c = |k: &str| CommandInfo {
+            key: k.into(),
+            name: k.to_uppercase(),
+            command: "true".into(),
+            ..Default::default()
+        };
         let mut list = vec![c("z"), c("a"), c("m")];
         let keys = |l: &[CommandInfo]| l.iter().map(|c| c.key.clone()).collect::<Vec<_>>();
         assert_eq!(keys(&parse_command_list(&command_list_json(&list))), ["z", "a", "m"], "saved in order");
@@ -593,18 +653,59 @@ mod tests {
         let _ = host.packet("dev", &np);
         assert_eq!(keys(host.list()), ["m", "a"]);
         assert!(host.list_packet().get_boolean("canEditCommands", false));
-        assert_eq!(default_commands()[0].name, "Ping");
+    }
+
+    #[test]
+    fn defaults_are_lock_unlock_ping_and_come_back_when_asked() {
+        let d = default_commands();
+        assert_eq!(d.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["Lock", "Unlock", "Ping"]);
+        assert!(d[0].biometric && d[1].biometric && !d[2].biometric, "lock and unlock ask for a fingerprint");
+        assert!(d[0].command.ends_with(" session lock") && d[1].command.ends_with(" session unlock"));
+
+        // The user deleted Lock and renamed nothing; a Ping of their own (other key) counts as Ping.
+        let mut list = vec![
+            CommandInfo {
+                key: "mine".into(),
+                name: "Backup".into(),
+                command: "true".into(),
+                ..Default::default()
+            },
+            CommandInfo {
+                key: "x1".into(),
+                name: "ping".into(),
+                command: "true".into(),
+                ..Default::default()
+            },
+            d[1].clone(),
+        ];
+        assert_eq!(restore_defaults(&mut list), 1, "only Lock was missing");
+        assert_eq!(list.iter().map(|c| c.key.as_str()).collect::<Vec<_>>(), ["mine", "x1", "unlock", "lock"]);
+        assert_eq!(restore_defaults(&mut list), 0);
     }
 
     #[test]
     fn command_list_json_round_trips_in_the_desktop_format() {
         let list = vec![
-            CommandInfo { key: "k1".into(), name: "Lock".into(), command: "loginctl lock-session".into() },
-            CommandInfo { key: "k2".into(), name: "quote \"x\"".into(), command: "echo 'a' | wc".into() },
+            CommandInfo {
+                key: "k1".into(),
+                name: "Lock".into(),
+                command: "loginctl lock-session".into(),
+                biometric: true,
+            },
+            CommandInfo {
+                key: "k2".into(),
+                name: "quote \"x\"".into(),
+                command: "echo 'a' | wc".into(),
+                ..Default::default()
+            },
         ];
         let text = command_list_json(&list);
         let v: serde_json::Value = serde_json::from_str(&text).unwrap();
-        assert_eq!(v["k1"], serde_json::json!({ "name": "Lock", "command": "loginctl lock-session" }));
+        assert_eq!(
+            v["k1"],
+            serde_json::json!({ "name": "Lock", "command": "loginctl lock-session", "biometric": true })
+        );
+        assert_eq!(v["k2"].get("biometric"), None, "written only when set");
         assert_eq!(parse_command_list(&text), list);
         assert!(parse_command_list(&command_list_json(&[])).is_empty());
     }
