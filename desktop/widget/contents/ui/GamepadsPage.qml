@@ -2,8 +2,7 @@
  * SPDX-FileCopyrightText: 2026 l41n-pr0t0
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
- * Connected virtual gamepads view (ADR-041): shows every phone acting as a standard Linux
- * uinput game controller simultaneously (Player 1, Player 2, ...).
+ * Connected virtual gamepads (minimal text, approved Phase 7 mock-up).
  */
 import QtQuick
 import QtQuick.Layouts
@@ -18,96 +17,63 @@ Rectangle {
 
     Component.onCompleted: app.refreshGamepads()
 
-    Flickable {
+    ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 22
-        contentHeight: col.implicitHeight + 16
-        clip: true
+        anchors.margins: page.isWide ? 24 : 16
+        spacing: 14
+
+        RowLayout {
+            Layout.fillWidth: true
+            PC3.Label {
+                Layout.fillWidth: true
+                text: "Gamepads"
+                color: app.textPrimary
+                font.pixelSize: page.isWide ? 26 : 22
+                font.weight: Font.Bold
+            }
+            Rectangle {
+                implicitWidth: 36; implicitHeight: 36; radius: 18
+                color: rHover.hovered ? app.surfaceHover : app.surface
+                border.width: 1; border.color: app.border
+                Kirigami.Icon { anchors.centerIn: parent; width: 15; height: 15; source: "view-refresh"; isMask: true; color: app.textPrimary }
+                HoverHandler { id: rHover; cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: app.refreshGamepads() }
+            }
+        }
 
         ColumnLayout {
-            id: col
-            width: parent.width
-            spacing: 14
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 10
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 2
-                    PC3.Label {
-                        text: "Game controllers"
-                        color: app.textPrimary
-                        font.pixelSize: 24
-                        font.weight: Font.Bold
-                    }
-                    PC3.Label {
-                        text: "Open Game controller on one or more phones to use them simultaneously as standard Linux uinput gamepads."
-                        color: app.textSecondary
-                        font.pixelSize: 12
-                        wrapMode: Text.WordWrap
-                        Layout.fillWidth: true
-                    }
-                }
-                Rectangle {
-                    implicitWidth: 36; implicitHeight: 36; radius: 18
-                    color: rHover.hovered ? app.surfaceHover : app.surface
-                    border.width: 1; border.color: app.border
-                    Kirigami.Icon {
-                        anchors.centerIn: parent
-                        width: 16; height: 16
-                        source: "view-refresh"
-                        isMask: true
-                        color: app.textPrimary
-                    }
-                    HoverHandler { id: rHover; cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: app.refreshGamepads() }
-                }
+            visible: app.gamepads.length === 0
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Item { Layout.fillHeight: true }
+            Kirigami.Icon {
+                Layout.alignment: Qt.AlignHCenter
+                implicitWidth: 28; implicitHeight: 28
+                source: "input-gaming"; isMask: true; color: app.textMuted
             }
-
-            // Empty state
-            Rectangle {
-                visible: app.gamepads.length === 0
-                Layout.fillWidth: true
-                implicitHeight: emptyCol.implicitHeight + 40
-                radius: 20
-                color: app.surface
-                border.width: 1; border.color: app.border
-
-                ColumnLayout {
-                    id: emptyCol
-                    anchors.fill: parent
-                    anchors.margins: 20
-                    spacing: 8
-                    Kirigami.Icon {
-                        implicitWidth: 34; implicitHeight: 34
-                        source: "input-gaming"
-                        isMask: true
-                        color: app.textMuted
-                    }
-                    PC3.Label {
-                        text: "No virtual gamepads active"
-                        color: app.textPrimary
-                        font.pixelSize: 15
-                        font.weight: Font.DemiBold
-                    }
-                    PC3.Label {
-                        Layout.fillWidth: true
-                        text: "Each phone that opens Game controller in KLINK appears here as its own player slot (Player 1, Player 2, …) and is immediately detected by Steam, SDL2, RetroArch, and browsers."
-                        color: app.textSecondary
-                        font.pixelSize: 12
-                        wrapMode: Text.WordWrap
-                    }
-                }
+            PC3.Label {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: 10
+                text: "No active controller"
+                color: app.textSecondary
+                font.pixelSize: 14
             }
+            Item { Layout.fillHeight: true }
+        }
 
-            // Active controllers grid
+        Flickable {
+            visible: app.gamepads.length > 0
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            contentHeight: gpGrid.implicitHeight + 12
+            clip: true
+
             GridLayout {
-                visible: app.gamepads.length > 0
-                Layout.fillWidth: true
+                id: gpGrid
+                width: parent.width
                 columns: page.isWide ? 2 : 1
-                columnSpacing: 14
-                rowSpacing: 14
+                columnSpacing: 12
+                rowSpacing: 12
 
                 Repeater {
                     model: app.gamepads
@@ -117,27 +83,26 @@ Rectangle {
                         implicitHeight: gpCol.implicitHeight + 28
                         radius: 20
                         color: app.surface
-                        border.width: 1; border.color: app.accent
+                        border.width: 1; border.color: app.tint(app.accent, 0.55)
 
                         ColumnLayout {
                             id: gpCol
                             anchors.fill: parent
                             anchors.margins: 14
-                            spacing: 10
+                            spacing: 14
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 10
+                                spacing: 12
                                 Rectangle {
                                     implicitWidth: 42; implicitHeight: 42; radius: 13
-                                    color: app.tint(app.accent, 0.18)
-                                    border.width: 1; border.color: app.accent
+                                    color: app.tint(app.accent, 0.15)
+                                    border.width: 1; border.color: app.tint(app.accent, 0.55)
                                     PC3.Label {
                                         anchors.centerIn: parent
                                         text: "P" + modelData.slot
-                                        color: app.accent
-                                        font.pixelSize: 14
-                                        font.weight: Font.Bold
+                                        color: app.accentLight
+                                        font.pixelSize: 14; font.weight: Font.Bold
                                     }
                                 }
                                 ColumnLayout {
@@ -147,52 +112,43 @@ Rectangle {
                                         Layout.fillWidth: true
                                         text: modelData.name
                                         color: app.textPrimary
-                                        font.pixelSize: 15
-                                        font.weight: Font.Bold
+                                        font.pixelSize: 15; font.weight: Font.Bold
                                         elide: Text.ElideRight
                                     }
                                     PC3.Label {
                                         Layout.fillWidth: true
                                         text: modelData.node || "/dev/uinput"
                                         color: app.textMuted
-                                        font.family: app.monoFamily
-                                        font.pixelSize: 11
+                                        font.family: app.monoFamily; font.pixelSize: 11
                                         elide: Text.ElideRight
                                     }
                                 }
                                 Rectangle {
-                                    implicitWidth: 88; implicitHeight: 30; radius: 15
-                                    color: app.surfaceRaised
-                                    border.width: 1; border.color: app.borderStrong
-                                    PC3.Label {
-                                        anchors.centerIn: parent
-                                        text: "Disconnect"
-                                        color: app.textSecondary
-                                        font.pixelSize: 11
-                                        font.weight: Font.DemiBold
-                                    }
+                                    implicitWidth: 88; implicitHeight: 32; radius: 16
+                                    color: app.surface; border.width: 1; border.color: app.borderStrong
+                                    PC3.Label { anchors.centerIn: parent; text: "Disconnect"; color: app.textPrimary; font.pixelSize: 12; font.weight: Font.DemiBold }
                                     HoverHandler { cursorShape: Qt.PointingHandCursor }
                                     TapHandler { onTapped: app.disconnectGamepad(modelData.device) }
                                 }
                             }
 
+                            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: app.border }
+
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 12
                                 PC3.Label {
-                                    text: "L: " + modelData.lx.toFixed(2) + ", " + modelData.ly.toFixed(2)
-                                    color: app.textSecondary
-                                    font.family: app.monoFamily; font.pixelSize: 11
+                                    text: "L " + modelData.lx.toFixed(2) + ", " + modelData.ly.toFixed(2)
+                                    color: app.textSecondary; font.family: app.monoFamily; font.pixelSize: 11
                                 }
+                                Item { Layout.fillWidth: true }
                                 PC3.Label {
-                                    text: "R: " + modelData.rx.toFixed(2) + ", " + modelData.ry.toFixed(2)
-                                    color: app.textSecondary
-                                    font.family: app.monoFamily; font.pixelSize: 11
+                                    text: "R " + modelData.rx.toFixed(2) + ", " + modelData.ry.toFixed(2)
+                                    color: app.textSecondary; font.family: app.monoFamily; font.pixelSize: 11
                                 }
+                                Item { Layout.fillWidth: true }
                                 PC3.Label {
-                                    text: "LT: " + Math.round(modelData.lt * 100) + "%  RT: " + Math.round(modelData.rt * 100) + "%"
-                                    color: app.textMuted
-                                    font.family: app.monoFamily; font.pixelSize: 11
+                                    text: "LT " + Math.round(modelData.lt * 100) + "% · RT " + Math.round(modelData.rt * 100) + "%"
+                                    color: app.textSecondary; font.family: app.monoFamily; font.pixelSize: 11
                                 }
                             }
                         }

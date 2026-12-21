@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 l41n-pr0t0
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
- * Send files / folders / text / links / clipboard to phone (opaque background).
+ * Send files / folders / text / links / clipboard (LocalSend-style, minimal text).
  */
 import QtQuick
 import QtQuick.Layouts
@@ -25,7 +25,7 @@ Rectangle {
         if (selectedFiles.length > 0) {
             return selectedFiles.length === 1
                 ? selectedFiles[0].split("/").pop()
-                : selectedFiles.length + " files selected"
+                : selectedFiles.length + " files"
         }
         if (selectedText !== "") {
             const one = selectedText.replace(/\s+/g, " ").trim()
@@ -43,16 +43,14 @@ Rectangle {
     function sendTo(dev) {
         if (!dev) return
         if (selectedFiles.length > 0) {
-            for (const path of selectedFiles) {
-                app.ctl("share " + dev.id + " " + app.q(path), null, "Sent to " + dev.name)
-            }
+            for (const path of selectedFiles) app.ctl("share " + dev.id + " " + app.q(path))
             clearSelection()
             return
         }
         if (selectedText !== "") {
             const isUrl = /^https?:\/\/\S+$/i.test(selectedText.trim())
-            if (isUrl) app.ctl("share-url " + dev.id + " " + app.q(selectedText.trim()), null, "Sent link to " + dev.name)
-            else app.ctl("share-text " + dev.id + " " + app.q(selectedText), null, "Sent text to " + dev.name)
+            if (isUrl) app.ctl("share-url " + dev.id + " " + app.q(selectedText.trim()))
+            else app.ctl("share-text " + dev.id + " " + app.q(selectedText))
             clearSelection()
             return
         }
@@ -61,7 +59,7 @@ Rectangle {
 
     FileDialog {
         id: filePicker
-        title: "Choose files to send"
+        title: "Choose files"
         fileMode: FileDialog.OpenFiles
         onAccepted: {
             const paths = []
@@ -73,7 +71,7 @@ Rectangle {
 
     FolderDialog {
         id: folderPicker
-        title: "Choose folder to send"
+        title: "Choose folder"
         onAccepted: {
             const p = decodeURIComponent(selectedFolder.toString().replace(/^file:\/\//, ""))
             page.selectedText = ""
@@ -87,26 +85,16 @@ Rectangle {
         property string icon
         signal activated()
         Layout.fillWidth: true
-        implicitHeight: 82
-        radius: 18
+        implicitHeight: 78
+        radius: 16
         color: ptHover.hovered ? app.surfaceHover : app.surface
         border.width: 1; border.color: ptHover.hovered ? app.borderStrong : app.border
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 14
-            Kirigami.Icon {
-                implicitWidth: 20; implicitHeight: 20
-                source: pt.icon
-                isMask: true
-                color: app.textPrimary
-            }
+            Kirigami.Icon { implicitWidth: 18; implicitHeight: 18; source: pt.icon; isMask: true; color: app.textPrimary }
             Item { Layout.fillHeight: true }
-            PC3.Label {
-                text: pt.label
-                color: app.textPrimary
-                font.pixelSize: 13
-                font.weight: Font.DemiBold
-            }
+            PC3.Label { text: pt.label; color: app.textPrimary; font.pixelSize: 13; font.weight: Font.DemiBold }
         }
         HoverHandler { id: ptHover; cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: pt.activated() }
@@ -114,7 +102,7 @@ Rectangle {
 
     Flickable {
         anchors.fill: parent
-        anchors.margins: 22
+        anchors.margins: page.isWide ? 24 : 16
         contentHeight: col.implicitHeight + 16
         clip: true
 
@@ -124,18 +112,16 @@ Rectangle {
             spacing: 14
 
             PC3.Label {
-                text: "Send to phone"
+                text: "Send"
                 color: app.textPrimary
-                font.pixelSize: 24
+                font.pixelSize: page.isWide ? 26 : 22
                 font.weight: Font.Bold
             }
 
             PC3.Label {
                 text: "SELECTION"
                 color: app.textMuted
-                font.family: app.monoFamily
-                font.pixelSize: 10
-                font.letterSpacing: 1.4
+                font.family: app.monoFamily; font.pixelSize: 10; font.letterSpacing: 1.4
             }
 
             GridLayout {
@@ -173,7 +159,7 @@ Rectangle {
                     id: shareTextArea
                     anchors.fill: parent
                     anchors.margins: 10
-                    placeholderText: "Paste a link or type text to share…"
+                    placeholderText: "Text or link"
                     placeholderTextColor: app.textMuted
                     color: app.textPrimary
                     wrapMode: TextEdit.Wrap
@@ -188,32 +174,24 @@ Rectangle {
             Rectangle {
                 visible: page.selectionSummary() !== ""
                 Layout.fillWidth: true
-                implicitHeight: 44
-                radius: 14
-                color: app.tint(app.accent, 0.14)
-                border.width: 1; border.color: app.accent
+                implicitHeight: 46
+                radius: 16
+                color: app.tint(app.accent, 0.15)
+                border.width: 1; border.color: app.tint(app.accent, 0.55)
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 14
-                    anchors.rightMargin: 10
+                    anchors.leftMargin: 14; anchors.rightMargin: 10
                     PC3.Label {
                         Layout.fillWidth: true
                         text: page.selectionSummary()
                         color: app.textPrimary
-                        font.pixelSize: 13
-                        font.weight: Font.DemiBold
+                        font.pixelSize: 13; font.weight: Font.DemiBold
                         elide: Text.ElideRight
                     }
                     Rectangle {
                         implicitWidth: 26; implicitHeight: 26; radius: 13
                         color: "transparent"
-                        Kirigami.Icon {
-                            anchors.centerIn: parent
-                            width: 14; height: 14
-                            source: "dialog-close"
-                            isMask: true
-                            color: app.textPrimary
-                        }
+                        Kirigami.Icon { anchors.centerIn: parent; width: 14; height: 14; source: "dialog-close"; isMask: true; color: app.textPrimary }
                         HoverHandler { cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: page.clearSelection() }
                     }
@@ -221,12 +199,11 @@ Rectangle {
             }
 
             PC3.Label {
+                visible: app.pairedDevices.length > 0
                 Layout.topMargin: 4
-                text: "RECIPIENT"
+                text: "NEARBY"
                 color: app.textMuted
-                font.family: app.monoFamily
-                font.pixelSize: 10
-                font.letterSpacing: 1.4
+                font.family: app.monoFamily; font.pixelSize: 10; font.letterSpacing: 1.4
             }
 
             Repeater {
@@ -234,55 +211,36 @@ Rectangle {
                 delegate: Rectangle {
                     required property var modelData
                     Layout.fillWidth: true
-                    implicitHeight: 62
-                    radius: 18
+                    implicitHeight: 68
+                    radius: 20
                     color: tHover.hovered ? app.surfaceHover : app.surface
                     border.width: 1; border.color: tHover.hovered ? app.borderStrong : app.border
-                    opacity: modelData.reachable ? 1 : 0.65
+                    opacity: modelData.reachable ? 1 : 0.6
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 14
-                        spacing: 12
+                        anchors.leftMargin: 16; anchors.rightMargin: 16
+                        spacing: 14
                         Rectangle {
-                            implicitWidth: 38; implicitHeight: 38; radius: 12
-                            color: app.surfaceRaised
-                            border.width: 1; border.color: app.border
-                            Kirigami.Icon {
-                                anchors.centerIn: parent
-                                width: 18; height: 18
-                                source: "smartphone"
-                                isMask: true
-                                color: app.textPrimary
-                            }
+                            implicitWidth: 42; implicitHeight: 42; radius: 13
+                            color: app.surfaceRaised; border.width: 1; border.color: app.border
+                            Kirigami.Icon { anchors.centerIn: parent; width: 19; height: 19; source: "smartphone"; isMask: true; color: app.textPrimary }
                         }
-                        ColumnLayout {
+                        PC3.Label {
                             Layout.fillWidth: true
-                            spacing: 2
-                            PC3.Label {
-                                Layout.fillWidth: true
-                                text: modelData.name
-                                color: app.textPrimary
-                                font.pixelSize: 14
-                                font.weight: Font.DemiBold
-                                elide: Text.ElideRight
-                            }
-                            PC3.Label {
-                                text: modelData.reachable ? "Click to send" : "Offline — queues automatically"
-                                color: app.textMuted
-                                font.pixelSize: 11
-                            }
+                            text: modelData.name
+                            color: app.textPrimary
+                            font.pixelSize: 15; font.weight: Font.DemiBold
+                            elide: Text.ElideRight
                         }
                         Rectangle {
-                            implicitWidth: 74; implicitHeight: 32; radius: 16
-                            color: app.textPrimary
+                            implicitWidth: 68; implicitHeight: 34; radius: 17
+                            color: "#FFFFFF"
                             PC3.Label {
                                 anchors.centerIn: parent
                                 text: page.selectionSummary() !== "" ? "Send" : "Pick"
                                 color: "#000000"
-                                font.pixelSize: 12
-                                font.weight: Font.Bold
+                                font.pixelSize: 12; font.weight: Font.Bold
                             }
                         }
                     }
@@ -291,45 +249,40 @@ Rectangle {
                 }
             }
 
-            // Offline queue
             PC3.Label {
                 visible: app.queueItems.length > 0
                 Layout.topMargin: 8
-                text: "OFFLINE QUEUE"
+                text: "QUEUE"
                 color: app.textMuted
-                font.family: app.monoFamily
-                font.pixelSize: 10
-                font.letterSpacing: 1.4
+                font.family: app.monoFamily; font.pixelSize: 10; font.letterSpacing: 1.4
             }
 
             Rectangle {
                 visible: app.queueItems.length > 0
                 Layout.fillWidth: true
-                implicitHeight: qCol.implicitHeight + 24
-                radius: 18
+                implicitHeight: qCol.implicitHeight + 28
+                radius: 20
                 color: app.surface
                 border.width: 1; border.color: app.border
                 ColumnLayout {
                     id: qCol
                     anchors.fill: parent
-                    anchors.margins: 12
-                    spacing: 6
+                    anchors.margins: 14
+                    spacing: 8
                     RowLayout {
                         Layout.fillWidth: true
                         PC3.Label {
                             Layout.fillWidth: true
-                            text: app.queueItems.length + " pending item(s)"
-                            color: app.textPrimary
-                            font.pixelSize: 13
-                            font.weight: Font.DemiBold
+                            text: app.queueItems.length + (app.queueItems.length === 1 ? " item" : " items")
+                            color: app.textSecondary
+                            font.family: app.monoFamily; font.pixelSize: 12
                         }
                         PC3.Label {
                             text: "Clear"
-                            color: app.accent
-                            font.pixelSize: 12
-                            font.weight: Font.DemiBold
+                            color: app.accentLight
+                            font.pixelSize: 12; font.weight: Font.DemiBold
                             HoverHandler { cursorShape: Qt.PointingHandCursor }
-                            TapHandler { onTapped: app.ctl("queue-clear", null, "Queue cleared") }
+                            TapHandler { onTapped: app.ctl("queue-clear") }
                         }
                     }
                     Repeater {
@@ -338,9 +291,8 @@ Rectangle {
                             required property string modelData
                             Layout.fillWidth: true
                             text: modelData
-                            color: app.textSecondary
-                            font.family: app.monoFamily
-                            font.pixelSize: 11
+                            color: app.textMuted
+                            font.family: app.monoFamily; font.pixelSize: 11
                             elide: Text.ElideRight
                         }
                     }

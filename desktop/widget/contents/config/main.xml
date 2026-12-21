@@ -8,5 +8,8 @@
     <entry name="accentName" type="String">
       <default>pink</default>
     </entry>
+    <entry name="customAccent" type="String">
+      <default></default>
+    </entry>
   </group>
 </kcfg>

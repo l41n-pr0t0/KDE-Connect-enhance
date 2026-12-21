@@ -3,9 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
  * KLINK desktop app (Plasma 6 widget or standalone `plasmawindowed --statusnotifier`).
- * Shares the phone app's true-black AMOLED visual system (ADR-034..ADR-039) while being built
- * as a desktop-first app controlling the phone: mirroring, files, clipboard, phone toggles,
- * SMS & contacts, media/sound routing, and remote input.
+ * True-black AMOLED only, Barbie Pink default accent, live-only accent rule.
  */
 import QtQuick
 import QtQuick.Layouts
@@ -18,7 +16,7 @@ import org.kde.kirigami as Kirigami
 PlasmoidItem {
     id: root
 
-    // ---- Design tokens (true-black AMOLED + Barbie Pink default, matching phone icon shades) ----
+    // ---- Design tokens (approved Phase 7 mock-up; Black only) ----
     readonly property var accentPalette: [
         { id: "pink",     label: "Barbie Pink", color: "#E0218A", light: "#FF66B3", dark: "#A30F5D" },
         { id: "moss",     label: "Moss",        color: "#4E9A5C", light: "#7FCB8A", dark: "#2F5A38" },
@@ -27,23 +25,43 @@ PlasmoidItem {
         { id: "lavender", label: "Lavender",    color: "#8E78D9", light: "#C4B5F5", dark: "#4E3F86" }
     ]
 
+    function hexShade(hex, factor) {
+        const clean = String(hex).replace(/^#/, "")
+        if (!/^[0-9a-fA-F]{6}$/.test(clean)) return factor >= 1 ? "#FF66B3" : "#A30F5D"
+        const r = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(0, 2), 16) * factor)))
+        const g = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(2, 4), 16) * factor)))
+        const b = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(4, 6), 16) * factor)))
+        return "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("")
+    }
+
     function currentAccentObj() {
+        const custom = String(Plasmoid.configuration.customAccent || "").trim()
+        if (/^#[0-9a-fA-F]{6}$/.test(custom)) {
+            return {
+                id: "custom",
+                label: custom.toUpperCase(),
+                color: custom,
+                light: hexShade(custom, 1.25),
+                dark: hexShade(custom, 0.65)
+            }
+        }
         const name = Plasmoid.configuration.accentName || "pink"
         return accentPalette.find(a => a.id === name) || accentPalette[0]
     }
 
     readonly property color bg: "#000000"
-    readonly property color sidebarBg: "#050506"
-    readonly property color surface: "#0C0C0E"
-    readonly property color surfaceRaised: "#141418"
-    readonly property color surfaceHover: "#1A1A1F"
+    readonly property color sidebarBg: "#060607"
+    readonly property color surface: "#0D0D0F"
+    readonly property color surfaceRaised: "#141417"
+    readonly property color surfaceHover: "#1B1B20"
     readonly property color surfacePressed: "#232329"
-    readonly property color border: "#26262C"
-    readonly property color borderStrong: "#3B3B44"
+    readonly property color border: "#1F1F24"
+    readonly property color borderStrong: "#313139"
     readonly property color textPrimary: "#FFFFFF"
-    readonly property color textSecondary: "#A1A1AA"
-    readonly property color textMuted: "#71717A"
-    readonly property color danger: "#F87171"
+    readonly property color textSecondary: "#A3A3AE"
+    readonly property color textMuted: "#767680"
+    readonly property color danger: "#F06464"
+    readonly property color dangerBg: "#261214"
     readonly property color accent: currentAccentObj().color
     readonly property color accentLight: currentAccentObj().light
     readonly property color accentDark: currentAccentObj().dark
@@ -52,12 +70,23 @@ PlasmoidItem {
 
     function tint(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
     function q(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'" }
-    function setAccent(id) { Plasmoid.configuration.accentName = id }
+    function setAccent(id) {
+        Plasmoid.configuration.customAccent = ""
+        Plasmoid.configuration.accentName = id
+    }
+    function setCustomAccent(hex) {
+        const clean = String(hex).trim()
+        if (/^#[0-9a-fA-F]{6}$/.test(clean)) {
+            Plasmoid.configuration.customAccent = clean.toUpperCase()
+            return true
+        }
+        return false
+    }
 
-    // ---- Navigation (single opaque Loader -> zero overlapping pages ever) ----
-    // Views: "overview" | "devices" | "send" | "messages" | "media" | "remote" | "settings"
+    // ---- Navigation (single opaque Loader -> zero overlap) ----
     property string activeView: "overview"
     property bool ringingOverlay: false
+    property var pairing: null   // { id, key, name, incoming }
 
     function goTo(view) {
         ringingOverlay = false
@@ -92,13 +121,15 @@ PlasmoidItem {
             case "media":    return Qt.resolvedUrl("MediaPage.qml")
             case "remote":   return Qt.resolvedUrl("RemoteInputPage.qml")
             case "settings": return Qt.resolvedUrl("SettingsPage.qml")
+            case "about":    return Qt.resolvedUrl("AboutPage.qml")
             default:         return Qt.resolvedUrl("OverviewPage.qml")
         }
     }
 
     // ---- Service & device state ----
     property bool serviceUp: true
-    property var pairedDevices: []   // [{ id, name, reachable, battery, charging, usb, mirroring }]
+    property string computerName: ""
+    property var pairedDevices: []   // [{ id, name, reachable, battery, charging, usb, adb, mirroring }]
     property var nearbyDevices: []   // [{ id, name, reachable }]
     property string selectedId: ""
     property var phone: {
@@ -107,22 +138,22 @@ PlasmoidItem {
         return pairedDevices.find(d => d.reachable) || pairedDevices[0] || null
     }
     property bool usb: phone ? phone.usb : false
+    property bool adb: phone ? phone.adb : false
     property bool mirroring: phone ? phone.mirroring : false
     property var mprisPlayers: []
     property string activePlayer: ""
     property var media: null         // { player, playing, title, artist, album, pos, length, volume, loop, shuffle }
-    property var commands: []        // PC commands offered TO the phone (managed in Settings)
+    property var commands: []
     property var queueItems: []
     property bool soundOnPhone: false
-    property var displayStatus: null // { active, connected, available, output, host, port, user, password, url, ... }
-    property var gamepads: []        // [{ device, name, slot, node, lx, ly, rx, ry, lt, rt, dx, dy, buttons }]
+    property var displayStatus: null
+    property var gamepads: []
 
-    // SMS & Contacts cache
-    property var conversations: []   // [{ thread, date, sent, addresses, body }]
-    property var threadMessages: []  // [{ id, date, sent, addresses, body }]
+    property var conversations: []
+    property var threadMessages: []
     property int activeThreadId: -1
     property string activeThreadTitle: ""
-    property var contacts: []        // [{ name, number }]
+    property var contacts: []
     property bool smsOffline: false
 
     property string notice: ""
@@ -136,9 +167,9 @@ PlasmoidItem {
     toolTipSubText: statusText(phone)
 
     function statusText(dev) {
-        if (!serviceUp) return "Service isn't running"
+        if (!serviceUp) return "Service stopped"
         if (!dev) return "No paired phone"
-        if (!dev.reachable) return "Not reachable"
+        if (!dev.reachable) return "Offline"
         let s = "Connected"
         if (dev.battery >= 0) s += " · " + dev.battery + "%" + (dev.charging ? " charging" : "")
         if (dev.usb) s += " · USB"
@@ -188,16 +219,64 @@ PlasmoidItem {
         })
     }
 
+    function handlePairingLines(out, fallbackName) {
+        for (const l of out.split("\n")) {
+            let m = l.match(/^pair-request (\S+) key=(\S+) name=("(?:[^"\\]|\\.)*")/)
+            if (m) {
+                let nm = m[1]
+                try { nm = JSON.parse(m[3]) } catch (e) {}
+                pairing = { id: m[1], key: m[2], name: nm, incoming: true }
+                return
+            }
+            m = l.match(/^pair-requested (\S+) key=(\S+)/)
+            if (m) {
+                const known = nearbyDevices.find(d => d.id === m[1]) || pairedDevices.find(d => d.id === m[1])
+                pairing = { id: m[1], key: m[2], name: fallbackName || (known ? known.name : m[1]), incoming: false }
+                return
+            }
+            if (/^(paired|unpaired|pair-failed|pair-rejected) /.test(l)) {
+                pairing = null
+            }
+        }
+    }
+
+    function startPairing(dev) {
+        if (!dev) return
+        ctl("pair " + dev.id, out => handlePairingLines(out, dev.name))
+    }
+
+    function acceptPairing(id) {
+        pairing = null
+        ctl("accept " + id, out => handlePairingLines(out, ""))
+    }
+
+    function rejectPairing(id) {
+        pairing = null
+        ctl("reject " + id, out => handlePairingLines(out, ""))
+    }
+
     function parseState(out, includedFull) {
         const lines = out.split("\n")
-        serviceUp = lines.some(l => l.startsWith("me "))
+        const meLine = lines.find(l => l.startsWith("me "))
+        serviceUp = !!meLine
+        if (meLine) {
+            const mm = meLine.match(/^me \S+ name=("(?:[^"\\]|\\.)*")/)
+            if (mm) {
+                try { computerName = JSON.parse(mm[1]) } catch (e) {}
+            }
+        }
+
         const usbMap = {}
+        const adbMap = {}
         const mirrMap = {}
         for (const l of lines) {
             const um = l.match(/^usb (\S+) (\S+) (\S+) device=(\S+)/)
             if (!um) continue
             const devId = um[4]
-            if (um[2] === "device" && !um[1].includes(":")) usbMap[devId] = true
+            if (um[2] === "device") {
+                adbMap[devId] = true
+                if (!um[1].includes(":")) usbMap[devId] = true
+            }
             if (um[3] === "Mirroring") mirrMap[devId] = true
         }
 
@@ -214,13 +293,19 @@ PlasmoidItem {
             const battery = m[5] !== undefined ? parseInt(m[5]) : -1
             const charging = m[6] === "true"
             if (state === "Paired") {
-                paired.push({ id, name, reachable, battery, charging, usb: !!usbMap[id], mirroring: !!mirrMap[id] })
+                paired.push({
+                    id, name, reachable, battery, charging,
+                    usb: !!usbMap[id],
+                    adb: !!adbMap[id],
+                    mirroring: !!mirrMap[id]
+                })
             } else if (reachable) {
                 nearby.push({ id, name, reachable })
             }
         }
         pairedDevices = paired
         nearbyDevices = nearby
+        handlePairingLines(out, "")
 
         if (includedFull) {
             for (const l of lines) {
@@ -325,6 +410,14 @@ PlasmoidItem {
         })
     }
 
+    function renameComputer(name) {
+        const next = String(name || "").trim()
+        if (next === "") return
+        ctl("rename " + q(next), (out, err) => {
+            if (!err) computerName = next
+        }, "Renamed")
+    }
+
     function runLocalShell(cmd, cb) {
         exec.run(cmd, cb || null)
     }
@@ -336,7 +429,7 @@ PlasmoidItem {
                 showNotice("Clipboard is empty", true)
                 return
             }
-            ctl("clip " + q(text), null, "Clipboard sent to phone")
+            ctl("clip " + q(text), null, "Clipboard sent")
         })
     }
 
@@ -344,7 +437,7 @@ PlasmoidItem {
         ctl("browse " + devId, out => {
             const m = out.match(/^browse-(?:mounted|folder) \S+ (?:"(?:[^"\\]|\\.)*" )?("(?:[^"\\]|\\.)*")/m)
             if (m) exec.run("xdg-open " + q(JSON.parse(m[1])), null)
-        }, "Opening phone files")
+        })
     }
 
     function ringPhone(devId) {
@@ -353,25 +446,22 @@ PlasmoidItem {
     }
 
     function phoneToggle(devId, setting, on) {
-        ctl("phone-set " + devId + " " + setting + " " + (on ? "on" : "off"), null,
-            setting.toUpperCase() + (on ? " turned on" : " turned off"))
+        ctl("phone-set " + devId + " " + setting + " " + (on ? "on" : "off"))
     }
 
     function toggleSoundPhone(devId) {
         if (soundOnPhone) {
-            ctl("sound-stop", (out, err) => { if (!err) soundOnPhone = false }, "Sound back on computer")
+            ctl("sound-stop", (out, err) => { if (!err) soundOnPhone = false })
         } else {
-            ctl("sound-phone " + devId, (out, err) => { if (!err) soundOnPhone = true }, "Playing computer sound on phone")
+            ctl("sound-phone " + devId, (out, err) => { if (!err) soundOnPhone = true })
         }
     }
 
-    // ---- Extended Second Monitor (krdpserver + kscreen-doctor, ADR-040) ----
+    // ---- Extended Second Monitor (hidden until issue #13) ----
     function parseDisplayStatus(out) {
         const line = out.split("\n").find(l => l.startsWith("display-status "))
         if (!line) return
-        try {
-            displayStatus = JSON.parse(line.slice("display-status ".length))
-        } catch (e) {}
+        try { displayStatus = JSON.parse(line.slice("display-status ".length)) } catch (e) {}
     }
 
     function refreshDisplayStatus() {
@@ -381,15 +471,14 @@ PlasmoidItem {
     function startSecondMonitor(w, h, scale, pos, rot, quality) {
         const devArg = phone ? (" device=" + phone.id) : ""
         ctl("display-start " + w + "x" + h + "@" + scale + " pos=" + pos + " rot=" + rot + " quality=" + quality + devArg,
-            out => parseDisplayStatus(out),
-            "Second monitor ready — connect from your tablet/phone")
+            out => parseDisplayStatus(out))
     }
 
     function stopSecondMonitor() {
-        ctl("display-stop", out => parseDisplayStatus(out), "Second monitor stopped")
+        ctl("display-stop", out => parseDisplayStatus(out))
     }
 
-    // ---- Virtual Gamepads (uinput, ADR-041) ----
+    // ---- Virtual Gamepads ----
     function parseGamepads(out) {
         const line = out.split("\n").find(l => l.startsWith("gamepad-list "))
         if (!line) return
@@ -404,10 +493,10 @@ PlasmoidItem {
     }
 
     function disconnectGamepad(deviceId) {
-        ctl("gamepad-disconnect " + deviceId, out => parseGamepads(out), "Gamepad disconnected")
+        ctl("gamepad-disconnect " + deviceId, out => parseGamepads(out))
     }
 
-    // ---- SMS & Contacts helpers ----
+    // ---- SMS & Contacts ----
     function parseMsgLine(line, prefix) {
         const re = new RegExp("^" + prefix + " \\S+ thread=(-?\\d+) id=(-?\\d+) date=(-?\\d+) (sent|received) (\\[.*?\\]) (\"(?:[^\"\\\\]|\\\\.)*\")")
         const m = line.match(re)
@@ -460,7 +549,7 @@ PlasmoidItem {
                 if (done) done()
                 loadThread(devId, threadId, activeThreadTitle)
             }
-        }, "Reply sent")
+        })
     }
 
     function sendSms(devId, recipient, text, done) {
@@ -469,7 +558,7 @@ PlasmoidItem {
                 if (done) done()
                 loadConversations(devId)
             }
-        }, "Message sent")
+        })
     }
 
     function loadContacts(devId, query) {
@@ -509,32 +598,35 @@ PlasmoidItem {
     fullRepresentation: Rectangle {
         id: shell
         color: root.bg
-        Layout.preferredWidth: 880
-        Layout.preferredHeight: 580
-        Layout.minimumWidth: 340
-        Layout.minimumHeight: 440
+        Layout.preferredWidth: 920
+        Layout.preferredHeight: 620
+        Layout.minimumWidth: 360
+        Layout.minimumHeight: 460
         focus: true
 
         readonly property bool wide: width >= 660
 
         Keys.onEscapePressed: {
-            if (root.ringingOverlay) root.ringingOverlay = false
+            if (root.pairing) root.rejectPairing(root.pairing.id)
+            else if (root.ringingOverlay) root.ringingOverlay = false
+            else if (root.activeView === "about") root.goTo("settings")
             else if (root.activeView !== "overview" && !wide) root.goTo("overview")
         }
 
-        // Reusable sidebar nav item
         component NavItem: Rectangle {
             id: ni
             property string viewId
             property string label
             property string icon
+            property string count: ""
             readonly property bool selected: root.activeView === viewId
+                || (viewId === "settings" && root.activeView === "about")
 
             Layout.fillWidth: true
             implicitHeight: 36
-            radius: 10
+            radius: 11
             color: selected
-                ? root.tint(root.accent, 0.16)
+                ? root.tint(root.accent, 0.15)
                 : (niHover.hovered ? root.surfaceHover : "transparent")
 
             RowLayout {
@@ -546,15 +638,22 @@ PlasmoidItem {
                     implicitWidth: 16; implicitHeight: 16
                     source: ni.icon
                     isMask: true
-                    color: ni.selected ? root.accent : root.textSecondary
+                    color: ni.selected ? root.accentLight : root.textSecondary
                 }
                 PC3.Label {
                     Layout.fillWidth: true
                     text: ni.label
                     color: ni.selected ? root.textPrimary : root.textSecondary
                     font.pixelSize: 13
-                    font.weight: ni.selected ? Font.DemiBold : Font.Normal
+                    font.weight: ni.selected ? Font.DemiBold : Font.Medium
                     elide: Text.ElideRight
+                }
+                PC3.Label {
+                    visible: ni.count !== ""
+                    text: ni.count
+                    color: root.accentLight
+                    font.family: root.monoFamily
+                    font.pixelSize: 10
                 }
             }
             HoverHandler { id: niHover; cursorShape: Qt.PointingHandCursor }
@@ -565,14 +664,13 @@ PlasmoidItem {
             anchors.fill: parent
             spacing: 0
 
-            // ---- Left sidebar (desktop wide mode) ----
+            // ---- Left rail (wide mode) ----
             Rectangle {
-                visible: shell.wide
-                Layout.preferredWidth: 222
+                visible: shell.wide && root.pairing === null && !root.ringingOverlay
+                Layout.preferredWidth: 218
                 Layout.fillHeight: true
                 color: root.sidebarBg
 
-                // Right hairline divider
                 Rectangle {
                     anchors.right: parent.right
                     anchors.top: parent.top
@@ -586,52 +684,60 @@ PlasmoidItem {
                     anchors.margins: 12
                     spacing: 10
 
-                    // Brand header
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.bottomMargin: 4
+                        Layout.leftMargin: 2
                         spacing: 9
-                        Kirigami.Icon {
+                        KLogo {
                             implicitWidth: 22; implicitHeight: 22
-                            source: root.mark
-                            isMask: true
-                            color: root.accent
+                            dark: root.accentDark
+                            mid: root.accent
+                            light: root.accentLight
                         }
                         PC3.Label {
                             Layout.fillWidth: true
                             text: "KLINK"
                             color: root.textPrimary
-                            font.pixelSize: 15
+                            font.pixelSize: 14
                             font.weight: Font.Bold
+                            font.letterSpacing: 1.2
                         }
                         Rectangle {
-                            implicitWidth: 28; implicitHeight: 28; radius: 14
+                            implicitWidth: 30; implicitHeight: 30; radius: 15
                             color: rHover.hovered ? root.surfaceHover : "transparent"
                             Kirigami.Icon {
                                 anchors.centerIn: parent
-                                width: 14; height: 14
+                                width: 15; height: 15
                                 source: "view-refresh"
                                 isMask: true
                                 color: root.textSecondary
                             }
                             HoverHandler { id: rHover; cursorShape: Qt.PointingHandCursor }
-                            TapHandler { onTapped: root.ctl("refresh", null, "Scanning…") }
+                            TapHandler { onTapped: root.ctl("refresh") }
                         }
                     }
 
-                    // DEVICES section
                     PC3.Label {
                         text: "DEVICES"
                         color: root.textMuted
                         font.family: root.monoFamily
                         font.pixelSize: 10
                         font.letterSpacing: 1.4
-                        Layout.leftMargin: 6
+                        Layout.leftMargin: 8
                     }
 
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 4
+
+                        PC3.Label {
+                            visible: root.pairedDevices.length === 0 && root.nearbyDevices.length === 0
+                            Layout.leftMargin: 8
+                            text: "No paired phone"
+                            color: root.textMuted
+                            font.pixelSize: 12
+                        }
 
                         Repeater {
                             model: root.pairedDevices
@@ -640,8 +746,8 @@ PlasmoidItem {
                                 readonly property bool current: root.phone && root.phone.id === modelData.id
                                 Layout.fillWidth: true
                                 implicitHeight: 46
-                                radius: 12
-                                color: current ? root.surfaceRaised : (sdHover.hovered ? root.surfaceHover : "transparent")
+                                radius: 14
+                                color: current ? root.surface : (sdHover.hovered ? root.surfaceHover : "transparent")
                                 border.width: current ? 1 : 0
                                 border.color: root.borderStrong
 
@@ -649,10 +755,10 @@ PlasmoidItem {
                                     anchors.fill: parent
                                     anchors.leftMargin: 10
                                     anchors.rightMargin: 10
-                                    spacing: 9
+                                    spacing: 10
                                     Rectangle {
                                         implicitWidth: 7; implicitHeight: 7; radius: 3.5
-                                        color: modelData.reachable ? root.accent : root.textMuted
+                                        color: modelData.reachable ? root.accent : root.borderStrong
                                     }
                                     ColumnLayout {
                                         Layout.fillWidth: true
@@ -661,7 +767,7 @@ PlasmoidItem {
                                             Layout.fillWidth: true
                                             text: modelData.name
                                             color: modelData.reachable ? root.textPrimary : root.textMuted
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                             font.weight: current ? Font.DemiBold : Font.Medium
                                             elide: Text.ElideRight
                                         }
@@ -669,12 +775,12 @@ PlasmoidItem {
                                             Layout.fillWidth: true
                                             text: {
                                                 if (!modelData.reachable) return "Offline"
-                                                let s = modelData.battery >= 0 ? (modelData.battery + "%") : "Online"
-                                                if (modelData.charging) s += " ⚡"
+                                                let s = modelData.battery >= 0 ? (modelData.battery + "%") : "Connected"
                                                 if (modelData.usb) s += " · USB"
                                                 return s
                                             }
                                             color: root.textMuted
+                                            font.family: root.monoFamily
                                             font.pixelSize: 10
                                             elide: Text.ElideRight
                                         }
@@ -685,7 +791,6 @@ PlasmoidItem {
                             }
                         }
 
-                        // Nearby unpaired devices
                         Repeater {
                             model: root.nearbyDevices
                             delegate: Rectangle {
@@ -718,40 +823,41 @@ PlasmoidItem {
                                             font.weight: Font.Bold
                                         }
                                         HoverHandler { cursorShape: Qt.PointingHandCursor }
-                                        TapHandler { onTapped: root.ctl("pair " + modelData.id, null, "Pairing sent") }
+                                        TapHandler { onTapped: root.startPairing(modelData) }
                                     }
                                 }
                             }
                         }
                     }
 
-                    // Hairline divider
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.topMargin: 2
-                        Layout.bottomMargin: 2
+                        Layout.topMargin: 2; Layout.bottomMargin: 2
                         implicitHeight: 1
                         color: root.border
                     }
 
-                    // PHONE navigation
                     PC3.Label {
                         text: "PHONE"
                         color: root.textMuted
                         font.family: root.monoFamily
                         font.pixelSize: 10
                         font.letterSpacing: 1.4
-                        Layout.leftMargin: 6
+                        Layout.leftMargin: 8
                     }
 
-                    NavItem { viewId: "overview"; label: "Overview"; icon: "smartphone" }
-                    NavItem { visible: false // second monitor hidden until the phone has its own viewer (issue #13)
-                        viewId: "display"; label: "Second monitor"; icon: "video-display" }
-                    NavItem { viewId: "send"; label: "Send files"; icon: "document-send" }
+                    NavItem { viewId: "overview"; label: "Overview"; icon: "view-grid-symbolic" }
+                    NavItem { visible: false; viewId: "display"; label: "Second monitor"; icon: "video-display" }
+                    NavItem { viewId: "send"; label: "Send"; icon: "document-send" }
                     NavItem { viewId: "messages"; label: "Messages"; icon: "mail-message" }
                     NavItem { viewId: "media"; label: "Media & Sound"; icon: "audio-x-generic-symbolic" }
                     NavItem { viewId: "remote"; label: "Remote input"; icon: "input-mouse" }
-                    NavItem { viewId: "gamepads"; label: root.gamepads.length > 0 ? ("Gamepads (" + root.gamepads.length + ")") : "Gamepads"; icon: "input-gaming" }
+                    NavItem {
+                        viewId: "gamepads"
+                        label: "Gamepads"
+                        icon: "input-gaming"
+                        count: root.gamepads.length > 0 ? String(root.gamepads.length) : ""
+                    }
 
                     Item { Layout.fillHeight: true }
 
@@ -765,15 +871,15 @@ PlasmoidItem {
 
                     RowLayout {
                         Layout.fillWidth: true
-                        Layout.leftMargin: 8
-                        spacing: 7
+                        Layout.leftMargin: 10
+                        spacing: 8
                         Rectangle {
-                            implicitWidth: 6; implicitHeight: 6; radius: 3
+                            implicitWidth: 7; implicitHeight: 7; radius: 3.5
                             color: root.serviceUp ? root.accent : root.danger
                         }
                         PC3.Label {
                             Layout.fillWidth: true
-                            text: root.serviceUp ? "Service active" : "Service stopped"
+                            text: root.serviceUp ? "Running" : "Service stopped"
                             color: root.textMuted
                             font.pixelSize: 11
                         }
@@ -781,46 +887,43 @@ PlasmoidItem {
                 }
             }
 
-            // ---- Right main content area ----
+            // ---- Right pane ----
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 spacing: 0
 
-                // Compact top navigation bar (only shown when narrow, e.g. panel popup)
+                // Compact top bar (panel popup mode)
                 Rectangle {
-                    visible: !shell.wide
+                    visible: !shell.wide && root.pairing === null && !root.ringingOverlay
                     Layout.fillWidth: true
-                    implicitHeight: 46
+                    implicitHeight: 50
                     color: root.sidebarBg
 
                     Rectangle {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        height: 1
-                        color: root.border
+                        anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                        height: 1; color: root.border
                     }
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 10
-                        anchors.rightMargin: 10
-                        spacing: 4
+                        anchors.leftMargin: 10; anchors.rightMargin: 10
+                        spacing: 3
 
                         component MiniTab: Rectangle {
                             property string viewId
                             property string icon
                             property string tip
                             readonly property bool active: root.activeView === viewId
+                                || (viewId === "settings" && root.activeView === "about")
                             implicitWidth: 34; implicitHeight: 34; radius: 10
-                            color: active ? root.tint(root.accent, 0.18) : "transparent"
+                            color: active ? root.tint(root.accent, 0.15) : "transparent"
                             Kirigami.Icon {
                                 anchors.centerIn: parent
                                 width: 17; height: 17
                                 source: icon
                                 isMask: true
-                                color: active ? root.accent : root.textSecondary
+                                color: active ? root.accentLight : root.textSecondary
                             }
                             PC3.ToolTip.text: tip
                             PC3.ToolTip.visible: mtHover.hovered
@@ -830,8 +933,7 @@ PlasmoidItem {
 
                         MiniTab { viewId: "devices"; icon: "smartphone"; tip: "Devices" }
                         MiniTab { viewId: "overview"; icon: "view-grid-symbolic"; tip: "Overview" }
-                        MiniTab { visible: false // second monitor hidden until the phone has its own viewer (issue #13)
-                            viewId: "display"; icon: "video-display"; tip: "Second monitor" }
+                        MiniTab { visible: false; viewId: "display"; icon: "video-display"; tip: "Second monitor" }
                         MiniTab { viewId: "send"; icon: "document-send"; tip: "Send" }
                         MiniTab { viewId: "messages"; icon: "mail-message"; tip: "Messages" }
                         MiniTab { viewId: "media"; icon: "audio-x-generic-symbolic"; tip: "Media & Sound" }
@@ -842,7 +944,6 @@ PlasmoidItem {
                     }
                 }
 
-                // Opaque single-page host (NEVER overlaps two views)
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
@@ -852,57 +953,63 @@ PlasmoidItem {
                     Loader {
                         id: viewLoader
                         anchors.fill: parent
+                        visible: root.pairing === null && !root.ringingOverlay
                         readonly property string currentView: root.activeView
                         onCurrentViewChanged: reload()
                         Component.onCompleted: reload()
-                        function reload() {
-                            setSource(root.pageSource(root.activeView), { app: root })
-                        }
+                        function reload() { setSource(root.pageSource(root.activeView), { app: root }) }
                         onLoaded: {
-                            if (item && "isWide" in item) {
-                                item.isWide = Qt.binding(() => shell.wide)
-                            }
+                            if (item && "isWide" in item) item.isWide = Qt.binding(() => shell.wide)
                         }
                     }
 
-                    // Self-contained Ring Phone overlay (replaces separate page)
-                    Rectangle {
-                        visible: root.ringingOverlay
+                    // Full-screen pairing view (6-digit key + round buttons)
+                    PairingPage {
                         anchors.fill: parent
-                        color: root.tint("#000000", 0.92)
+                        visible: root.pairing !== null
+                        app: root
+                    }
+
+                    // Ringing overlay
+                    Rectangle {
+                        visible: root.ringingOverlay && root.pairing === null
+                        anchors.fill: parent
+                        color: root.bg
 
                         ColumnLayout {
                             anchors.centerIn: parent
                             width: Math.min(parent.width - 64, 340)
-                            spacing: 20
+                            spacing: 24
 
                             Item {
                                 Layout.alignment: Qt.AlignHCenter
-                                implicitWidth: 140; implicitHeight: 140
+                                implicitWidth: 104; implicitHeight: 104
                                 Rectangle {
                                     anchors.centerIn: parent
-                                    width: 136; height: 136; radius: 68
+                                    width: 104; height: 104; radius: 52
                                     color: "transparent"
                                     border.width: 2; border.color: root.accent
-                                    opacity: 0.6
                                     SequentialAnimation on scale {
                                         running: root.ringingOverlay
                                         loops: Animation.Infinite
-                                        NumberAnimation { from: 0.88; to: 1.16; duration: 850; easing.type: Easing.OutCubic }
-                                        NumberAnimation { from: 1.16; to: 0.88; duration: 850; easing.type: Easing.InCubic }
+                                        NumberAnimation { from: 1.0; to: 1.62; duration: 1400; easing.type: Easing.OutCubic }
+                                    }
+                                    SequentialAnimation on opacity {
+                                        running: root.ringingOverlay
+                                        loops: Animation.Infinite
+                                        NumberAnimation { from: 0.9; to: 0.0; duration: 1400; easing.type: Easing.OutCubic }
                                     }
                                 }
                                 Rectangle {
-                                    anchors.centerIn: parent
-                                    width: 96; height: 96; radius: 48
+                                    anchors.fill: parent; radius: 52
                                     color: root.surface
                                     border.width: 1; border.color: root.borderStrong
                                     Kirigami.Icon {
                                         anchors.centerIn: parent
-                                        width: 40; height: 40
+                                        width: 38; height: 38
                                         source: "preferences-desktop-notification-bell"
                                         isMask: true
-                                        color: root.accent
+                                        color: root.accentLight
                                     }
                                 }
                             }
@@ -912,38 +1019,36 @@ PlasmoidItem {
                                 horizontalAlignment: Text.AlignHCenter
                                 text: root.phone ? ("Ringing " + root.phone.name) : "Ringing phone"
                                 color: root.textPrimary
-                                font.pixelSize: 18
+                                font.pixelSize: 20
                                 font.weight: Font.Bold
                             }
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 10
+                                spacing: 12
                                 Rectangle {
                                     Layout.fillWidth: true
-                                    implicitHeight: 44; radius: 22
+                                    implicitHeight: 46; radius: 23
                                     color: root.surface
-                                    border.width: 1; border.color: root.borderStrong
+                                    border.width: 1; border.color: root.tint(root.accent, 0.55)
                                     PC3.Label {
                                         anchors.centerIn: parent
                                         text: "Ring again"
-                                        color: root.accent
-                                        font.pixelSize: 13
-                                        font.weight: Font.DemiBold
+                                        color: root.accentLight
+                                        font.pixelSize: 13; font.weight: Font.DemiBold
                                     }
                                     HoverHandler { cursorShape: Qt.PointingHandCursor }
                                     TapHandler { onTapped: if (root.phone) root.ctl("find " + root.phone.id) }
                                 }
                                 Rectangle {
                                     Layout.fillWidth: true
-                                    implicitHeight: 44; radius: 22
-                                    color: root.textPrimary
+                                    implicitHeight: 46; radius: 23
+                                    color: "#FFFFFF"
                                     PC3.Label {
                                         anchors.centerIn: parent
                                         text: "Done"
                                         color: "#000000"
-                                        font.pixelSize: 13
-                                        font.weight: Font.Bold
+                                        font.pixelSize: 14; font.weight: Font.Bold
                                     }
                                     HoverHandler { cursorShape: Qt.PointingHandCursor }
                                     TapHandler { onTapped: root.ringingOverlay = false }
@@ -952,7 +1057,7 @@ PlasmoidItem {
                         }
                     }
 
-                    // Bottom toast pill
+                    // Bottom toast
                     Rectangle {
                         visible: root.notice !== ""
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -961,7 +1066,7 @@ PlasmoidItem {
                         width: Math.min(parent.width - 40, toastText.implicitWidth + 32)
                         height: toastText.implicitHeight + 16
                         radius: height / 2
-                        color: root.noticeIsError ? "#2A1215" : "#18181B"
+                        color: root.noticeIsError ? root.dangerBg : root.surfaceRaised
                         border.width: 1
                         border.color: root.noticeIsError ? root.danger : root.borderStrong
 

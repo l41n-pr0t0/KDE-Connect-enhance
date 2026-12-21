@@ -2,8 +2,7 @@
  * SPDX-FileCopyrightText: 2026 l41n-pr0t0
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
- * Remote input view (desktop -> phone pointer, mouse buttons, live keyboard & Type and send).
- * Side-by-side when wide, stacked when narrow.
+ * Remote input matching approved Phase 7 mock-up (minimal copy, drawn mouse glyphs, accent wheel).
  */
 import QtQuick
 import QtQuick.Layouts
@@ -19,7 +18,7 @@ Rectangle {
 
     readonly property var dev: app.phone
     property bool liveKeyboard: false
-    property bool pressEnter: false
+    property bool pressEnter: true
     property real pendingDx: 0
     property real pendingDy: 0
     property real lastX: 0
@@ -48,47 +47,54 @@ Rectangle {
         const t = typeArea.text
         app.ctl("type " + page.dev.id + " " + app.q(t), () => {
             if (page.pressEnter) app.ctl("key " + page.dev.id + " enter")
-        }, "Sent text")
+        })
         typeArea.text = ""
     }
 
     component MouseGlyph: Item {
         property string which: "left"
-        implicitWidth: 20; implicitHeight: 26
+        implicitWidth: 24; implicitHeight: 28
+        readonly property color strokeCol: which === "middle" ? app.accentLight : "#FFFFFF"
+
         Rectangle {
-            anchors.fill: parent; radius: 10
+            anchors.fill: parent
+            anchors.topMargin: 2; anchors.bottomMargin: 2
+            anchors.leftMargin: 3; anchors.rightMargin: 3
+            radius: 9
             color: "transparent"
-            border.width: 1.6
-            border.color: which === "middle" ? app.accent : app.textPrimary
-            Rectangle {
-                anchors.left: parent.left; anchors.right: parent.right
-                anchors.top: parent.top; anchors.topMargin: 10
-                height: 1.4; color: which === "middle" ? app.accent : app.textPrimary
-            }
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.top: parent.top; height: 10; width: 1.4
-                color: which === "middle" ? app.accent : app.textPrimary
-            }
+            border.width: 1.7
+            border.color: strokeCol
+            clip: true
+
             Rectangle {
                 visible: which === "left"
-                x: 2; y: 2; width: 7; height: 7; radius: 3; color: app.textPrimary
+                x: 0; y: 0; width: parent.width / 2; height: 10
+                color: "#FFFFFF"
             }
             Rectangle {
                 visible: which === "right"
-                x: 11; y: 2; width: 7; height: 7; radius: 3; color: app.textPrimary
+                x: parent.width / 2; y: 0; width: parent.width / 2; height: 10
+                color: "#FFFFFF"
+            }
+            Rectangle {
+                anchors.left: parent.left; anchors.right: parent.right
+                y: 9.5; height: 1.5; color: strokeCol
+            }
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 0; width: 1.5; height: 10; color: strokeCol
             }
             Rectangle {
                 visible: which === "middle"
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 4; width: 3; height: 6; radius: 1.5; color: app.accent
+                y: 3; width: 3; height: 5; radius: 1.5; color: app.accentLight
             }
         }
     }
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 22
+        anchors.margins: page.isWide ? 24 : 16
         spacing: 14
 
         RowLayout {
@@ -97,23 +103,26 @@ Rectangle {
                 Layout.fillWidth: true
                 text: "Remote input"
                 color: app.textPrimary
-                font.pixelSize: 24; font.weight: Font.Bold
+                font.pixelSize: page.isWide ? 26 : 22
+                font.weight: Font.Bold
             }
             Rectangle {
-                implicitWidth: 132; implicitHeight: 36; radius: 18
-                color: page.liveKeyboard ? app.tint(app.accent, 0.2) : app.surface
-                border.width: 1; border.color: page.liveKeyboard ? app.accent : app.borderStrong
+                implicitWidth: lkRow.implicitWidth + 28
+                implicitHeight: 38; radius: 19
+                color: page.liveKeyboard ? app.tint(app.accent, 0.16) : app.surface
+                border.width: 1; border.color: page.liveKeyboard ? app.tint(app.accent, 0.55) : app.borderStrong
                 RowLayout {
+                    id: lkRow
                     anchors.centerIn: parent; spacing: 7
                     Kirigami.Icon {
                         implicitWidth: 16; implicitHeight: 16
                         source: "input-keyboard"; isMask: true
-                        color: page.liveKeyboard ? app.accent : app.textPrimary
+                        color: page.liveKeyboard ? app.accentLight : app.textPrimary
                     }
                     PC3.Label {
-                        text: page.liveKeyboard ? "Live typing ON" : "Live keyboard"
-                        color: app.textPrimary
-                        font.pixelSize: 12; font.weight: Font.DemiBold
+                        text: page.liveKeyboard ? "Live on" : "Live keyboard"
+                        color: page.liveKeyboard ? app.accentLight : app.textPrimary
+                        font.pixelSize: 13; font.weight: Font.DemiBold
                     }
                 }
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -130,34 +139,29 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             columns: page.isWide ? 2 : 1
-            columnSpacing: 16
+            columnSpacing: 14
             rowSpacing: 14
 
-            // Left: Touchpad + 3-button mouse
+            // Touchpad + 3 drawn mouse buttons
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.preferredWidth: page.isWide ? 105 : -1
                 spacing: 10
 
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.minimumHeight: 160
+                    Layout.minimumHeight: 180
                     radius: 22
                     color: app.surface
                     border.width: 1
-                    border.color: padMouse.pressed ? app.accent : app.borderStrong
-
-                    PC3.Label {
-                        anchors.centerIn: parent
-                        text: padMouse.pressed ? "" : "Drag to move · Tap to click · Scroll wheel"
-                        color: app.textMuted
-                        font.pixelSize: 12
-                    }
+                    border.color: padMouse.pressed ? app.tint(app.accent, 0.65) : app.borderStrong
 
                     MouseArea {
                         id: padMouse
                         anchors.fill: parent
+                        cursorShape: Qt.CrossCursor
                         onPressed: mouse => { page.lastX = mouse.x; page.lastY = mouse.y; page.moved = false }
                         onPositionChanged: mouse => {
                             if (!pressed) return
@@ -182,46 +186,50 @@ Rectangle {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    implicitHeight: 54
+                    implicitHeight: 58
                     spacing: 10
                     Rectangle {
                         Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 2
-                        radius: 16; color: app.surface; border.width: 1; border.color: app.border
+                        radius: 18; color: lmHover.hovered ? app.surfaceHover : app.surface
+                        border.width: 1; border.color: lmHover.hovered ? app.borderStrong : app.border
                         MouseGlyph { anchors.centerIn: parent; which: "left" }
-                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        HoverHandler { id: lmHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: if (page.dev) app.ctl("mouse " + page.dev.id + " click") }
                     }
                     Rectangle {
-                        Layout.fillHeight: true; Layout.preferredWidth: 62
-                        radius: 16; color: app.surface; border.width: 1; border.color: app.border
+                        Layout.fillHeight: true; Layout.preferredWidth: 66
+                        radius: 18; color: mmHover.hovered ? app.surfaceHover : app.surface
+                        border.width: 1; border.color: mmHover.hovered ? app.borderStrong : app.border
                         MouseGlyph { anchors.centerIn: parent; which: "middle" }
-                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        HoverHandler { id: mmHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: if (page.dev) app.ctl("mouse " + page.dev.id + " middle-click") }
                     }
                     Rectangle {
                         Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 2
-                        radius: 16; color: app.surface; border.width: 1; border.color: app.border
+                        radius: 18; color: rmHover.hovered ? app.surfaceHover : app.surface
+                        border.width: 1; border.color: rmHover.hovered ? app.borderStrong : app.border
                         MouseGlyph { anchors.centerIn: parent; which: "right" }
-                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        HoverHandler { id: rmHover; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: if (page.dev) app.ctl("mouse " + page.dev.id + " right-click") }
                     }
                 }
             }
 
-            // Right: Type & send + quick nav keys
+            // Type & send card
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                implicitHeight: typeCol.implicitHeight + 28
-                radius: 22
+                Layout.preferredWidth: page.isWide ? 95 : -1
+                implicitHeight: typeCol.implicitHeight + 32
+                radius: 20
                 color: app.surface
                 border.width: 1; border.color: app.border
 
                 ColumnLayout {
                     id: typeCol
                     anchors.fill: parent
-                    anchors.margins: 14
-                    spacing: 10
+                    anchors.margins: 16
+                    spacing: 12
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -233,7 +241,7 @@ Rectangle {
                         Item { Layout.fillWidth: true }
                         PC3.Label {
                             text: "Clear"
-                            color: app.accent
+                            color: app.accentLight
                             font.pixelSize: 12; font.weight: Font.DemiBold
                             HoverHandler { cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: typeArea.text = "" }
@@ -244,16 +252,16 @@ Rectangle {
                         id: typeArea
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Layout.minimumHeight: 90
-                        placeholderText: "Type text to enter on " + (page.dev ? page.dev.name : "phone") + "…"
+                        Layout.minimumHeight: 96
+                        placeholderText: "Type text"
                         placeholderTextColor: app.textMuted
                         color: app.textPrimary
                         font.pixelSize: 14
                         wrapMode: TextEdit.Wrap
                         selectByMouse: true
                         background: Rectangle {
-                            radius: 14; color: app.surfaceRaised
-                            border.width: 1; border.color: typeArea.activeFocus ? app.accent : app.border
+                            radius: 12; color: app.surfaceRaised
+                            border.width: 1; border.color: typeArea.activeFocus ? app.tint(app.accent, 0.55) : app.border
                         }
                     }
 
@@ -263,7 +271,7 @@ Rectangle {
                             Layout.fillWidth: true
                             text: "Press Enter after sending"
                             color: app.textSecondary
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                         }
                         Rectangle {
                             implicitWidth: 42; implicitHeight: 24; radius: 12
@@ -282,14 +290,14 @@ Rectangle {
 
                     Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: 44; radius: 22
-                        color: app.textPrimary
-                        opacity: typeArea.text !== "" && page.dev && page.dev.reachable ? 1 : 0.45
+                        implicitHeight: 46; radius: 23
+                        color: "#FFFFFF"
+                        opacity: typeArea.text !== "" && page.dev && page.dev.reachable ? 1 : 0.36
                         PC3.Label {
                             anchors.centerIn: parent
                             text: "Send to phone"
                             color: "#000000"
-                            font.pixelSize: 13; font.weight: Font.Bold
+                            font.pixelSize: 14; font.weight: Font.Bold
                         }
                         HoverHandler { cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: if (typeArea.text !== "" && page.dev && page.dev.reachable) page.sendTypedText() }
@@ -297,10 +305,10 @@ Rectangle {
 
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: 6
+                        spacing: 8
                         Repeater {
                             model: [
-                                { label: "Back", key: "esc" },
+                                { label: "Esc", key: "esc" },
                                 { label: "Tab", key: "tab" },
                                 { label: "Bksp", key: "backspace" },
                                 { label: "Enter", key: "enter" }
@@ -308,16 +316,16 @@ Rectangle {
                             delegate: Rectangle {
                                 required property var modelData
                                 Layout.fillWidth: true
-                                implicitHeight: 32; radius: 10
-                                color: app.surfaceRaised
-                                border.width: 1; border.color: app.border
+                                implicitHeight: 34; radius: 10
+                                color: kHover.hovered ? app.surfaceHover : app.surfaceRaised
+                                border.width: 1; border.color: kHover.hovered ? app.borderStrong : app.border
                                 PC3.Label {
                                     anchors.centerIn: parent
                                     text: modelData.label
                                     color: app.textSecondary
-                                    font.pixelSize: 11; font.weight: Font.Medium
+                                    font.pixelSize: 12; font.weight: Font.DemiBold
                                 }
-                                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                                HoverHandler { id: kHover; cursorShape: Qt.PointingHandCursor }
                                 TapHandler { onTapped: page.sendKey(modelData.key) }
                             }
                         }
@@ -326,7 +334,6 @@ Rectangle {
             }
         }
 
-        // Hidden key catcher for Live keyboard mode
         TextInput {
             id: keyCatcher
             opacity: 0
