@@ -14,10 +14,10 @@ for a in "$@"; do
     esac
 done
 
-DATA=${XDG_DATA_HOME:-$HOME/.local/share}/kdeconnect-rs
+DATA=${XDG_DATA_HOME:-$HOME/.local/share}/klink
 BIN=$HOME/.local/bin
 UNIT_DIR=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
-UNIT=kdeconnect-rs.service
+UNIT=klink.service
 
 say() { printf '==> %s\n' "$*"; }
 warn() { printf 'warning: %s\n' "$*" >&2; }
@@ -43,15 +43,15 @@ if [ -f "$UNIT_DIR/$UNIT" ]; then
     fi
 fi
 
-rm -f "$BIN/kdeconnect-rs" "$BIN/kdeconnect-relay"
-say "removed $BIN/kdeconnect-rs and $BIN/kdeconnect-relay"
+rm -f "$BIN/klink" "$BIN/klink-relay"
+say "removed $BIN/klink and $BIN/klink-relay"
 
 SHARE=${XDG_DATA_HOME:-$HOME/.local/share}
 if have kpackagetool6; then
-    kpackagetool6 -t Plasma/Applet -r io.github.l41n_pr0t0.rustconnect >/dev/null 2>&1 || true
+    kpackagetool6 -t Plasma/Applet -r io.github.l41n_pr0t0.klink >/dev/null 2>&1 || true
 fi
-rm -f "$SHARE/applications/io.github.l41n_pr0t0.rustconnect.desktop" "$SHARE/icons/hicolor/scalable/apps/rust-connect.svg"
-say "removed the Rust-connect panel"
+rm -f "$SHARE/applications/io.github.l41n_pr0t0.klink.desktop" "$SHARE/icons/hicolor/scalable/apps/klink.svg"
+say "removed the KLINK panel"
 
 # Only the firewall rules install.sh added (it records them).
 FW_MARK=$DATA/firewall
@@ -73,8 +73,8 @@ if [ -f "$FW_MARK" ]; then
 fi
 
 if [ -n "$PURGE" ]; then
-    rm -rf "$DATA" "$HOME/.config/kdeconnect-rs"
+    rm -rf "$DATA" "$HOME/.config/klink"
     say "removed the source, the configuration and paired devices"
 else
-    say "kept the configuration (~/.config/kdeconnect-rs) and the source ($DATA); --purge removes them"
+    say "kept the configuration (~/.config/klink) and the source ($DATA); --purge removes them"
 fi

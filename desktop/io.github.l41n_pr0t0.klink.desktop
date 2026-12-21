@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=KLINK
+GenericName=Phone link
+Comment=Your phone at a glance: battery, files, clipboard, media, mirroring
+Exec=plasmawindowed --statusnotifier io.github.l41n_pr0t0.klink
+Icon=klink
+Categories=Network;Utility;
+Keywords=phone;android;klink;mirror;scrcpy;
+StartupNotify=false

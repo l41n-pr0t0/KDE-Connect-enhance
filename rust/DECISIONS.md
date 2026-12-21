@@ -905,3 +905,12 @@ Users want to turn one or more Android phones into standard Linux game controlle
 Decision: `gamepad.rs` handles `kdeconnect.rustconnect.gamepad` packets using `evdev::uinput::VirtualDevice`. Each phone device ID gets its own independent virtual gamepad named `Rust-connect Gamepad (<name>)` in the lowest free player slot (P1, P2, …), exposing standard Linux evdev axes (`ABS_X`, `ABS_Y`, `ABS_RX`, `ABS_RY` in `-32767..=32767`, `ABS_Z`, `ABS_RZ` triggers in `0..=255`, `ABS_HAT0X`/`ABS_HAT0Y` D-pad in `-1..=1`) and buttons (`BTN_SOUTH`/`EAST`/`WEST`/`NORTH`, `BTN_TL`/`TR`/`TL2`/`TR2`, `BTN_SELECT`, `BTN_START`, `BTN_MODE`, `BTN_THUMBL`/`THUMBR`). Disconnecting a phone, sending `close: true`, or running `ctl gamepad-disconnect <device>` destroys that controller cleanly. `ctl gamepad-list` reports all active controllers for the desktop app's Gamepads page.
 
 On Android, `GamepadPlugin` + `GamepadActivity` (Compose, landscape immersive, true-black AMOLED matching ADR-037) tracks multi-touch pointers independently so dual sticks, triggers, D-pad, and ABXY all work simultaneously, with configurable ABXY layout (Xbox / Nintendo swap), D-pad visibility, button scale, and haptics persisted in `SharedPreferences`.
+
+
+## ADR-042: The project is KLINK, version 0.1.0
+
+The owner named the project KLINK (2026-12-21). The display name may change later; the identifiers stay `klink`.
+
+Decision: the desktop crate, binary, relay and service are `klink`, `klink-relay` and `klink.service`; the config folder is `~/.config/klink`; the Plasma widget and Android package are `io.github.l41n_pr0t0.klink`; our own packet types are `kdeconnect.klink.*`, and the relay greeting is `KLINK-RELAY 1`. Nothing a user sees names KDE: the phone's About KDE button, KDE's bug, website and donate links, and every "KDE Connect" string except the credits line are gone or point to this repository. New certificates use OU = O = KLINK (peers read only the CN, so existing pairings keep working). `install.sh` stops the old `kdeconnect-rs` service, moves `~/.config/kdeconnect-rs` to `~/.config/klink` and removes the old widget.
+
+Kept on purpose: the protocol's `kdeconnect.*` packet types and `kdeconnect://` URIs (both apps speak them), the Android app's `org.kde.kdeconnect` code (it is KDE's GPL code; its copyright notices and the About screen's authors are required), the generated `org/kde/...` Java stand-ins for KDE's Kotlin classes, comments naming the KDE files a part was ported from, and interop tests against a KDE desktop. Phone app: versionName 0.1.0, versionCode 1.

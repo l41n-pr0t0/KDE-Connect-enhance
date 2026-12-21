@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds Rust-connect (io.github.l41n_pr0t0.rustconnect): the KDE Connect Android app at a fixed
-# tag, with android/kdeconnect-rs.patch applied, its own name and logo (android/branding), and
+# Builds KLINK (io.github.l41n_pr0t0.klink): the KDE Connect Android app at a fixed
+# tag, with android/klink.patch applied, its own name and logo (android/branding), and
 # rust/api-rs linked through JNI (ADR-027, ADR-029).
 # Needs: git, curl, unzip, rustup with aarch64-linux-android and x86_64-linux-android (the emulator), cargo-ndk. Fetches a JDK and the
 # Android SDK into user directories if missing; no sudo.
@@ -48,13 +48,13 @@ fi
 git -C "$APP" fetch -q --tags origin 2>/dev/null || true
 git -C "$APP" checkout -q -f "$TAG"
 git -C "$APP" clean -q -fdx -e local.properties -e .gradle
-git -C "$APP" apply "$REPO/android/kdeconnect-rs.patch"
+git -C "$APP" apply "$REPO/android/klink.patch"
 echo "sdk.dir=$ANDROID_HOME" > "$APP/local.properties"
 
-# Own name and logo. Strings naming KDE Connect on the computer, and KDE's credits, keep the name.
+# Own name and logo. Only the credits line ("everyone_else") keeps KDE's name.
 rm -f "$APP"/src/main/res/drawable-*/ic_notification.png
 cp -r "$REPO/android/branding/res/." "$APP/src/main/res/"
-sed -i -E '/name="(pairing_description|contacts_per_device_confirmation|addcommand_explanation2|everyone_else)"/!s/(Debug )?KDE Connect/Rust-connect/g' \
+sed -i -E '/name="everyone_else"/!{s/(Debug )?KDE Connect/KLINK/g; s/in kdeconnect</in KLINK</}' \
     "$APP"/src/main/res/values*/strings.xml "$APP"/src/debug/res/values*/strings.xml
 
 # Rust codec: arm64 for the APK, host build for the JVM unit tests; generated JNI bindings
@@ -68,9 +68,9 @@ cd "$APP"
 API_RS_HOST_LIB=$REPO/rust/api-rs/target/release/libapi_rs.so \
     ./gradlew --no-daemon testDebugUnitTest --tests org.kde.kdeconnect.NetworkPacketTest
 ./gradlew --no-daemon assembleDebug
-cp build/outputs/apk/debug/*.apk "$WORK/rust-connect.apk"
+cp build/outputs/apk/debug/*.apk "$WORK/klink.apk"
 
 AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
-"$AAPT2" dump badging "$WORK/rust-connect.apk" | grep -E "^package:|^application-label:|native-code"
-unzip -l "$WORK/rust-connect.apk" | grep 'lib/arm64-v8a/libapi_rs.so' >/dev/null
-echo "APK: $WORK/rust-connect.apk"
+"$AAPT2" dump badging "$WORK/klink.apk" | grep -E "^package:|^application-label:|native-code"
+unzip -l "$WORK/klink.apk" | grep 'lib/arm64-v8a/libapi_rs.so' >/dev/null
+echo "APK: $WORK/klink.apk"

@@ -1,10 +1,10 @@
-# Rust-connect handoff (2026-12-20)
+# KLINK handoff (2026-12-20)
 
 ## Where things live
-- Repo: this folder. Desktop app: `rust/kdeconnect-rs` (systemd --user `kdeconnect-rs`, control with `kdeconnect-rs ctl <cmd>`). Decisions: `rust/DECISIONS.md` (next free: **ADR-040**).
-- Phone app (Rust-connect, `io.github.l41n_pr0t0.rustconnect`) = KDE Connect Android v1.37.6 + `android/kdeconnect-rs.patch`. Checkout **outside the repo**: `../apk-build/kdeconnect-android` (never add its Kotlin to the repo).
-- Session scratchpad (may be wiped): `/tmp/claude-1000/s/042199305354/scratchpad`. It has `prev.patch` (baseline), `ui_media.py` (applies all UI edits on top), `MprisNowPlayingFragment.kt`, `Lyrics.kt`, `LyricsTest.kt`, `RunCommandAuthActivity.kt`, `icons/`, `shots.sh` (screenshot helper). **If it's gone, the committed `android/kdeconnect-rs.patch` is the source of truth**: `git checkout -f v1.37.6 && git apply <repo>/android/kdeconnect-rs.patch`, then edit and regenerate the patch with `git add -N src/main/java src/main/res src/test/java && git diff > <repo>/android/kdeconnect-rs.patch`.
-- Build: `bash android/build-apk.sh` produces `../apk-build/rust-connect.apk`. `./gradlew compileDebugKotlin` alone fails, because icons and Rust bindings come from the script.
+- Repo: this folder. Desktop app: `rust/klink` (systemd --user `klink`, control with `klink ctl <cmd>`). Decisions: `rust/DECISIONS.md` (next free: **ADR-043**).
+- Phone app (KLINK, `io.github.l41n_pr0t0.klink`) = KDE Connect Android v1.37.6 + `android/klink.patch`. Checkout **outside the repo**: `../apk-build/kdeconnect-android` (never add its Kotlin to the repo).
+- Session scratchpad (may be wiped): `/tmp/claude-1000/s/042199305354/scratchpad`. It has `prev.patch` (baseline), `ui_media.py` (applies all UI edits on top), `MprisNowPlayingFragment.kt`, `Lyrics.kt`, `LyricsTest.kt`, `RunCommandAuthActivity.kt`, `icons/`, `shots.sh` (screenshot helper). **If it's gone, the committed `android/klink.patch` is the source of truth**: `git checkout -f v1.37.6 && git apply <repo>/android/klink.patch`, then edit and regenerate the patch with `git add -N src/main/java src/main/res src/test/java && git diff > <repo>/android/klink.patch`.
+- Build: `bash android/build-apk.sh` produces `../apk-build/klink.apk`. `./gradlew compileDebugKotlin` alone fails, because icons and Rust bindings come from the script.
 - Rules: commit as l41n-pr0t0 (no-reply email in git config), no Co-Authored-By/Claude lines, no PRs: `git pull --rebase` then push to main after each working piece.
 
 ## Test devices
@@ -12,7 +12,7 @@
 - Emulator: AVD `rc35` (`~/Android/Sdk/emulator/emulator -avd rc35`). Use it to continue now. Pair it with the desktop over LAN (emulator networking may need `adb reverse`/port forwards for 1716).
 
 ## Done (latest commits on main)
-- Run commands: user order, drag reorder, hold → Delete, default **Lock / Unlock / Ping**. Lock/Unlock need fingerprint/face or the phone's PIN (BiometricPrompt, `"biometric": true` in the command list). Overflow menu "Add default commands" / `ctl command-defaults` restores deleted ones. Icons per command. Desktop `kdeconnect-rs session lock|unlock` uses logind, then hyprlock/swaylock fallbacks. **Verified on the phone + KDE.** (ADR-035)
+- Run commands: user order, drag reorder, hold → Delete, default **Lock / Unlock / Ping**. Lock/Unlock need fingerprint/face or the phone's PIN (BiometricPrompt, `"biometric": true` in the command list). Overflow menu "Add default commands" / `ctl command-defaults` restores deleted ones. Icons per command. Desktop `klink session lock|unlock` uses logind, then hyprlock/swaylock fallbacks. **Verified on the phone + KDE.** (ADR-035)
 - Media screen (Sung-style): Cover / Lyrics (LRCLIB) / Sing along. Auto-hiding controls. Song changes detected. Width capped at 640 dp, landscape cover beside the title (ADR-034 addenda). Tablet portrait and landscape verified; **real phone landscape not verified** (Samsung would not rotate over adb). Check it on the emulator: `adb emu rotate` or the emulator's rotate button.
 
 - App icon: PR #12 (NavyaTs22) brought the faceted K; **K · Barbie Pink is now the default** (was Lavender). `make-icons.py` centres and shrinks the K into the round mask's safe zone (radius 33 of 108) and asserts it; the themed (monochrome) icon has no black tile. Installed on the S24.

@@ -1,0 +1,63 @@
+[package]
+name = "klink"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+description = "KLINK: your phone and your computer as one"
+license = "GPL-2.0-only OR GPL-3.0-only"
+publish = false
+
+[[bin]]
+name = "klink"
+path = "src/main.rs"
+
+[[bin]]
+name = "klink-relay"
+path = "src/bin/klink-relay.rs"
+
+[dependencies]
+api-rs = { path = "../api-rs", default-features = false }
+identityapi-rs = { path = "../identityapi-rs", default-features = false }
+shareapi-rs = { path = "../shareapi-rs", default-features = false }
+sftpapi-rs = { path = "../sftpapi-rs", default-features = false }
+phoneapi-rs = { path = "../phoneapi-rs", default-features = false }
+russh = { version = "0.66", default-features = false, features = ["ring", "flate2", "cipher-aes-ctr", "cipher-aes-gcm", "kex-dh", "kex-ecdh", "key-ecdsa", "key-rsa", "hash-sha1"] }
+russh-sftp = "4"
+rand = "0.9"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time", "io-std", "fs", "process"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
+x509-parser = "0.18"
+time = "0.3"
+uuid = { version = "1", features = ["v4"] }
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+socket2 = { version = "0.6", features = ["all"] }
+x11rb = { version = "0.14.0", features = ["shape", "xtest", "randr", "xfixes"] }
+tiny-skia = { version = "0.12.0", default-features = false, features = ["std", "simd", "png-format"] }
+evdev = "0.13.2"
+regex = { version = "1", default-features = false, features = ["std", "unicode-perl"] }
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+futures-util = { version = "0.3", default-features = false }
+if-addrs = "0.16"
+mdns-sd = "0.23"
+bluer = { version = "0.17", default-features = false, features = ["bluetoothd", "rfcomm"], optional = true }
+dbus = { version = "0.9", features = ["vendored"], optional = true }
+futures = { version = "0.3", optional = true }
+
+[features]
+default = ["bluetooth"]
+# The Bluetooth backend, through BlueZ (Linux). Nothing needs installing to build it: libdbus
+# is built from source.
+bluetooth = ["dep:bluer", "dep:dbus", "dep:futures"]
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[workspace]
+
+[dev-dependencies]
+zbus = { version = "5", default-features = false, features = ["tokio"] }

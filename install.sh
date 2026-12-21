@@ -1,18 +1,18 @@
 #!/bin/sh
-# Installs or updates kdeconnect-rs for this user (ADR-026):
+# Installs or updates klink for this user (ADR-026):
 #   curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/KDE-Connect-enhance/main/install.sh | sh
 # Fedora (dnf), Debian and Ubuntu (apt-get), Arch (pacman). Run it again to update.
-# Environment: KDECONNECT_RS_REPO (git URL or path to clone, default the GitHub repo),
-# KDECONNECT_RS_BRANCH (default main).
+# Environment: KLINK_REPO (git URL or path to clone, default the GitHub repo),
+# KLINK_BRANCH (default main).
 set -eu
 
-REPO=${KDECONNECT_RS_REPO:-https://github.com/l41n-pr0t0/KDE-Connect-enhance.git}
-BRANCH=${KDECONNECT_RS_BRANCH:-main}
-DATA=${XDG_DATA_HOME:-$HOME/.local/share}/kdeconnect-rs
+REPO=${KLINK_REPO:-https://github.com/l41n-pr0t0/KDE-Connect-enhance.git}
+BRANCH=${KLINK_BRANCH:-main}
+DATA=${XDG_DATA_HOME:-$HOME/.local/share}/klink
 SRC=$DATA/src
 BIN=$HOME/.local/bin
 UNIT_DIR=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
-UNIT=kdeconnect-rs.service
+UNIT=klink.service
 
 say() { printf '==> %s\n' "$*"; }
 warn() { printf 'warning: %s\n' "$*" >&2; }
@@ -121,7 +121,7 @@ else
     git clone -q --branch "$BRANCH" "$REPO" "$SRC"
 fi
 
-CRATE=$SRC/rust/kdeconnect-rs
+CRATE=$SRC/rust/klink
 need_rust=$(sed -n 's/^rust-version *= *"\(.*\)"/\1/p' "$CRATE/Cargo.toml")
 if ! rust_ok "$need_rust"; then
     if have rustup; then
@@ -136,37 +136,64 @@ say "building (cargo build --release; the first build takes a few minutes)"
 (cd "$CRATE" && cargo build -q --release --locked)
 
 mkdir -p "$BIN"
-for b in kdeconnect-rs kdeconnect-relay; do
+for b in klink klink-relay; do
     # Copy then rename, so a running service keeps its old binary until it restarts.
     cp "$CRATE/target/release/$b" "$BIN/.$b.new"
     chmod 755 "$BIN/.$b.new"
     mv -f "$BIN/.$b.new" "$BIN/$b"
 done
-say "installed $BIN/kdeconnect-rs and $BIN/kdeconnect-relay"
+say "installed $BIN/klink and $BIN/klink-relay"
 
 # The desktop panel (ADR-033): a Plasma widget, and the same as an app with a tray icon.
 SHARE=${XDG_DATA_HOME:-$HOME/.local/share}
-install -Dm644 "$SRC/desktop/rust-connect.svg" "$SHARE/icons/hicolor/scalable/apps/rust-connect.svg"
+install -Dm644 "$SRC/desktop/klink.svg" "$SHARE/icons/hicolor/scalable/apps/klink.svg"
 if have kpackagetool6 && have plasmawindowed; then
-    kpackagetool6 -t Plasma/Applet -u "$SRC/desktop/plasma/io.github.l41n_pr0t0.rustconnect" >/dev/null 2>&1 \
-        || kpackagetool6 -t Plasma/Applet -i "$SRC/desktop/plasma/io.github.l41n_pr0t0.rustconnect" >/dev/null
-    install -Dm644 "$SRC/desktop/io.github.l41n_pr0t0.rustconnect.desktop" \
-        "$SHARE/applications/io.github.l41n_pr0t0.rustconnect.desktop"
-    say "installed the Rust-connect panel: add the widget to a panel, or open the Rust-connect app"
+    kpackagetool6 -t Plasma/Applet -u "$SRC/desktop/plasma/io.github.l41n_pr0t0.klink" >/dev/null 2>&1 \
+        || kpackagetool6 -t Plasma/Applet -i "$SRC/desktop/plasma/io.github.l41n_pr0t0.klink" >/dev/null
+    install -Dm644 "$SRC/desktop/io.github.l41n_pr0t0.klink.desktop" \
+        "$SHARE/applications/io.github.l41n_pr0t0.klink.desktop"
+    say "installed the KLINK panel: add the widget to a panel, or open the KLINK app"
 else
     say "no Plasma 6 here (kpackagetool6, plasmawindowed): skipping the desktop panel"
 fi
 case ":$PATH:" in *":$BIN:"*) ;; *) warn "$BIN is not on your PATH; add it in your shell's profile" ;; esac
 
+# Upgrade from the old name (kdeconnect-rs, Rust-connect, ADR-042): stop the old service and keep
+# its keys and paired devices.
+OLD_CONF=${XDG_CONFIG_HOME:-$HOME/.config}/kdeconnect-rs
+OLD_DATA=${XDG_DATA_HOME:-$HOME/.local/share}/kdeconnect-rs
+if [ -f "$UNIT_DIR/kdeconnect-rs.service" ]; then
+    if have systemctl && systemctl --user show-environment >/dev/null 2>&1; then
+        systemctl --user disable --now -q kdeconnect-rs.service 2>/dev/null || true
+    fi
+    rm -f "$UNIT_DIR/kdeconnect-rs.service"
+    say "stopped and removed the old kdeconnect-rs service"
+fi
+NEW_CONF=${XDG_CONFIG_HOME:-$HOME/.config}/klink
+if [ -d "$OLD_CONF" ] && [ ! -e "$NEW_CONF" ]; then
+    mv "$OLD_CONF" "$NEW_CONF"
+    say "moved your keys and paired devices to $NEW_CONF"
+fi
+if [ -d "$OLD_DATA" ]; then
+    [ -f "$OLD_DATA/firewall" ] && [ ! -f "$DATA/firewall" ] && mv "$OLD_DATA/firewall" "$DATA/firewall"
+    rm -rf "$OLD_DATA"
+fi
+rm -f "$BIN/kdeconnect-rs" "$BIN/kdeconnect-relay" \
+    "$SHARE/applications/io.github.l41n_pr0t0.rustconnect.desktop" "$SHARE/icons/hicolor/scalable/apps/rust-connect.svg"
+if have kpackagetool6 && kpackagetool6 -t Plasma/Applet -s io.github.l41n_pr0t0.rustconnect >/dev/null 2>&1; then
+    kpackagetool6 -t Plasma/Applet -r io.github.l41n_pr0t0.rustconnect >/dev/null 2>&1 || true
+    say "removed the old Rust-connect widget: add the KLINK widget to your panel"
+fi
+
 mkdir -p "$UNIT_DIR"
 cat >"$UNIT_DIR/$UNIT" <<'EOF'
 [Unit]
-Description=KDE Connect client in Rust (kdeconnect-rs)
+Description=KLINK: phone and computer link
 Documentation=https://github.com/l41n-pr0t0/KDE-Connect-enhance
 After=network-online.target graphical-session.target
 
 [Service]
-ExecStart=%h/.local/bin/kdeconnect-rs --control %t/kdeconnect-rs.sock
+ExecStart=%h/.local/bin/klink --control %t/klink.sock
 Restart=on-failure
 RestartSec=5
 
@@ -178,12 +205,12 @@ if have systemctl && systemctl --user show-environment >/dev/null 2>&1; then
     systemctl --user daemon-reload
     systemctl --user enable -q "$UNIT"
     systemctl --user restart "$UNIT"
-    say "service started; it starts at every login (logs: journalctl --user -u kdeconnect-rs)"
+    say "service started; it starts at every login (logs: journalctl --user -u klink)"
 else
-    say "no systemd user session here: not enabling the service (start $BIN/kdeconnect-rs by hand)"
+    say "no systemd user session here: not enabling the service (start $BIN/klink by hand)"
 fi
 
-# Firewall: KDE Connect uses UDP and TCP 1714-1764. Only rules this script adds are recorded,
+# Firewall: the link uses UDP and TCP 1714-1764. Only rules this script adds are recorded,
 # so uninstall.sh removes those and nothing else.
 FW_MARK=$DATA/firewall
 if have firewall-cmd && firewall-cmd --state >/dev/null 2>&1; then
@@ -214,4 +241,4 @@ else
     say "no active firewalld or ufw: no firewall rules added"
 fi
 
-say "done. Try: kdeconnect-rs ctl devices"
+say "done. Try: klink ctl devices"
