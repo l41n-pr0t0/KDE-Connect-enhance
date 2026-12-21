@@ -875,6 +875,8 @@ Found while testing, fixed in `LanLink.kt`: when the phone is leaving a Wi-Fi ne
 
 ## ADR-039: Sync play (issue #4)
 
+**Removed 2026-12-21** at the owner's request: sync play is not a feature of the app. `syncplay.rs`, the phone's SyncPlay plugin and the widget's card are gone; `videourls.rs` stays for media links.
+
 mpv plays on the computer and is the clock (`syncplay.rs`, JSON IPC socket). Its play/pause and position, read on every change and every 2 s, go to the phone with this computer's Unix time (`pos` at `at`). The phone (`SyncPlayPlugin`, Android MediaPlayer) learns the clock offset from five round trips, keeping the one with the shortest round trip, refreshed every 10 s. From that it knows where the computer is now.
 - Every 500 ms it compares that with what it is playing: under 30 ms it leaves it alone; up to 500 ms it changes speed by up to ±10% (`PlaybackParams`, pitch kept); beyond that it seeks, aiming ahead by what the last seek lost.
 - Its position is what is heard: `MediaPlayer.getTimestamp` counts the output latency, which with Bluetooth headphones is a few hundred ms.

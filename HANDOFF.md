@@ -26,7 +26,7 @@ Tracked as GitHub issues #1–#11 (labels android / desktop / media). Close them
 2. Media screen: hide the toolbar heading "Multimedia control / Rust Desktop" together with the tabs when the controls auto-hide. `MprisActivity.showTabs(show)` exists; extend it to hide the AppBar.
 3. Visualizer layout: the desktop captures PipeWire output levels, only while the media screen is open, and sends them; the phone gets a "Visualizer" layout.
 4. Video mode: the phone plays the same video/link muted at the same second, plus hand-off (pause on the PC, continue on the phone).
-5. ~~Sync play~~ done (ADR-039, issue #4). Not yet verified: Bluetooth headphones on the phone, the clock offset against an outside clock.
+5. Sync play: removed 2026-12-21 (ADR-039).
 6. ~~Switch sound~~ done (ADR-038, issue #5). Not yet verified: phone→PC sound over Wi-Fi without the cable (the cable was plugged back in during the test); PulseAudio-only systems (refused by design).
 7. Hyprland compatibility discussion (no code yet).
 8. Small things: friendlier player names (e.g. "Mozilla org.mozilla.firefox"); the desktop panel's 3 s `mpris status` poll logs a harmless `error no player ""`.

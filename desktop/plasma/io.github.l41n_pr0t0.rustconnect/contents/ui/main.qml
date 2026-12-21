@@ -5,7 +5,7 @@
  * Rust-connect desktop app (Plasma 6 widget or standalone `plasmawindowed --statusnotifier`).
  * Shares the phone app's true-black AMOLED visual system (ADR-034..ADR-039) while being built
  * as a desktop-first app controlling the phone: mirroring, files, clipboard, phone toggles,
- * SMS & contacts, media/sound routing, sync play, and remote input.
+ * SMS & contacts, media/sound routing, and remote input.
  */
 import QtQuick
 import QtQuick.Layouts
@@ -114,7 +114,6 @@ PlasmoidItem {
     property var commands: []        // PC commands offered TO the phone (managed in Settings)
     property var queueItems: []
     property bool soundOnPhone: false
-    property bool syncPlaying: false
     property var displayStatus: null // { active, connected, available, output, host, port, user, password, url, ... }
     property var gamepads: []        // [{ device, name, slot, node, lx, ly, rx, ry, lt, rt, dx, dy, buttons }]
 

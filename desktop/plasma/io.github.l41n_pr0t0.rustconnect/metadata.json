@@ -3,7 +3,7 @@
     "KPlugin": {
         "Authors": [{ "Name": "l41n-pr0t0" }],
         "Category": "System Information",
-        "Description": "Your phone and computer as one: devices, send files & folders, remote input, run commands, find phone, media, mirroring, sound routing, and sync play",
+        "Description": "Your phone and computer as one: devices, send files & folders, remote input, run commands, find phone, media, mirroring and sound routing",
         "Icon": "rust-connect",
         "Id": "io.github.l41n_pr0t0.rustconnect",
         "License": "GPL-2.0-or-later",

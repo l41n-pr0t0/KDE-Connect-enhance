@@ -2,13 +2,12 @@
  * SPDX-FileCopyrightText: 2026 l41n-pr0t0
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
- * Media & Sound view: Sung-inspired phone media player + one-tap audio routing (ADR-038)
- * + Sync play launcher (ADR-039). Responsive 2-column desktop layout.
+ * Media & Sound view: Sung-inspired phone media player + one-tap audio routing (ADR-038).
+ * Responsive 2-column desktop layout.
  */
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
-import QtQuick.Dialogs
 import org.kde.plasma.components as PC3
 import org.kde.kirigami as Kirigami
 
@@ -25,16 +24,6 @@ Rectangle {
         if (!ms || ms < 0) return "0:00"
         const s = Math.floor(ms / 1000)
         return Math.floor(s / 60) + ":" + ((s % 60) < 10 ? "0" : "") + (s % 60)
-    }
-
-    FileDialog {
-        id: videoPicker
-        title: "Pick a local file for sync play"
-        fileMode: FileDialog.OpenFile
-        onAccepted: {
-            const p = decodeURIComponent(selectedFile.toString().replace(/^file:\/\//, ""))
-            syncUrlField.text = p
-        }
     }
 
     Flickable {
@@ -273,7 +262,7 @@ Rectangle {
                     }
                 }
 
-                // ---- Right: Audio routing + Sync play ----
+                // ---- Right: Audio routing ----
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignTop
@@ -354,105 +343,6 @@ Rectangle {
                                 }
                                 HoverHandler { id: paHover; cursorShape: Qt.PointingHandCursor }
                                 TapHandler { onTapped: if (page.dev) app.ctl("mirror-audio " + page.dev.id, null, "Starting phone audio…") }
-                            }
-                        }
-                    }
-
-                    // Sync play card
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: syncCol.implicitHeight + 30
-                        radius: 22
-                        color: app.surface
-                        border.width: 1; border.color: app.border
-
-                        ColumnLayout {
-                            id: syncCol
-                            anchors.fill: parent
-                            anchors.margins: 15
-                            spacing: 12
-
-                            PC3.Label {
-                                text: "SYNC PLAY"
-                                color: app.textMuted
-                                font.family: app.monoFamily; font.pixelSize: 10; font.letterSpacing: 1.4
-                            }
-
-                            PC3.Label {
-                                Layout.fillWidth: true
-                                text: "Watch a link or local video on this computer and your phone at the exact same second."
-                                color: app.textSecondary
-                                font.pixelSize: 12
-                                wrapMode: Text.WordWrap
-                            }
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 8
-                                QQC2.TextField {
-                                    id: syncUrlField
-                                    Layout.fillWidth: true
-                                    placeholderText: "Paste link or pick a file…"
-                                    color: app.textPrimary
-                                    placeholderTextColor: app.textMuted
-                                    background: Rectangle {
-                                        radius: 12; color: app.surfaceRaised
-                                        border.width: 1; border.color: syncUrlField.activeFocus ? app.accent : app.border
-                                    }
-                                }
-                                Rectangle {
-                                    implicitWidth: 42; implicitHeight: 38; radius: 12
-                                    color: app.surfaceRaised
-                                    border.width: 1; border.color: app.borderStrong
-                                    Kirigami.Icon {
-                                        anchors.centerIn: parent; width: 17; height: 17
-                                        source: "folder-open"; isMask: true; color: app.textPrimary
-                                    }
-                                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                                    TapHandler { onTapped: videoPicker.open() }
-                                }
-                            }
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 8
-                                Rectangle {
-                                    Layout.fillWidth: true
-                                    implicitHeight: 40; radius: 20
-                                    color: app.textPrimary
-                                    PC3.Label {
-                                        anchors.centerIn: parent
-                                        text: "Play on both"
-                                        color: "#000000"
-                                        font.pixelSize: 13; font.weight: Font.Bold
-                                    }
-                                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                                    TapHandler {
-                                        onTapped: {
-                                            const u = syncUrlField.text.trim()
-                                            if (!page.dev || u === "") return
-                                            app.ctl("sync-play " + page.dev.id + " " + app.q(u), (o, err) => {
-                                                if (!err) app.syncPlaying = true
-                                            }, "Starting sync play…")
-                                        }
-                                    }
-                                }
-                                Rectangle {
-                                    visible: app.syncPlaying
-                                    implicitWidth: 78; implicitHeight: 40; radius: 20
-                                    color: app.tint(app.accent, 0.16)
-                                    border.width: 1; border.color: app.accent
-                                    PC3.Label {
-                                        anchors.centerIn: parent
-                                        text: "Stop"
-                                        color: app.textPrimary
-                                        font.pixelSize: 13; font.weight: Font.DemiBold
-                                    }
-                                    HoverHandler { cursorShape: Qt.PointingHandCursor }
-                                    TapHandler {
-                                        onTapped: app.ctl("sync-stop", () => { app.syncPlaying = false }, "Sync play stopped")
-                                    }
-                                }
                             }
                         }
                     }
