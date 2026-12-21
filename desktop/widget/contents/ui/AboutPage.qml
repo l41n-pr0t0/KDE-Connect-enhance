@@ -2,7 +2,8 @@
  * SPDX-FileCopyrightText: 2026 l41n-pr0t0
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
- * About page: Navya TS's KLINK logo, credits, no KDE branding, no website entry.
+ * About page: Navya TS's KLINK logo, credits with aligned GitHub icon links,
+ * no KDE branding, no website entry.
  */
 import QtQuick
 import QtQuick.Layouts
@@ -15,9 +16,73 @@ Rectangle {
     property bool isWide: true
     color: app.bg
 
+    readonly property url githubIcon: Qt.resolvedUrl("../icons/github.svg")
+
+    component CreditRow: Rectangle {
+        id: row
+        required property string name
+        required property string role
+        required property string handle
+        readonly property string url: "https://github.com/" + handle
+
+        Layout.fillWidth: true
+        implicitHeight: 64
+        color: rowHover.hovered ? page.app.surfaceHover : "transparent"
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 18
+            anchors.rightMargin: 14
+            spacing: 12
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+                PC3.Label {
+                    Layout.fillWidth: true
+                    text: row.name
+                    color: page.app.textPrimary
+                    font.pixelSize: 14
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                }
+                PC3.Label {
+                    Layout.fillWidth: true
+                    text: row.role
+                    color: page.app.textMuted
+                    font.pixelSize: 12
+                    elide: Text.ElideRight
+                }
+            }
+
+            Rectangle {
+                implicitWidth: 36
+                implicitHeight: 36
+                radius: 18
+                color: rowHover.hovered ? page.app.tint(page.app.accent, 0.15) : page.app.surfaceRaised
+                border.width: 1
+                border.color: rowHover.hovered ? page.app.tint(page.app.accent, 0.55) : page.app.border
+
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    width: 18
+                    height: 18
+                    source: page.githubIcon
+                    isMask: true
+                    color: rowHover.hovered ? page.app.accentLight : page.app.textSecondary
+                }
+            }
+        }
+
+        PC3.ToolTip.text: "github.com/" + row.handle
+        PC3.ToolTip.visible: rowHover.hovered
+        HoverHandler { id: rowHover; cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: Qt.openUrlExternally(row.url) }
+    }
+
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 24
+        anchors.margins: page.isWide ? 24 : 16
         spacing: 14
 
         RowLayout {
@@ -42,7 +107,7 @@ Rectangle {
             PC3.Label {
                 text: "About"
                 color: app.textPrimary
-                font.pixelSize: 26
+                font.pixelSize: page.isWide ? 26 : 22
                 font.weight: Font.Bold
             }
         }
@@ -51,7 +116,8 @@ Rectangle {
 
         ColumnLayout {
             Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: Math.min(parent.width, 440)
+            Layout.fillWidth: true
+            Layout.maximumWidth: 440
             spacing: 14
 
             KLogo {
@@ -97,29 +163,10 @@ Rectangle {
                     anchors.right: parent.right
                     spacing: 0
 
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: 62
-                        color: hHover.hovered ? app.surfaceHover : "transparent"
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 18; anchors.rightMargin: 18
-                            spacing: 12
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 2
-                                PC3.Label { text: "Harshul Kala"; color: app.textPrimary; font.pixelSize: 14; font.weight: Font.DemiBold }
-                                PC3.Label { text: "Maintainer and developer"; color: app.textMuted; font.pixelSize: 12 }
-                            }
-                            PC3.Label {
-                                text: "github.com/l41n-pr0t0"
-                                color: app.accentLight
-                                font.family: app.monoFamily
-                                font.pixelSize: 11
-                            }
-                        }
-                        HoverHandler { id: hHover; cursorShape: Qt.PointingHandCursor }
-                        TapHandler { onTapped: Qt.openUrlExternally("https://github.com/l41n-pr0t0") }
+                    CreditRow {
+                        name: "Harshul Kala"
+                        role: "Maintainer and developer"
+                        handle: "l41n-pr0t0"
                     }
 
                     Rectangle {
@@ -128,29 +175,10 @@ Rectangle {
                         color: app.border
                     }
 
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: 62
-                        color: nHover.hovered ? app.surfaceHover : "transparent"
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 18; anchors.rightMargin: 18
-                            spacing: 12
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 2
-                                PC3.Label { text: "Navya TS"; color: app.textPrimary; font.pixelSize: 14; font.weight: Font.DemiBold }
-                                PC3.Label { text: "App logo"; color: app.textMuted; font.pixelSize: 12 }
-                            }
-                            PC3.Label {
-                                text: "github.com/NavyaTs22"
-                                color: app.accentLight
-                                font.family: app.monoFamily
-                                font.pixelSize: 11
-                            }
-                        }
-                        HoverHandler { id: nHover; cursorShape: Qt.PointingHandCursor }
-                        TapHandler { onTapped: Qt.openUrlExternally("https://github.com/NavyaTs22") }
+                    CreditRow {
+                        name: "Navya TS"
+                        role: "App logo"
+                        handle: "NavyaTs22"
                     }
                 }
             }
