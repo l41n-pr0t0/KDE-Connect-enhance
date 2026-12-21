@@ -535,6 +535,12 @@ impl Core {
 
     /// `Device.onPacketReceived`.
     fn packet_received(&mut self, id: &str, np: NetworkPacket, payload: Option<IncomingPayload>) {
+        // Debugging aid: every packet received, as sent (may hold personal data, so off by default).
+        if std::env::var_os("KLINK_LOG_PACKETS").is_some()
+            && let Ok(line) = np.serialize()
+        {
+            eprintln!("[packet] {id} {}", line.trim_end());
+        }
         if np.r#type == PACKET_TYPE_PAIR {
             self.with_pairing(id, |p, host| p.packet_received(&np, host));
             return;

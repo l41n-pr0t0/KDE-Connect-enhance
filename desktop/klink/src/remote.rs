@@ -75,7 +75,11 @@ fn request(field: &str) -> NetworkPacket {
 }
 
 fn command_json(c: &CommandInfo) -> String {
-    serde_json::json!({ "key": c.key, "name": c.name, "command": c.command }).to_string()
+    let mut v = serde_json::json!({ "key": c.key, "name": c.name, "command": c.command });
+    if c.biometric {
+        v["biometric"] = true.into();
+    }
+    v.to_string()
 }
 
 /// Android's `RunCommandPlugin`: the remote device's commands, and the output of the ones that
@@ -725,13 +729,16 @@ mod tests {
         let mut p = RunCommand::default();
         assert!(p.loaded("dev")[0].get_boolean("requestCommandList", false));
         let mut np = NetworkPacket::new(PACKET_TYPE_RUNCOMMAND);
-        np.set_string("commandList", r#"{"k1":{"name":"Lock screen","command":"loginctl lock-session"}}"#);
+        np.set_string(
+            "commandList",
+            r#"{"k1":{"name":"Lock screen","command":"loginctl lock-session"},"k2":{"name":"Off","command":"poweroff","biometric":true}}"#,
+        );
         np.set_boolean("canAddCommand", true);
         let out = p.packet("dev", &np);
         assert_eq!(
             out.events,
             [
-                r#"commands dev can-add=true [{"key":"k1","name":"Lock screen","command":"loginctl lock-session"}]"#
+                r#"commands dev can-add=true [{"key":"k1","name":"Lock screen","command":"loginctl lock-session"},{"key":"k2","name":"Off","command":"poweroff","biometric":true}]"#
             ]
         );
         let (t, out) = p.command("run", "de lock screen").unwrap().unwrap();

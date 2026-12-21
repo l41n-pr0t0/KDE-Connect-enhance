@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -154,7 +156,7 @@ private fun DeviceRow(d: Device, onOpen: (Device) -> Unit) {
 @Composable
 private fun DeviceScreen(d: Device, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Text("←", color = White, fontSize = 26.sp, modifier = Modifier.clickable(onClick = onBack).padding(20.dp))
         Text(d.name, color = White, fontSize = 34.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 24.dp))
         Text(
@@ -188,7 +190,7 @@ private fun DeviceScreen(d: Device, onBack: () -> Unit) {
         PhoneData.Tiles(d)
         MediaScreen.Tiles(d)
         NotificationAccess()
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(24.dp))
         Text("Unpair", color = Muted, fontSize = 15.sp,
             modifier = Modifier.clickable { Link.send("unpair ${d.id}"); onBack() }.padding(24.dp))
     }

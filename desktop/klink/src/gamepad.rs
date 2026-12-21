@@ -229,6 +229,34 @@ impl Controller {
     }
 }
 
+const GAMEPAD_USAGE: &str =
+    "gamepad <device> close|<field>=<value>...   (lx ly rx ry -1..1, lt rt 0..1, dx dy -1|0|1, a b x y lb rb select start guide ls rs 0|1)";
+
+/// The phone's side: one `gamepad` packet with only the fields that changed.
+fn gamepad_packet(args: &str) -> Result<NetworkPacket, String> {
+    let mut np = NetworkPacket::new(PACKET_TYPE_GAMEPAD);
+    match args.trim() {
+        "" => return Err(GAMEPAD_USAGE.into()),
+        "close" => {
+            np.set_boolean("close", true);
+            return Ok(np);
+        }
+        _ => {}
+    }
+    for pair in args.split_whitespace() {
+        let (k, v) = pair.split_once('=').ok_or(GAMEPAD_USAGE)?;
+        match k {
+            "lx" | "ly" | "rx" | "ry" | "lt" | "rt" => {
+                np.set_double(k, v.parse::<f64>().ok().filter(|v| v.is_finite()).ok_or(GAMEPAD_USAGE)?)
+            }
+            "dx" | "dy" => np.set_long(k, i64::from(clamp_hat(v.parse().map_err(|_| GAMEPAD_USAGE)?))),
+            _ if button_code(k).is_some() => np.set_boolean(k, v == "1" || v == "true"),
+            _ => return Err(GAMEPAD_USAGE.into()),
+        }
+    }
+    Ok(np)
+}
+
 #[derive(Default)]
 pub struct GamepadPlugin {
     paired: Vec<PairedDevice>,
@@ -272,7 +300,7 @@ impl Plugin for GamepadPlugin {
         &[PACKET_TYPE_GAMEPAD]
     }
     fn outgoing(&self) -> &'static [&'static str] {
-        &[]
+        &[PACKET_TYPE_GAMEPAD]
     }
     fn devices(&mut self, paired: &[PairedDevice]) {
         self.paired = paired.to_vec();
@@ -319,11 +347,18 @@ impl Plugin for GamepadPlugin {
                     None => Some(Err(format!("no active gamepad for {dev}"))),
                 }
             }
+            "gamepad" => {
+                let (dev, args) = word(rest);
+                if dev.is_empty() {
+                    return Some(Err(GAMEPAD_USAGE.into()));
+                }
+                Some(gamepad_packet(args).map(|np| (Target::Device(dev.to_string()), Out::send(np))))
+            }
             _ => None,
         }
     }
     fn usage(&self) -> &'static [&'static str] {
-        &["gamepad-list", "gamepad-disconnect <device>"]
+        &["gamepad-list", "gamepad-disconnect <device>", GAMEPAD_USAGE]
     }
 }
 
@@ -385,6 +420,23 @@ mod tests {
         assert!(ev.contains(&(EV_ABS, AbsoluteAxisCode::ABS_X.0, STICK_MAX)), "{ev:?}");
         assert!(ev.contains(&(EV_KEY, 0x139, 1)), "trigger counts as pressed: {ev:?}");
         assert!(ev.contains(&(EV_KEY, 0x130, 1)), "{ev:?}");
+    }
+
+    #[test]
+    fn phone_command_makes_the_packet_the_desktop_reads() {
+        let np = gamepad_packet("lx=0.5 ly=-1 rt=1 dx=-3 a=1 b=0").unwrap();
+        assert_eq!(np.get_double("lx", 0.0), 0.5);
+        assert_eq!(np.get_double("ly", 0.0), -1.0);
+        assert_eq!(np.get_double("rt", 0.0), 1.0);
+        assert_eq!(np.get_long("dx", 0), -1);
+        assert!(np.get_boolean("a", false));
+        assert!(np.has("b") && !np.get_boolean("b", true));
+        assert!(!np.has("ry"));
+        assert!(gamepad_packet("close").unwrap().get_boolean("close", false));
+        assert!(gamepad_packet("").is_err());
+        assert!(gamepad_packet("lx=nan").is_err());
+        assert!(gamepad_packet("bogus=1").is_err());
+        assert!(gamepad_packet("lx").is_err());
     }
 
     #[test]
