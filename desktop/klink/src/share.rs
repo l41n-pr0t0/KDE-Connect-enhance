@@ -68,9 +68,12 @@ impl UploadJob {
     /// `uriToNetworkPacket` returning null is.
     async fn add_files(&mut self, link: &Link, paths: Vec<PathBuf>) {
         let mut added = false;
-        for path in paths {
+        for (path, folder) in paths.iter().flat_map(|p| expand(p)) {
             match file_packet(&path).await {
-                Ok((np, file)) => {
+                Ok((mut np, file)) => {
+                    if !folder.is_empty() {
+                        np.set_string("relativePath", &folder);
+                    }
                     self.total_num_files += 1;
                     if np.payload_size() >= 0 {
                         self.total_payload_size += np.payload_size();
@@ -132,6 +135,32 @@ impl UploadJob {
             }
         }
     }
+}
+
+/// A file stays itself; a folder becomes every file under it, each with the folder it sits in
+/// (from the shared folder's own name down) as its `relativePath` (ADR-037), so the receiver
+/// rebuilds the tree.
+fn expand(path: &Path) -> Vec<(PathBuf, String)> {
+    fn walk(dir: &Path, folder: &str, out: &mut Vec<(PathBuf, String)>) {
+        let Ok(entries) = std::fs::read_dir(dir) else { return };
+        let mut entries: Vec<_> = entries.flatten().map(|e| e.path()).collect();
+        entries.sort();
+        for p in entries {
+            if p.is_dir() {
+                let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                walk(&p, &format!("{folder}/{name}"), out);
+            } else if p.is_file() {
+                out.push((p, folder.to_string()));
+            }
+        }
+    }
+    if !path.is_dir() {
+        return vec![(path.to_path_buf(), String::new())];
+    }
+    let mut out = Vec::new();
+    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    walk(path, &name, &mut out);
+    out
 }
 
 impl Default for UploadJob {
@@ -261,6 +290,22 @@ fn folder_of(relative: &str) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_folder_expands_with_relative_paths() {
+        let root = std::env::temp_dir().join(format!("klink-expand-{}", std::process::id()));
+        let trip = root.join("Trip");
+        std::fs::create_dir_all(trip.join("day1")).unwrap();
+        std::fs::write(trip.join("a.jpg"), b"a").unwrap();
+        std::fs::write(trip.join("day1/b.jpg"), b"b").unwrap();
+        let got: Vec<(String, String)> = expand(&trip)
+            .into_iter()
+            .map(|(p, f)| (p.file_name().unwrap().to_string_lossy().into_owned(), f))
+            .collect();
+        assert_eq!(got, [("a.jpg".into(), "Trip".into()), ("b.jpg".into(), "Trip/day1".into())]);
+        assert_eq!(expand(&trip.join("a.jpg")), [(trip.join("a.jpg"), String::new())]);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
 
     #[test]
     fn packets_and_kinds() {

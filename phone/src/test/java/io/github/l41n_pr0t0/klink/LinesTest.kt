@@ -19,4 +19,16 @@ class LinesTest {
         assertEquals(Event.Ping("a78b", "Ping!"), parseEvent("""ping a78b "Ping!""""))
         assertEquals(Event.End, parseEvent("end"))
     }
+
+    @Test
+    fun everydayEvents() {
+        assertEquals(Event.Clipboard("a78b", "two\nlines"), parseEvent("""clipboard a78b "two\nlines""""))
+        assertEquals(Event.FileReceived("a78b", "/dl/Trip/a b.jpg"), parseEvent("""file-received a78b 1 "/dl/Trip/a b.jpg""""))
+        assertEquals(Event.SharedUrl("a78b", "https://x.org"), parseEvent("""share-url a78b "https://x.org""""))
+        assertEquals(Event.FindMyPhone("a78b"), parseEvent("find-my-phone a78b"))
+        assertEquals(
+            Event.NotificationReply("a78b", "0|com.app|1", "ok \"sure\""),
+            parseEvent("""notification-reply a78b "0|com.app|1" "ok \"sure\"""""),
+        )
+    }
 }

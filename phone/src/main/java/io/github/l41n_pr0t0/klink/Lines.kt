@@ -18,12 +18,20 @@ sealed interface Event {
     data class PairRequest(val id: String, val key: String, val name: String) : Event
     data class PairRequested(val id: String, val key: String) : Event
     data class Ping(val id: String, val message: String) : Event
+    data class Clipboard(val id: String, val text: String) : Event
+    data class FileReceived(val id: String, val path: String) : Event
+    data class SharedText(val id: String, val text: String) : Event
+    data class SharedUrl(val id: String, val url: String) : Event
+    data class FindMyPhone(val id: String) : Event
+    data class NotificationAction(val id: String, val key: String, val action: String) : Event
+    data class NotificationReply(val id: String, val key: String, val message: String) : Event
     data class Other(val line: String) : Event
 }
 
 private val NAME = Regex("""name=("(?:\\.|[^"\\])*")""")
 private val KEY = Regex("""key=(\S+)""")
 private val BATTERY = Regex("""battery=(\d+)""")
+private val QUOTED = Regex(""""(?:\\.|[^"\\])*"""")
 
 /** A JSON string literal, as the core quotes names and messages. */
 private fun unquote(s: String): String = JSONArray("[$s]").getString(0)
@@ -32,6 +40,10 @@ fun parseEvent(line: String): Event {
     val w = line.split(' ')
     fun name() = NAME.find(line)?.let { unquote(it.groupValues[1]) } ?: ""
     fun key() = KEY.find(line)?.groupValues?.get(1) ?: ""
+    val id = w.getOrElse(1) { "" }
+    /** The line's JSON-quoted arguments, in order. */
+    val q by lazy { QUOTED.findAll(line).map { unquote(it.value) }.toList() }
+    fun q(i: Int) = q.getOrElse(i) { "" }
     return when (w[0]) {
         "device" -> if (w.size >= 4) Event.DeviceLine(
             Device(
@@ -46,6 +58,13 @@ fun parseEvent(line: String): Event {
         "pair-request" -> Event.PairRequest(w.getOrElse(1) { "" }, key(), name())
         "pair-requested" -> Event.PairRequested(w.getOrElse(1) { "" }, key())
         "ping" -> Event.Ping(w.getOrElse(1) { "" }, line.substringAfter(' ').substringAfter(' ', "").let { if (it.startsWith('"')) unquote(it) else it })
+        "clipboard" -> Event.Clipboard(id, q(0))
+        "file-received" -> Event.FileReceived(id, q(0))
+        "share-text" -> Event.SharedText(id, q(0))
+        "share-url" -> Event.SharedUrl(id, q(0))
+        "find-my-phone" -> Event.FindMyPhone(id)
+        "notification-action" -> Event.NotificationAction(id, q(0), q(1))
+        "notification-reply" -> Event.NotificationReply(id, q(0), q(1))
         else -> Event.Other(line)
     }
 }

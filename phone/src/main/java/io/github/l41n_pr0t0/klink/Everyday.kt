@@ -1,0 +1,188 @@
+package io.github.l41n_pr0t0.klink
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.Ringtone
+import android.media.RingtoneManager
+import android.net.Uri
+import android.os.BatteryManager
+import android.os.Build
+import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
+import android.webkit.MimeTypeMap
+import java.io.File
+
+/**
+ * Phase 2 on the phone's side of the core: battery out, and what to do with the clipboard,
+ * files, text, links and ring requests that computers send.
+ */
+class Everyday(private val context: Context, private val downloads: File) {
+    private val nm = context.getSystemService(NotificationManager::class.java)
+    private var lastBattery = ""
+
+    init {
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_RECEIVED, "Received", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_FIND, "Find my phone", NotificationManager.IMPORTANCE_HIGH))
+    }
+
+    // ---- battery ---------------------------------------------------------------------------
+
+    private val batteryReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+            val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+            if (level < 0 || scale <= 0) return
+            val plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+            val line = "battery ${level * 100 / scale} ${if (plugged) 1 else 0}"
+            if (line != lastBattery) { lastBattery = line; Link.send(line) }
+        }
+    }
+
+    fun start() = context.registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+
+    fun stop() {
+        context.unregisterReceiver(batteryReceiver)
+        stopRinging()
+    }
+
+    /** The core keeps no battery state: say it again to a computer that just connected. */
+    fun resendBattery() { if (lastBattery.isNotEmpty()) Link.send(lastBattery) }
+
+    // ---- events ----------------------------------------------------------------------------
+
+    fun on(e: Event) {
+        when (e) {
+            is Event.Clipboard -> main { setClipboard(e.text) }
+            is Event.SharedText -> main {
+                setClipboard(e.text)
+                notify(e.text.hashCode(), "Text copied", e.text, null)
+            }
+            is Event.SharedUrl -> {
+                val view = Intent(Intent.ACTION_VIEW, Uri.parse(e.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                notify(e.url.hashCode(), "Link received", e.url, view)
+            }
+            is Event.FileReceived -> received(File(e.path))
+            is Event.FindMyPhone -> main { ring() }
+            else -> {}
+        }
+    }
+
+    private fun setClipboard(text: String) =
+        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("KLINK", text))
+
+    /**
+     * The core writes into the app's own folder; Android 10+ moves the file to the public
+     * Downloads/KLINK (keeping a shared folder's tree), so other apps and the Files app see it.
+     */
+    private fun received(file: File) {
+        val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
+        // shortcut: Android 8 and 9 keep received files in the app's folder (no MediaStore Downloads); upgrade if those phones matter.
+        val uri = if (Build.VERSION.SDK_INT >= 29) publish(file, mime) else null
+        val view = Intent(Intent.ACTION_VIEW).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .also { if (uri != null) it.setDataAndType(uri, mime) }
+        notify(file.path.hashCode(), "Received ${file.name}", null, view.takeIf { uri != null })
+    }
+
+    private fun publish(file: File, mime: String): Uri? {
+        val folder = file.parentFile?.relativeTo(downloads)?.path.orEmpty().let { if (it.isEmpty()) "" else "/$it" }
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, file.name)
+            put(MediaStore.Downloads.MIME_TYPE, mime)
+            put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/KLINK$folder")
+        }
+        val resolver = context.contentResolver
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
+        return try {
+            resolver.openOutputStream(uri)!!.use { out -> file.inputStream().use { it.copyTo(out) } }
+            file.delete()
+            uri
+        } catch (e: Exception) {
+            resolver.delete(uri, null, null)
+            null // the file stays in the app's folder
+        }
+    }
+
+    // ---- find my phone ---------------------------------------------------------------------
+
+    private var ringtone: Ringtone? = null
+    private var volumeBefore = -1
+    private val handler = Handler(Looper.getMainLooper())
+
+    /** Rings loudly on the alarm stream, through silent mode, until Found it or two minutes. */
+    private fun ring() {
+        stopRinging()
+        val audio = context.getSystemService(AudioManager::class.java)
+        volumeBefore = audio.getStreamVolume(AudioManager.STREAM_ALARM)
+        audio.setStreamVolume(AudioManager.STREAM_ALARM, audio.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
+        val uri = RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_RINGTONE)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        ringtone = RingtoneManager.getRingtone(context, uri)?.apply {
+            audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
+            if (Build.VERSION.SDK_INT >= 28) isLooping = true
+            play()
+        }
+        val found = PendingIntent.getBroadcast(context, 0, Intent(context, FoundReceiver::class.java), PendingIntent.FLAG_IMMUTABLE)
+        nm.notify(
+            NOTIFY_FIND,
+            Notification.Builder(context, CHANNEL_FIND)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle("Found it")
+                .setContentIntent(found)
+                .setDeleteIntent(found)
+                .addAction(Notification.Action.Builder(null, "Found it", found).build())
+                .build(),
+        )
+        handler.postDelayed(::stopRinging, 120_000)
+    }
+
+    fun stopRinging() {
+        handler.removeCallbacksAndMessages(null)
+        ringtone?.stop()
+        ringtone = null
+        if (volumeBefore >= 0) {
+            context.getSystemService(AudioManager::class.java).setStreamVolume(AudioManager.STREAM_ALARM, volumeBefore, 0)
+            volumeBefore = -1
+        }
+        nm.cancel(NOTIFY_FIND)
+    }
+
+    // ---- helpers ---------------------------------------------------------------------------
+
+    private fun notify(id: Int, title: String, text: String?, open: Intent?) {
+        val b = Notification.Builder(context, CHANNEL_RECEIVED)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setAutoCancel(true)
+        if (text != null) b.setContentText(text)
+        if (open != null) b.setContentIntent(PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_IMMUTABLE))
+        nm.notify(id, b.build())
+    }
+
+    private fun main(block: () -> Unit) = handler.post(block)
+
+    companion object {
+        const val CHANNEL_RECEIVED = "received"
+        const val CHANNEL_FIND = "find"
+        const val NOTIFY_FIND = 2
+        /** The running instance, for [FoundReceiver]. */
+        @Volatile var current: Everyday? = null
+    }
+}
+
+/** "Found it" on the ringing notification. */
+class FoundReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) { Everyday.current?.stopRinging() }
+}

@@ -40,17 +40,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import android.widget.Toast
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-private val Black = Color(0xFF000000)
-private val White = Color(0xFFFFFFFF)
-private val Muted = Color(0xFF8A8A8A)
-private val Line = Color(0xFF1F1F1F)
-private val Pink = Color(0xFFE0218A)
+internal val Black = Color(0xFF000000)
+internal val White = Color(0xFFFFFFFF)
+internal val Muted = Color(0xFF8A8A8A)
+internal val Line = Color(0xFF1F1F1F)
+internal val Pink = Color(0xFFE0218A)
 
 /** Pairing on screen: [incoming] waits for Accept or Reject here; otherwise the other side accepts. */
 private data class Pairing(val id: String, val key: String, val name: String, val incoming: Boolean)
@@ -81,12 +85,12 @@ private fun App() {
                 Event.End -> { devices = listing.toList(); listing.clear() }
                 is Event.PairRequest -> pairing = Pairing(e.id, e.key, e.name, incoming = true)
                 is Event.PairRequested -> pairing = Pairing(e.id, e.key, devices.find { it.id == e.id }?.name ?: "", incoming = false)
-                is Event.Ping -> {}
                 is Event.Other -> {
                     val word = line.substringBefore(' ')
                     if (word in setOf("paired", "unpaired", "pair-failed", "pair-rejected")) pairing = null
                     if (word in setOf("link-up", "paired", "unpaired", "connected", "disconnected")) Link.send("devices")
                 }
+                else -> {}
             }
         }
     }
@@ -113,7 +117,7 @@ private fun Title(text: String) =
     Text(text, color = White, fontSize = 34.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp))
 
 @Composable
-private fun Label(text: String) =
+internal fun Label(text: String) =
     Text(text, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 1.5.sp,
         modifier = Modifier.padding(start = 24.dp, top = 20.dp, bottom = 8.dp))
 
@@ -157,18 +161,60 @@ private fun DeviceScreen(d: Device, onBack: () -> Unit) {
             if (d.reachable) listOfNotNull("Connected", d.battery?.let { "$it%" }).joinToString(" · ") else "Not reachable",
             color = Muted, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
         )
-        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Tile("Ping", enabled = d.reachable, modifier = Modifier.weight(1f)) { Link.send("ping ${d.id}") }
-            Spacer(Modifier.weight(1f))
+        val context = LocalContext.current
+        val files = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+            if (uris.isNotEmpty()) Thread { Send.files(context, d.id, uris) }.start()
         }
+        val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+            if (tree != null) Thread { Send.folder(context, d.id, tree) }.start()
+        }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Tile("Ping", enabled = d.reachable, modifier = Modifier.weight(1f)) { Link.send("ping ${d.id}") }
+                Tile("Ring", enabled = d.reachable, modifier = Modifier.weight(1f)) { Link.send("find ${d.id}") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Tile("Files", enabled = true, modifier = Modifier.weight(1f)) { files.launch("*/*") }
+                Tile("Folder", enabled = true, modifier = Modifier.weight(1f)) { folder.launch(null) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Tile("Clipboard", enabled = d.reachable, modifier = Modifier.weight(1f)) {
+                    if (!Send.clipboard(context)) Toast.makeText(context, "Clipboard is empty", Toast.LENGTH_SHORT).show()
+                }
+                Spacer(Modifier.weight(1f))
+            }
+        }
+        Control.Tiles(d)
+        PhoneData.Tiles(d)
+        MediaScreen.Tiles(d)
+        NotificationAccess()
         Spacer(Modifier.weight(1f))
         Text("Unpair", color = Muted, fontSize = 15.sp,
             modifier = Modifier.clickable { Link.send("unpair ${d.id}"); onBack() }.padding(24.dp))
     }
 }
 
+/** Notifications reach the computer once Android's notification access is on. */
 @Composable
-private fun Tile(text: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun NotificationAccess() {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(Notifications.allowed(context)) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.currentStateFlow.collect { if (it == Lifecycle.State.RESUMED) allowed = Notifications.allowed(context) }
+    }
+    if (allowed) return
+    Row(
+        Modifier.fillMaxWidth().clickable { context.startActivity(Notifications.askIntent()) }.padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Notifications", color = White, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        Text("Allow", color = Pink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+internal fun Tile(text: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
         modifier.height(96.dp).clip(RoundedCornerShape(20.dp)).border(1.dp, Line, RoundedCornerShape(20.dp))
             .clickable(enabled = enabled, onClick = onClick).padding(16.dp),
