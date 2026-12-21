@@ -395,7 +395,7 @@ index d09d8905..41fa2972 100644
                  .setFullScreenIntent(pendingIntent, true)
                  .setContentTitle(title)
 diff --git a/src/main/java/org/kde/kdeconnect/helpers/NotificationHelper.kt b/src/main/java/org/kde/kdeconnect/helpers/NotificationHelper.kt
-index ca3ad416..88c7ef63 100644
+index ca3ad416..1e302cba 100644
 --- a/src/main/java/org/kde/kdeconnect/helpers/NotificationHelper.kt
 +++ b/src/main/java/org/kde/kdeconnect/helpers/NotificationHelper.kt
 @@ -8,12 +8,17 @@ package org.kde.kdeconnect.helpers
@@ -411,7 +411,7 @@ index ca3ad416..88c7ef63 100644
  object NotificationHelper {
 +    /** Every KLINK notification: tinted with the chosen launcher icon's colour. */
 +    fun builder(context: Context, channel: String): NotificationCompat.Builder =
-+        NotificationCompat.Builder(context, channel).setColor(org.kde.kdeconnect.ui.AppIcon.current(context).swatches[1])
++        NotificationCompat.Builder(context, channel).setColor(org.kde.kdeconnect.ui.Accent.color(context, dark = false))
 +
      fun initializeChannels(context: Context) {
          val persistentChannel = NotificationChannelCompat.Builder(Channels.PERSISTENT, NotificationManagerCompat.IMPORTANCE_MIN)
@@ -1161,7 +1161,7 @@ index c925f85c..6eaf16c1 100644
 -
  }
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/findmyphone/FindMyPhoneActivity.kt b/src/main/java/org/kde/kdeconnect/plugins/findmyphone/FindMyPhoneActivity.kt
-index f0469869..343cc32a 100644
+index f0469869..99c23d2a 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/findmyphone/FindMyPhoneActivity.kt
 +++ b/src/main/java/org/kde/kdeconnect/plugins/findmyphone/FindMyPhoneActivity.kt
 @@ -45,6 +45,25 @@ class FindMyPhoneActivity : BaseActivity<ActivityFindMyPhoneBinding>() {
@@ -1169,8 +1169,8 @@ index f0469869..343cc32a 100644
  
          binding.bFindMyPhone.setOnClickListener { finish() }
 +
-+        // KLINK (ADR-037): who is looking, and a pulse in the app icon's colour.
-+        val accent = org.kde.kdeconnect.ui.AppIcon.current(this).swatches.first()
++        // KLINK (ADR-037): who is looking, and a pulse in the accent colour.
++        val accent = org.kde.kdeconnect.ui.Accent.color(this)
 +        val name = KdeConnect.getInstance().getDevice(deviceId)?.name
 +        binding.rcLooking.text = if (name != null) "$name is looking for this phone" else ""
 +        (binding.rcPulse.background.mutate() as android.graphics.drawable.GradientDrawable)
@@ -2286,7 +2286,7 @@ index 825704d1..ae31e5d6 100644
          }
      }
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/mousepad/MousePadActivity.kt b/src/main/java/org/kde/kdeconnect/plugins/mousepad/MousePadActivity.kt
-index e1fc5037..9704c678 100644
+index e1fc5037..46b26c93 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/mousepad/MousePadActivity.kt
 +++ b/src/main/java/org/kde/kdeconnect/plugins/mousepad/MousePadActivity.kt
 @@ -137,7 +137,11 @@ class MousePadActivity :
@@ -2298,7 +2298,7 @@ index e1fc5037..9704c678 100644
 +        binding.rcKeyboard.setOnClickListener { keyboardOrCompose(R.id.menu_show_keyboard) }
 +        binding.rcTypeSend.setOnClickListener { keyboardOrCompose(R.id.menu_open_compose_send) }
 +        binding.mouseClickMiddle.iconTint = android.content.res.ColorStateList.valueOf(
-+            org.kde.kdeconnect.ui.AppIcon.current(this).swatches.first())
++            org.kde.kdeconnect.ui.Accent.color(this))
  
          window.decorView.isHapticFeedbackEnabled = true
  
@@ -4987,6 +4987,19 @@ index b520c9af..02b75b4c 100644
          }
      }
  
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/share/ShareChooserTargetService.kt b/src/main/java/org/kde/kdeconnect/plugins/share/ShareChooserTargetService.kt
+index 65b09619..8d25ade9 100644
+--- a/src/main/java/org/kde/kdeconnect/plugins/share/ShareChooserTargetService.kt
++++ b/src/main/java/org/kde/kdeconnect/plugins/share/ShareChooserTargetService.kt
+@@ -25,7 +25,7 @@ class ShareChooserTargetService : ChooserTargetService() {
+             .onEach { d -> Log.d("DirectShare", d.name) }
+             .map { d ->
+                 val targetName = d.name
+-                val targetIcon = Icon.createWithResource(this, R.drawable.icon)
++                val targetIcon = Icon.createWithResource(this, R.drawable.rc_icon_k)
+                 val targetRanking = 1f
+                 val targetComponentName = ComponentName(packageName, ShareActivity::class.java.canonicalName!!)
+                 val targetExtras = Bundle().apply {
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/share/SharePlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/share/SharePlugin.kt
 index 4599453f..06dd1665 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/share/SharePlugin.kt
@@ -5260,17 +5273,167 @@ index 00000000..eef30f14
 +        private const val QUEUE_MS = 60
 +    }
 +}
+diff --git a/src/main/java/org/kde/kdeconnect/ui/Accent.kt b/src/main/java/org/kde/kdeconnect/ui/Accent.kt
+new file mode 100644
+index 00000000..63213f48
+--- /dev/null
++++ b/src/main/java/org/kde/kdeconnect/ui/Accent.kt
+@@ -0,0 +1,145 @@
++/*
++ * KLINK: the accent colour chosen in Settings, apart from the app icon: five colours from the
++ * logo sheet, or any colour. On Android 12+ the whole app's palette is built from it (Material's
++ * dynamic colour with the accent as seed); everywhere, KLINK's own accents (pulse, wheel,
++ * notification) use it.
++ */
++package org.kde.kdeconnect.ui
++
++import android.app.Activity
++import android.content.Context
++import android.content.res.Configuration
++import android.graphics.Color
++import android.graphics.drawable.GradientDrawable
++import android.graphics.drawable.ShapeDrawable
++import android.graphics.drawable.shapes.OvalShape
++import android.graphics.SweepGradient
++import android.view.View
++import android.widget.EditText
++import android.widget.LinearLayout
++import android.widget.SeekBar
++import android.widget.TextView
++import androidx.core.content.edit
++import androidx.preference.PreferenceManager
++import com.google.android.material.color.DynamicColors
++import com.google.android.material.color.DynamicColorsOptions
++import com.google.android.material.dialog.MaterialAlertDialogBuilder
++
++object Accent {
++    private const val KEY = "accent"
++
++    /** Name and light, mid shade: the K colours of the logo sheet. */
++    val presets = listOf(
++        Triple("Barbie Pink", "#FF66B3", "#E0218A"),
++        Triple("Moss", "#7FCB8A", "#4E9A5C"),
++        Triple("Rose", "#F0899F", "#C2526B"),
++        Triple("Blue", "#7DB8E8", "#4A86C0"),
++        Triple("Lavender", "#C4B5F5", "#8E78D9"),
++    )
++
++    /** A preset's name, or "#RRGGBB" for a colour of the user's own. */
++    fun saved(context: Context): String =
++        PreferenceManager.getDefaultSharedPreferences(context).getString(KEY, null) ?: presets[0].first
++
++    fun isCustom(context: Context) = saved(context).startsWith("#")
++
++    fun save(context: Context, value: String) =
++        PreferenceManager.getDefaultSharedPreferences(context).edit { putString(KEY, value) }
++
++    /** The accent to draw with: a preset's light shade on dark screens, its mid shade on light ones. */
++    fun color(context: Context, dark: Boolean = isDark(context)): Int {
++        val s = saved(context)
++        if (s.startsWith("#")) return runCatching { Color.parseColor(s) }.getOrDefault(Color.parseColor(presets[0].third))
++        val p = presets.firstOrNull { it.first == s } ?: presets[0]
++        return Color.parseColor(if (dark) p.second else p.third)
++    }
++
++    fun isDark(context: Context) =
++        context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
++
++    /** Builds the activity's Material palette from the accent (Android 12+; older ones keep the theme's). */
++    fun applyTo(activity: Activity) {
++        DynamicColors.applyToActivityIfAvailable(activity,
++            DynamicColorsOptions.Builder().setContentBasedSource(color(activity, dark = false)).build())
++    }
++
++    /** Any colour: hue, saturation and brightness bars, or a hex code. */
++    fun showPicker(context: Context, onPicked: () -> Unit) {
++        val dp = context.resources.displayMetrics.density
++        fun px(v: Int) = (v * dp).toInt()
++        val hsv = FloatArray(3).also { Color.colorToHSV(color(context), it) }
++        val preview = View(context)
++        val hex = EditText(context).apply {
++            setSingleLine()
++            hint = "#E0218A"
++            contentDescription = "Hex colour"
++        }
++        var typing = false
++        fun refresh() {
++            val c = Color.HSVToColor(hsv)
++            preview.background = GradientDrawable().apply { cornerRadius = 14 * dp; setColor(c) }
++            if (!typing) hex.setText(String.format("#%06X", c and 0xFFFFFF))
++        }
++        fun bar(label: String, max: Int, value: Float, track: GradientDrawable?, set: (Int) -> Unit) = LinearLayout(context).apply {
++            orientation = LinearLayout.VERTICAL
++            addView(TextView(context).apply { text = label; textSize = 13f; setPadding(0, px(12), 0, 0) })
++            addView(SeekBar(context).apply {
++                this.max = max
++                progress = value.toInt()
++                contentDescription = label
++                track?.let { progressDrawable = it; splitTrack = false }
++                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
++                    override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) { if (fromUser) { set(p); refresh() } }
++                    override fun onStartTrackingTouch(s: SeekBar) {}
++                    override fun onStopTrackingTouch(s: SeekBar) {}
++                })
++            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(40)))
++        }
++        val rainbow = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
++            IntArray(7) { Color.HSVToColor(floatArrayOf(it * 60f, 1f, 1f)) }).apply { cornerRadius = 6 * dp; setSize(0, px(12)) }
++        val page = LinearLayout(context).apply {
++            orientation = LinearLayout.VERTICAL
++            setPadding(px(24), px(8), px(24), 0)
++            addView(preview, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(56)))
++            addView(bar("Hue", 360, hsv[0], rainbow) { hsv[0] = it.toFloat() })
++            addView(bar("Saturation", 100, hsv[1] * 100, null) { hsv[1] = it / 100f })
++            addView(bar("Brightness", 100, hsv[2] * 100, null) { hsv[2] = it / 100f })
++            addView(hex)
++        }
++        hex.addTextChangedListener(object : android.text.TextWatcher {
++            override fun afterTextChanged(e: android.text.Editable?) {
++                val c = runCatching { Color.parseColor(e.toString().trim().let { if (it.startsWith("#")) it else "#$it" }) }.getOrNull() ?: return
++                if (e.toString().trim().length < 6) return
++                Color.colorToHSV(c, hsv)
++                typing = true; refresh(); typing = false
++            }
++            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
++            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
++        })
++        refresh()
++        MaterialAlertDialogBuilder(context)
++            .setTitle("Accent colour")
++            .setView(page)
++            .setPositiveButton(android.R.string.ok) { _, _ ->
++                save(context, String.format("#%06X", Color.HSVToColor(hsv) and 0xFFFFFF))
++                onPicked()
++            }
++            .setNegativeButton(android.R.string.cancel, null)
++            .show()
++    }
++
++    /** The custom swatch: a colour wheel, or the user's colour inside a thin wheel once picked. */
++    fun customSwatch(context: Context, size: Int): android.graphics.drawable.Drawable {
++        val wheel = ShapeDrawable(OvalShape()).apply {
++            paint.shader = SweepGradient(size / 2f, size / 2f, IntArray(7) { Color.HSVToColor(floatArrayOf(it * 60f, 0.75f, 1f)) }, null)
++            setBounds(0, 0, size, size)
++            intrinsicWidth = size; intrinsicHeight = size
++        }
++        if (!isCustom(context)) return wheel
++        val inner = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(color(context)) }
++        return android.graphics.drawable.LayerDrawable(arrayOf(wheel, inner)).apply {
++            val inset = size / 6
++            setLayerInset(1, inset, inset, inset, inset)
++        }
++    }
++}
 diff --git a/src/main/java/org/kde/kdeconnect/ui/AppIcon.kt b/src/main/java/org/kde/kdeconnect/ui/AppIcon.kt
 new file mode 100644
-index 00000000..657d2c84
+index 00000000..1eda3daa
 --- /dev/null
 +++ b/src/main/java/org/kde/kdeconnect/ui/AppIcon.kt
-@@ -0,0 +1,215 @@
+@@ -0,0 +1,118 @@
 +/*
 + * KLINK: the launcher icon chosen in Settings. Each icon is an <activity-alias> of
 + * MainActivity in the manifest; the chosen one is enabled and the others are disabled, which is
-+ * the way Android lets an app change its own launcher icon. The picker follows Logo/ (the design
-+ * sheet): cards on true black with the icon, its name, its colour and its shades.
++ * the way Android lets an app change its own launcher icon. Settings shows the icons as tiles.
 + */
 +package org.kde.kdeconnect.ui
 +
@@ -5278,16 +5441,6 @@ index 00000000..657d2c84
 +import android.content.Context
 +import android.content.pm.PackageManager
 +import android.graphics.Color
-+import android.graphics.Typeface
-+import android.graphics.drawable.GradientDrawable
-+import android.view.Gravity
-+import android.view.View
-+import android.view.ViewGroup
-+import android.widget.BaseAdapter
-+import android.widget.GridView
-+import android.widget.ImageView
-+import android.widget.LinearLayout
-+import android.widget.TextView
 +import androidx.core.content.edit
 +import androidx.lifecycle.DefaultLifecycleObserver
 +import androidx.lifecycle.LifecycleOwner
@@ -5382,102 +5535,16 @@ index 00000000..657d2c84
 +                .show()
 +        }
 +
-+        /** The sheet as a dialog; picking a card applies it. */
-+        fun showPicker(context: Context, onPicked: () -> Unit) {
-+            val dp = context.resources.displayMetrics.density
-+            fun px(v: Number) = (v.toFloat() * dp).toInt()
-+            val selected = pending(context) ?: current(context)
-+            fun box(fill: Int, stroke: Int, width: Int, radius: Float) = GradientDrawable().apply {
-+                setColor(fill)
-+                cornerRadius = radius * dp
-+                if (width > 0) setStroke(px(width), stroke)
-+            }
-+
-+            val grid = GridView(context).apply {
-+                numColumns = 3
-+                stretchMode = GridView.STRETCH_COLUMN_WIDTH
-+                horizontalSpacing = px(8)
-+                verticalSpacing = px(8)
-+                adapter = object : BaseAdapter() {
-+                    override fun getCount() = entries.size
-+                    override fun getItem(position: Int) = entries[position]
-+                    override fun getItemId(position: Int) = position.toLong()
-+                    override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-+                        val e = entries[position]
-+                        return LinearLayout(context).apply {
-+                            orientation = LinearLayout.VERTICAL
-+                            gravity = Gravity.CENTER_HORIZONTAL
-+                            setPadding(px(6), px(12), px(6), px(12))
-+                            background = if (e == selected) box(0xFF0B0B0B.toInt(), Color.WHITE, 2, 4f)
-+                            else box(0xFF0B0B0B.toInt(), 0xFF262626.toInt(), 1, 4f)
-+                            contentDescription = "${e.label}, ${e.colour}" + if (e == selected) ", selected" else ""
-+                            addView(ImageView(context).apply {
-+                                setImageResource(e.icon)
-+                                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-+                            }, LinearLayout.LayoutParams(px(64), px(64)))
-+                            addView(TextView(context).apply {
-+                                text = e.label
-+                                setTextColor(Color.WHITE)
-+                                textSize = 13f
-+                                typeface = Typeface.DEFAULT_BOLD
-+                                gravity = Gravity.CENTER
-+                                maxLines = 1
-+                                setPadding(0, px(8), 0, 0)
-+                                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-+                            })
-+                            addView(TextView(context).apply {
-+                                text = if (e == DEFAULT) "Default" else e.colour
-+                                setTextColor(0xFF8A8A8F.toInt())
-+                                textSize = 10f
-+                                typeface = Typeface.MONOSPACE
-+                                gravity = Gravity.CENTER
-+                                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-+                            })
-+                            addView(LinearLayout(context).apply {
-+                                gravity = Gravity.CENTER
-+                                setPadding(0, px(6), 0, 0)
-+                                for (c in e.swatches) addView(View(context).apply { background = box(c, 0, 0, 0f) },
-+                                    LinearLayout.LayoutParams(px(8), px(8)).apply { setMargins(px(2), 0, px(2), 0) })
-+                            })
-+                        }
-+                    }
++        /** Picking an icon in Settings: asks before switching, as the change restarts the app. */
++        fun choose(context: Context, icon: AppIcon, onPicked: () -> Unit) {
++            when (icon) {
++                pending(context) ?: current(context) -> Unit
++                current(context) -> { // back to the icon in use: just drop the pending one
++                    PreferenceManager.getDefaultSharedPreferences(context).edit { remove(PENDING) }
++                    onPicked()
 +                }
++                else -> confirm(context, icon, onPicked)
 +            }
-+            val page = LinearLayout(context).apply {
-+                orientation = LinearLayout.VERTICAL
-+                setPadding(px(20), px(20), px(20), px(8))
-+                background = box(Color.BLACK, 0, 0, 16f)
-+                addView(TextView(context).apply {
-+                    text = "App icon"
-+                    setTextColor(Color.WHITE)
-+                    textSize = 22f
-+                    typeface = Typeface.DEFAULT_BOLD
-+                })
-+                addView(TextView(context).apply {
-+                    text = "Every option stays on a true-black tile, so it looks the same on AMOLED screens."
-+                    setTextColor(0xFFB0B0B5.toInt())
-+                    textSize = 13f
-+                    setPadding(0, px(4), 0, px(16))
-+                })
-+                addView(grid)
-+            }
-+            val dialog = MaterialAlertDialogBuilder(context)
-+                .setView(page)
-+                .setBackground(box(Color.BLACK, 0, 0, 16f))
-+                .create()
-+            grid.setOnItemClickListener { _, _, position, _ ->
-+                dialog.dismiss()
-+                val icon = entries[position]
-+                when {
-+                    icon == selected -> Unit
-+                    icon == current(context) -> { // back to the icon in use: just drop the pending one
-+                        PreferenceManager.getDefaultSharedPreferences(context).edit { remove(PENDING) }
-+                        onPicked()
-+                    }
-+                    else -> confirm(context, icon, onPicked)
-+                }
-+            }
-+            dialog.show()
 +        }
 +    }
 +}
@@ -5661,7 +5728,7 @@ index b9bde728..2af60644 100644
      }
  }
 diff --git a/src/main/java/org/kde/kdeconnect/ui/MainActivity.kt b/src/main/java/org/kde/kdeconnect/ui/MainActivity.kt
-index 30a12780..961850b5 100644
+index 30a12780..ad940e21 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/MainActivity.kt
 +++ b/src/main/java/org/kde/kdeconnect/ui/MainActivity.kt
 @@ -77,8 +77,10 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
@@ -5752,6 +5819,21 @@ index 30a12780..961850b5 100644
          }
      }
  
+@@ -339,6 +368,14 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
+         }
+     }
+ 
++    /** KLINK: Settings > About, as if picked in the drawer. */
++    fun openAbout() {
++        mCurrentMenuEntry = MENU_ENTRY_ABOUT
++        mNavigationView.setCheckedItem(MENU_ENTRY_ABOUT)
++        preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
++        setContentFragment(AboutFragment.newInstance())
++    }
++
+     private val currentFragment: Fragment?
+         get() = supportFragmentManager.findFragmentById(R.id.container)
+ 
 diff --git a/src/main/java/org/kde/kdeconnect/ui/PairingFragment.kt b/src/main/java/org/kde/kdeconnect/ui/PairingFragment.kt
 index 881987c0..c4c8373b 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/PairingFragment.kt
@@ -5781,6 +5863,47 @@ index 881987c0..c4c8373b 100644
                      )
                  }
              }
+diff --git a/src/main/java/org/kde/kdeconnect/ui/PluginSettingsActivity.kt b/src/main/java/org/kde/kdeconnect/ui/PluginSettingsActivity.kt
+index 42a4d608..b2c3b159 100644
+--- a/src/main/java/org/kde/kdeconnect/ui/PluginSettingsActivity.kt
++++ b/src/main/java/org/kde/kdeconnect/ui/PluginSettingsActivity.kt
+@@ -43,7 +43,7 @@ class PluginSettingsActivity : BaseActivity<ActivityPluginSettingsBinding>(), Pl
+                     ?.getSettingsFragment(this)
+             }
+             if (fragment == null) {
+-                fragment = PluginSettingsListFragment.newInstance(settingsDeviceId)
++                fragment = PluginTilesFragment.newInstance(settingsDeviceId) // KLINK: tiles, not the list
+             }
+ 
+             supportFragmentManager
+@@ -67,7 +67,7 @@ class PluginSettingsActivity : BaseActivity<ActivityPluginSettingsBinding>(), Pl
+     }
+ 
+     override fun onStartPluginSettingsFragment(plugin: Plugin) {
+-        setTitle(getString(R.string.plugin_settings_with_name, plugin.displayName))
++        title = PluginTiles.name(plugin.pluginKey)
+ 
+         val fragment = plugin.getSettingsFragment(this)
+ 
+diff --git a/src/main/java/org/kde/kdeconnect/ui/PluginSettingsFragment.kt b/src/main/java/org/kde/kdeconnect/ui/PluginSettingsFragment.kt
+index dd5d0c85..a5b7e78c 100644
+--- a/src/main/java/org/kde/kdeconnect/ui/PluginSettingsFragment.kt
++++ b/src/main/java/org/kde/kdeconnect/ui/PluginSettingsFragment.kt
+@@ -61,8 +61,12 @@ open class PluginSettingsFragment : PreferenceFragmentCompat() {
+     override fun onResume() {
+         super.onResume()
+ 
+-        val info = PluginFactory.getPluginInfo(pluginKey)
+-        requireActivity().title = getString(R.string.plugin_settings_with_name, info.displayName)
++        requireActivity().title = PluginTiles.name(pluginKey)
++    }
++
++    override fun onViewCreated(view: android.view.View, savedInstanceState: Bundle?) {
++        super.onViewCreated(view, savedInstanceState)
++        ThemeUtil.flatList(this) // KLINK: the same flat rows as Settings
+     }
+ 
+     companion object {
 diff --git a/src/main/java/org/kde/kdeconnect/ui/PluginSettingsListFragment.kt b/src/main/java/org/kde/kdeconnect/ui/PluginSettingsListFragment.kt
 index e56706f7..03d09231 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/PluginSettingsListFragment.kt
@@ -5804,11 +5927,200 @@ index e56706f7..03d09231 100644
  
          if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.N) {
              return // PacketStats not working in API < 24
+diff --git a/src/main/java/org/kde/kdeconnect/ui/PluginTiles.kt b/src/main/java/org/kde/kdeconnect/ui/PluginTiles.kt
+new file mode 100644
+index 00000000..ccab9f23
+--- /dev/null
++++ b/src/main/java/org/kde/kdeconnect/ui/PluginTiles.kt
+@@ -0,0 +1,175 @@
++/*
++ * KLINK: Settings > Plugins as one screen of tiles instead of a long list. A tap turns a plugin
++ * on or off; the gear opens its own settings. Short names and line icons live here, so the
++ * plugin settings screens use the same names.
++ */
++package org.kde.kdeconnect.ui
++
++import android.graphics.Canvas
++import android.graphics.ColorFilter
++import android.graphics.Paint
++import android.graphics.PixelFormat
++import android.graphics.drawable.Drawable
++import android.graphics.drawable.GradientDrawable
++import android.os.Bundle
++import android.view.LayoutInflater
++import android.view.View
++import android.view.ViewGroup
++import android.widget.ImageButton
++import android.widget.ImageView
++import android.widget.TextView
++import androidx.core.graphics.PathParser
++import androidx.fragment.app.Fragment
++import androidx.recyclerview.widget.GridLayoutManager
++import androidx.recyclerview.widget.RecyclerView
++import com.google.android.material.R as MR
++import com.google.android.material.color.MaterialColors
++import org.kde.kdeconnect.Device
++import org.kde.kdeconnect.KdeConnect
++import org.kde.kdeconnect.extensions.setupBottomPadding
++import org.kde.kdeconnect.plugins.PluginFactory
++import org.kde.kdeconnect_tp.R
++
++object PluginTiles {
++    /** Plugin key to short name and a 24-unit stroke icon path, in the order the grid shows them. */
++    private val tiles = linkedMapOf(
++        "MousePadPlugin" to ("Remote input" to "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM5 14h14M12 14v7"),
++        "PresenterPlugin" to ("Presentation" to "M3 4h18M5 4v11h14V4M12 15v5M8 20h8"),
++        "DigitizerPlugin" to ("Drawing tablet" to "M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"),
++        "RemoteKeyboardPlugin" to ("Keyboard" to "M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8"),
++        "RemoteKeyboardIMEPlugin" to ("PC keyboard" to "M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8"),
++        "GamepadPlugin" to ("Gamepad" to "M6 8h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5 2l-2-2H9l-2 2a3 3 0 0 1-5-2v-1a4 4 0 0 1 4-4zM7 10v4M5 12h4"),
++        "RunCommandPlugin" to ("Run command" to "M4 5h16v14H4zM7 9l3 3-3 3M12 15h5"),
++        "MprisPlugin" to ("Media" to "M8 5v14l11-7z"),
++        "SystemVolumePlugin" to ("Volume" to "M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6"),
++        "MprisReceiverPlugin" to ("Phone media" to "M9 18V6l10-2v12M9 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM19 16a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"),
++        "UsbActionsPlugin" to ("Mirror and camera" to "M4 5h16v11H4zM9 20h6M12 16v4"),
++        "SharePlugin" to ("Share" to "M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"),
++        "SftpPlugin" to ("Files" to "M3 6h6l2 2h10v11H3z"),
++        "ClipboardPlugin" to ("Clipboard" to "M9 3h6v3H9zM7 4H5v17h14V4h-2"),
++        "NotificationsPlugin" to ("Notifications" to "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"),
++        "ReceiveNotificationsPlugin" to ("PC alerts" to "M3 4h18v12H3zM8 20h8M12 16v4"),
++        "SMSPlugin" to ("SMS" to "M4 5h16v11H8l-4 4z"),
++        "TelephonyPlugin" to ("Calls" to "M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"),
++        "ContactsPlugin" to ("Contacts" to "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"),
++        "FindMyPhonePlugin" to ("Find my phone" to "M8 3h8v18H8zM11 18h2M4 9v6M20 9v6"),
++        "FindRemoteDevicePlugin" to ("Find my PC" to "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5"),
++        "BatteryPlugin" to ("Battery" to "M3 8h15v8H3zM21 11v2M6 11h6v2H6z"),
++        "ConnectivityReportPlugin" to ("Signal" to "M4 20v-3M9 20v-7M14 20V9M19 20V4"),
++        "PingPlugin" to ("Ping" to "M2 12h4l3-7 6 14 3-7h4"),
++        "MouseReceiverPlugin" to ("PC mouse" to "M12 3a6 6 0 0 1 6 6v6a6 6 0 0 1-12 0V9a6 6 0 0 1 6-6zM12 7v4"),
++        "InputDevicesReceiverPlugin" to ("PC input" to "M12 3a6 6 0 0 1 6 6v6a6 6 0 0 1-12 0V9a6 6 0 0 1 6-6zM12 7v4"),
++    )
++    private const val FALLBACK_ICON = "M5 5h14v14H5z"
++
++    fun name(key: String): String = tiles[key]?.first ?: PluginFactory.getPluginInfo(key).displayName
++
++    fun icon(key: String): Drawable = StrokeIcon(tiles[key]?.second ?: FALLBACK_ICON)
++
++    /** The device's plugins in grid order; ones this file does not know go last, by name. */
++    fun sorted(keys: Collection<String>): List<String> {
++        val order = tiles.keys.toList()
++        return keys.sortedWith(compareBy<String>({ order.indexOf(it).let { i -> if (i < 0) Int.MAX_VALUE else i } }, { name(it) }))
++    }
++
++    /** The paired device Settings is about: the one open, else the first paired one (one phone, one PC). */
++    fun device(currentId: String?): Device? {
++        val devices = KdeConnect.getInstance().devices
++        return currentId?.let { devices[it] }?.takeIf { it.isPaired } ?: devices.values.firstOrNull { it.isPaired }
++    }
++}
++
++/** A line icon from SVG path data in a 24-unit box, drawn with round 1.8-unit strokes. */
++private class StrokeIcon(pathData: String) : Drawable() {
++    private val path = PathParser.createPathFromPathData(pathData)
++    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        style = Paint.Style.STROKE
++        strokeWidth = 1.8f
++        strokeCap = Paint.Cap.ROUND
++        strokeJoin = Paint.Join.ROUND
++    }
++
++    override fun draw(canvas: Canvas) {
++        val save = canvas.save()
++        canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
++        canvas.scale(bounds.width() / 24f, bounds.height() / 24f)
++        canvas.drawPath(path, paint)
++        canvas.restoreToCount(save)
++    }
++
++    override fun setTint(tintColor: Int) { paint.color = tintColor; invalidateSelf() }
++    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
++    override fun setColorFilter(colorFilter: ColorFilter?) { paint.colorFilter = colorFilter }
++    @Deprecated("Deprecated in Java")
++    override fun getOpacity() = PixelFormat.TRANSLUCENT
++}
++
++class PluginTilesFragment : Fragment() {
++    private lateinit var device: Device
++
++    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
++        device = KdeConnect.getInstance().getDevice(requireArguments().getString(ARG_DEVICE_ID)) ?: run {
++            activity?.finish()
++            return null
++        }
++        val keys = PluginTiles.sorted(device.supportedPlugins)
++        return RecyclerView(requireContext()).apply {
++            val pad = (16 * resources.displayMetrics.density).toInt()
++            setPadding(pad, pad / 2, pad, pad)
++            clipToPadding = false
++            layoutManager = GridLayoutManager(context, 3)
++            adapter = Tiles(keys)
++            setupBottomPadding()
++        }
++    }
++
++    override fun onResume() {
++        super.onResume()
++        requireActivity().title = "Plugins"
++        (view as? RecyclerView)?.adapter?.notifyDataSetChanged() // a plugin may have loaded or stopped meanwhile
++    }
++
++    private inner class Tiles(val keys: List<String>) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
++        override fun getItemCount() = keys.size
++
++        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
++            object : RecyclerView.ViewHolder(LayoutInflater.from(parent.context).inflate(R.layout.rc_plugin_tile, parent, false)) {}
++
++        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
++            val key = keys[position]
++            val v = holder.itemView
++            val on = device.isPluginEnabled(key)
++            val dp = v.resources.displayMetrics.density
++            fun color(attr: Int) = MaterialColors.getColor(v, attr)
++            val ink = color(if (on) MR.attr.colorSurface else MR.attr.colorOnSurfaceVariant)
++            val tile = v.findViewById<View>(R.id.rc_tile)
++            tile.background = GradientDrawable().apply {
++                cornerRadius = 14 * dp
++                setColor(color(if (on) MR.attr.colorOnSurface else MR.attr.colorSurfaceContainerLow))
++                if (!on) setStroke(dp.toInt().coerceAtLeast(1), color(MR.attr.colorOutlineVariant))
++            }
++            val name = PluginTiles.name(key)
++            tile.contentDescription = name
++            tile.isSelected = on // read out as "selected" when on
++            v.findViewById<ImageView>(R.id.rc_tile_icon).setImageDrawable(PluginTiles.icon(key).apply { setTint(ink) })
++            v.findViewById<TextView>(R.id.rc_tile_name).apply { text = name; setTextColor(ink) }
++            tile.setOnClickListener {
++                device.setPluginEnabled(key, !device.isPluginEnabled(key))
++                notifyItemChanged(holder.bindingAdapterPosition)
++            }
++            // Settings exist only for a plugin that is on and loaded, as in the old list.
++            val plugin = if (on && PluginFactory.getPluginInfo(key).hasSettings) device.getPluginIncludingWithoutPermissions(key) else null
++            v.findViewById<ImageButton>(R.id.rc_tile_gear).apply {
++                visibility = if (plugin != null) View.VISIBLE else View.GONE
++                contentDescription = "$name settings"
++                imageTintList = android.content.res.ColorStateList.valueOf(ink)
++                setOnClickListener { plugin?.let { (activity as? PluginSettingsActivity)?.onStartPluginSettingsFragment(it) } }
++            }
++        }
++    }
++
++    companion object {
++        private const val ARG_DEVICE_ID = "deviceId"
++        fun newInstance(deviceId: String) = PluginTilesFragment().apply { arguments = Bundle().apply { putString(ARG_DEVICE_ID, deviceId) } }
++    }
++}
 diff --git a/src/main/java/org/kde/kdeconnect/ui/SettingsFragment.kt b/src/main/java/org/kde/kdeconnect/ui/SettingsFragment.kt
-index 16d45d6f..e0e3574d 100644
+index 16d45d6f..1e35dba3 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/SettingsFragment.kt
 +++ b/src/main/java/org/kde/kdeconnect/ui/SettingsFragment.kt
-@@ -38,6 +38,7 @@ import kotlinx.coroutines.CoroutineScope
+@@ -28,7 +28,6 @@ import androidx.activity.result.contract.ActivityResultContracts
+ import androidx.appcompat.app.AlertDialog
+ import androidx.core.content.ContextCompat
+ import androidx.preference.EditTextPreference
+-import androidx.preference.ListPreference
+ import androidx.preference.Preference
+ import androidx.preference.PreferenceFragmentCompat
+ import androidx.preference.SwitchPreference
+@@ -38,6 +37,7 @@ import kotlinx.coroutines.CoroutineScope
  import kotlinx.coroutines.Dispatchers
  import kotlinx.coroutines.launch
  import org.kde.kdeconnect.BackgroundService
@@ -5816,26 +6128,12 @@ index 16d45d6f..e0e3574d 100644
  import org.kde.kdeconnect.extensions.setupBottomPadding
  import org.kde.kdeconnect.helpers.CreateFileParams
  import org.kde.kdeconnect.helpers.CreateFileResultContract
-@@ -61,16 +62,32 @@ class SettingsFragment : PreferenceFragmentCompat() {
+@@ -61,16 +61,23 @@ class SettingsFragment : PreferenceFragmentCompat() {
          val context = preferenceManager.context
          val screen = preferenceManager.createPreferenceScreen(context)
  
-+        // KLINK: one Settings. Opened from a device, its plugins come first.
-+        val device = (activity as? MainActivity)?.currentDeviceId?.let { KdeConnect.getInstance().getDevice(it) }
-+        if (device != null && device.isPaired) {
-+            val section = ThemeUtil.section(context, "${device.name} · plugins")
-+            screen.addPreference(section)
-+            val callback = object : PluginPreference.PluginPreferenceCallback {
-+                override fun onStartPluginSettingsFragment(plugin: org.kde.kdeconnect.plugins.Plugin) {
-+                    startActivity(PluginSettingsActivity.createIntent(requireActivity(), device.deviceId, plugin.pluginKey))
-+                }
-+                override fun onFinish() {}
-+            }
-+            org.kde.kdeconnect.plugins.PluginFactory.sortPluginList(device.supportedPlugins).forEach { key ->
-+                section.addPreference(PluginPreference(context, key, device, callback))
-+            }
-+        }
-+        // Grouped, so a setting is found by what it is about.
++        // KLINK: grouped, so a setting is found by what it is about. Rows show their value on the right.
++        val device = PluginTiles.device((activity as? MainActivity)?.currentDeviceId)
          listOf(
 -            deviceNamePref(context),
 -            themePref(context),
@@ -5846,19 +6144,24 @@ index 16d45d6f..e0e3574d 100644
 -            exportLogsPref(context),
 -            moreSettingsPref(context),
 -        ).forEach(screen::addPreference)
-+            "Appearance" to listOf(themePref(context), appIconPref(context)),
++            "Appearance" to listOf(themePref(context), appIconPref(context), accentPref(context)),
 +            "This phone" to listOf(deviceNamePref(context), persistentNotificationPref(context)),
 +            "Connections" to listOf(trustedNetworkPref(context), devicesByIpPref(context), bluetoothSupportPref(context)),
-+            "Help" to listOf(exportLogsPref(context)),
-+        ).forEach { (title, prefs) ->
++            "Plugins" to listOfNotNull(device?.let { pluginsPref(context, it) }),
++            "Help" to listOf(exportLogsPref(context), aboutPref(context)),
++        ).filter { it.second.isNotEmpty() }.forEach { (title, prefs) ->
 +            val section = ThemeUtil.section(context, title)
 +            screen.addPreference(section)
-+            prefs.forEach(section::addPreference)
++            prefs.forEach { pref ->
++                if (pref.isSelectable) pref.layoutResource = R.layout.rc_pref_row // theme and icon keep their own
++                if (pref !is SwitchPreference && pref.widgetLayoutResource == 0 && pref.isSelectable) pref.widgetLayoutResource = R.layout.rc_pref_chevron
++                section.addPreference(pref)
++            }
 +        }
  
          preferenceScreen = screen
      }
-@@ -78,6 +95,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
+@@ -78,6 +85,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
      override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
          super.onViewCreated(view, savedInstanceState)
          listView.setupBottomPadding()
@@ -5866,42 +6169,248 @@ index 16d45d6f..e0e3574d 100644
      }
  
      override fun onDestroyView() {
-@@ -130,18 +148,32 @@ class SettingsFragment : PreferenceFragmentCompat() {
-         key = KEY_APP_THEME
-         setTitle(R.string.theme_dialog_title)
-         setDialogTitle(R.string.theme_dialog_title)
--        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setEntries(R.array.theme_list_v28) else setEntries(R.array.theme_list)
--        setEntryValues(R.array.theme_list_values)
-+        // KLINK: Black added here, so translated lists one entry short cannot break it
-+        val names = context.resources.getStringArray(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) R.array.theme_list_v28 else R.array.theme_list)
-+        entries = names + "Black (AMOLED)"
-+        entryValues = context.resources.getStringArray(R.array.theme_list_values) + ThemeUtil.BLACK_MODE
-         setDefaultValue(ThemeUtil.DEFAULT_MODE)
-         summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
-         onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _: Preference?, new: Any? ->
-             if (new is String) {
-+                val wasBlack = value == ThemeUtil.BLACK_MODE
-                 applyTheme(new)
-+                // Dark and Black share the night mode, so Android does not redraw between them.
-+                if (wasBlack != (new == ThemeUtil.BLACK_MODE)) activity?.recreate()
-             }
-             true
+@@ -99,7 +107,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
+             )
+         }
+         val deviceName = getDeviceName(context)
+-        setTitle(R.string.settings_rename)
++        title = "Name"
+         summary = deviceName
+         setDialogTitle(R.string.device_rename_title)
+         text = deviceName
+@@ -126,18 +134,166 @@ class SettingsFragment : PreferenceFragmentCompat() {
          }
      }
  
-+    private fun appIconPref(context: Context) = Preference(context).apply {
-+        title = "App icon"
-+        summary = AppIcon.summary(context)
+-    private fun themePref(context: Context) = ListPreference(context).apply {
+-        key = KEY_APP_THEME
+-        setTitle(R.string.theme_dialog_title)
+-        setDialogTitle(R.string.theme_dialog_title)
+-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setEntries(R.array.theme_list_v28) else setEntries(R.array.theme_list)
+-        setEntryValues(R.array.theme_list_values)
+-        setDefaultValue(ThemeUtil.DEFAULT_MODE)
+-        summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
+-        onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _: Preference?, new: Any? ->
+-            if (new is String) {
+-                applyTheme(new)
++    private fun themePref(context: Context) = object : Preference(context) {
++        init {
++            key = KEY_APP_THEME
++            layoutResource = R.layout.rc_pref_theme
++            isSelectable = false
++            title = "Theme"
++        }
++
++        override fun onBindViewHolder(holder: androidx.preference.PreferenceViewHolder) {
++            super.onBindViewHolder(holder)
++            val row = holder.findViewById(R.id.rc_segments) as android.widget.LinearLayout
++            row.removeAllViews()
++            val current = getPersistedString(ThemeUtil.DEFAULT_MODE)
++            // "default" follows the system on Android 9+, battery saver before it
++            val auto = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) "System" else "Auto"
++            listOf(ThemeUtil.DEFAULT_MODE to auto, ThemeUtil.LIGHT_MODE to "Light", ThemeUtil.DARK_MODE to "Dark", ThemeUtil.BLACK_MODE to "Black").forEach { (value, label) ->
++                row.addView(android.widget.TextView(context).apply {
++                    text = label
++                    gravity = android.view.Gravity.CENTER
++                    textSize = 14f
++                    typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
++                    setTextColor(ContextCompat.getColorStateList(context, R.color.rc_seg_text))
++                    setBackgroundResource(R.drawable.rc_seg_item)
++                    isSelected = value == current
++                    isClickable = true
++                    isFocusable = true
++                    contentDescription = "$label theme"
++                    setOnClickListener {
++                        if (value == current) return@setOnClickListener
++                        persistString(value)
++                        applyTheme(value)
++                        // Dark and Black share the night mode, so Android does not redraw between them.
++                        if ((current == ThemeUtil.BLACK_MODE) != (value == ThemeUtil.BLACK_MODE)) activity?.recreate() else notifyChanged()
++                    }
++                }, android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
++            }
++        }
++    }
++
++    private fun appIconPref(context: Context) = object : Preference(context) {
++        init {
++            layoutResource = R.layout.rc_pref_app_icon
++            isSelectable = false
++            isPersistent = false
++            title = "App icon"
++        }
++
++        override fun onBindViewHolder(holder: androidx.preference.PreferenceViewHolder) {
++            super.onBindViewHolder(holder)
++            val chosen = AppIcon.pending(context) ?: AppIcon.current(context)
++            (holder.findViewById(android.R.id.summary) as android.widget.TextView).apply {
++                text = if (AppIcon.pending(context) != null) "After restart" else null
++                visibility = if (text.isNullOrEmpty()) View.GONE else View.VISIBLE
++            }
++            val grid = holder.findViewById(R.id.rc_icon_grid) as android.widget.GridLayout
++            grid.removeAllViews()
++            val dp = context.resources.displayMetrics.density
++            AppIcon.entries.forEach { icon ->
++                grid.addView(android.widget.ImageView(context).apply {
++                    setImageResource(icon.icon)
++                    val pad = (4 * dp).toInt()
++                    setPadding(pad, pad, pad, pad)
++                    if (icon == chosen) background = android.graphics.drawable.GradientDrawable().apply {
++                        cornerRadius = 18 * dp
++                        setStroke((2 * dp).toInt(), com.google.android.material.color.MaterialColors.getColor(grid, com.google.android.material.R.attr.colorOnSurface))
++                    }
++                    contentDescription = icon.label + if (icon == chosen) ", selected" else ""
++                    isClickable = true
++                    isFocusable = true
++                    setOnClickListener { AppIcon.choose(context, icon) { notifyChanged() } }
++                }, android.widget.GridLayout.LayoutParams(
++                    android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED),
++                    android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f),
++                ).apply {
++                    width = 0
++                    height = (60 * dp).toInt()
++                    setMargins((3 * dp).toInt(), (3 * dp).toInt(), (3 * dp).toInt(), (3 * dp).toInt())
++                })
++            }
++        }
++    }
++
++    private fun accentPref(context: Context) = object : Preference(context) {
++        init {
++            layoutResource = R.layout.rc_pref_app_icon
++            isSelectable = false
++            isPersistent = false
++            title = "Accent"
++        }
++
++        override fun onBindViewHolder(holder: androidx.preference.PreferenceViewHolder) {
++            super.onBindViewHolder(holder)
++            val saved = Accent.saved(context)
++            (holder.findViewById(android.R.id.summary) as android.widget.TextView).text =
++                if (Accent.isCustom(context)) saved.uppercase() else saved
++            val grid = holder.findViewById(R.id.rc_icon_grid) as android.widget.GridLayout
++            grid.removeAllViews()
++            grid.columnCount = Accent.presets.size + 1
++            val dp = context.resources.displayMetrics.density
++            val ring = com.google.android.material.color.MaterialColors.getColor(grid, com.google.android.material.R.attr.colorOnSurface)
++            fun pick(value: String) {
++                if (value == Accent.saved(context)) return
++                Accent.save(context, value)
++                activity?.recreate() // the whole palette is built from the accent
++            }
++            val swatch = (36 * dp).toInt()
++            val swatches = Accent.presets.map { (name, light, mid) ->
++                Triple(name, android.graphics.drawable.GradientDrawable().apply {
++                    shape = android.graphics.drawable.GradientDrawable.OVAL
++                    setColor(android.graphics.Color.parseColor(if (Accent.isDark(context)) light else mid)) // as the accent is drawn
++                } as android.graphics.drawable.Drawable, name == saved)
++            } + Triple("Any colour", Accent.customSwatch(context, swatch), Accent.isCustom(context))
++            swatches.forEachIndexed { i, (name, drawable, chosen) ->
++                grid.addView(android.widget.FrameLayout(context).apply {
++                    if (chosen) background = android.graphics.drawable.GradientDrawable().apply {
++                        shape = android.graphics.drawable.GradientDrawable.OVAL
++                        setStroke((2 * dp).toInt(), ring)
++                    }
++                    addView(android.view.View(context).apply { background = drawable },
++                        android.widget.FrameLayout.LayoutParams(swatch, swatch, android.view.Gravity.CENTER))
++                    contentDescription = name + if (chosen) ", selected" else ""
++                    isClickable = true
++                    isFocusable = true
++                    setOnClickListener {
++                        if (i < Accent.presets.size) pick(name)
++                        else Accent.showPicker(context) { activity?.recreate() }
++                    }
++                }, android.widget.GridLayout.LayoutParams(
++                    android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED),
++                    android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f),
++                ).apply { width = 0; height = (48 * dp).toInt() })
+             }
++        }
++    }
++
++    private var pluginsRow: Preference? = null
++
++    /** One row; the plugins themselves are tiles on their own screen. */
++    private fun pluginsPref(context: Context, device: org.kde.kdeconnect.Device) = Preference(context).apply {
++        pluginsRow = this
++        isPersistent = false
++        title = "Plugins"
 +        onPreferenceClickListener = Preference.OnPreferenceClickListener {
-+            AppIcon.showPicker(context) { summary = AppIcon.summary(context) }
++            startActivity(PluginSettingsActivity.createIntent(context, device.deviceId))
 +            true
 +        }
 +    }
 +
++    override fun onResume() {
++        super.onResume()
++        val device = PluginTiles.device((activity as? MainActivity)?.currentDeviceId) ?: return
++        pluginsRow?.summary = "${device.supportedPlugins.count(device::isPluginEnabled)} on"
++    }
++
++    private fun aboutPref(context: Context) = Preference(context).apply {
++        isPersistent = false
++        setTitle(R.string.about)
++        summary = BuildConfig.VERSION_NAME
++        onPreferenceClickListener = Preference.OnPreferenceClickListener {
++            (activity as? MainActivity)?.openAbout()
+             true
+         }
+     }
+@@ -145,7 +301,6 @@ class SettingsFragment : PreferenceFragmentCompat() {
      private fun persistentNotificationPref(context: Context): Preference =
          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Preference(context).apply {
              setTitle(R.string.setting_persistent_notification_oreo)
-@@ -266,7 +298,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
+-            setSummary(R.string.setting_persistent_notification_description)
+             onPreferenceClickListener = Preference.OnPreferenceClickListener {
+                 val intent = Intent()
+                 intent.setAction("android.settings.APP_NOTIFICATION_SETTINGS")
+@@ -175,7 +330,6 @@ class SettingsFragment : PreferenceFragmentCompat() {
+     private fun trustedNetworkPref(context: Context) = Preference(context).apply {
+         isPersistent = false
+         setTitle(R.string.trusted_networks)
+-        setSummary(R.string.trusted_networks_desc)
+         onPreferenceClickListener = Preference.OnPreferenceClickListener {
+             activityLauncherWithNetworkRefresh.launch(Intent(context, TrustedNetworksActivity::class.java))
+             true
+@@ -192,7 +346,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
+     private fun devicesByIpPref(context: Context) = Preference(context).apply {
+         devicesByIpPref = this
+         isPersistent = false
+-        setTitle(R.string.custom_device_list)
++        title = "Add device by IP"
+         updateDevicesByIpSummary()
+         onPreferenceClickListener = Preference.OnPreferenceClickListener {
+             activityLauncherWithDevicesByIpRefresh.launch(Intent(context, CustomDevicesActivity::class.java))
+@@ -201,10 +355,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
+     }
+ 
+     private fun updateDevicesByIpSummary() {
+-        devicesByIpPref.setSummary(getString(
+-            R.string.custom_devices_settings_summary,
+-            CustomDevicesActivity.getCustomDeviceList(requireContext()).size
+-        ))
++        devicesByIpPref.summary = CustomDevicesActivity.getCustomDeviceList(requireContext()).size.takeIf { it > 0 }?.toString()
+     }
+ 
+     private var bluetoothPermissionsDialog: AlertDialog? = null
+@@ -221,7 +372,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
+     private fun bluetoothSupportPref(context: Context) = SwitchPreference(context).apply {
+         setDefaultValue(false)
+         key = KEY_BLUETOOTH_ENABLED
+-        setTitle(R.string.enable_bluetooth)
++        title = "Bluetooth"
+         onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _: Preference?, newValue: Any ->
+             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && newValue as Boolean) {
+                 val permissions = arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
+@@ -245,7 +396,6 @@ class SettingsFragment : PreferenceFragmentCompat() {
+     private fun exportLogsPref(context: Context) = Preference(context).apply {
+         isPersistent = false
+         setTitle(R.string.settings_export_logs)
+-        setSummary(R.string.settings_export_logs_text)
+         onPreferenceClickListener = Preference.OnPreferenceClickListener {
+             try {
+                 exportLogs.launch(CreateFileParams("text/plain", "kdeconnect-log.txt"))
+@@ -266,7 +416,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
                  val process = Runtime.getRuntime().exec(arrayOf("logcat", "-d"))
                  process.inputStream.reader(Charsets.UTF_8).use { reader ->
                      output.writer(Charsets.UTF_8).use { writer ->
@@ -5910,6 +6419,20 @@ index 16d45d6f..e0e3574d 100644
                          writer.write("Android ${Build.VERSION.RELEASE} (${Build.MANUFACTURER} ${Build.MODEL})\n")
                          reader.copyTo(writer)
                      }
+@@ -274,13 +424,6 @@ class SettingsFragment : PreferenceFragmentCompat() {
+             }
+         }
+ 
+-    private fun moreSettingsPref(context: Context) = Preference(context).apply {
+-        isPersistent = false
+-        isSelectable = false
+-        setTitle(R.string.settings_more_settings_title)
+-        setSummary(R.string.settings_more_settings_text)
+-    }
+-
+     companion object {
+         const val KEY_BLUETOOTH_ENABLED: String = "bluetooth_enabled"
+         const val KEY_APP_THEME: String = "theme_pref"
 diff --git a/src/main/java/org/kde/kdeconnect/ui/StartupAnimation.kt b/src/main/java/org/kde/kdeconnect/ui/StartupAnimation.kt
 new file mode 100644
 index 00000000..1a123e05
@@ -5996,7 +6519,7 @@ index 00000000..1a123e05
 +    }
 +}
 diff --git a/src/main/java/org/kde/kdeconnect/ui/ThemeUtil.kt b/src/main/java/org/kde/kdeconnect/ui/ThemeUtil.kt
-index 4a902f8e..b0d90492 100644
+index 4a902f8e..1417e710 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/ThemeUtil.kt
 +++ b/src/main/java/org/kde/kdeconnect/ui/ThemeUtil.kt
 @@ -6,6 +6,12 @@
@@ -6054,12 +6577,13 @@ index 4a902f8e..b0d90492 100644
          val appTheme = PreferenceManager
              .getDefaultSharedPreferences(application)
              .getString("theme_pref", DEFAULT_MODE)!!
-         DynamicColors.applyToActivitiesIfAvailable(application)
+-        DynamicColors.applyToActivitiesIfAvailable(application)
          applyTheme(appTheme)
 +        // After the dynamic colours, so the black backgrounds win over them.
 +        application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
 +            // Before onCreate, as some screens create their window before calling super.onCreate.
 +            override fun onActivityPreCreated(activity: Activity, savedInstanceState: Bundle?) {
++                Accent.applyTo(activity) // the palette from the chosen accent, in place of the wallpaper's
 +                if (isBlack(activity)) activity.theme.applyStyle(R.style.RustConnectBlack, true)
 +            }
 +            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
@@ -6077,26 +6601,55 @@ index 4a902f8e..b0d90492 100644
      }
  }
 diff --git a/src/main/java/org/kde/kdeconnect/ui/about/ApplicationAboutData.kt b/src/main/java/org/kde/kdeconnect/ui/about/ApplicationAboutData.kt
-index 663554de..f976ae82 100644
+index 663554de..4e0f147f 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/about/ApplicationAboutData.kt
 +++ b/src/main/java/org/kde/kdeconnect/ui/about/ApplicationAboutData.kt
-@@ -16,10 +16,10 @@ val applicationAboutData = AboutData(
+@@ -14,34 +14,15 @@ import org.kde.kdeconnect_tp.R
+  */
+ val applicationAboutData = AboutData(
          name = R.string.kde_connect,
-         icon = R.drawable.icon,
+-        icon = R.drawable.icon,
++        icon = R.drawable.rc_logo_k, // KLINK logo (rc_icon_k is adaptive on API 26+, which Compose cannot draw)
          versionName = BuildConfig.VERSION_NAME,
 -        bugURL = "https://bugs.kde.org/enter_bug.cgi?product=kdeconnect&amp;component=android-application",
 -        websiteURL = "https://kdeconnect.kde.org/",
 -        sourceCodeURL = "https://invent.kde.org/network/kdeconnect-android/",
 -        donateURL = "https://kde.org/community/donations/?app=kdeconnect-android",
+-        authorsFooterText = R.string.everyone_else,
 +        bugURL = "https://github.com/l41n-pr0t0/KDE-Connect-enhance/issues",
-+        websiteURL = "https://github.com/l41n-pr0t0/KDE-Connect-enhance",
++        websiteURL = null,
 +        sourceCodeURL = "https://github.com/l41n-pr0t0/KDE-Connect-enhance",
 +        donateURL = null,
-         authorsFooterText = R.string.everyone_else,
++        authorsFooterText = null,
          authors = listOf(
-             // Have you made some contributions and think your name should be here? Open a MR to add yourself to the list :)
+-            // Have you made some contributions and think your name should be here? Open a MR to add yourself to the list :)
+-            AboutPerson("Albert Vaca Cintora", R.string.maintainer_and_developer, "albertvaka+kde@gmail.com"),
+-            AboutPerson("Aleix Pol", R.string.developer, "aleixpol@kde.org"),
+-            AboutPerson("Inoki Shaw", R.string.apple_support, "veyx.shaw@gmail.com"),
+-            AboutPerson("Matthijs Tijink", R.string.developer, "matthijstijink@gmail.com"),
+-            AboutPerson("Nicolas Fella", R.string.developer, "nicolas.fella@gmx.de"),
+-            AboutPerson("Philip Cohn-Cort", R.string.developer, "cliabhach@gmail.com"),
+-            AboutPerson("Piyush Aggarwal", R.string.developer, "piyushaggarwal002@gmail.com"),
+-            AboutPerson("Simon Redman", R.string.developer, "simon@ergotech.com"),
+-            AboutPerson("Erik Duisters", R.string.developer, "e.duisters1@gmail.com"),
+-            AboutPerson("Isira Seneviratne", R.string.developer, "isirasen96@gmail.com"),
+-            AboutPerson("Vineet Garg", R.string.developer, "grg.vineet@gmail.com"),
+-            AboutPerson("Anjani Kumar", R.string.bug_fixes_and_general_improvements, "anjanik012@gmail.com"),
+-            AboutPerson("Samoilenko Yuri", R.string.samoilenko_yuri_task, "kinnalru@gmail.com"),
+-            AboutPerson("Aniket Kumar", R.string.aniket_kumar_task, "anikketkumar786@gmail.com"),
+-            AboutPerson("Àlex Fiestas", R.string.alex_fiestas_task, "afiestas@kde.org"),
+-            AboutPerson("Daniel Tang", R.string.bug_fixes_and_general_improvements, "danielzgtg.opensource@gmail.com"),
+-            AboutPerson("Maxim Leshchenko", R.string.maxim_leshchenko_task, "cnmaks90@gmail.com"),
+-            AboutPerson("Holger Kaelberer", R.string.holger_kaelberer_task, "holger.k@elberer.de"),
+-            AboutPerson("Saikrishna Arcot", R.string.saikrishna_arcot_task, "saiarcot895@gmail.com"),
+-            AboutPerson("ShellWen Chen", R.string.shellwen_chen_task, "me@shellwen.com"),
++            AboutPerson("Harshul Kala", R.string.maintainer_and_developer, webAddress = "https://github.com/l41n-pr0t0"),
++            AboutPerson("Navya TS", R.string.app_logo, webAddress = "https://github.com/NavyaTs22"),
+         ),
+     )
+\ No newline at end of file
 diff --git a/src/main/java/org/kde/kdeconnect/ui/compose/KdeTheme.kt b/src/main/java/org/kde/kdeconnect/ui/compose/KdeTheme.kt
-index 622702f3..71e7e0f8 100644
+index 622702f3..0dbc35c4 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/compose/KdeTheme.kt
 +++ b/src/main/java/org/kde/kdeconnect/ui/compose/KdeTheme.kt
 @@ -15,6 +15,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
@@ -6107,7 +6660,7 @@ index 622702f3..71e7e0f8 100644
  
  @Composable
  fun KdeTheme(context : Context, content: @Composable () -> Unit) {
-@@ -29,8 +30,22 @@ fun KdeTheme(context : Context, content: @Composable () -> Unit) {
+@@ -29,8 +30,31 @@ fun KdeTheme(context : Context, content: @Composable () -> Unit) {
              false -> lightColorScheme()
          }
      }
@@ -6118,19 +6671,28 @@ index 622702f3..71e7e0f8 100644
 +        surfaceContainer = Color(0xFF101010), surfaceContainerHigh = Color(0xFF161616),
 +        surfaceContainerHighest = Color(0xFF1C1C1C), surfaceBright = Color(0xFF1C1C1C),
 +    ) else colorScheme
++    // KLINK: on Android 12+ the activity's theme is built from the accent (Accent.applyTo); Compose's
++    // dynamic scheme reads the wallpaper instead, so take the primary colours from the theme.
++    fun attr(a: Int) = Color(com.google.android.material.color.MaterialColors.getColor(context, a, 0))
++    val accented = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) scheme.copy(
++        primary = attr(androidx.appcompat.R.attr.colorPrimary),
++        onPrimary = attr(com.google.android.material.R.attr.colorOnPrimary),
++        primaryContainer = attr(com.google.android.material.R.attr.colorPrimaryContainer),
++        onPrimaryContainer = attr(com.google.android.material.R.attr.colorOnPrimaryContainer),
++        secondaryContainer = attr(com.google.android.material.R.attr.colorSecondaryContainer),
++        onSecondaryContainer = attr(com.google.android.material.R.attr.colorOnSecondaryContainer),
++    ) else scheme
      MaterialTheme(
 -        colorScheme = colorScheme,
-+        colorScheme = scheme,
++        colorScheme = accented,
          content = content,
      )
  }
 +
-+/** KLINK: the accent, from the chosen app icon (light shade on dark, mid shade on light). */
++/** KLINK: the accent chosen in Settings (a preset's light shade on dark, mid shade on light). */
 +@Composable
-+fun rcAccent(): Color {
-+    val swatches = org.kde.kdeconnect.ui.AppIcon.current(androidx.compose.ui.platform.LocalContext.current).swatches
-+    return Color(if (isSystemInDarkTheme()) swatches.first() else swatches[1])
-+}
++fun rcAccent(): Color =
++    Color(org.kde.kdeconnect.ui.Accent.color(androidx.compose.ui.platform.LocalContext.current, isSystemInDarkTheme()))
 diff --git a/src/main/java/org/kde/kdeconnect/ui/compose/RcComponents.kt b/src/main/java/org/kde/kdeconnect/ui/compose/RcComponents.kt
 new file mode 100644
 index 00000000..69083ede
@@ -7238,6 +7800,17 @@ index 3e7c8400..2e794dd4 100644
  @KdeThemePreviews
  @Composable
  private fun PreviewCompose() {
+diff --git a/src/main/res/color/rc_seg_text.xml b/src/main/res/color/rc_seg_text.xml
+new file mode 100644
+index 00000000..463ecfee
+--- /dev/null
++++ b/src/main/res/color/rc_seg_text.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:state_selected="true" android:color="?attr/colorSurface" />
++    <item android:color="?attr/colorOnSurfaceVariant" />
++</selector>
 diff --git a/src/main/res/drawable/ic_gamepad_24.xml b/src/main/res/drawable/ic_gamepad_24.xml
 new file mode 100644
 index 00000000..46346121
@@ -7612,6 +8185,30 @@ index 00000000..785bc321
 +        android:strokeLineCap="round" android:strokeLineJoin="round"
 +        android:pathData="M18,8a6,6 0,0 0,-12 0c0,7 -3,9 -3,9h18s-3,-2 -3,-9M13.7,21a2,2 0,0 1,-3.4 0"/>
 +</vector>
+diff --git a/src/main/res/drawable/rc_seg_frame.xml b/src/main/res/drawable/rc_seg_frame.xml
+new file mode 100644
+index 00000000..7069eb78
+--- /dev/null
++++ b/src/main/res/drawable/rc_seg_frame.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android">
++    <corners android:radius="14dp" />
++    <stroke android:width="1dp" android:color="?attr/colorOutlineVariant" />
++</shape>
+diff --git a/src/main/res/drawable/rc_seg_item.xml b/src/main/res/drawable/rc_seg_item.xml
+new file mode 100644
+index 00000000..7ffc85fe
+--- /dev/null
++++ b/src/main/res/drawable/rc_seg_item.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:state_selected="true">
++        <shape><corners android:radius="10dp" /><solid android:color="?attr/colorOnSurface" /></shape>
++    </item>
++    <item><shape><corners android:radius="10dp" /><solid android:color="@android:color/transparent" /></shape></item>
++</selector>
 diff --git a/src/main/res/drawable/rc_settings_24dp.xml b/src/main/res/drawable/rc_settings_24dp.xml
 new file mode 100644
 index 00000000..7d26327b
@@ -8274,6 +8871,101 @@ index 5b45e54d..b668655a 100644
          </LinearLayout>
      </RelativeLayout>
  </androidx.coordinatorlayout.widget.CoordinatorLayout>
+diff --git a/src/main/res/layout/rc_plugin_tile.xml b/src/main/res/layout/rc_plugin_tile.xml
+new file mode 100644
+index 00000000..5c9b8e28
+--- /dev/null
++++ b/src/main/res/layout/rc_plugin_tile.xml
+@@ -0,0 +1,48 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- KLINK: one plugin tile in Settings > Plugins: tap to turn on or off, gear for its settings -->
++<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="match_parent"
++    android:layout_height="84dp"
++    android:padding="4dp">
++    <LinearLayout
++        android:id="@+id/rc_tile"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:orientation="vertical"
++        android:paddingStart="10dp"
++        android:paddingTop="11dp"
++        android:paddingEnd="10dp"
++        android:paddingBottom="10dp"
++        android:foreground="?attr/selectableItemBackground"
++        android:clickable="true"
++        android:focusable="true">
++        <ImageView
++            android:id="@+id/rc_tile_icon"
++            android:layout_width="22dp"
++            android:layout_height="22dp"
++            android:importantForAccessibility="no" />
++        <Space
++            android:layout_width="0dp"
++            android:layout_height="0dp"
++            android:layout_weight="1" />
++        <TextView
++            android:id="@+id/rc_tile_name"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:importantForAccessibility="no"
++            android:maxLines="2"
++            android:ellipsize="end"
++            android:lineSpacingMultiplier="0.95"
++            android:textSize="13sp"
++            android:textStyle="bold" />
++    </LinearLayout>
++    <ImageButton
++        android:id="@+id/rc_tile_gear"
++        android:layout_width="44dp"
++        android:layout_height="44dp"
++        android:layout_gravity="top|end"
++        android:padding="13dp"
++        android:scaleType="fitCenter"
++        android:background="?attr/selectableItemBackgroundBorderless"
++        android:src="@drawable/rc_settings_24dp" />
++</FrameLayout>
+diff --git a/src/main/res/layout/rc_pref_app_icon.xml b/src/main/res/layout/rc_pref_app_icon.xml
+new file mode 100644
+index 00000000..ad78a939
+--- /dev/null
++++ b/src/main/res/layout/rc_pref_app_icon.xml
+@@ -0,0 +1,35 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- KLINK: the app icons as tiles on the page; a tap asks before switching -->
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:orientation="vertical"
++    android:paddingStart="?android:attr/listPreferredItemPaddingStart"
++    android:paddingEnd="?android:attr/listPreferredItemPaddingEnd"
++    android:paddingTop="14dp"
++    android:paddingBottom="18dp">
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:orientation="horizontal">
++        <TextView
++            android:id="@android:id/title"
++            android:layout_width="0dp"
++            android:layout_height="wrap_content"
++            android:layout_weight="1"
++            android:textColor="?android:attr/textColorPrimary"
++            android:textSize="16sp" />
++        <TextView
++            android:id="@android:id/summary"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:textColor="?android:attr/textColorSecondary"
++            android:textSize="14sp" />
++    </LinearLayout>
++    <GridLayout
++        android:id="@+id/rc_icon_grid"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginTop="12dp"
++        android:columnCount="5" />
++</LinearLayout>
 diff --git a/src/main/res/layout/rc_pref_category.xml b/src/main/res/layout/rc_pref_category.xml
 new file mode 100644
 index 00000000..c8a5d3cf
@@ -8295,6 +8987,94 @@ index 00000000..c8a5d3cf
 +    android:textAllCaps="true"
 +    android:textColor="?android:attr/textColorSecondary"
 +    android:textSize="11sp" />
+diff --git a/src/main/res/layout/rc_pref_chevron.xml b/src/main/res/layout/rc_pref_chevron.xml
+new file mode 100644
+index 00000000..1fe4349e
+--- /dev/null
++++ b/src/main/res/layout/rc_pref_chevron.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="18dp"
++    android:layout_height="18dp"
++    android:importantForAccessibility="no"
++    android:src="@drawable/rc_chevron_right"
++    android:tint="?android:attr/textColorTertiary" />
+diff --git a/src/main/res/layout/rc_pref_row.xml b/src/main/res/layout/rc_pref_row.xml
+new file mode 100644
+index 00000000..768ae507
+--- /dev/null
++++ b/src/main/res/layout/rc_pref_row.xml
+@@ -0,0 +1,38 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- KLINK: a settings row: name on the left, its value and switch or chevron on the right -->
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:minHeight="56dp"
++    android:gravity="center_vertical"
++    android:orientation="horizontal"
++    android:paddingStart="?android:attr/listPreferredItemPaddingStart"
++    android:paddingEnd="?android:attr/listPreferredItemPaddingEnd"
++    android:paddingTop="8dp"
++    android:paddingBottom="8dp"
++    android:background="?android:attr/selectableItemBackground">
++    <TextView
++        android:id="@android:id/title"
++        android:layout_width="0dp"
++        android:layout_height="wrap_content"
++        android:layout_weight="1"
++        android:textColor="?android:attr/textColorPrimary"
++        android:textSize="16sp" />
++    <TextView
++        android:id="@android:id/summary"
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:layout_marginStart="16dp"
++        android:maxWidth="180dp"
++        android:maxLines="1"
++        android:ellipsize="end"
++        android:textColor="?android:attr/textColorSecondary"
++        android:textSize="15sp" />
++    <LinearLayout
++        android:id="@android:id/widget_frame"
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:layout_marginStart="8dp"
++        android:gravity="center_vertical"
++        android:orientation="horizontal" />
++</LinearLayout>
+diff --git a/src/main/res/layout/rc_pref_theme.xml b/src/main/res/layout/rc_pref_theme.xml
+new file mode 100644
+index 00000000..d2b0860e
+--- /dev/null
++++ b/src/main/res/layout/rc_pref_theme.xml
+@@ -0,0 +1,25 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- KLINK: theme as four segments on the page, no dialog -->
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:orientation="vertical"
++    android:paddingStart="?android:attr/listPreferredItemPaddingStart"
++    android:paddingEnd="?android:attr/listPreferredItemPaddingEnd"
++    android:paddingTop="14dp"
++    android:paddingBottom="14dp">
++    <TextView
++        android:id="@android:id/title"
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:textColor="?android:attr/textColorPrimary"
++        android:textSize="16sp" />
++    <LinearLayout
++        android:id="@+id/rc_segments"
++        android:layout_width="match_parent"
++        android:layout_height="50dp"
++        android:layout_marginTop="12dp"
++        android:background="@drawable/rc_seg_frame"
++        android:orientation="horizontal"
++        android:padding="4dp" />
++</LinearLayout>
 diff --git a/src/main/res/menu/menu_mousepad.xml b/src/main/res/menu/menu_mousepad.xml
 index 5f64abe1..0256c9ac 100644
 --- a/src/main/res/menu/menu_mousepad.xml
@@ -8381,6 +9161,18 @@ index 00000000..b004bab2
 +        <item name="cornerRadius">18dp</item>
 +    </style>
 +</resources>
+diff --git a/src/main/res/values/strings.xml b/src/main/res/values/strings.xml
+index d7095b84..22683b68 100644
+--- a/src/main/res/values/strings.xml
++++ b/src/main/res/values/strings.xml
+@@ -622,6 +622,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
+     <!-- Authors tasks -->
+     <string name="maintainer_and_developer">Maintainer and developer</string>
+     <string name="developer">Developer</string>
++    <string name="app_logo">App logo</string>
+     <string name="apple_support">macOS support. Working on iOS support</string>
+     <string name="bug_fixes_and_general_improvements">Bug fixes and general improvements</string>
+     <string name="samoilenko_yuri_task">SFTP implementation, bug fixes and general improvements</string>
 diff --git a/src/main/res/values/styles.xml b/src/main/res/values/styles.xml
 index 20718e6a..008942a3 100644
 --- a/src/main/res/values/styles.xml

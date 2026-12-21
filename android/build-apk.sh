@@ -51,10 +51,10 @@ git -C "$APP" clean -q -fdx -e local.properties -e .gradle
 git -C "$APP" apply "$REPO/android/klink.patch"
 echo "sdk.dir=$ANDROID_HOME" > "$APP/local.properties"
 
-# Own name and logo. Only the credits line ("everyone_else") keeps KDE's name.
+# Own name and logo.
 rm -f "$APP"/src/main/res/drawable-*/ic_notification.png
 cp -r "$REPO/android/branding/res/." "$APP/src/main/res/"
-sed -i -E '/name="everyone_else"/!{s/(Debug )?KDE Connect/KLINK/g; s/in kdeconnect</in KLINK</}' \
+sed -i -E 's/(Debug )?KDE Connect/KLINK/g; s/in kdeconnect</in KLINK</' \
     "$APP"/src/main/res/values*/strings.xml "$APP"/src/debug/res/values*/strings.xml
 
 # Rust codec: arm64 for the APK, host build for the JVM unit tests; generated JNI bindings
