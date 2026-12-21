@@ -15,12 +15,11 @@ android {
     namespace = "io.github.l41n_pr0t0.klink"
     compileSdk = 37
     defaultConfig {
-        // Beside the current app until this one has every feature (ADR-044).
-        applicationId = "io.github.l41n_pr0t0.klink.dev"
+        applicationId = "io.github.l41n_pr0t0.klink"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
-        versionName = "0.1.0-dev"
+        versionName = "0.1.0"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
     buildFeatures { compose = true }

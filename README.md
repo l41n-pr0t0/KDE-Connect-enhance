@@ -134,7 +134,7 @@ klink --relay relay.example.org --relay-group "our phrase" --relay-key SECRET
 
 ```sh
 cd desktop/klink && cargo build --release      # desktop: target/release/klink
-android/build-apk.sh                        # phone: ../apk-build/klink.apk (fetches JDK and SDK)
+phone/build.sh                              # phone: phone/build/outputs/apk/debug/ (fetches JDK and SDK)
 ```
 
 Tests: `cd desktop/klink && cargo test`, plus the end-to-end scripts in `desktop/klink/e2e/`. Design decisions are in [`docs/DECISIONS.md`](docs/DECISIONS.md).
@@ -144,8 +144,7 @@ Tests: `cd desktop/klink && cargo test`, plus the end-to-end scripts in `desktop
 ```
 desktop/klink/    the computer app in Rust: service, `klink` command, relay
 desktop/widget/   the Plasma panel widget
-android/          the current phone app: patch, icons, build script
-phone/            the new phone app, all our own code, on the shared Rust core (in progress)
+phone/            the phone app, on the shared Rust core
 protocol/         the packet codec shared by both apps
 docs/             design decisions, notes, screenshots
 install.sh        installer and updater (uninstall.sh removes it)
@@ -153,4 +152,4 @@ install.sh        installer and updater (uninstall.sh removes it)
 
 ## License
 
-GPL-2.0-only or GPL-3.0-only. KLINK is inspired by KDE Connect and speaks its protocol. The Android app is built on the GPL source of KDE Connect Android 1.37.6 (our changes are in `android/klink.patch`), and its authors are credited in the app's About screen.
+GPL-2.0-only or GPL-3.0-only. KLINK is inspired by KDE Connect and speaks its protocol. The crates in `protocol/` are ports of KDE Connect Android's GPL source; they are being replaced with our own code (ADR-044).
