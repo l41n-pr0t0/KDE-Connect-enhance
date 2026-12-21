@@ -144,7 +144,8 @@ Tests: `cd desktop/klink && cargo test`, plus the end-to-end scripts in `desktop
 ```
 desktop/klink/    the computer app in Rust: service, `klink` command, relay
 desktop/widget/   the Plasma panel widget
-android/          the phone app: patch, icons, build script
+android/          the current phone app: patch, icons, build script
+phone/            the new phone app, all our own code, on the shared Rust core (in progress)
 protocol/         the packet codec shared by both apps
 docs/             design decisions, notes, screenshots
 install.sh        installer and updater (uninstall.sh removes it)

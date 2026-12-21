@@ -914,3 +914,23 @@ The owner named the project KLINK (2026-12-21). The display name may change late
 Decision: the desktop crate, binary, relay and service are `klink`, `klink-relay` and `klink.service`; the config folder is `~/.config/klink`; the Plasma widget and Android package are `io.github.l41n_pr0t0.klink`; our own packet types are `kdeconnect.klink.*`, and the relay greeting is `KLINK-RELAY 1`. Nothing a user sees names KDE: the phone's About KDE button, KDE's bug, website and donate links, and every "KDE Connect" string except the credits line are gone or point to this repository. New certificates use OU = O = KLINK (peers read only the CN, so existing pairings keep working). `install.sh` stops the old `kdeconnect-rs` service, moves `~/.config/kdeconnect-rs` to `~/.config/klink` and removes the old widget.
 
 Kept on purpose: the protocol's `kdeconnect.*` packet types and `kdeconnect://` URIs (both apps speak them), the Android app's `org.kde.kdeconnect` code (it is KDE's GPL code; its copyright notices and the About screen's authors are required), the generated `org/kde/...` Java stand-ins for KDE's Kotlin classes, comments naming the KDE files a part was ported from, and interop tests against a KDE desktop. Phone app: versionName 0.1.0, versionCode 1.
+
+
+## ADR-043: Prebuilt desktop binaries
+
+`install.sh` compiled KLINK on every user's machine: Rust (about 1 GB), a C compiler and minutes of CPU. Decision: pushing a `v*` tag runs `.github/workflows/release.yml`, which tests and builds `desktop/klink` on Ubuntu 22.04 (glibc 2.35; the binaries need only glibc) with `scripts/build-release.sh`, and attaches `klink-x86_64-linux.tar.gz` (binaries, widget, icon, launcher) and its `.sha256` to the release. On x86_64 the installer downloads the latest release, checks the checksum and that `klink --help` runs, and installs it; it builds from source when there is no release, on other CPUs, on an older C library, or with `KLINK_FROM_SOURCE=1`, `KLINK_REPO` or `KLINK_BRANCH`. Build tools are installed only for a source build.
+
+
+## ADR-044: An independent phone app on the shared Rust core
+
+The phone app is KDE Connect Android 1.37.6 plus an 8,500-line patch, so every upstream change means re-applying the patch, and the app is KDE's code. The owner wants an app that is entirely ours.
+
+Decision: a new app in `phone/` (Kotlin, Jetpack Compose, our own code only; `phone/core` is the JNI bridge) runs the same Rust core as the desktop (`desktop/klink`, built for Android without the Linux-only plugins; it already compiles for arm64). The core runs in a foreground service and the UI talks to it over its control socket with the same command and event lines the desktop widget uses; Android-only work (battery, notifications, SMS, contacts, calls, clipboard, media sessions, sensors) is Kotlin that feeds those commands. It installs as `io.github.l41n_pr0t0.klink.dev` beside the current app until it has every feature, then takes over `io.github.l41n_pr0t0.klink` and the KDE-based patch is deleted.
+
+Phases, one at a time, each tested on a phone before the next:
+1. Foundation: shared start-up (`klink::serve`), JNI bridge, service, Devices list, pairing with the verification key, device page, Ping.
+2. Everyday: battery, clipboard, Send and receive files and folders, notifications to the computer, Find my phone.
+3. Control: Remote input, Type and send, Presentation, Drawing tablet, Game controller, TV remote, Run command with biometrics.
+4. Phone data: SMS and contacts, calls, network signal.
+5. Media and screen: media screen with lyrics, volume, sound either way, mirroring setup (Wireless debugging), USB actions.
+6. Take over the package id, delete `android/` (the patch, its build script and the branding copy step); then replace the `protocol/` crates (machine ports of KDE's Kotlin) with our own packet code, so nothing in the project derives from KDE's source.

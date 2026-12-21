@@ -1,0 +1,20 @@
+[package]
+name = "klinkcore"
+version = "0.1.0"
+edition = "2024"
+description = "The KLINK core (desktop/klink) for the phone app, behind a small JNI entry point (ADR-044)"
+license = "GPL-2.0-only OR GPL-3.0-only"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+klink = { path = "../../desktop/klink", default-features = false }
+jni = "0.21"
+tokio = { version = "1", features = ["rt-multi-thread"] }
+
+[profile.release]
+strip = true
+
+[workspace]
