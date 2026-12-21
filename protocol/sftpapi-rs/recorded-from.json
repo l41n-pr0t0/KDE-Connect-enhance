@@ -37,7 +37,7 @@
   "invocation": {
     "args": [
       "record",
-      "rust/sftpapi-rs",
+      "protocol/sftpapi-rs",
       "--inputs",
       "/tmp/sftp-inputs.jsonl"
     ],

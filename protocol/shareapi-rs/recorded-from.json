@@ -1,10 +1,10 @@
 {
-  "unit": "src/main/kotlin/org/kde/kdeconnect/identityapi/",
+  "unit": "src/main/kotlin/org/kde/kdeconnect/shareapi/",
   "files": 2,
-  "fingerprint": "af83eb249ab258e2",
+  "fingerprint": "aa1d1350f3ca1dda",
   "file_sha256": {
-    "src/main/kotlin/org/kde/kdeconnect/identityapi/DeviceIdentity.kt": "b87cc01bd78bdb88e1a1d7ecc66b5af195639cbee8265fc73317f444a6b0e72c",
-    "src/main/kotlin/org/kde/kdeconnect/identityapi/IdentityApi.kt": "b0e76a30b9cbdd984c6374dc6c22d1d23d8708ca2566c1e1b568f31aa6494ddf"
+    "src/main/kotlin/org/kde/kdeconnect/shareapi/FilesExcerpt.kt": "eae1177d320783458b53148d600d66ce87de5631e8b244f108d26670810ffef3",
+    "src/main/kotlin/org/kde/kdeconnect/shareapi/ShareApi.kt": "adc1c5a79636ace16826a679cba954338aee323753d858a7c376fb896159f104"
   },
   "closure": 2,
   "loosened": {
@@ -23,11 +23,11 @@
     "LC_MESSAGES": null,
     "LANG": null
   },
-  "cases": 6867,
-  "cases_hash": "09aae410fe8d18d4",
-  "generated": 6880,
+  "cases": 1848,
+  "cases_hash": "8abe90b05a9d3506",
+  "generated": 1848,
   "dropped": 0,
-  "inapplicable": 13,
+  "inapplicable": 0,
   "explored": [],
   "sources": true,
   "runtime": {
@@ -37,9 +37,9 @@
   "invocation": {
     "args": [
       "record",
-      "rust/identityapi-rs",
+      "protocol/shareapi-rs",
       "--inputs",
-      "/tmp/id-inputs.jsonl"
+      "/tmp/share-inputs.jsonl"
     ],
     "cwd": "../.."
   }

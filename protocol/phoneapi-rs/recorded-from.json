@@ -37,7 +37,7 @@
   "invocation": {
     "args": [
       "record",
-      "rust/phoneapi-rs",
+      "protocol/phoneapi-rs",
       "--inputs",
       "/tmp/phone-inputs.jsonl"
     ],

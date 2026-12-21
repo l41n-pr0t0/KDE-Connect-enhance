@@ -77,14 +77,14 @@ encoder (ADR-007), which no crate reproduces. Three recorded cases hold a lone U
 which a Rust String cannot represent.
 Decision: allow the unit up to 40x the facade's lines plus 50 (`[[size]]` in
 `rust/obligations-decisions.toml`), and accept the 3 lone-surrogate cases in
-`rust/api-rs/known-diffs.jsonl`.
+`protocol/api-rs/known-diffs.jsonl`.
 
-## ADR-010: The networking client, `rust/kdeconnect-rs`, is ported by reading
+## ADR-010: The networking client, `desktop/klink`, is ported by reading
 Status: accepted (2026-12-18)
 Context: `LanLinkProvider`, `LanLink`, `SslHelper`, the `PairingHandler` state machine and the
 plugins are sockets, threads, timers and callbacks; rust-anything records data in and data out,
 so it cannot record them (ADR-008).
-Decision: port them by hand on tokio and rustls in `rust/kdeconnect-rs`, building on the gated
+Decision: port them by hand on tokio and rustls in `desktop/klink`, building on the gated
 units (`api-rs` for packets, `identityapi-rs` for identity and verification keys). The pairing
 state machine and plugins are pure and unit-tested branch by branch; the whole client is checked
 end to end against KDE Connect desktop 23.08 (`e2e/desktop.sh`, protocol 7) and against a
@@ -107,15 +107,15 @@ payload transfers first.
 Status: accepted (2026-12-18), chosen by Navi
 Context: `filterDeviceName` keeps the first 32 UTF-16 units, so a name of 31 letters and an
 emoji keeps half of the emoji's surrogate pair. A Rust String cannot hold it.
-Decision: accept that one case in `rust/identityapi-rs/known-diffs.jsonl`; the port gives U+FFFD.
+Decision: accept that one case in `protocol/identityapi-rs/known-diffs.jsonl`; the port gives U+FFFD.
 
 ## ADR-012: Wave 2 is payload transfers and the share plugin
 Status: accepted (2026-12-18)
 Context: share and SFTP need payloads; Navi asked to go ahead with the recommended wave 2.
 Decision: port `FilesHelper`'s file-name cleaning and `SharePlugin`'s receive decisions through
 verbatim excerpts in `src/main/kotlin/org/kde/kdeconnect/shareapi/` (ADR-008), recorded and gated
-as `rust/shareapi-rs`. Port `LanLink`'s payload sockets, `CompositeUploadFileJob` and
-`CompositeReceiveFileJob` by reading, in `rust/kdeconnect-rs` (`lan.rs`, `share.rs`).
+as `protocol/shareapi-rs`. Port `LanLink`'s payload sockets, `CompositeUploadFileJob` and
+`CompositeReceiveFileJob` by reading, in `desktop/klink` (`lan.rs`, `share.rs`).
 Deviations, each on purpose:
 - KDE Connect desktop closes payload sockets without a TLS close_notify. The JVM reads that as
   the end of the stream and rustls as an error, so the port ends the stream there too; the size
@@ -126,7 +126,7 @@ Deviations, each on purpose:
 Finding: `trimFilename` cuts names longer than 255 UTF-8 bytes by deleting UTF-16 units from the
 middle and inserting `...` there, so a long name with emoji can be saved with half an emoji
 (a lone surrogate) on each side of the `...`. 39 recorded cases show it; a Rust String cannot
-hold that, so the port gives U+FFFD (`rust/shareapi-rs/known-diffs.jsonl`), accepted by Navi on
+hold that, so the port gives U+FFFD (`protocol/shareapi-rs/known-diffs.jsonl`), accepted by Navi on
 2026-12-18.
 
 ## ADR-013: Wave 3 is SFTP file browsing
@@ -135,9 +135,9 @@ Context: Navi asked to go ahead with wave 3; the desktop's "Browse device" mount
 sshfs after a `kdeconnect.sftp.request`.
 Decision: port `SftpPlugin`'s packets, `SimplePasswordAuthenticator` and the storage-dir path rules
 of `NativeStorageFileSystemFactory` through verbatim excerpts in
-`src/main/kotlin/org/kde/kdeconnect/sftpapi/` (ADR-008), recorded and gated as `rust/sftpapi-rs`
+`src/main/kotlin/org/kde/kdeconnect/sftpapi/` (ADR-008), recorded and gated as `protocol/sftpapi-rs`
 (2,469/2,469 cases match, nothing to accept). The SSH server (`SimpleSftpServer`, Apache MINA SSHD
-on Android) is replaced by russh 0.66 and russh-sftp 4 in `rust/kdeconnect-rs/src/sftp.rs`, built
+on Android) is replaced by russh 0.66 and russh-sftp 4 in `desktop/klink/src/sftp.rs`, built
 on ring only. As on Android: ports 1739 to 1764, user `kdeconnect`, a fresh 28-character password
 per request compared in constant time, or the paired device's certificate key; the host key is the
 device's own key; `{serverRunning:false}` is sent when the plugin loads.
@@ -159,7 +159,7 @@ Context: Navi asked for every KDE Connect feature in Rust, pushed straight to ma
 copied KDE Connect sources in the repository.
 Decision: the rules of `NotificationsPlugin`, `ReceiveNotificationsPlugin`, `TelephonyPlugin`
 and `ConnectivityReportPlugin` are recorded from excerpts kept outside the repository and gated
-as `rust/phoneapi-rs` (5,218/5,218 cases match). The recordings stay; the Kotlin does not, so
+as `protocol/phoneapi-rs` (5,218/5,218 cases match). The recordings stay; the Kotlin does not, so
 gate's stale-recording check is skipped. `kdeconnect-rs` gains `more.rs`, a small plugin
 interface, and `phone.rs`, which drives the ported rules from commands: `find`, `notify`,
 `notify-cancel`, `receive-notifications on|off`, `call`, `block-number`, `signal`.
@@ -207,7 +207,7 @@ Context: Navi asked for every KDE Connect feature in Rust. The computer side of 
 built in ADR-015; what was left is the Android app's controls: `RunCommandPlugin` (list and run
 the desktop's commands, follow their output), `MousePadPlugin` with `KeyListenerView` (touchpad,
 keyboard, TV remote) and `RemoteKeyboardPlugin`'s echo.
-Decision: port them by reading into `rust/kdeconnect-rs/src/remote.rs`, behind `more::Plugin`,
+Decision: port them by reading into `desktop/klink/src/remote.rs`, behind `more::Plugin`,
 with no rust-anything unit: the logic is packet building, and the one rule worth recording, the
 command list's decoding, follows kotlinx exactly through `api-rs`'s ported codec (insertion order,
 quoted strings only, a bad entry skipped, a non-object entry voids the list, stable sort by
@@ -230,7 +230,7 @@ newer than 23.08, so they are unit-tested only.
 Status: accepted (2026-12-18)
 Context: Navi asked for every KDE Connect feature in Rust. Android's `SMSPlugin` and
 `ContactsPlugin` read the phone's SMS/MMS provider and address book; a computer has neither.
-Decision: port both by reading into `rust/kdeconnect-rs/src/messages.rs`, behind `more::Plugin`,
+Decision: port both by reading into `desktop/klink/src/messages.rs`, behind `more::Plugin`,
 with no rust-anything unit (the logic is packet building and a few selection rules, unit-tested
 against the Android sources' behaviour). The data comes from this computer instead:
 - Messages live in `messages.json` in the config folder, attachments in `attachments/` next to
@@ -293,7 +293,7 @@ an internet relay, remote connections between networks, mobile hotspot support a
 discovery of nearby paired devices. The LAN backend only broadcast to 255.255.255.255 (which
 leaves by the default route only, so not through a hotspot or second interface) and accepted
 connections from private addresses and `--peer` IPs. Bluetooth is ADR-021.
-Decision, all in `rust/kdeconnect-rs`, keeping the wire protocol where one exists:
+Decision, all in `desktop/klink`, keeping the wire protocol where one exists:
 - Hotspots (`lan.rs`): the identity broadcast goes out from every IPv4 address of every
   interface, to 255.255.255.255 and to the interface's own broadcast address, as the desktop
   does, then by unicast to the default gateways (`/proc/net/route`; the phone, when this
@@ -334,7 +334,7 @@ device's media players, `MprisReceiverPlugin` lets the other device control this
 `SystemVolumePlugin` sets the other device's output volumes. They are packet handling around
 Android media sessions, timers and callbacks, so they are ported by reading (ADR-010), as is
 `VideoUrlsHelper`, whose upstream test cases are kept as unit tests.
-Decision: `rust/kdeconnect-rs/src/media.rs` holds the three plugins; `mprisbus.rs` reads this
+Decision: `desktop/klink/src/media.rs` holds the three plugins; `mprisbus.rs` reads this
 computer's players from the D-Bus session bus (zbus 5, `org.mpris.MediaPlayer2.*`), the
 computer's counterpart of Android's `MediaSessionManager`; `videourls.rs` is `VideoUrlsHelper`.
 `more::Plugin` gains `start` and `local` (messages from a plugin's own background task) and
@@ -457,7 +457,7 @@ its own `quit`.
 Status: accepted (2026-12-19)
 Context: the crates were checked against recordings and the CLI client, but nothing put Rust
 inside the Android app itself, which ADR-001 left for later ("it can call the core over JNI").
-`rust/api-rs` already builds as a `cdylib` with generated JNI bindings (`rustanything.ApiRsNative`).
+`protocol/api-rs` already builds as a `cdylib` with generated JNI bindings (`rustanything.ApiRsNative`).
 Decision: `android/build-apk.sh` builds "KDE Connect (Rust)", the KDE Connect Android app at tag
 v1.37.6 with `android/kdeconnect-rs.patch` applied. The app's source is fetched outside the
 repository (as ADR-014 does for the originals); only our diff is kept.
@@ -564,7 +564,7 @@ features, and the client only had the phone side (ADR-014, ADR-017): a real Andr
 loaded its SMS, Contacts or Telephony plugins for us, because our capabilities only offered the
 packets a phone sends.
 Decision: port the desktop's `sms`, `contacts`, `telephony` and `pausemusic` plugins by reading
-into `rust/kdeconnect-rs/src/deskphone.rs`, three `more::Plugin`s beside the phone-side ones, so
+into `desktop/klink/src/deskphone.rs`, three `more::Plugin`s beside the phone-side ones, so
 the capability lists now carry both directions and Android loads all three. Packet shapes and
 selection rules are shared with `messages.rs` (`Message::from_json` is the reverse of `to_json`;
 the cache is `messages::Store`).
@@ -756,7 +756,7 @@ Checked on the Galaxy S24 Ultra: mirroring and the camera open windows from the 
 Navi asked for a desktop UI like a quick-settings panel (tiles, a volume slider, a media card),
 both as a Plasma panel widget and as a standalone app.
 
-Decision: one QML Plasma widget (`desktop/plasma/io.github.l41n_pr0t0.rustconnect`), shown in a
+Decision: one QML Plasma widget (`desktop/widget`), shown in a
 panel or, through `plasmawindowed --statusnotifier`, as its own window with a tray icon (the
 "Rust-connect" launcher). One design, one code. It drives the running service through
 `kdeconnect-rs ctl`, polling `devices` and `usb` (every 3 s while open, 15 s closed) and the

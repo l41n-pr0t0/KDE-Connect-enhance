@@ -121,7 +121,7 @@ else
     git clone -q --branch "$BRANCH" "$REPO" "$SRC"
 fi
 
-CRATE=$SRC/rust/klink
+CRATE=$SRC/desktop/klink
 need_rust=$(sed -n 's/^rust-version *= *"\(.*\)"/\1/p' "$CRATE/Cargo.toml")
 if ! rust_ok "$need_rust"; then
     if have rustup; then
@@ -148,8 +148,8 @@ say "installed $BIN/klink and $BIN/klink-relay"
 SHARE=${XDG_DATA_HOME:-$HOME/.local/share}
 install -Dm644 "$SRC/desktop/klink.svg" "$SHARE/icons/hicolor/scalable/apps/klink.svg"
 if have kpackagetool6 && have plasmawindowed; then
-    kpackagetool6 -t Plasma/Applet -u "$SRC/desktop/plasma/io.github.l41n_pr0t0.klink" >/dev/null 2>&1 \
-        || kpackagetool6 -t Plasma/Applet -i "$SRC/desktop/plasma/io.github.l41n_pr0t0.klink" >/dev/null
+    kpackagetool6 -t Plasma/Applet -u "$SRC/desktop/widget" >/dev/null 2>&1 \
+        || kpackagetool6 -t Plasma/Applet -i "$SRC/desktop/widget" >/dev/null
     install -Dm644 "$SRC/desktop/io.github.l41n_pr0t0.klink.desktop" \
         "$SHARE/applications/io.github.l41n_pr0t0.klink.desktop"
     say "installed the KLINK panel: add the widget to a panel, or open the KLINK app"

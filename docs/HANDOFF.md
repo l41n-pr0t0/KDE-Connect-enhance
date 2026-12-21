@@ -1,7 +1,7 @@
 # KLINK handoff (2026-12-20)
 
 ## Where things live
-- Repo: this folder. Desktop app: `rust/klink` (systemd --user `klink`, control with `klink ctl <cmd>`). Decisions: `rust/DECISIONS.md` (next free: **ADR-043**).
+- Repo: this folder. Desktop app: `desktop/klink` (systemd --user `klink`, control with `klink ctl <cmd>`). Decisions: `docs/DECISIONS.md` (next free: **ADR-043**).
 - Phone app (KLINK, `io.github.l41n_pr0t0.klink`) = KDE Connect Android v1.37.6 + `android/klink.patch`. Checkout **outside the repo**: `../apk-build/kdeconnect-android` (never add its Kotlin to the repo).
 - Session scratchpad (may be wiped): `/tmp/claude-1000/s/042199305354/scratchpad`. It has `prev.patch` (baseline), `ui_media.py` (applies all UI edits on top), `MprisNowPlayingFragment.kt`, `Lyrics.kt`, `LyricsTest.kt`, `RunCommandAuthActivity.kt`, `icons/`, `shots.sh` (screenshot helper). **If it's gone, the committed `android/klink.patch` is the source of truth**: `git checkout -f v1.37.6 && git apply <repo>/android/klink.patch`, then edit and regenerate the patch with `git add -N src/main/java src/main/res src/test/java && git diff > <repo>/android/klink.patch`.
 - Build: `bash android/build-apk.sh` produces `../apk-build/klink.apk`. `./gradlew compileDebugKotlin` alone fails, because icons and Rust bindings come from the script.

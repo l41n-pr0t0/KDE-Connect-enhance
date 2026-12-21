@@ -40,23 +40,23 @@
 
 | | Feature | What it does |
 |---|---|---|
-| 📁 | **Send files and folders** | Pick files, whole folders (subfolders kept), photos or the clipboard, then tap the computer. Works both ways. |
-| 📋 | **Clipboard** | Copy on one, paste on the other. |
-| 🔔 | **Notifications** | Phone notifications on the computer: reply, run their actions, dismiss. |
-| 💬 | **Texts and calls** | Read and send SMS (pictures, group messages) from the computer. Calls pop up, and music pauses while you talk. |
-| 🎵 | **Media control** | Lyrics, cover art and controls for whatever plays on the computer, plus its volume. |
-| 🔊 | **Sound, either way** | Play the computer's sound on the phone, or the phone's sound on the computer. One tap. |
-| 🖱️ | **Remote input** | Touchpad, keyboard, *Type and send*, and a TV remote. |
-| 🎮 | **Game controller** | The phone becomes a standard Linux gamepad (sticks, triggers, ABXY, D-pad) for Steam, SDL and any game. |
-| 🎤 | **Presentation remote** | Next and previous slide, plus a laser pointer you aim by tilting the phone. |
-| ✏️ | **Drawing tablet** | Draw on the computer's screen with a finger or a stylus. |
-| ⚡ | **Run commands** | Your own commands, run from the phone. Lock and Unlock ask for your fingerprint, face or PIN. |
-| 📱 | **Screen mirroring** | Show and control the phone on the computer, over USB or Wi-Fi. The phone's camera can also be used as a webcam over USB. |
-| 📂 | **Browse files** | Open the phone's storage in your file manager, or the computer's folders from the phone. |
-| 🔎 | **Find my phone** | Ring the phone, even on silent. Or ring the computer from the phone. |
-| 🔋 | **Battery and signal** | The phone's charge and network on the computer. |
-| 🌐 | **Any connection** | Same Wi-Fi, a hotspot, Bluetooth, a cable, an address on another network, or your own relay. |
-| 🔐 | **Private** | Paired devices only, end-to-end TLS, no account and no cloud. |
+| ⇄ | **Send files and folders** | Pick files, whole folders (subfolders kept), photos or the clipboard, then tap the computer. Works both ways. |
+| ⧉ | **Clipboard** | Copy on one, paste on the other. |
+| ◉ | **Notifications** | Phone notifications on the computer: reply, run their actions, dismiss. |
+| ✉ | **Texts and calls** | Read and send SMS (pictures, group messages) from the computer. Calls pop up, and music pauses while you talk. |
+| ♫ | **Media control** | Lyrics, cover art and controls for whatever plays on the computer, plus its volume. |
+| ◐ | **Sound, either way** | Play the computer's sound on the phone, or the phone's sound on the computer. One tap. |
+| ⌖ | **Remote input** | Touchpad, keyboard, *Type and send*, and a TV remote. |
+| ✛ | **Game controller** | The phone becomes a standard Linux gamepad (sticks, triggers, ABXY, D-pad) for Steam, SDL and any game. |
+| ▷ | **Presentation remote** | Next and previous slide, plus a laser pointer you aim by tilting the phone. |
+| ✎ | **Drawing tablet** | Draw on the computer's screen with a finger or a stylus. |
+| ❯ | **Run commands** | Your own commands, run from the phone. Lock and Unlock ask for your fingerprint, face or PIN. |
+| ▣ | **Screen mirroring** | Show and control the phone on the computer, over USB or Wi-Fi. The phone's camera can also be used as a webcam over USB. |
+| ▤ | **Browse files** | Open the phone's storage in your file manager, or the computer's folders from the phone. |
+| ⌕ | **Find my phone** | Ring the phone, even on silent. Or ring the computer from the phone. |
+| ▮ | **Battery and signal** | The phone's charge and network on the computer. |
+| ⌁ | **Any connection** | Same Wi-Fi, a hotspot, Bluetooth, a cable, an address on another network, or your own relay. |
+| ◈ | **Private** | Paired devices only, end-to-end TLS, no account and no cloud. |
 
 ## Install
 
@@ -133,11 +133,22 @@ klink --relay relay.example.org --relay-group "our phrase" --relay-key SECRET
 ## Build from source
 
 ```sh
-cd rust/klink && cargo build --release      # desktop: target/release/klink
+cd desktop/klink && cargo build --release      # desktop: target/release/klink
 android/build-apk.sh                        # phone: ../apk-build/klink.apk (fetches JDK and SDK)
 ```
 
-Tests: `cd rust/klink && cargo test`, plus the end-to-end scripts in `rust/klink/e2e/`. Design decisions are in [`rust/DECISIONS.md`](rust/DECISIONS.md).
+Tests: `cd desktop/klink && cargo test`, plus the end-to-end scripts in `desktop/klink/e2e/`. Design decisions are in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+
+## Project layout
+
+```
+desktop/klink/    the computer app in Rust: service, `klink` command, relay
+desktop/widget/   the Plasma panel widget
+android/          the phone app: patch, icons, build script
+protocol/         the packet codec shared by both apps
+docs/             design decisions, notes, screenshots
+install.sh        installer and updater (uninstall.sh removes it)
+```
 
 ## License
 

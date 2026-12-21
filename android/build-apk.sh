@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds KLINK (io.github.l41n_pr0t0.klink): the KDE Connect Android app at a fixed
 # tag, with android/klink.patch applied, its own name and logo (android/branding), and
-# rust/api-rs linked through JNI (ADR-027, ADR-029).
+# protocol/api-rs linked through JNI (ADR-027, ADR-029).
 # Needs: git, curl, unzip, rustup with aarch64-linux-android and x86_64-linux-android (the emulator), cargo-ndk. Fetches a JDK and the
 # Android SDK into user directories if missing; no sudo.
 #   android/build-apk.sh [WORK_DIR]   (default: ../apk-build next to the repo)
@@ -59,13 +59,13 @@ sed -i -E '/name="everyone_else"/!{s/(Debug )?KDE Connect/KLINK/g; s/in kdeconne
 
 # Rust codec: arm64 for the APK, host build for the JVM unit tests; generated JNI bindings
 export ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK
-(cd "$REPO/rust/api-rs" && cargo ndk -t arm64-v8a -t x86_64 -o "$APP/src/main/jniLibs" build --release)
-(cd "$REPO/rust/api-rs" && cargo build --release)
+(cd "$REPO/protocol/api-rs" && cargo ndk -t arm64-v8a -t x86_64 -o "$APP/src/main/jniLibs" build --release)
+(cd "$REPO/protocol/api-rs" && cargo build --release)
 mkdir -p "$APP/src/main/java/rustanything"
-cp "$REPO"/rust/api-rs/java/rustanything/*.java "$APP/src/main/java/rustanything/"
+cp "$REPO"/protocol/api-rs/java/rustanything/*.java "$APP/src/main/java/rustanything/"
 
 cd "$APP"
-API_RS_HOST_LIB=$REPO/rust/api-rs/target/release/libapi_rs.so \
+API_RS_HOST_LIB=$REPO/protocol/api-rs/target/release/libapi_rs.so \
     ./gradlew --no-daemon testDebugUnitTest --tests org.kde.kdeconnect.NetworkPacketTest
 ./gradlew --no-daemon assembleDebug
 cp build/outputs/apk/debug/*.apk "$WORK/klink.apk"

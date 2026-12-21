@@ -1,10 +1,9 @@
 {
-  "unit": "src/main/kotlin/org/kde/kdeconnect/shareapi/",
-  "files": 2,
-  "fingerprint": "aa1d1350f3ca1dda",
+  "unit": "src/main/kotlin/org/kde/kdeconnect/api/",
+  "files": 1,
+  "fingerprint": "85c636d01de12cb1",
   "file_sha256": {
-    "src/main/kotlin/org/kde/kdeconnect/shareapi/FilesExcerpt.kt": "eae1177d320783458b53148d600d66ce87de5631e8b244f108d26670810ffef3",
-    "src/main/kotlin/org/kde/kdeconnect/shareapi/ShareApi.kt": "adc1c5a79636ace16826a679cba954338aee323753d858a7c376fb896159f104"
+    "src/main/kotlin/org/kde/kdeconnect/api/PacketApi.kt": "a7155eae6ac9c3775ea5847cf1ddbc30df000c7b41b1cf8f8c1732fdaf731d16"
   },
   "closure": 2,
   "loosened": {
@@ -23,11 +22,11 @@
     "LC_MESSAGES": null,
     "LANG": null
   },
-  "cases": 1848,
-  "cases_hash": "8abe90b05a9d3506",
-  "generated": 1848,
+  "cases": 39483,
+  "cases_hash": "f6d3628f6c13d895",
+  "generated": 39551,
   "dropped": 0,
-  "inapplicable": 0,
+  "inapplicable": 68,
   "explored": [],
   "sources": true,
   "runtime": {
@@ -37,9 +36,9 @@
   "invocation": {
     "args": [
       "record",
-      "rust/shareapi-rs",
+      "protocol/api-rs",
       "--inputs",
-      "/tmp/share-inputs.jsonl"
+      "/tmp/kc-all.jsonl"
     ],
     "cwd": "../.."
   }

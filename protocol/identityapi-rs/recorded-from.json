@@ -1,9 +1,10 @@
 {
-  "unit": "src/main/kotlin/org/kde/kdeconnect/api/",
-  "files": 1,
-  "fingerprint": "85c636d01de12cb1",
+  "unit": "src/main/kotlin/org/kde/kdeconnect/identityapi/",
+  "files": 2,
+  "fingerprint": "af83eb249ab258e2",
   "file_sha256": {
-    "src/main/kotlin/org/kde/kdeconnect/api/PacketApi.kt": "a7155eae6ac9c3775ea5847cf1ddbc30df000c7b41b1cf8f8c1732fdaf731d16"
+    "src/main/kotlin/org/kde/kdeconnect/identityapi/DeviceIdentity.kt": "b87cc01bd78bdb88e1a1d7ecc66b5af195639cbee8265fc73317f444a6b0e72c",
+    "src/main/kotlin/org/kde/kdeconnect/identityapi/IdentityApi.kt": "b0e76a30b9cbdd984c6374dc6c22d1d23d8708ca2566c1e1b568f31aa6494ddf"
   },
   "closure": 2,
   "loosened": {
@@ -22,11 +23,11 @@
     "LC_MESSAGES": null,
     "LANG": null
   },
-  "cases": 39483,
-  "cases_hash": "f6d3628f6c13d895",
-  "generated": 39551,
+  "cases": 6867,
+  "cases_hash": "09aae410fe8d18d4",
+  "generated": 6880,
   "dropped": 0,
-  "inapplicable": 68,
+  "inapplicable": 13,
   "explored": [],
   "sources": true,
   "runtime": {
@@ -36,9 +37,9 @@
   "invocation": {
     "args": [
       "record",
-      "rust/api-rs",
+      "protocol/identityapi-rs",
       "--inputs",
-      "/tmp/kc-all.jsonl"
+      "/tmp/id-inputs.jsonl"
     ],
     "cwd": "../.."
   }

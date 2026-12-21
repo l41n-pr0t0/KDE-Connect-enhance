@@ -7,17 +7,17 @@ Goal: a Rust KDE Connect protocol core and CLI client, wire-compatible with the 
 
 | Wave | Unit | Original | State |
 | --- | --- | --- | --- |
-| 1 | NetworkPacket (`rust/api-rs`, kotlinx codec in `src/port/kjson/`) | `NetworkPacket.kt`, kotlinx-serialization-json 1.13 | done: gate passed; 39,480/39,483 cases match, 3 accepted (ADR-009) |
-| 1 | Identity, device name, pairing key (`rust/identityapi-rs`) | `DeviceInfo.kt`, `helpers/DeviceHelper.kt`, `PairingHandler.kt` companion | done: gate passed; 6,866/6,867 cases match, 1 accepted (ADR-011) |
-| 1 | LAN discovery and links (`rust/kdeconnect-rs/src/lan.rs`) | `backends/lan/LanLinkProvider.kt`, `LanLink.kt` | done: ported by reading (ADR-010), E2E with desktop 23.08 and Rust-to-Rust v8 |
+| 1 | NetworkPacket (`protocol/api-rs`, kotlinx codec in `src/port/kjson/`) | `NetworkPacket.kt`, kotlinx-serialization-json 1.13 | done: gate passed; 39,480/39,483 cases match, 3 accepted (ADR-009) |
+| 1 | Identity, device name, pairing key (`protocol/identityapi-rs`) | `DeviceInfo.kt`, `helpers/DeviceHelper.kt`, `PairingHandler.kt` companion | done: gate passed; 6,866/6,867 cases match, 1 accepted (ADR-011) |
+| 1 | LAN discovery and links (`desktop/klink/src/lan.rs`) | `backends/lan/LanLinkProvider.kt`, `LanLink.kt` | done: ported by reading (ADR-010), E2E with desktop 23.08 and Rust-to-Rust v8 |
 | 1 | TLS and pairing (`tls.rs`, `config.rs`, `pairing.rs`) | `PairingHandler.kt`, `helpers/security/SslHelper.kt`, `DeviceHelper.kt` | done: state machine unit-tested; pairing both ways E2E |
 | 1 | Ping, battery, clipboard plugins (`plugins.rs`) | `plugins/ping`, `plugins/battery`, `plugins/clipboard` | done: unit-tested and E2E |
 | 1 | CLI client (`core.rs`, `main.rs`) | parts of `Device.kt` | done |
-| 2 | Share file names and receive rules (`rust/shareapi-rs`) | `helpers/FilesHelper.kt`, `plugins/share/SharePlugin.kt` | done: gate passed; 1,809/1,848 cases match, 39 accepted (ADR-012) |
+| 2 | Share file names and receive rules (`protocol/shareapi-rs`) | `helpers/FilesHelper.kt`, `plugins/share/SharePlugin.kt` | done: gate passed; 1,809/1,848 cases match, 39 accepted (ADR-012) |
 | 2 | Payload transfers (`lan.rs`) | `backends/lan/LanLink.kt` | done: ported by reading, E2E both ways |
 | 2 | Share plugin (`share.rs`) | `plugins/share/` jobs | done: files, text and URLs both ways E2E |
-| 3 | SFTP packets, password, storage paths (`rust/sftpapi-rs`) | `plugins/sftp/SftpPlugin.kt`, `SimplePasswordAuthenticator`, `NativeStorageFileSystemFactory` | done: gate passed; 2,469/2,469 cases match |
-| 4 | Notifications, telephony, connectivity rules (`rust/phoneapi-rs`) | `plugins/notifications`, `receivenotifications`, `telephony`, `connectivityreport` | done: gate passed; 5,218/5,218 cases match |
+| 3 | SFTP packets, password, storage paths (`protocol/sftpapi-rs`) | `plugins/sftp/SftpPlugin.kt`, `SimplePasswordAuthenticator`, `NativeStorageFileSystemFactory` | done: gate passed; 2,469/2,469 cases match |
+| 4 | Notifications, telephony, connectivity rules (`protocol/phoneapi-rs`) | `plugins/notifications`, `receivenotifications`, `telephony`, `connectivityreport` | done: gate passed; 5,218/5,218 cases match |
 | 4 | Phone plugins in the client (`more.rs`, `phone.rs`) | the same plugins, `findmyphone`, `findremotedevice` | done: desktop E2E (ADR-014) |
 | 5 | Remote presentation and drawing, computer side (`input.rs`, `overlay.rs`, `present.rs`) | new (ADR-015); desktop `mousepad`, `presenter`, `digitizer` | done: `e2e/presenter.sh` |
 | 5 | Presenter and digitizer, phone side (`present.rs`) | `plugins/presenter`, `plugins/digitizer` | done |
@@ -43,6 +43,6 @@ Android UI, the phone's own SMS/MMS provider and address book (a local store and
 ## How to check a unit
 
 ```sh
-rust-anything diff rust/api-rs
-rust-anything gate rust/api-rs
+rust-anything diff protocol/api-rs
+rust-anything gate protocol/api-rs
 ```

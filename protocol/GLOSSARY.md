@@ -2,7 +2,7 @@
 
 | Original term | Meaning | Rust name |
 | --- | --- | --- |
-| NetworkPacket | One protocol message: type, JSON body, optional payload | `NetworkPacket` (rust/api-rs) |
+| NetworkPacket | One protocol message: type, JSON body, optional payload | `NetworkPacket` (protocol/api-rs) |
 | SerializedPacket | The on-the-wire JSON of a packet: id, type, body, payloadSize, payloadTransferInfo | `kdeconnect_json::WirePacket` |
 | body | The packet's JSON object of fields | `NetworkPacket::body` (`kdeconnect_json::Map`) |
 | Payload | Bytes sent after a packet over a separate TLS socket | `Payload` |
