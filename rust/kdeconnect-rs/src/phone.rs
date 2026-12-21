@@ -320,12 +320,28 @@ impl Notifications {
 
 struct ReceiveNotifications {
     enabled: bool,
+    /// Phone notification id -> desktop popup id, so updates replace and cancels close.
+    popups: HashMap<String, u32>,
 }
 
 impl Default for ReceiveNotifications {
     fn default() -> Self {
-        ReceiveNotifications { enabled: true }
+        ReceiveNotifications { enabled: true, popups: HashMap::new() }
     }
+}
+
+/// `notify-send` arguments for a phone notification: app name, title and body kept apart.
+fn popup_args(np: &NetworkPacket, app: &str, ticker: &str, replace: Option<u32>) -> Vec<String> {
+    let title = np.get_string("title", "");
+    let text = np.get_string("text", "");
+    let (summary, body) = if title.is_empty() { (app.to_string(), ticker.to_string()) } else { (title, text) };
+    let mut a = vec!["-a".into(), app.to_string(), "-i".into(), "smartphone".into(), "-p".into()];
+    if let Some(id) = replace {
+        a.push("-r".into());
+        a.push(id.to_string());
+    }
+    a.extend(["--".into(), summary, body]);
+    a
 }
 
 impl Plugin for ReceiveNotifications {
@@ -342,14 +358,38 @@ impl Plugin for ReceiveNotifications {
         if !self.enabled {
             return Out::default();
         }
+        let key = np.get_string("id", "");
+        if np.get_boolean("isCancel", false) {
+            if let Some(id) = self.popups.remove(&key) {
+                // shortcut: blocking CLI calls per packet; move to zbus if notification bursts lag.
+                let _ = std::process::Command::new("gdbus")
+                    .args(["call", "--session", "--dest", "org.freedesktop.Notifications"])
+                    .args(["--object-path", "/org/freedesktop/Notifications"])
+                    .args(["--method", "org.freedesktop.Notifications.CloseNotification", &id.to_string()])
+                    .output();
+            }
+            return Out::default();
+        }
         match phone::shown(np) {
-            Some(s) => Out::event(format!(
+            Some(s) => {
+                let old = self.popups.get(&key).copied();
+                // Silent = already shown on the phone (backlog on reconnect): only update a popup we own.
+                if !s.silent || old.is_some() {
+                    let out = std::process::Command::new("notify-send")
+                        .args(popup_args(np, &s.app_name, &s.ticker, old))
+                        .output();
+                    if let Some(id) = out.ok().and_then(|o| String::from_utf8_lossy(&o.stdout).trim().parse().ok()) {
+                        self.popups.insert(key, id);
+                    }
+                }
+                Out::event(format!(
                 "notification {device} {} app={} ticker={} silent={}",
                 s.int_id,
                 json(&s.app_name),
                 json(&s.ticker),
                 s.silent
-            )),
+            ))
+            }
             None => Out::default(),
         }
     }
@@ -374,6 +414,22 @@ impl Plugin for ReceiveNotifications {
     }
     fn usage(&self) -> &'static [&'static str] {
         &["receive-notifications on|off"]
+    }
+}
+
+#[cfg(test)]
+mod popup_tests {
+    use super::*;
+
+    #[test]
+    fn popup_keeps_app_title_and_body_apart() {
+        let mut np = NetworkPacket::new(phone::PACKET_TYPE_NOTIFICATION);
+        np.set_string("title", "Ana");
+        np.set_string("text", "hi");
+        let a = popup_args(&np, "WhatsApp", "Ana: hi", Some(7));
+        assert_eq!(a, ["-a", "WhatsApp", "-i", "smartphone", "-p", "-r", "7", "--", "Ana", "hi"]);
+        let bare = NetworkPacket::new(phone::PACKET_TYPE_NOTIFICATION);
+        assert_eq!(popup_args(&bare, "App", "tick", None)[5..], ["--", "App", "tick"]);
     }
 }
 

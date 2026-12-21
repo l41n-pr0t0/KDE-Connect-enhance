@@ -118,5 +118,7 @@ pub fn all() -> Vec<Box<dyn Plugin>> {
     list.extend(crate::browse::plugins());
     list.extend(crate::sound::plugins());
     list.extend(crate::syncplay::plugins());
+    list.extend(crate::display::plugins());
+    list.extend(crate::gamepad::plugins());
     list
 }

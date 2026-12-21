@@ -11,6 +11,8 @@ pub mod control;
 pub mod core;
 pub mod deskphone;
 pub mod discovery;
+pub mod display;
+pub mod gamepad;
 pub mod input;
 pub mod lan;
 pub mod media;

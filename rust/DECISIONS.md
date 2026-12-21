@@ -885,3 +885,21 @@ mpv plays on the computer and is the clock (`syncplay.rs`, JSON IPC socket). Its
 - Devices: one phone and the computer for now. The phone's Stop (in the notification) leaves; the computer keeps playing.
 
 Measured on the S24 with a 30 fps test video: starting 150 ms off, the phone was within ±10 ms after about 2.5 s and then held within about ±30 ms, one frame (mpv reports position per frame). Pause, seek and play from either side reached the other. A YouTube link converged from 166 ms to ~21 ms within a second. The clock offset itself was not checked independently of the phone's own estimate.
+
+
+## ADR-040: Phone or tablet as an extended second monitor via KRdp virtual output
+
+Users want to extend their Linux desktop onto a phone or tablet as an independent workspace (move windows between displays, configure resolution/orientation, drag the mouse straight across), not just mirror the phone screen. On KDE Plasma 6 Wayland, `krdpserver` supports `--virtual-monitor WIDTHxHEIGHT@SCALE --mode AdditionalDisplay --plasma` natively with zero extra daemons or permission dialogs, and `kscreen-doctor` configures position, rotation and scale live.
+
+Decision: `display.rs` manages `krdpserver` as a child process with a generated 12-character password and stable TLS certificate from `~/.local/share/krdpserver/krdp.{crt,key}` when present. Commands: `display-start`, `display-layout`, `display-stop`, and `display-status` (JSON state line). A watcher thread polls `kscreen-doctor -o` for the new `Virtual-*` output and applies the requested position (`left`, `right`, `above`, `below` relative to the primary output's logical geometry, accounting for scale and rotated axes) and orientation (`none`, `left`, `right`, `inverted`). Changing layout while connected runs `kscreen-doctor` live without dropping the session. Dropping the plugin stops `krdpserver`.
+
+Desktop UI (`SecondMonitorPage.qml`) exposes tablet/phone resolution presets, custom width/height/scale, quality slider, orientation and position controls, copyable host/port/user/password, and a one-tap `share-url` button to send the `rdp://` link to the paired phone. Checked against `wlfreerdp` on Plasma 6.8.4 (KWin created `Virtual-1280x720@1` at `2048,0` beside `eDP-1`).
+
+
+## ADR-041: Android phone as a standard Linux virtual gamepad (multiple simultaneous controllers)
+
+Users want to turn one or more Android phones into standard Linux game controllers (on-screen analog sticks, configurable ABXY, D-pad, shoulder buttons, and analog triggers), all usable at the same time.
+
+Decision: `gamepad.rs` handles `kdeconnect.rustconnect.gamepad` packets using `evdev::uinput::VirtualDevice`. Each phone device ID gets its own independent virtual gamepad named `Rust-connect Gamepad (<name>)` in the lowest free player slot (P1, P2, …), exposing standard Linux evdev axes (`ABS_X`, `ABS_Y`, `ABS_RX`, `ABS_RY` in `-32767..=32767`, `ABS_Z`, `ABS_RZ` triggers in `0..=255`, `ABS_HAT0X`/`ABS_HAT0Y` D-pad in `-1..=1`) and buttons (`BTN_SOUTH`/`EAST`/`WEST`/`NORTH`, `BTN_TL`/`TR`/`TL2`/`TR2`, `BTN_SELECT`, `BTN_START`, `BTN_MODE`, `BTN_THUMBL`/`THUMBR`). Disconnecting a phone, sending `close: true`, or running `ctl gamepad-disconnect <device>` destroys that controller cleanly. `ctl gamepad-list` reports all active controllers for the desktop app's Gamepads page.
+
+On Android, `GamepadPlugin` + `GamepadActivity` (Compose, landscape immersive, true-black AMOLED matching ADR-037) tracks multi-touch pointers independently so dual sticks, triggers, D-pad, and ABXY all work simultaneously, with configurable ABXY layout (Xbox / Nintendo swap), D-pad visibility, button scale, and haptics persisted in `SharedPreferences`.

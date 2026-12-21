@@ -3,12 +3,12 @@
     "KPlugin": {
         "Authors": [{ "Name": "l41n-pr0t0" }],
         "Category": "System Information",
-        "Description": "Your phone at a glance: battery, ping, find, clipboard, files, media, and mirroring or the camera while it is plugged in",
+        "Description": "Your phone and computer as one: devices, send files & folders, remote input, run commands, find phone, media, mirroring, sound routing, and sync play",
         "Icon": "rust-connect",
         "Id": "io.github.l41n_pr0t0.rustconnect",
         "License": "GPL-2.0-or-later",
         "Name": "Rust-connect",
-        "Version": "1.0",
+        "Version": "2.0",
         "Website": "https://github.com/l41n-pr0t0/KDE-Connect-enhance"
     },
     "X-Plasma-API-Minimum-Version": "6.0"

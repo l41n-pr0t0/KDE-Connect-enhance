@@ -37,7 +37,7 @@ index befd003b..d417af07 100644
          exceptionFormat = TestExceptionFormat.FULL
      }
 diff --git a/src/main/AndroidManifest.xml b/src/main/AndroidManifest.xml
-index dd58a5c7..ad2a5719 100644
+index dd58a5c7..8ac3ec54 100644
 --- a/src/main/AndroidManifest.xml
 +++ b/src/main/AndroidManifest.xml
 @@ -33,6 +33,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
@@ -218,6 +218,26 @@ index dd58a5c7..ad2a5719 100644
          <activity android:name="org.kde.kdeconnect.plugins.runcommand.RunCommandUrlActivity"
              android:exported="true">
              <intent-filter>
+@@ -421,6 +541,19 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
+                 android:value="org.kde.kdeconnect.ui.MainActivity" />
+         </activity>
+ 
++        <activity
++            android:name="org.kde.kdeconnect.plugins.gamepad.GamepadActivity"
++            android:configChanges="orientation|screenSize"
++            android:label="Game controller"
++            android:screenOrientation="sensorLandscape"
++            android:exported="false"
++            android:launchMode="singleTop"
++            android:parentActivityName="org.kde.kdeconnect.ui.MainActivity">
++            <meta-data
++                android:name="android.support.PARENT_ACTIVITY"
++                android:value="org.kde.kdeconnect.ui.MainActivity" />
++        </activity>
++
+         <activity
+             android:name="org.kde.kdeconnect.ui.TrustedNetworksActivity"
+             android:label="@string/trusted_networks"
 diff --git a/src/main/java/org/kde/kdeconnect/BackgroundService.kt b/src/main/java/org/kde/kdeconnect/BackgroundService.kt
 index bc00e623..b8e2e01d 100644
 --- a/src/main/java/org/kde/kdeconnect/BackgroundService.kt
@@ -1163,6 +1183,892 @@ index 14e69cd9..cee8daeb 100644
              device.sendPacket(NetworkPacket(FindMyPhonePlugin.PACKET_TYPE_FINDMYPHONE_REQUEST))
          }
      )
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/gamepad/GamepadActivity.kt b/src/main/java/org/kde/kdeconnect/plugins/gamepad/GamepadActivity.kt
+new file mode 100644
+index 00000000..38ce4fd2
+--- /dev/null
++++ b/src/main/java/org/kde/kdeconnect/plugins/gamepad/GamepadActivity.kt
+@@ -0,0 +1,799 @@
++/*
++ * SPDX-FileCopyrightText: 2026 l41n-pr0t0
++ *
++ * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
++ */
++
++package org.kde.kdeconnect.plugins.gamepad
++
++import android.content.Context
++import android.content.pm.ActivityInfo
++import android.os.Bundle
++import android.os.SystemClock
++import android.view.HapticFeedbackConstants
++import android.view.WindowManager
++import androidx.activity.compose.setContent
++import androidx.appcompat.app.AppCompatActivity
++import androidx.compose.animation.AnimatedVisibility
++import androidx.compose.animation.fadeIn
++import androidx.compose.animation.fadeOut
++import androidx.compose.foundation.BorderStroke
++import androidx.compose.foundation.Canvas
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxHeight
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.safeDrawingPadding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.shape.CircleShape
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.Icon
++import androidx.compose.material3.IconButton
++import androidx.compose.material3.Surface
++import androidx.compose.material3.Switch
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableFloatStateOf
++import androidx.compose.runtime.mutableIntStateOf
++import androidx.compose.runtime.mutableStateMapOf
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.drawscope.Stroke
++import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.platform.LocalView
++import androidx.compose.ui.res.painterResource
++import androidx.compose.ui.text.font.FontFamily
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.unit.Dp
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
++import androidx.core.content.edit
++import androidx.core.view.WindowCompat
++import androidx.core.view.WindowInsetsCompat
++import androidx.core.view.WindowInsetsControllerCompat
++import org.json.JSONObject
++import org.kde.kdeconnect.KdeConnect
++import org.kde.kdeconnect.ui.compose.KdeTheme
++import org.kde.kdeconnect.ui.compose.rcAccent
++import org.kde.kdeconnect_tp.R
++import kotlin.math.abs
++import kotlin.math.hypot
++import kotlin.math.roundToInt
++
++/**
++ * Rust-connect virtual gamepad (ADR-041): landscape true-black AMOLED multi-touch controller
++ * with dual analog sticks, D-pad, configurable ABXY buttons, shoulder buttons and analog triggers.
++ */
++class GamepadActivity : AppCompatActivity() {
++    private var plugin: GamepadPlugin? = null
++    private var lastAnalogSentMs = 0L
++
++    private var swapAb by mutableStateOf(false)
++    private var swapXy by mutableStateOf(false)
++    private var showDpad by mutableStateOf(true)
++    private var showRightStick by mutableStateOf(true)
++    private var haptics by mutableStateOf(true)
++    private var controlScale by mutableFloatStateOf(1.0f)
++    private var settingsOpen by mutableStateOf(false)
++
++    private var lx by mutableFloatStateOf(0f)
++    private var ly by mutableFloatStateOf(0f)
++    private var rx by mutableFloatStateOf(0f)
++    private var ry by mutableFloatStateOf(0f)
++    private var lt by mutableFloatStateOf(0f)
++    private var rt by mutableFloatStateOf(0f)
++    private var dx by mutableIntStateOf(0)
++    private var dy by mutableIntStateOf(0)
++    private val buttons = mutableStateMapOf<String, Boolean>()
++
++    override fun onCreate(savedInstanceState: Bundle?) {
++        super.onCreate(savedInstanceState)
++        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
++        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
++        WindowCompat.setDecorFitsSystemWindows(window, false)
++        WindowInsetsControllerCompat(window, window.decorView).apply {
++            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
++            hide(WindowInsetsCompat.Type.systemBars())
++        }
++
++        val devId = intent.getStringExtra(EXTRA_DEVICE_ID)
++        plugin = KdeConnect.getInstance().getDevicePlugin<GamepadPlugin>(devId)
++        if (plugin == null) {
++            finish()
++            return
++        }
++
++        val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
++        swapAb = prefs.getBoolean("swap_ab", false)
++        swapXy = prefs.getBoolean("swap_xy", false)
++        showDpad = prefs.getBoolean("show_dpad", true)
++        showRightStick = prefs.getBoolean("show_rstick", true)
++        haptics = prefs.getBoolean("haptics", true)
++        controlScale = prefs.getFloat("scale", 1.0f)
++
++        // Announce the controller right away so Linux creates the virtual gamepad immediately.
++        pushState(force = true)
++
++        setContent {
++            KdeTheme(context = this) {
++                GamepadScreen(
++                    deviceName = plugin?.device?.name ?: "Computer",
++                    onExit = { finish() },
++                )
++            }
++        }
++    }
++
++    override fun onDestroy() {
++        plugin?.sendClose()
++        super.onDestroy()
++    }
++
++    private fun savePrefs() {
++        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
++            putBoolean("swap_ab", swapAb)
++            putBoolean("swap_xy", swapXy)
++            putBoolean("show_dpad", showDpad)
++            putBoolean("show_rstick", showRightStick)
++            putBoolean("haptics", haptics)
++            putFloat("scale", controlScale)
++        }
++    }
++
++    private fun pushState(force: Boolean) {
++        val now = SystemClock.uptimeMillis()
++        if (!force && now - lastAnalogSentMs < 16L) return
++        lastAnalogSentMs = now
++        val obj = JSONObject()
++        for ((k, v) in buttons) obj.put(k, v)
++        plugin?.sendState(
++            lx = lx.toDouble(),
++            ly = ly.toDouble(),
++            rx = rx.toDouble(),
++            ry = ry.toDouble(),
++            lt = lt.toDouble(),
++            rt = rt.toDouble(),
++            dx = dx,
++            dy = dy,
++            buttonsJson = obj.toString(),
++        )
++    }
++
++    private fun setButton(name: String, pressed: Boolean, view: android.view.View?) {
++        if (buttons[name] == pressed) return
++        buttons[name] = pressed
++        if (pressed && haptics) view?.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
++        pushState(force = true)
++    }
++
++    @Composable
++    private fun GamepadScreen(deviceName: String, onExit: () -> Unit) {
++        val accent = rcAccent()
++        val view = LocalView.current
++        val surfaceColor = Color(0xFF0C0C0E)
++        val borderColor = Color(0xFF282830)
++
++        DisposableEffect(Unit) {
++            onDispose {
++                lx = 0f; ly = 0f; rx = 0f; ry = 0f; lt = 0f; rt = 0f; dx = 0; dy = 0
++                buttons.clear()
++            }
++        }
++
++        val scale = controlScale.coerceIn(0.8f, 1.25f)
++
++        Box(
++            modifier = Modifier
++                .fillMaxSize()
++                .background(Color.Black)
++                .safeDrawingPadding()
++                .padding(horizontal = 14.dp, vertical = 10.dp),
++        ) {
++            Column(modifier = Modifier.fillMaxSize()) {
++                // Top shoulder + analog trigger row
++                Row(
++                    modifier = Modifier.fillMaxWidth(),
++                    horizontalArrangement = Arrangement.SpaceBetween,
++                    verticalAlignment = Alignment.CenterVertically,
++                ) {
++                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
++                        TriggerPad(
++                            label = "LT",
++                            value = lt,
++                            accent = accent,
++                            width = (86 * scale).dp,
++                            height = (42 * scale).dp,
++                            onValue = { v ->
++                                lt = v
++                                pushState(force = v == 0f || v == 1f)
++                            },
++                        )
++                        HoldButton(
++                            label = "LB",
++                            pressed = buttons["lb"] == true,
++                            accent = accent,
++                            width = (74 * scale).dp,
++                            height = (42 * scale).dp,
++                            shape = RoundedCornerShape(14.dp),
++                            onChanged = { setButton("lb", it, view) },
++                        )
++                    }
++
++                    // Center status + Exit + Settings
++                    Row(
++                        horizontalArrangement = Arrangement.spacedBy(6.dp),
++                        verticalAlignment = Alignment.CenterVertically,
++                    ) {
++                        Text(
++                            text = deviceName,
++                            color = Color(0xFF8E8E96),
++                            fontSize = 11.sp,
++                            fontFamily = FontFamily.Monospace,
++                        )
++                        IconButton(onClick = { settingsOpen = !settingsOpen }, modifier = Modifier.size(36.dp)) {
++                            Icon(
++                                painter = painterResource(R.drawable.ic_settings_24dp),
++                                contentDescription = "Configure controller",
++                                tint = if (settingsOpen) accent else Color.White,
++                            )
++                        }
++                        Surface(
++                            shape = RoundedCornerShape(12.dp),
++                            color = surfaceColor,
++                            border = BorderStroke(1.dp, borderColor),
++                            modifier = Modifier.clickable { onExit() },
++                        ) {
++                            Text(
++                                text = "Exit",
++                                color = Color.White,
++                                fontSize = 11.sp,
++                                fontWeight = FontWeight.SemiBold,
++                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
++                            )
++                        }
++                    }
++
++                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
++                        HoldButton(
++                            label = "RB",
++                            pressed = buttons["rb"] == true,
++                            accent = accent,
++                            width = (74 * scale).dp,
++                            height = (42 * scale).dp,
++                            shape = RoundedCornerShape(14.dp),
++                            onChanged = { setButton("rb", it, view) },
++                        )
++                        TriggerPad(
++                            label = "RT",
++                            value = rt,
++                            accent = accent,
++                            width = (86 * scale).dp,
++                            height = (42 * scale).dp,
++                            onValue = { v ->
++                                rt = v
++                                pushState(force = v == 0f || v == 1f)
++                            },
++                        )
++                    }
++                }
++
++                Spacer(modifier = Modifier.height(6.dp))
++
++                // Main play area
++                Row(
++                    modifier = Modifier
++                        .fillMaxWidth()
++                        .weight(1f),
++                    horizontalArrangement = Arrangement.SpaceBetween,
++                    verticalAlignment = Alignment.CenterVertically,
++                ) {
++                    // Left side: Left Stick + optional D-pad
++                    Column(
++                        modifier = Modifier.fillMaxHeight(),
++                        verticalArrangement = Arrangement.SpaceEvenly,
++                        horizontalAlignment = Alignment.CenterHorizontally,
++                    ) {
++                        AnalogStick(
++                            size = (138 * scale).dp,
++                            accent = accent,
++                            x = lx,
++                            y = ly,
++                            onMove = { nx, ny ->
++                                lx = nx
++                                ly = ny
++                                pushState(force = nx == 0f && ny == 0f)
++                            },
++                        )
++                        if (showDpad) {
++                            DpadCluster(
++                                size = (118 * scale).dp,
++                                accent = accent,
++                                dx = dx,
++                                dy = dy,
++                                onChanged = { ndx, ndy ->
++                                    if (ndx != dx || ndy != dy) {
++                                        dx = ndx
++                                        dy = ndy
++                                        if ((ndx != 0 || ndy != 0) && haptics) {
++                                            view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
++                                        }
++                                        pushState(force = true)
++                                    }
++                                },
++                            )
++                        }
++                    }
++
++                    // Center controls: Back / Home / Start + L3 / R3
++                    Column(
++                        horizontalAlignment = Alignment.CenterHorizontally,
++                        verticalArrangement = Arrangement.spacedBy(12.dp),
++                    ) {
++                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
++                            HoldButton(
++                                label = "SELECT",
++                                pressed = buttons["select"] == true,
++                                accent = accent,
++                                width = 68.dp,
++                                height = 34.dp,
++                                shape = RoundedCornerShape(17.dp),
++                                fontSize = 9,
++                                onChanged = { setButton("select", it, view) },
++                            )
++                            HoldButton(
++                                label = "HOME",
++                                pressed = buttons["guide"] == true,
++                                accent = accent,
++                                width = 56.dp,
++                                height = 34.dp,
++                                shape = RoundedCornerShape(17.dp),
++                                fontSize = 9,
++                                onChanged = { setButton("guide", it, view) },
++                            )
++                            HoldButton(
++                                label = "START",
++                                pressed = buttons["start"] == true,
++                                accent = accent,
++                                width = 68.dp,
++                                height = 34.dp,
++                                shape = RoundedCornerShape(17.dp),
++                                fontSize = 9,
++                                onChanged = { setButton("start", it, view) },
++                            )
++                        }
++                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
++                            HoldButton(
++                                label = "L3",
++                                pressed = buttons["ls"] == true,
++                                accent = accent,
++                                width = 46.dp,
++                                height = 30.dp,
++                                shape = RoundedCornerShape(12.dp),
++                                fontSize = 10,
++                                onChanged = { setButton("ls", it, view) },
++                            )
++                            HoldButton(
++                                label = "R3",
++                                pressed = buttons["rs"] == true,
++                                accent = accent,
++                                width = 46.dp,
++                                height = 30.dp,
++                                shape = RoundedCornerShape(12.dp),
++                                fontSize = 10,
++                                onChanged = { setButton("rs", it, view) },
++                            )
++                        }
++                    }
++
++                    // Right side: ABXY diamond + optional Right Stick
++                    Column(
++                        modifier = Modifier.fillMaxHeight(),
++                        verticalArrangement = Arrangement.SpaceEvenly,
++                        horizontalAlignment = Alignment.CenterHorizontally,
++                    ) {
++                        AbxyCluster(
++                            buttonSize = (54 * scale).dp,
++                            accent = accent,
++                            swapAb = swapAb,
++                            swapXy = swapXy,
++                            buttons = buttons,
++                            onButton = { name, down -> setButton(name, down, view) },
++                        )
++                        if (showRightStick) {
++                            AnalogStick(
++                                size = (126 * scale).dp,
++                                accent = accent,
++                                x = rx,
++                                y = ry,
++                                onMove = { nx, ny ->
++                                    rx = nx
++                                    ry = ny
++                                    pushState(force = nx == 0f && ny == 0f)
++                                },
++                            )
++                        }
++                    }
++                }
++            }
++
++            // Config overlay (ABXY swap, layout toggles, scale, haptics)
++            AnimatedVisibility(
++                visible = settingsOpen,
++                enter = fadeIn(),
++                exit = fadeOut(),
++                modifier = Modifier.align(Alignment.Center),
++            ) {
++                Surface(
++                    shape = RoundedCornerShape(22.dp),
++                    color = Color(0xF00E0E12),
++                    border = BorderStroke(1.dp, borderColor),
++                    modifier = Modifier.width(340.dp),
++                ) {
++                    Column(
++                        modifier = Modifier.padding(18.dp),
++                        verticalArrangement = Arrangement.spacedBy(10.dp),
++                    ) {
++                        Text(
++                            text = "CONTROLLER LAYOUT",
++                            color = Color(0xFF8E8E96),
++                            fontFamily = FontFamily.Monospace,
++                            fontSize = 11.sp,
++                        )
++                        ToggleRow("Swap A ↔ B (Nintendo)", swapAb) {
++                            swapAb = it; savePrefs()
++                        }
++                        ToggleRow("Swap X ↔ Y", swapXy) {
++                            swapXy = it; savePrefs()
++                        }
++                        ToggleRow("Show D-pad", showDpad) {
++                            showDpad = it; savePrefs()
++                        }
++                        ToggleRow("Show right analog stick", showRightStick) {
++                            showRightStick = it; savePrefs()
++                        }
++                        ToggleRow("Haptic feedback", haptics) {
++                            haptics = it; savePrefs()
++                        }
++                        Row(
++                            modifier = Modifier.fillMaxWidth(),
++                            horizontalArrangement = Arrangement.spacedBy(8.dp),
++                            verticalAlignment = Alignment.CenterVertically,
++                        ) {
++                            Text("Size", color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
++                            for (opt in listOf(0.85f to "S", 1.0f to "M", 1.15f to "L")) {
++                                val sel = abs(controlScale - opt.first) < 0.05f
++                                Surface(
++                                    shape = RoundedCornerShape(10.dp),
++                                    color = if (sel) accent.copy(alpha = 0.25f) else surfaceColor,
++                                    border = BorderStroke(1.dp, if (sel) accent else borderColor),
++                                    modifier = Modifier.clickable {
++                                        controlScale = opt.first; savePrefs()
++                                    },
++                                ) {
++                                    Text(
++                                        text = opt.second,
++                                        color = Color.White,
++                                        fontWeight = FontWeight.Bold,
++                                        fontSize = 12.sp,
++                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
++                                    )
++                                }
++                            }
++                        }
++                        Spacer(modifier = Modifier.height(2.dp))
++                        Surface(
++                            shape = RoundedCornerShape(16.dp),
++                            color = Color.White,
++                            modifier = Modifier
++                                .fillMaxWidth()
++                                .clickable { settingsOpen = false },
++                        ) {
++                            Box(
++                                modifier = Modifier.padding(vertical = 10.dp),
++                                contentAlignment = Alignment.Center,
++                            ) {
++                                Text("Done", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 13.sp)
++                            }
++                        }
++                    }
++                }
++            }
++        }
++    }
++
++    @Composable
++    private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
++        Row(
++            modifier = Modifier.fillMaxWidth(),
++            verticalAlignment = Alignment.CenterVertically,
++        ) {
++            Text(label, color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
++            Switch(checked = checked, onCheckedChange = onChange)
++        }
++    }
++
++    @Composable
++    private fun HoldButton(
++        label: String,
++        pressed: Boolean,
++        accent: Color,
++        width: Dp,
++        height: Dp,
++        shape: RoundedCornerShape,
++        fontSize: Int = 13,
++        onChanged: (Boolean) -> Unit,
++    ) {
++        Box(
++            contentAlignment = Alignment.Center,
++            modifier = Modifier
++                .size(width = width, height = height)
++                .clip(shape)
++                .background(if (pressed) accent.copy(alpha = 0.28f) else Color(0xFF0E0E12))
++                .border(1.dp, if (pressed) accent else Color(0xFF2D2D36), shape)
++                .pointerInput(label) {
++                    awaitPointerEventScope {
++                        while (true) {
++                            val ev = awaitPointerEvent()
++                            val down = ev.changes.any { it.pressed }
++                            onChanged(down)
++                        }
++                    }
++                },
++        ) {
++            Text(
++                text = label,
++                color = if (pressed) Color.White else Color(0xFFE4E4E7),
++                fontSize = fontSize.sp,
++                fontWeight = FontWeight.Bold,
++            )
++        }
++    }
++
++    @Composable
++    private fun TriggerPad(
++        label: String,
++        value: Float,
++        accent: Color,
++        width: Dp,
++        height: Dp,
++        onValue: (Float) -> Unit,
++    ) {
++        val active = value > 0.05f
++        Box(
++            contentAlignment = Alignment.Center,
++            modifier = Modifier
++                .size(width = width, height = height)
++                .clip(RoundedCornerShape(14.dp))
++                .background(if (active) accent.copy(alpha = 0.14f + 0.35f * value) else Color(0xFF0E0E12))
++                .border(1.dp, if (active) accent else Color(0xFF2D2D36), RoundedCornerShape(14.dp))
++                .pointerInput(label) {
++                    awaitPointerEventScope {
++                        while (true) {
++                            val ev = awaitPointerEvent()
++                            val p = ev.changes.firstOrNull { it.pressed }
++                            if (p == null) {
++                                onValue(0f)
++                            } else {
++                                // Pressure ramps across the pad height or full pull at bottom/press
++                                val frac = (p.position.y / size.height.coerceAtLeast(1)).coerceIn(0.35f, 1f)
++                                onValue(frac)
++                                p.consume()
++                            }
++                        }
++                    }
++                },
++        ) {
++            Text(
++                text = if (active) "$label ${(value * 100).roundToInt()}%" else label,
++                color = Color.White,
++                fontSize = 11.sp,
++                fontWeight = FontWeight.Bold,
++            )
++        }
++    }
++
++    @Composable
++    private fun AnalogStick(
++        size: Dp,
++        accent: Color,
++        x: Float,
++        y: Float,
++        onMove: (Float, Float) -> Unit,
++    ) {
++        val active = x != 0f || y != 0f
++        Canvas(
++            modifier = Modifier
++                .size(size)
++                .pointerInput(Unit) {
++                    awaitPointerEventScope {
++                        var trackedId: Long? = null
++                        while (true) {
++                            val ev = awaitPointerEvent()
++                            val cx = this.size.width / 2f
++                            val cy = this.size.height / 2f
++                            val maxR = (cx.coerceAtMost(cy) * 0.72f).coerceAtLeast(1f)
++
++                            val change = if (trackedId != null) {
++                                ev.changes.firstOrNull { it.id.value == trackedId }
++                            } else {
++                                ev.changes.firstOrNull { it.pressed }
++                            }
++
++                            if (change == null || !change.pressed) {
++                                trackedId = null
++                                onMove(0f, 0f)
++                            } else {
++                                trackedId = change.id.value
++                                val dxRaw = change.position.x - cx
++                                val dyRaw = change.position.y - cy
++                                val dist = hypot(dxRaw, dyRaw)
++                                val scale = if (dist > maxR) maxR / dist else 1f
++                                var nx = (dxRaw * scale) / maxR
++                                var ny = (dyRaw * scale) / maxR
++                                // Small center deadzone so sticks rest cleanly at 0
++                                if (hypot(nx, ny) < 0.08f) {
++                                    nx = 0f; ny = 0f
++                                }
++                                onMove(nx, ny)
++                                change.consume()
++                            }
++                        }
++                    }
++                },
++        ) {
++            val r = this.size.minDimension / 2f
++            val center = Offset(this.size.width / 2f, this.size.height / 2f)
++            drawCircle(color = Color(0xFF0C0C10), radius = r - 2f, center = center)
++            drawCircle(
++                color = if (active) accent else Color(0xFF2B2B34),
++                radius = r - 2f,
++                center = center,
++                style = Stroke(width = if (active) 3f else 2f),
++            )
++            val travel = r * 0.56f
++            val knob = Offset(center.x + x * travel, center.y + y * travel)
++            drawCircle(color = if (active) accent.copy(alpha = 0.25f) else Color(0xFF1D1D24), radius = r * 0.42f, center = knob)
++            drawCircle(
++                color = if (active) accent else Color(0xFF52525E),
++                radius = r * 0.42f,
++                center = knob,
++                style = Stroke(width = 2.5f),
++            )
++        }
++    }
++
++    @Composable
++    private fun DpadCluster(
++        size: Dp,
++        accent: Color,
++        dx: Int,
++        dy: Int,
++        onChanged: (Int, Int) -> Unit,
++    ) {
++        Canvas(
++            modifier = Modifier
++                .size(size)
++                .pointerInput(Unit) {
++                    awaitPointerEventScope {
++                        while (true) {
++                            val ev = awaitPointerEvent()
++                            val p = ev.changes.firstOrNull { it.pressed }
++                            if (p == null) {
++                                onChanged(0, 0)
++                            } else {
++                                val cx = this.size.width / 2f
++                                val cy = this.size.height / 2f
++                                val rx = (p.position.x - cx) / cx.coerceAtLeast(1f)
++                                val ry = (p.position.y - cy) / cy.coerceAtLeast(1f)
++                                val ndx = when { rx < -0.28f -> -1; rx > 0.28f -> 1; else -> 0 }
++                                val ndy = when { ry < -0.28f -> -1; ry > 0.28f -> 1; else -> 0 }
++                                onChanged(ndx, ndy)
++                                p.consume()
++                            }
++                        }
++                    }
++                },
++        ) {
++            val w = this.size.width
++            val h = this.size.height
++            val arm = w * 0.34f
++            val off = (w - arm) / 2f
++            drawRect(color = Color(0xFF0E0E12), topLeft = Offset(off, 0f), size = androidx.compose.ui.geometry.Size(arm, h))
++            drawRect(color = Color(0xFF0E0E12), topLeft = Offset(0f, off), size = androidx.compose.ui.geometry.Size(w, arm))
++            if (dy < 0) drawRect(color = accent.copy(alpha = 0.45f), topLeft = Offset(off, 0f), size = androidx.compose.ui.geometry.Size(arm, h * 0.35f))
++            if (dy > 0) drawRect(color = accent.copy(alpha = 0.45f), topLeft = Offset(off, h * 0.65f), size = androidx.compose.ui.geometry.Size(arm, h * 0.35f))
++            if (dx < 0) drawRect(color = accent.copy(alpha = 0.45f), topLeft = Offset(0f, off), size = androidx.compose.ui.geometry.Size(w * 0.35f, arm))
++            if (dx > 0) drawRect(color = accent.copy(alpha = 0.45f), topLeft = Offset(w * 0.65f, off), size = androidx.compose.ui.geometry.Size(w * 0.35f, arm))
++            drawRect(color = Color(0xFF2D2D36), topLeft = Offset(off, 0f), size = androidx.compose.ui.geometry.Size(arm, h), style = Stroke(width = 2f))
++            drawRect(color = Color(0xFF2D2D36), topLeft = Offset(0f, off), size = androidx.compose.ui.geometry.Size(w, arm), style = Stroke(width = 2f))
++        }
++    }
++
++    @Composable
++    private fun AbxyCluster(
++        buttonSize: Dp,
++        accent: Color,
++        swapAb: Boolean,
++        swapXy: Boolean,
++        buttons: Map<String, Boolean>,
++        onButton: (String, Boolean) -> Unit,
++    ) {
++        val topKey = if (swapXy) "x" else "y"
++        val topLabel = if (swapXy) "X" else "Y"
++        val leftKey = if (swapXy) "y" else "x"
++        val leftLabel = if (swapXy) "Y" else "X"
++        val rightKey = if (swapAb) "a" else "b"
++        val rightLabel = if (swapAb) "A" else "B"
++        val botKey = if (swapAb) "b" else "a"
++        val botLabel = if (swapAb) "B" else "A"
++
++        Column(
++            horizontalAlignment = Alignment.CenterHorizontally,
++            verticalArrangement = Arrangement.spacedBy(2.dp),
++        ) {
++            FaceButton(topLabel, topKey, buttons[topKey] == true, accent, buttonSize, onButton)
++            Row(horizontalArrangement = Arrangement.spacedBy(buttonSize * 0.85f)) {
++                FaceButton(leftLabel, leftKey, buttons[leftKey] == true, accent, buttonSize, onButton)
++                FaceButton(rightLabel, rightKey, buttons[rightKey] == true, accent, buttonSize, onButton)
++            }
++            FaceButton(botLabel, botKey, buttons[botKey] == true, accent, buttonSize, onButton)
++        }
++    }
++
++    @Composable
++    private fun FaceButton(
++        label: String,
++        key: String,
++        pressed: Boolean,
++        accent: Color,
++        size: Dp,
++        onButton: (String, Boolean) -> Unit,
++    ) {
++        Box(
++            contentAlignment = Alignment.Center,
++            modifier = Modifier
++                .size(size)
++                .clip(CircleShape)
++                .background(if (pressed) accent.copy(alpha = 0.35f) else Color(0xFF0E0E12))
++                .border(1.5.dp, if (pressed) accent else Color(0xFF34343F), CircleShape)
++                .pointerInput(key) {
++                    awaitPointerEventScope {
++                        while (true) {
++                            val ev = awaitPointerEvent()
++                            onButton(key, ev.changes.any { it.pressed })
++                        }
++                    }
++                },
++        ) {
++            Text(
++                text = label,
++                color = if (pressed) Color.White else Color(0xFFF4F4F5),
++                fontSize = 18.sp,
++                fontWeight = FontWeight.Bold,
++            )
++        }
++    }
++
++    companion object {
++        const val EXTRA_DEVICE_ID = "deviceId"
++        private const val PREFS = "rc_gamepad"
++    }
++}
+diff --git a/src/main/java/org/kde/kdeconnect/plugins/gamepad/GamepadPlugin.kt b/src/main/java/org/kde/kdeconnect/plugins/gamepad/GamepadPlugin.kt
+new file mode 100644
+index 00000000..5b019e3f
+--- /dev/null
++++ b/src/main/java/org/kde/kdeconnect/plugins/gamepad/GamepadPlugin.kt
+@@ -0,0 +1,75 @@
++/*
++ * SPDX-FileCopyrightText: 2026 l41n-pr0t0
++ *
++ * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
++ */
++
++package org.kde.kdeconnect.plugins.gamepad
++
++import android.content.Intent
++import org.kde.kdeconnect.NetworkPacket
++import org.kde.kdeconnect.plugins.Plugin
++import org.kde.kdeconnect.plugins.PluginFactory.LoadablePlugin
++import org.kde.kdeconnect_tp.R
++
++/**
++ * Rust-connect: turns this phone into a standard Linux virtual gamepad over /dev/uinput
++ * (multiple phones can connect simultaneously as Player 1, Player 2, ...). ADR-041.
++ */
++@LoadablePlugin
++class GamepadPlugin : Plugin() {
++    override val displayName: String
++        get() = "Game controller"
++
++    override val description: String
++        get() = "Use this phone as a wireless Linux gamepad (analog sticks, ABXY, D-pad, shoulders and triggers)"
++
++    override val isEnabledByDefault: Boolean = true
++
++    override val supportedPacketTypes: Array<String> = emptyArray()
++    override val outgoingPacketTypes: Array<String> = arrayOf(PACKET_TYPE_GAMEPAD)
++
++    override fun onPacketReceived(np: NetworkPacket): Boolean = false
++
++    override fun getUiButtons(): List<PluginUiButton> = listOf(
++        PluginUiButton("Game controller", R.drawable.ic_gamepad_24) { parentActivity ->
++            val intent = Intent(parentActivity, GamepadActivity::class.java)
++            intent.putExtra(GamepadActivity.EXTRA_DEVICE_ID, device.deviceId)
++            parentActivity.startActivity(intent)
++        }
++    )
++
++    fun sendState(
++        lx: Double,
++        ly: Double,
++        rx: Double,
++        ry: Double,
++        lt: Double,
++        rt: Double,
++        dx: Int,
++        dy: Int,
++        buttonsJson: String,
++    ) {
++        val np = NetworkPacket(PACKET_TYPE_GAMEPAD)
++        np["lx"] = lx
++        np["ly"] = ly
++        np["rx"] = rx
++        np["ry"] = ry
++        np["lt"] = lt
++        np["rt"] = rt
++        np["dx"] = dx
++        np["dy"] = dy
++        np["buttons"] = buttonsJson
++        device.sendPacket(np)
++    }
++
++    fun sendClose() {
++        val np = NetworkPacket(PACKET_TYPE_GAMEPAD)
++        np["close"] = true
++        device.sendPacket(np)
++    }
++
++    companion object {
++        const val PACKET_TYPE_GAMEPAD = "kdeconnect.rustconnect.gamepad"
++    }
++}
 diff --git a/src/main/java/org/kde/kdeconnect/plugins/mousepad/ComposeSendActivity.kt b/src/main/java/org/kde/kdeconnect/plugins/mousepad/ComposeSendActivity.kt
 index 825704d1..8a4c798e 100644
 --- a/src/main/java/org/kde/kdeconnect/plugins/mousepad/ComposeSendActivity.kt
@@ -6762,6 +7668,22 @@ index 3e7c8400..2872acfa 100644
  @KdeThemePreviews
  @Composable
  private fun PreviewCompose() {
+diff --git a/src/main/res/drawable/ic_gamepad_24.xml b/src/main/res/drawable/ic_gamepad_24.xml
+new file mode 100644
+index 00000000..46346121
+--- /dev/null
++++ b/src/main/res/drawable/ic_gamepad_24.xml
+@@ -0,0 +1,10 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24"
++    android:tint="?attr/colorControlNormal">
++    <path
++        android:fillColor="@android:color/white"
++        android:pathData="M21.58,16.09l-1.09,-7.66C20.21,6.46 18.52,5 16.53,5H7.47C5.48,5 3.79,6.46 3.51,8.43l-1.09,7.66C2.2,17.63 3.39,19 4.94,19c0.68,0 1.32,-0.27 1.8,-0.75L9,16h6l2.25,2.25c0.48,0.48 1.13,0.75 1.8,0.75C20.61,19 21.8,17.63 21.58,16.09zM11,11H9v2H8v-2H6v-1h2V8h1v2h2V11zM15,10c-0.55,0 -1,-0.45 -1,-1s0.45,-1 1,-1s1,0.45 1,1S15.55,10 15,10zM17,13c-0.55,0 -1,-0.45 -1,-1s0.45,-1 1,-1s1,0.45 1,1S17.55,13 17,13z" />
++</vector>
 diff --git a/src/main/res/drawable/rc_bell_circle.xml b/src/main/res/drawable/rc_bell_circle.xml
 new file mode 100644
 index 00000000..17c59653
