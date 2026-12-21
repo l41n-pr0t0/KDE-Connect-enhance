@@ -9,8 +9,8 @@
 
 use std::collections::HashMap;
 
-use api_rs::port::NetworkPacket;
-use api_rs::port::kjson::{self, Value};
+use klink_protocol::NetworkPacket;
+use klink_protocol::packet::{self, Value};
 
 use crate::more::{Out, Plugin, Target, json, word};
 use crate::present::{PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE, PACKET_TYPE_MOUSEPAD_REQUEST};
@@ -34,11 +34,8 @@ pub struct CommandInfo {
 }
 
 /// A kotlinx `String` property: only a quoted literal decodes (the app's `Json` is not lenient).
-fn string_field(obj: &kjson::Map, key: &str) -> Option<String> {
-    match obj.get(key)? {
-        Value::Literal { content, is_string: true } => Some(content.clone()),
-        _ => None,
-    }
+fn string_field(obj: &packet::Map, key: &str) -> Option<String> {
+    obj.get(key)?.as_str().map(str::to_string)
 }
 
 /// `onPacketReceived`'s reading of `commandList`: a JSON object (sent as a string) of
@@ -46,7 +43,7 @@ fn string_field(obj: &kjson::Map, key: &str) -> Option<String> {
 /// a JSON object of objects gives no commands at all. In the list's own order: the order they
 /// were made in, or as the user arranged them (KLINK keeps it; KDE Connect sorts by name).
 pub fn parse_command_list(text: &str) -> Vec<CommandInfo> {
-    let Ok(Value::Object(map)) = kjson::parse_to_json_element(text) else {
+    let Ok(Value::Object(map)) = serde_json::from_str::<Value>(text) else {
         return Vec::new();
     };
     // `decodeFromString<Map<String, JsonObject>>` fails as a whole on a non-object value.
@@ -61,7 +58,7 @@ pub fn parse_command_list(text: &str) -> Vec<CommandInfo> {
                 key: key.clone(),
                 name: string_field(obj, "name")?,
                 command: string_field(obj, "command")?,
-                biometric: matches!(obj.get("biometric"), Some(Value::Literal { content, is_string: false }) if content == "true"),
+                biometric: matches!(obj.get("biometric"), Some(Value::Bool(true))),
             })
         })
         .collect();

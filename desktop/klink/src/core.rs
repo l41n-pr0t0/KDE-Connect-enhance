@@ -6,8 +6,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use api_rs::port::NetworkPacket;
-use identityapi_rs::port::identity::{DeviceIdentity, PACKET_TYPE_PAIR};
+use klink_protocol::NetworkPacket;
+use klink_protocol::identity::{DeviceIdentity, PACKET_TYPE_PAIR};
 use tokio::sync::mpsc;
 
 use crate::config::{self, Config, TrustedDevice};
@@ -18,7 +18,7 @@ use crate::plugins::{self, BatteryInfo, Clipboard, PluginEvent};
 use crate::queue::{Queue, What};
 use crate::sftp::{self as sftpd, SftpServer, Storage};
 use crate::share::{self, Received};
-use sftpapi_rs::port::sftp;
+use klink_protocol::sftp;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
@@ -329,7 +329,7 @@ impl Core {
                     identity: DeviceIdentity {
                         id: t.device_id,
                         name: t.device_name,
-                        device_type: identityapi_rs::port::identity::DeviceType::from_name(&t.device_type),
+                        device_type: klink_protocol::identity::DeviceType::from_name(&t.device_type),
                         protocol_version: t.protocol_version,
                         incoming_capabilities: None,
                         outgoing_capabilities: None,
@@ -859,7 +859,7 @@ impl Core {
                         .ok()
                         .filter(|m| m.is_file())
                         .map_or(-1, |m| i64::try_from(m.len()).unwrap_or(-1));
-                    np.payload = Some(api_rs::port::Payload { payload_size: size });
+                    np.payload = Some(klink_protocol::Payload { payload_size: size });
                     let r#type = np.r#type.clone();
                     match link.send_with_payload(np, file).await {
                         Ok(Ok(())) => emit(format!("sent {type} {size}")),

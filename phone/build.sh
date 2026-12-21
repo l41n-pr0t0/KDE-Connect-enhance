@@ -38,7 +38,5 @@ fi
 echo "sdk.dir=$ANDROID_HOME" > local.properties
 rm -rf src/main/jniLibs
 (cd core && cargo ndk -t arm64-v8a -t x86_64 -o ../src/main/jniLibs build --release)
-# Only the core: the protocol crates it links in also build their own JNI libraries.
-find src/main/jniLibs -name "*.so" ! -name libklinkcore.so -delete
 ./gradlew --no-daemon -q testDebugUnitTest assembleDebug
 ls build/outputs/apk/debug/*.apk

@@ -18,9 +18,9 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use api_rs::port::NetworkPacket;
-use api_rs::port::kjson::{Map, Value};
 use base64::Engine;
+use klink_protocol::NetworkPacket;
+use klink_protocol::packet::{Map, Value};
 use serde::{Deserialize, Serialize};
 
 use crate::more::{Out, Plugin, Target, json, word};
@@ -120,28 +120,28 @@ impl Message {
             .iter()
             .map(|a| {
                 let mut m = Map::new();
-                m.insert("address".into(), Value::string(a.clone()));
+                m.insert("address".into(), Value::from(a.clone()));
                 Value::Object(m)
             })
             .collect();
         o.insert("addresses".into(), Value::Array(addresses));
-        o.insert("body".into(), Value::string(self.body.clone()));
-        o.insert("date".into(), Value::int(self.date));
-        o.insert("type".into(), Value::int(self.r#type.into()));
-        o.insert("read".into(), Value::int(self.read.into()));
-        o.insert("thread_id".into(), Value::int(self.thread_id));
-        o.insert("_id".into(), Value::int(self.uid));
-        o.insert("sub_id".into(), Value::int(self.sub_id.into()));
-        o.insert("event".into(), Value::int(self.event.into()));
+        o.insert("body".into(), Value::from(self.body.clone()));
+        o.insert("date".into(), Value::from(self.date));
+        o.insert("type".into(), Value::from(self.r#type));
+        o.insert("read".into(), Value::from(self.read));
+        o.insert("thread_id".into(), Value::from(self.thread_id));
+        o.insert("_id".into(), Value::from(self.uid));
+        o.insert("sub_id".into(), Value::from(self.sub_id));
+        o.insert("event".into(), Value::from(self.event));
         if let Some(atts) = &self.attachments {
             let list = atts
                 .iter()
                 .map(|a| {
                     // `Attachment.toJson`; no `encoded_thumbnail`: no thumbnailer here.
                     let mut m = Map::new();
-                    m.insert("part_id".into(), Value::int(a.part_id));
-                    m.insert("mime_type".into(), Value::string(a.mime_type.clone()));
-                    m.insert("unique_identifier".into(), Value::string(a.unique_identifier.clone()));
+                    m.insert("part_id".into(), Value::from(a.part_id));
+                    m.insert("mime_type".into(), Value::from(a.mime_type.clone()));
+                    m.insert("unique_identifier".into(), Value::from(a.unique_identifier.clone()));
                     Value::Object(m)
                 })
                 .collect();
@@ -153,13 +153,8 @@ impl Message {
     /// The other way, for a desktop reading a phone's `kdeconnect.sms.messages`. Numbers may come
     /// quoted and `read` as a boolean; a message without `thread_id` or `_id` is dropped.
     pub fn from_json(v: &Value) -> Option<Message> {
-        fn lit<'a>(o: &'a Map, k: &str) -> Option<&'a str> {
-            match o.get(k) {
-                Some(Value::Literal { content, .. }) => Some(content),
-                _ => None,
-            }
-        }
-        let num = |o: &Map, k: &str| match lit(o, k)? {
+        let lit = |o: &Map, k: &str| o.get(k).and_then(klink_protocol::packet::scalar);
+        let num = |o: &Map, k: &str| match lit(o, k)?.as_str() {
             "true" => Some(1),
             "false" => Some(0),
             n => n.parse::<i64>().ok(),
@@ -176,18 +171,14 @@ impl Message {
             .into_iter()
             .map(|a| Attachment {
                 part_id: num(a, "part_id").unwrap_or(0),
-                mime_type: lit(a, "mime_type").unwrap_or_default().to_string(),
-                unique_identifier: lit(a, "unique_identifier").unwrap_or_default().to_string(),
+                mime_type: lit(a, "mime_type").unwrap_or_default(),
+                unique_identifier: lit(a, "unique_identifier").unwrap_or_default(),
                 path: PathBuf::new(),
             })
             .collect();
         Some(Message {
-            addresses: objects("addresses")
-                .into_iter()
-                .filter_map(|a| lit(a, "address"))
-                .map(String::from)
-                .collect(),
-            body: lit(o, "body").unwrap_or_default().to_string(),
+            addresses: objects("addresses").into_iter().filter_map(|a| lit(a, "address")).collect(),
+            body: lit(o, "body").unwrap_or_default(),
             date: num(o, "date").unwrap_or(0),
             r#type: small(o, "type").unwrap_or(MESSAGE_TYPE_INBOX),
             read: small(o, "read").unwrap_or(0),
@@ -204,7 +195,7 @@ impl Message {
 pub fn bulk_message_packet<'a>(messages: impl IntoIterator<Item = &'a Message>) -> NetworkPacket {
     let mut np = NetworkPacket::new(PACKET_TYPE_SMS_MESSAGE);
     np.set_json("messages", Some(Value::Array(messages.into_iter().map(Message::to_json).collect())));
-    np.set_json("version", Some(Value::int(SMS_MESSAGE_PACKET_VERSION)));
+    np.set_json("version", Some(Value::from(SMS_MESSAGE_PACKET_VERSION)));
     np
 }
 
@@ -359,8 +350,8 @@ pub struct SendRequest {
 pub fn send_request(np: &NetworkPacket) -> SendRequest {
     let field = |v: &Value, k: &str| match v {
         Value::Object(o) => match o.get(k) {
-            Some(Value::Literal { content, .. }) => Some(content.clone()),
-            _ => None,
+            Some(v) => klink_protocol::packet::scalar(v),
+            None => None,
         },
         _ => None,
     };
@@ -590,7 +581,7 @@ impl Sms {
     fn push(&self, rest: &str) -> Result<(Target, Out), String> {
         const USAGE: &str = "usage: sms-push <device|*> <messages as a JSON array>";
         let (who, list) = word(rest);
-        let Ok(Value::Array(list)) = api_rs::port::kjson::parse_to_json_element(list.trim()) else {
+        let Ok(Value::Array(list)) = serde_json::from_str::<Value>(list.trim()) else {
             return Err(USAGE.into());
         };
         let np = bulk_message_packet(&list.iter().filter_map(Message::from_json).collect::<Vec<_>>());

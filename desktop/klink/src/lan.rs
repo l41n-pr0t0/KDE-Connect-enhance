@@ -21,9 +21,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use api_rs::port::NetworkPacket;
-use api_rs::port::kjson::{self, Value};
-use identityapi_rs::port::identity::{DeviceIdentity, PROTOCOL_VERSION};
+use klink_protocol::NetworkPacket;
+use klink_protocol::identity::{DeviceIdentity, PROTOCOL_VERSION};
+use klink_protocol::packet::{self, Value};
 use rustls::pki_types::ServerName;
 use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{TcpListener, TcpStream, UdpSocket};
@@ -65,7 +65,11 @@ pub type IncomingPayload = Box<dyn AsyncRead + Send + Unpin>;
 
 pub(crate) enum LinkMsg {
     Send(String),
-    SendWithPayload { np: NetworkPacket, payload: tokio::fs::File, done: oneshot::Sender<Result<(), String>> },
+    SendWithPayload {
+        np: Box<NetworkPacket>,
+        payload: tokio::fs::File,
+        done: oneshot::Sender<Result<(), String>>,
+    },
     Close,
 }
 
@@ -155,7 +159,7 @@ impl Link {
     ) -> oneshot::Receiver<Result<(), String>> {
         let (done, rx) = oneshot::channel();
         if let Err(mpsc::error::SendError(LinkMsg::SendWithPayload { done, .. })) =
-            self.tx.send(LinkMsg::SendWithPayload { np, payload, done })
+            self.tx.send(LinkMsg::SendWithPayload { np: Box::new(np), payload, done })
         {
             let _ = done.send(Err("link closed".into()));
         }
@@ -503,16 +507,7 @@ impl LanLinkProvider {
 
     /// `unserializeReceivedIdentityPacket`: the packet and whether the device is trusted.
     fn unserialize_received_identity_packet(&self, message: &str) -> Option<(NetworkPacket, bool)> {
-        let identity_packet = match NetworkPacket::unserialize(message) {
-            Ok(np) => np,
-            Err(e) if e.is_serialization_exception() => return None,
-            Err(e) => {
-                // The original lets this exception escape its worker thread, which on
-                // Android ends the app. Here the connection is dropped instead.
-                log(format!("identity packet threw {} (uncaught in the original): {}", e.class, e.message));
-                return None;
-            }
-        };
+        let identity_packet = NetworkPacket::unserialize(message).ok()?;
         if !DeviceIdentity::is_valid_identity_packet(&identity_packet) {
             return None;
         }
@@ -922,7 +917,7 @@ impl LanLinkProvider {
                             let _ = done.send(if ok { Ok(()) } else { Err("send failed".into()) });
                             if ok { continue } else { break }
                         }
-                        let mut info = kjson::Map::new();
+                        let mut info = packet::Map::new();
                         let source = match &route {
                             Route::Direct(_) => {
                                 let server = match open_server_socket_on_free_port(PAYLOAD_TRANSFER_MIN_PORT).await {
@@ -933,12 +928,12 @@ impl LanLinkProvider {
                                     }
                                 };
                                 let port = server.local_addr().map(|a| a.port()).unwrap_or(0);
-                                info.insert("port".into(), Value::raw(port.to_string()));
+                                info.insert("port".into(), Value::from(port));
                                 PayloadSource::Listener(server)
                             }
                             Route::Relay(relay) => {
                                 let token = uuid::Uuid::new_v4().simple().to_string();
-                                info.insert("relayToken".into(), Value::string(token.clone()));
+                                info.insert("relayToken".into(), Value::from(token.clone()));
                                 PayloadSource::Relay(relay.clone(), token)
                             }
                         };
@@ -1014,16 +1009,12 @@ impl LanLinkProvider {
     ) -> Option<IncomingPayload> {
         let socket = match route {
             Route::Direct(peer_ip) => {
-                let port = match np.payload_transfer_info.get("port") {
-                    Some(Value::Literal { content, .. }) => kjson::kotlin_to_int(content)?,
-                    _ => return None,
-                };
-                let port = u16::try_from(port).ok()?;
+                let port: u16 = packet::scalar(np.payload_transfer_info.get("port")?)?.parse().ok()?;
                 TcpStream::connect((*peer_ip, port)).await.ok()?
             }
             Route::Relay(relay) => {
                 let token = match np.payload_transfer_info.get("relayToken") {
-                    Some(Value::Literal { content, is_string: true, .. }) => content.clone(),
+                    Some(Value::String(content)) => content.clone(),
                     _ => return None,
                 };
                 tokio::time::timeout(SO_TIMEOUT, relay.take(&token)).await.ok()?.ok()?

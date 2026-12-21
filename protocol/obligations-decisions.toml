@@ -1,6 +1,0 @@
-[[size]]
-adr = "ADR-009"
-date = "2026-12-18"
-reason = "re-implements NetworkPacket.kt and the kotlinx-serialization-json 1.13 lexer, tree reader and encoder, which no crate reproduces; the recorded unit is a 44-line facade"
-unit = "src/main/kotlin/org/kde/kdeconnect/api/"
-max = 40

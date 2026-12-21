@@ -11,7 +11,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use api_rs::port::NetworkPacket;
+use klink_protocol::NetworkPacket;
 
 use crate::more::{Local, LocalMsg, Out, PairedDevice, Plugin, Target};
 

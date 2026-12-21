@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use api_rs::port::NetworkPacket;
+use klink_protocol::NetworkPacket;
 
 use crate::mirror::{USB_REQUEST, USB_STATE};
 use crate::more::{Out, Plugin, Target, json, word};

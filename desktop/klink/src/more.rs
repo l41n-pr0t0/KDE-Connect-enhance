@@ -2,7 +2,7 @@
 //! each plugin parses its own commands, answers its packet types, and says what to send when
 //! a device's plugins load.
 
-use api_rs::port::NetworkPacket;
+use klink_protocol::NetworkPacket;
 
 /// Where a command's packets go.
 #[derive(Debug, Clone, PartialEq, Eq)]

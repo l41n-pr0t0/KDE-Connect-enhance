@@ -1,17 +1,17 @@
 //! Port of `SharePlugin` with `CompositeUploadFileJob` and `CompositeReceiveFileJob` reduced to
 //! a client without notifications: text, URLs and files both ways. Which branch a packet takes,
-//! the batch rule and the received file's name come from the gated `shareapi-rs` port.
+//! the batch rule and the received file's name are in `klink_protocol::share`.
 
 use std::collections::VecDeque;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use api_rs::port::{NetworkPacket, Payload};
-use shareapi_rs::port::share::{
+use klink_protocol::share::{
     self, KEY_NUMBER_OF_FILES, KEY_TOTAL_PAYLOAD_SIZE, Kind, PACKET_TYPE_SHARE_REQUEST,
     PACKET_TYPE_SHARE_REQUEST_UPDATE,
 };
+use klink_protocol::{NetworkPacket, Payload};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::mpsc;
 

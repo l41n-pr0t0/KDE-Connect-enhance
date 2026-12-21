@@ -2,9 +2,9 @@
 //! `ClipboardListener` reduced to the client's own clipboard; what the other device sends is also
 //! put on this computer's clipboard (`session::set_clipboard`).
 
-use api_rs::port::NetworkPacket;
-use sftpapi_rs::port::sftp;
-use shareapi_rs::port::share;
+use klink_protocol::NetworkPacket;
+use klink_protocol::sftp;
+use klink_protocol::share;
 
 pub const PACKET_TYPE_PING: &str = "kdeconnect.ping";
 pub const PACKET_TYPE_BATTERY: &str = "kdeconnect.battery";

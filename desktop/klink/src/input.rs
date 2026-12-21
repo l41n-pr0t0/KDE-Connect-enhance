@@ -14,7 +14,7 @@
 
 use std::sync::Mutex;
 
-use api_rs::port::NetworkPacket;
+use klink_protocol::NetworkPacket;
 
 /// The `specialKey` numbers of `KeyListenerView.SpecialKeysMap`, as (X keysym, Linux key code).
 const SPECIAL_KEYS: [(u32, u16); 33] = [

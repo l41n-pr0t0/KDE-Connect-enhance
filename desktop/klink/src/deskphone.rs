@@ -16,10 +16,10 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use api_rs::port::NetworkPacket;
-use api_rs::port::kjson::{Map, Value};
 use base64::Engine;
-use phoneapi_rs::port::phone::{PACKET_TYPE_TELEPHONY, PACKET_TYPE_TELEPHONY_REQUEST_MUTE};
+use klink_protocol::NetworkPacket;
+use klink_protocol::packet::{Map, Value};
+use klink_protocol::phone::{PACKET_TYPE_TELEPHONY, PACKET_TYPE_TELEPHONY_REQUEST_MUTE};
 
 use crate::messages::{
     self, MESSAGE_TYPE_SENT, Message, PACKET_TYPE_CONTACTS_REQUEST_ALL_UIDS_TIMESTAMPS,
@@ -110,12 +110,12 @@ pub fn send_packet(
     files: &[PathBuf],
 ) -> Result<NetworkPacket, String> {
     let mut np = NetworkPacket::new(PACKET_TYPE_SMS_REQUEST);
-    np.set_json("version", Some(Value::int(SMS_REQUEST_PACKET_VERSION)));
+    np.set_json("version", Some(Value::from(SMS_REQUEST_PACKET_VERSION)));
     let list = addresses
         .iter()
         .map(|a| {
             let mut m = Map::new();
-            m.insert("address".into(), Value::string(a.clone()));
+            m.insert("address".into(), Value::from(a.clone()));
             Value::Object(m)
         })
         .collect();
@@ -131,12 +131,12 @@ pub fn send_packet(
         let bytes = std::fs::read(f).map_err(|e| format!("{}: {e}", f.display()))?;
         let mut m = Map::new();
         let name = f.file_name().and_then(|n| n.to_str()).unwrap_or("attachment");
-        m.insert("fileName".into(), Value::string(name));
+        m.insert("fileName".into(), Value::from(name));
         m.insert(
             "base64EncodedFile".into(),
-            Value::string(base64::engine::general_purpose::STANDARD.encode(bytes)),
+            Value::from(base64::engine::general_purpose::STANDARD.encode(bytes)),
         );
-        m.insert("mimeType".into(), Value::string(messages::mime_of(f)));
+        m.insert("mimeType".into(), Value::from(messages::mime_of(f)));
         attachments.push(Value::Object(m));
     }
     if !attachments.is_empty() {

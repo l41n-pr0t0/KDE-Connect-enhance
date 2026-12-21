@@ -11,7 +11,7 @@
 
 use std::time::{Duration, Instant};
 
-use api_rs::port::NetworkPacket;
+use klink_protocol::NetworkPacket;
 
 use crate::input;
 use crate::more::{Out, Plugin, Target, json, word};

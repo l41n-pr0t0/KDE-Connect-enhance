@@ -935,3 +935,17 @@ Phases, one at a time, each tested on a phone before the next:
 5. Media and screen: media screen with lyrics, volume, sound either way, mirroring setup (Wireless debugging), USB actions.
 6. Take over the package id, delete `android/` (the patch, its build script and the branding copy step); then replace the `protocol/` crates (machine ports of KDE's Kotlin) with our own packet code, so nothing in the project derives from KDE's source.
 7. UI (added 2026-12-21 at the user's request): mock-ups of every page for approval, then the phone app's look and the PC app (the PC app is in poor shape: rename this computer, drop PC-useless features such as Lock/Unlock). First find out why the current UI differs from the design the user approved.
+
+## ADR-045: Our own packet code (`protocol/klink-protocol`)
+
+Phase 6 of ADR-044. The five `protocol/*-rs` crates were machine ports of KDE Connect Android's Kotlin, down to kotlinx.serialization's lenient JSON parser. They are replaced by one crate of our own, `protocol/klink-protocol`, with modules `packet` (the wire format, on `serde_json` with `preserve_order` and `arbitrary_precision`), `identity` (identity packet, device names and ids, the 6-digit pairing key), `share`, `sftp` and `phone`.
+
+`tests/recorded.rs` replays the 56,000 cases recorded from the Kotlin code. Each gives the same answer or falls in a named difference, which the test counts:
+- Invalid JSON is rejected (Kotlin read `{"k":abc}`, `NaN`, `0x10`, `007`, `+5`). Real peers send valid JSON.
+- Nesting up to 128 levels is read (Kotlin: 64); numbers past f64 are kept as written; the `id` field is not read.
+- Java-only spellings are not numbers: hex floats, `1f`, `1.5d`, non-ASCII digits; `ſ` does not match `s`.
+- Exponents read back as `1e+3`; a name or file name cut to its limit never splits an emoji.
+- Connectivity reports list SIMs by subscription id (Kotlin: Java's HashMap order); SFTP paths come back normalized.
+- Not carried over, as KLINK does not use them: notification conversations, icons, blocked contents and the alert-once flag, the notification key and MD5 icon checksum helpers, and `networkTypeToString`. Pairing keys were recorded before KLINK's 6-digit key, so the test compares the SHA-256 they come from.
+
+Tested on the user's phone with the new code on both sides: reconnecting on a saved pairing, a fresh pairing (both screens showed the same key), ping both ways, a 300 KB file to the phone (checksum matched).

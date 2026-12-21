@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
-use api_rs::port::NetworkPacket;
-use sftpapi_rs::port::sftp::{PACKET_TYPE_SFTP, PACKET_TYPE_SFTP_REQUEST};
+use klink_protocol::NetworkPacket;
+use klink_protocol::sftp::{PACKET_TYPE_SFTP, PACKET_TYPE_SFTP_REQUEST};
 
 use crate::more::{Local, LocalMsg, Out, PairedDevice, Plugin, Target, json};
 

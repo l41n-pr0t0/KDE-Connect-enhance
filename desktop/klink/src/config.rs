@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as B64;
-use identityapi_rs::port::identity::{DeviceType, filter_name, valid_device_id};
+use klink_protocol::identity::{DeviceType, filter_name, valid_device_id};
 use rcgen::{CertificateParams, DistinguishedName, DnType, KeyPair, PKCS_ECDSA_P384_SHA384, SerialNumber};
 use serde::{Deserialize, Serialize};
 

@@ -18,14 +18,14 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use api_rs::port::NetworkPacket;
-use api_rs::port::kjson::{self, Value};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as B64;
 use bluer::rfcomm::{Profile, ProfileHandle};
 use bluer::{Address, Session, Uuid};
 use futures::StreamExt;
-use identityapi_rs::port::identity::{DeviceIdentity, PROTOCOL_VERSION};
+use klink_protocol::NetworkPacket;
+use klink_protocol::identity::{DeviceIdentity, PROTOCOL_VERSION};
+use klink_protocol::packet::{self, Value};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::{Notify, mpsc};
 
@@ -396,7 +396,7 @@ async fn run_link(
                 };
                 let payload: Option<IncomingPayload> = if np.has_payload_transfer_info() {
                     let id = match np.payload_transfer_info.get("uuid") {
-                        Some(Value::Literal { content, .. }) => content.parse::<Uuid>().ok(),
+                        Some(Value::String(content)) => content.parse::<Uuid>().ok(),
                         _ => None,
                     };
                     let channel = id.and_then(|id| mux.take_channel(id));
@@ -408,7 +408,7 @@ async fn run_link(
                     None
                 };
                 if payload.is_none() {
-                    np.payload_transfer_info = kjson::Map::new();
+                    np.payload_transfer_info = packet::Map::new();
                 }
                 let _ = events.send(LinkEvent::Packet { device_id: device_id.to_string(), link_id, np, payload });
             }
@@ -428,8 +428,8 @@ async fn run_link(
                         }
                     };
                     if let Some((id, _)) = &channel {
-                        let mut info = kjson::Map::new();
-                        info.insert("uuid".into(), Value::string(id.to_string()));
+                        let mut info = packet::Map::new();
+                        info.insert("uuid".into(), Value::from(id.to_string()));
                         np.payload_transfer_info = info;
                     }
                     let Ok(line) = np.serialize() else {
@@ -536,7 +536,7 @@ mod tests {
             std::fs::write(&path, &data).unwrap();
             let mut np = NetworkPacket::new("kdeconnect.share.request");
             np.set_string("filename", "x.bin");
-            np.payload = Some(api_rs::port::Payload { payload_size: data.len() as i64 });
+            np.payload = Some(klink_protocol::Payload { payload_size: data.len() as i64 });
             let done = from.send_with_payload(np, tokio::fs::File::open(&path).await.unwrap());
             match to.recv().await {
                 Some(LinkEvent::Packet { np, payload: Some(mut p), .. }) => {

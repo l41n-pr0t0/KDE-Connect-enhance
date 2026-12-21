@@ -1,8 +1,8 @@
 //! Port of `PairingHandler.kt`: the pairing state machine, with the device, the timer and the
 //! callbacks behind [`PairingHost`] so it can be driven by the client and by tests alike.
 
-use api_rs::port::NetworkPacket;
-use identityapi_rs::port::identity::{PACKET_TYPE_PAIR, timestamp_accepted, verification_key_bytes};
+use klink_protocol::NetworkPacket;
+use klink_protocol::identity::{PACKET_TYPE_PAIR, timestamp_accepted, verification_key_bytes};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PairState {

@@ -55,16 +55,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "api-rs"
-version = "0.1.0"
-dependencies = [
- "jni",
- "mimalloc",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "arrayref"
 version = "0.3.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1033,18 +1023,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "identityapi-rs"
-version = "0.1.0"
-dependencies = [
- "api-rs",
- "jni",
- "mimalloc",
- "serde",
- "serde_json",
- "sha2 0.10.9",
-]
-
-[[package]]
 name = "if-addrs"
 version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1195,14 +1173,12 @@ dependencies = [
 name = "klink"
 version = "0.1.0"
 dependencies = [
- "api-rs",
  "base64 0.22.1",
  "evdev",
  "futures-util",
- "identityapi-rs",
  "if-addrs 0.16.0",
+ "klink-protocol",
  "mdns-sd",
- "phoneapi-rs",
  "rand 0.9.5",
  "rcgen",
  "regex",
@@ -1211,9 +1187,7 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
- "sftpapi-rs",
  "sha2 0.10.9",
- "shareapi-rs",
  "socket2",
  "time",
  "tiny-skia",
@@ -1223,6 +1197,15 @@ dependencies = [
  "x11rb",
  "x509-parser",
  "zbus",
+]
+
+[[package]]
+name = "klink-protocol"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -1247,15 +1230,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
-name = "libmimalloc-sys"
-version = "0.1.49"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6a45a52f43e1c16f667ccfe4dd8c85b7f7c204fd5e3bf46c5b0db9a5c3c0b8e9"
-dependencies = [
- "cc",
-]
-
-[[package]]
 name = "linux-raw-sys"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1275,16 +1249,6 @@ name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
-
-[[package]]
-name = "md-5"
-version = "0.10.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d89e7ee0cfbedfc4da3340218492196241d89eefb6dab27de5df917a6d2e78cf"
-dependencies = [
- "cfg-if",
- "digest 0.10.7",
-]
 
 [[package]]
 name = "mdns-sd"
@@ -1314,15 +1278,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "488016bfae457b036d996092f6cb448677611ce4449e970ceaf42695203f218a"
 dependencies = [
  "autocfg",
-]
-
-[[package]]
-name = "mimalloc"
-version = "0.1.52"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2d4139bb28d14ad1facf21d5eb8825051b326e172d216b39f6d31df53cc97862"
-dependencies = [
- "libmimalloc-sys",
 ]
 
 [[package]]
@@ -1593,18 +1548,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a6305423e0e7738146434843d1694d621cce767262b2a86910beab705e4493d9"
 dependencies = [
  "base64ct",
-]
-
-[[package]]
-name = "phoneapi-rs"
-version = "0.1.0"
-dependencies = [
- "api-rs",
- "jni",
- "md-5",
- "mimalloc",
- "serde",
- "serde_json",
 ]
 
 [[package]]
@@ -2198,18 +2141,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "sftpapi-rs"
-version = "0.1.0"
-dependencies = [
- "api-rs",
- "jni",
- "mimalloc",
- "serde",
- "serde_json",
- "sha2 0.10.9",
-]
-
-[[package]]
 name = "sha1"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2251,17 +2182,6 @@ dependencies = [
  "digest 0.11.3",
  "keccak",
  "sponge-cursor",
-]
-
-[[package]]
-name = "shareapi-rs"
-version = "0.1.0"
-dependencies = [
- "api-rs",
- "jni",
- "mimalloc",
- "serde",
- "serde_json",
 ]
 
 [[package]]

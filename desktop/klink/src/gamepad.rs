@@ -6,9 +6,9 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use api_rs::port::NetworkPacket;
 use evdev::uinput::VirtualDevice;
 use evdev::{AbsInfo, AbsoluteAxisCode, AttributeSet, BusType, InputEvent, InputId, KeyCode, UinputAbsSetup};
+use klink_protocol::NetworkPacket;
 use serde::Serialize;
 
 use crate::more::{Out, PairedDevice, Plugin, Target, word};

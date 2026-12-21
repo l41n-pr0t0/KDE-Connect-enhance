@@ -1,5 +1,5 @@
 //! A KDE Connect client in Rust: the networking and device parts of kdeconnect-android,
-//! built on the protocol core ported with rust-anything (`api-rs`, `identityapi-rs`).
+//! built on the packet code in `protocol/klink-protocol`.
 
 #![forbid(unsafe_code)]
 

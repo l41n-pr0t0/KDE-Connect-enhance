@@ -9,8 +9,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use api_rs::port::NetworkPacket;
-use api_rs::port::kjson::{Map, Value};
+use klink_protocol::NetworkPacket;
+use klink_protocol::packet::{Map, Value};
 use sha2::Digest;
 use tokio::sync::mpsc;
 
@@ -817,21 +817,14 @@ impl Sink {
     /// and numbers may be written as integers or decimals.
     pub fn from_json(v: &Value) -> Option<Sink> {
         let Value::Object(o) = v else { return None };
-        let lit = |k: &str, quoted: bool| match o.get(k)? {
-            Value::Literal { content, is_string } if *is_string == quoted => Some(content.as_str()),
-            _ => None,
-        };
-        let num = |k: &str| lit(k, false)?.parse::<f64>().ok().filter(|f| f.is_finite());
-        let boolean = |k: &str| match lit(k, false)? {
-            "true" => Some(true),
-            "false" => Some(false),
-            _ => None,
-        };
+        let text = |k: &str| o.get(k)?.as_str();
+        let num = |k: &str| o.get(k)?.as_f64().filter(|f| f.is_finite());
+        let boolean = |k: &str| o.get(k)?.as_bool();
         Some(Sink {
-            name: lit("name", true)?.to_string(),
+            name: text("name")?.to_string(),
             volume: num("volume")?.round() as i32,
             mute: boolean("muted")?,
-            description: lit("description", true)?.to_string(),
+            description: text("description")?.to_string(),
             max_volume: num("maxVolume")?.round() as i32,
             enabled: if o.contains_key("enabled") { boolean("enabled")? } else { false },
         })
@@ -1036,12 +1029,12 @@ fn local_sink_list(sinks_json: &str, default: &str) -> NetworkPacket {
                 .as_object()
                 .map_or(0, |ch| ch.values().filter_map(|c| c["value"].as_i64()).max().unwrap_or(0));
             let mut o = Map::new();
-            o.insert("name".into(), Value::string(name));
-            o.insert("muted".into(), Value::boolean(s["mute"].as_bool().unwrap_or(false)));
-            o.insert("description".into(), Value::string(s["description"].as_str().unwrap_or(name)));
-            o.insert("volume".into(), Value::int(volume));
-            o.insert("maxVolume".into(), Value::int(65536));
-            o.insert("enabled".into(), Value::boolean(name == default));
+            o.insert("name".into(), Value::from(name));
+            o.insert("muted".into(), Value::Bool(s["mute"].as_bool().unwrap_or(false)));
+            o.insert("description".into(), Value::from(s["description"].as_str().unwrap_or(name)));
+            o.insert("volume".into(), Value::from(volume));
+            o.insert("maxVolume".into(), Value::from(65536));
+            o.insert("enabled".into(), Value::Bool(name == default));
             Some(Value::Object(o))
         })
         .collect();

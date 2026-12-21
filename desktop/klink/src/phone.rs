@@ -1,4 +1,4 @@
-//! Wave 4: the phone-side plugins. Their rules come from the gated `phoneapi-rs` port; here
+//! Wave 4: the phone-side plugins. Their rules are in `klink_protocol::phone`; here
 //! they are driven by commands, since a computer has no notification shade, modem or SIM.
 //!
 //! - `FindMyPhonePlugin` / `FindRemoteDevicePlugin`: ring requests both ways.
@@ -11,8 +11,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use api_rs::port::NetworkPacket;
-use phoneapi_rs::port::phone::{self, CallEvent, Notification, Request, SubscriptionState, Telephony};
+use klink_protocol::NetworkPacket;
+use klink_protocol::phone::{self, CallEvent, Notification, Request, SubscriptionState, Telephony};
 
 use crate::more::{Out, Plugin, Target, json, word};
 
@@ -176,22 +176,16 @@ impl Notifications {
             key: p.key.clone(),
             is_update,
             silent,
-            flags: 0,
-            icon_hash: None,
             actions: p.actions.clone(),
             is_clearable: true,
             app_name: p.app.clone(),
             post_time: p.post_time,
-            block_contents: false,
             reply_id: p.reply_id.clone(),
             ticker: phone::ticker_text(p.title.as_deref(), p.text.as_deref(), None),
-            messages: None,
-            is_group_conversation_style: false,
-            conversation_title: None,
-            extra_title: p.title.clone(),
-            extra_text: p.text.clone(),
+            title: p.title.clone(),
+            text: p.text.clone(),
         };
-        phone::notification_packet(&n, phone::UNKNOWN_SENDER).ok()
+        Some(phone::notification_packet(&n))
     }
 
     /// `onNotificationRemoved`: the cancel goes to every device.
@@ -512,18 +506,13 @@ impl Plugin for TelephonyPlugin {
 
 #[derive(Default)]
 struct ConnectivityReport {
-    /// `ConnectivityListener.states`, in put order (iterated in `HashMap` order when sent).
+    /// One entry per subscription.
     states: Vec<(i32, SubscriptionState)>,
 }
 
 impl ConnectivityReport {
     fn report_packet(&self) -> NetworkPacket {
-        let keys: Vec<i32> = self.states.iter().map(|(k, _)| *k).collect();
-        let ordered: Vec<(i32, SubscriptionState)> = phone::java_int_hashmap_order(&keys)
-            .into_iter()
-            .filter_map(|k| self.states.iter().find(|(p, _)| *p == k).cloned())
-            .collect();
-        phone::connectivity_packet(&ordered)
+        phone::connectivity_packet(&self.states)
     }
 }
 

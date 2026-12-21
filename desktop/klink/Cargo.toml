@@ -16,11 +16,7 @@ name = "klink-relay"
 path = "src/bin/klink-relay.rs"
 
 [dependencies]
-api-rs = { path = "../../protocol/api-rs", default-features = false }
-identityapi-rs = { path = "../../protocol/identityapi-rs", default-features = false }
-shareapi-rs = { path = "../../protocol/shareapi-rs", default-features = false }
-sftpapi-rs = { path = "../../protocol/sftpapi-rs", default-features = false }
-phoneapi-rs = { path = "../../protocol/phoneapi-rs", default-features = false }
+klink-protocol = { path = "../../protocol/klink-protocol" }
 russh = { version = "0.66", default-features = false, features = ["ring", "flate2", "cipher-aes-ctr", "cipher-aes-gcm", "kex-dh", "kex-ecdh", "key-ecdsa", "key-rsa", "hash-sha1"] }
 russh-sftp = "4"
 rand = "0.9"

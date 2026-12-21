@@ -1,0 +1,18 @@
+[package]
+name = "klink-protocol"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+description = "KLINK's packets: the KDE Connect wire format, identity, pairing, sharing, browsing and phone features"
+license = "GPL-2.0-only OR GPL-3.0-only"
+publish = false
+
+[dependencies]
+serde = "1"
+sha2 = "0.10"
+serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[workspace]

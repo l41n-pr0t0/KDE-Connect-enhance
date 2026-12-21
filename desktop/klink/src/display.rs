@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
-use api_rs::port::NetworkPacket;
+use klink_protocol::NetworkPacket;
 use rand::Rng;
 use serde::Serialize;
 

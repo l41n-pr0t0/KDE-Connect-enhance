@@ -14,7 +14,7 @@ use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;
 
-use identityapi_rs::port::identity::PROTOCOL_VERSION;
+use klink_protocol::identity::PROTOCOL_VERSION;
 use mdns_sd::{ServiceDaemon, ServiceEvent, ServiceInfo};
 use tokio::net::TcpStream;
 

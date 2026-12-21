@@ -1,7 +1,7 @@
 //! Port of `SftpPlugin`'s server side, `SimpleSftpServer` and `NativeStorageFileSystemFactory`
 //! on russh: an SSH server on the first free port from 1739 to 1764 offering only the `sftp`
 //! subsystem, for user `kdeconnect` with the paired device's key or a fresh 28-letter password.
-//! The packet, password and storage-dir rules come from the gated `sftpapi-rs` port.
+//! The packet, password and storage-dir rules are in `klink_protocol::sftp`.
 //!
 //! Deviation on purpose: Android exposes the whole native file system from "/", and only
 //! falls back to showing the way to the storage folders where Android refuses access. Here
@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, UNIX_EPOCH};
 
+use klink_protocol::sftp::{self, PasswordAuthenticator};
 use rand::Rng;
 use russh::server::{Auth, ChannelOpenHandle, Msg, Session, VerifiedPublicKey};
 use russh::{Channel, ChannelId};
@@ -21,7 +22,6 @@ use russh_sftp::protocol::{
     Attrs, Data, File, FileAttributes, Handle, Name, OpenFlags, SftpHandle, SftpString, Status, StatusCode,
     Version,
 };
-use sftpapi_rs::port::sftp::{self, JPath, PasswordAuthenticator, StorageDirs};
 use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
@@ -61,10 +61,6 @@ impl Storage {
         }
         Ok(storage)
     }
-
-    fn dirs(&self) -> StorageDirs {
-        StorageDirs::new(&self.paths, "/")
-    }
 }
 
 /// Where an SFTP path lands.
@@ -78,7 +74,7 @@ enum Place {
 
 fn normalize(path: &str) -> String {
     // The user's home is "/", so relative paths start there.
-    JPath::of(path).to_absolute(&JPath::of("/")).normalize().to_string_java()
+    sftp::normalize(path)
 }
 
 /// Bytes of an RSA modulus or exponent without leading zeros.
@@ -283,7 +279,7 @@ impl SftpFs {
                 Some(_) => Place::Outside,
             };
         }
-        if self.storage.dirs().storage_dirs_under(&norm).is_empty() {
+        if sftp::storage_dirs_under(&self.storage.paths, &norm).is_empty() {
             Place::Outside
         } else {
             Place::Ancestor(norm)
@@ -302,8 +298,7 @@ impl SftpFs {
         let real = match self.place(path) {
             Place::Inside(p) => p,
             Place::Ancestor(p) => {
-                let dirs = self.storage.dirs();
-                let first = dirs.storage_dirs_under(&p).first().map(|d| d.to_string_java());
+                let first = sftp::storage_dirs_under(&self.storage.paths, &p).into_iter().next();
                 PathBuf::from(first.ok_or(StatusCode::NoSuchFile)?)
             }
             Place::Outside => return Err(StatusCode::PermissionDenied),
@@ -375,8 +370,7 @@ impl russh_sftp::server::Handler for SftpFs {
                 }
             }
             Place::Ancestor(p) => {
-                for child in self.storage.dirs().children_toward_storage(&p) {
-                    let child = child.to_string_java();
+                for child in sftp::children_toward_storage(&self.storage.paths, &p) {
                     if let Ok(attrs) = self.attributes(&child, true).await {
                         let name = child.rsplit('/').next().unwrap_or_default().to_string();
                         files.push(File::new(name, attrs));

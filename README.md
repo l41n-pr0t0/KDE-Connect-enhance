@@ -145,11 +145,11 @@ Tests: `cd desktop/klink && cargo test`, plus the end-to-end scripts in `desktop
 desktop/klink/    the computer app in Rust: service, `klink` command, relay
 desktop/widget/   the Plasma panel widget
 phone/            the phone app, on the shared Rust core
-protocol/         the packet codec shared by both apps
+protocol/         the packets, shared by both apps
 docs/             design decisions, notes, screenshots
 install.sh        installer and updater (uninstall.sh removes it)
 ```
 
 ## License
 
-GPL-2.0-only or GPL-3.0-only. KLINK is inspired by KDE Connect and speaks its protocol. The crates in `protocol/` are ports of KDE Connect Android's GPL source; they are being replaced with our own code (ADR-044).
+GPL-2.0-only or GPL-3.0-only. KLINK is inspired by KDE Connect and speaks its protocol.

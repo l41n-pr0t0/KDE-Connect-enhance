@@ -123,6 +123,8 @@ object PhoneData {
 
     // shortcut: SMS only; MMS (pictures, group chats) is not read yet: add the MMS provider when asked.
     private fun query(c: Context, where: String?, args: Array<String>?, limit: Long = -1): List<JSONObject> {
+        // The computer asks on every connection; without the permission Android throws and the app dies.
+        if (!allowed(c, permission.READ_SMS)) return emptyList()
         val order = Telephony.Sms.DATE + " DESC" + if (limit > 0) " LIMIT $limit" else ""
         return c.contentResolver.query(Telephony.Sms.CONTENT_URI, COLUMNS, where, args, order)?.use { cur ->
             buildList {
