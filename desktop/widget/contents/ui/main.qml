@@ -728,102 +728,191 @@ PlasmoidItem {
                     }
 
                     ColumnLayout {
+                        id: devicesMenu
+                        property bool expanded: false
+                        readonly property bool hasOthers: root.pairedDevices.length > 1 || root.nearbyDevices.length > 0
                         Layout.fillWidth: true
                         spacing: 4
 
                         PC3.Label {
-                            visible: root.pairedDevices.length === 0 && root.nearbyDevices.length === 0
+                            visible: root.phone === null && root.nearbyDevices.length === 0
                             Layout.leftMargin: 8
                             text: "No paired phone"
                             color: root.textMuted
                             font.pixelSize: 12
                         }
 
-                        Repeater {
-                            model: root.pairedDevices
-                            delegate: Rectangle {
-                                required property var modelData
-                                readonly property bool current: root.phone && root.phone.id === modelData.id
-                                Layout.fillWidth: true
-                                implicitHeight: 46
-                                radius: 14
-                                color: current ? root.surface : (sdHover.hovered ? root.surfaceHover : "transparent")
-                                border.width: current ? 1 : 0
-                                border.color: root.borderStrong
+                        // Active paired device (always shown; toggles dropdown when others exist)
+                        Rectangle {
+                            visible: root.phone !== null
+                            Layout.fillWidth: true
+                            implicitHeight: 46
+                            radius: 14
+                            color: adHover.hovered ? root.surfaceHover : root.surface
+                            border.width: 1
+                            border.color: devicesMenu.expanded ? root.tint(root.accent, 0.55) : root.borderStrong
 
-                                RowLayout {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 10
-                                    anchors.rightMargin: 10
-                                    spacing: 10
-                                    Rectangle {
-                                        implicitWidth: 7; implicitHeight: 7; radius: 3.5
-                                        color: modelData.reachable ? root.accent : root.borderStrong
-                                    }
-                                    ColumnLayout {
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                spacing: 10
+                                Rectangle {
+                                    implicitWidth: 7; implicitHeight: 7; radius: 3.5
+                                    color: root.phone && root.phone.reachable ? root.accent : root.borderStrong
+                                }
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 1
+                                    PC3.Label {
                                         Layout.fillWidth: true
-                                        spacing: 1
-                                        PC3.Label {
-                                            Layout.fillWidth: true
-                                            text: modelData.name
-                                            color: modelData.reachable ? root.textPrimary : root.textMuted
-                                            font.pixelSize: 13
-                                            font.weight: current ? Font.DemiBold : Font.Medium
-                                            elide: Text.ElideRight
+                                        text: root.phone ? root.phone.name : ""
+                                        color: root.phone && root.phone.reachable ? root.textPrimary : root.textMuted
+                                        font.pixelSize: 13
+                                        font.weight: Font.DemiBold
+                                        elide: Text.ElideRight
+                                    }
+                                    PC3.Label {
+                                        Layout.fillWidth: true
+                                        text: {
+                                            const d = root.phone
+                                            if (!d || !d.reachable) return "Offline"
+                                            let s = d.battery >= 0 ? (d.battery + "%") : "Connected"
+                                            if (d.usb) s += " · USB"
+                                            return s
                                         }
-                                        PC3.Label {
-                                            Layout.fillWidth: true
-                                            text: {
-                                                if (!modelData.reachable) return "Offline"
-                                                let s = modelData.battery >= 0 ? (modelData.battery + "%") : "Connected"
-                                                if (modelData.usb) s += " · USB"
-                                                return s
-                                            }
-                                            color: root.textMuted
-                                            font.family: root.monoFamily
-                                            font.pixelSize: 10
-                                            elide: Text.ElideRight
-                                        }
+                                        color: root.textMuted
+                                        font.family: root.monoFamily
+                                        font.pixelSize: 10
+                                        elide: Text.ElideRight
                                     }
                                 }
-                                HoverHandler { id: sdHover; cursorShape: Qt.PointingHandCursor }
-                                TapHandler { onTapped: root.selectDevice(modelData.id) }
+                                Kirigami.Icon {
+                                    visible: devicesMenu.hasOthers
+                                    implicitWidth: 14; implicitHeight: 14
+                                    source: "go-down-symbolic"
+                                    isMask: true
+                                    color: root.textMuted
+                                    rotation: devicesMenu.expanded ? 180 : 0
+                                    Behavior on rotation { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                }
+                            }
+                            HoverHandler { id: adHover; cursorShape: devicesMenu.hasOthers ? Qt.PointingHandCursor : Qt.ArrowCursor }
+                            TapHandler {
+                                onTapped: {
+                                    if (devicesMenu.hasOthers) devicesMenu.expanded = !devicesMenu.expanded
+                                }
                             }
                         }
 
-                        Repeater {
-                            model: root.nearbyDevices
-                            delegate: Rectangle {
-                                required property var modelData
-                                Layout.fillWidth: true
-                                implicitHeight: 40
-                                radius: 12
-                                color: root.surface
-                                border.width: 1; border.color: root.border
-                                RowLayout {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 10
-                                    anchors.rightMargin: 6
-                                    spacing: 6
-                                    PC3.Label {
+                        // Collapsible list of other paired + nearby devices (scrollable cap prevents rail overflow)
+                        Flickable {
+                            visible: (devicesMenu.expanded && devicesMenu.hasOthers) || (root.phone === null && root.nearbyDevices.length > 0)
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Math.min(otherDevsCol.implicitHeight, 184)
+                            contentHeight: otherDevsCol.implicitHeight
+                            clip: true
+                            boundsBehavior: Flickable.StopAtBounds
+
+                            ColumnLayout {
+                                id: otherDevsCol
+                                width: parent.width
+                                spacing: 4
+
+                                Repeater {
+                                    model: root.pairedDevices.filter(d => !root.phone || d.id !== root.phone.id)
+                                    delegate: Rectangle {
+                                        required property var modelData
                                         Layout.fillWidth: true
-                                        text: modelData.name
-                                        color: root.textSecondary
-                                        font.pixelSize: 12
-                                        elide: Text.ElideRight
-                                    }
-                                    Rectangle {
-                                        implicitWidth: 44; implicitHeight: 24; radius: 12
-                                        color: root.textPrimary
-                                        PC3.Label {
-                                            anchors.centerIn: parent
-                                            text: "Pair"
-                                            color: "#000000"
-                                            font.pixelSize: 11
-                                            font.weight: Font.Bold
+                                        implicitHeight: 42
+                                        radius: 12
+                                        color: odHover.hovered ? root.surfaceHover : "transparent"
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 10
+                                            anchors.rightMargin: 10
+                                            spacing: 10
+                                            Rectangle {
+                                                implicitWidth: 7; implicitHeight: 7; radius: 3.5
+                                                color: modelData.reachable ? root.accent : root.borderStrong
+                                            }
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 1
+                                                PC3.Label {
+                                                    Layout.fillWidth: true
+                                                    text: modelData.name
+                                                    color: modelData.reachable ? root.textPrimary : root.textMuted
+                                                    font.pixelSize: 12
+                                                    font.weight: Font.Medium
+                                                    elide: Text.ElideRight
+                                                }
+                                                PC3.Label {
+                                                    Layout.fillWidth: true
+                                                    text: {
+                                                        if (!modelData.reachable) return "Offline"
+                                                        let s = modelData.battery >= 0 ? (modelData.battery + "%") : "Connected"
+                                                        if (modelData.usb) s += " · USB"
+                                                        return s
+                                                    }
+                                                    color: root.textMuted
+                                                    font.family: root.monoFamily
+                                                    font.pixelSize: 10
+                                                    elide: Text.ElideRight
+                                                }
+                                            }
                                         }
-                                        HoverHandler { cursorShape: Qt.PointingHandCursor }
-                                        TapHandler { onTapped: root.startPairing(modelData) }
+                                        HoverHandler { id: odHover; cursorShape: Qt.PointingHandCursor }
+                                        TapHandler {
+                                            onTapped: {
+                                                devicesMenu.expanded = false
+                                                root.selectDevice(modelData.id)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Repeater {
+                                    model: root.nearbyDevices
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        Layout.fillWidth: true
+                                        implicitHeight: 40
+                                        radius: 12
+                                        color: root.surface
+                                        border.width: 1; border.color: root.border
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 10
+                                            anchors.rightMargin: 6
+                                            spacing: 6
+                                            PC3.Label {
+                                                Layout.fillWidth: true
+                                                text: modelData.name
+                                                color: root.textSecondary
+                                                font.pixelSize: 12
+                                                elide: Text.ElideRight
+                                            }
+                                            Rectangle {
+                                                implicitWidth: 44; implicitHeight: 24; radius: 12
+                                                color: root.textPrimary
+                                                PC3.Label {
+                                                    anchors.centerIn: parent
+                                                    text: "Pair"
+                                                    color: "#000000"
+                                                    font.pixelSize: 11
+                                                    font.weight: Font.Bold
+                                                }
+                                                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                                                TapHandler {
+                                                    onTapped: {
+                                                        devicesMenu.expanded = false
+                                                        root.startPairing(modelData)
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
