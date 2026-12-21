@@ -2,10 +2,17 @@
 # Installs or updates klink for this user (ADR-026):
 #   curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/KDE-Connect-enhance/main/install.sh | sh
 # Fedora (dnf), Debian and Ubuntu (apt-get), Arch (pacman). Run it again to update.
-# Environment: KLINK_REPO (git URL or path to clone, default the GitHub repo),
-# KLINK_BRANCH (default main).
+# On x86_64 it downloads the latest release's prebuilt binaries (ADR-043); it builds from source
+# when there is no release, on other CPUs, or when asked to.
+# Environment: KLINK_FROM_SOURCE=1 (always build), KLINK_REPO (git URL or path to clone, default
+# the GitHub repo), KLINK_BRANCH (default main); either of the last two also means a source build.
 set -eu
 
+RELEASES=${KLINK_RELEASES:-https://github.com/l41n-pr0t0/KDE-Connect-enhance/releases/latest/download}
+MODE=release
+if [ -n "${KLINK_REPO:-}${KLINK_BRANCH:-}" ] || [ "${KLINK_FROM_SOURCE:-}" = 1 ] || [ "$(uname -m)" != x86_64 ]; then
+    MODE=source
+fi
 REPO=${KLINK_REPO:-https://github.com/l41n-pr0t0/KDE-Connect-enhance.git}
 BRANCH=${KLINK_BRANCH:-main}
 DATA=${XDG_DATA_HOME:-$HOME/.local/share}/klink
@@ -17,6 +24,35 @@ UNIT=klink.service
 say() { printf '==> %s\n' "$*"; }
 warn() { printf 'warning: %s\n' "$*" >&2; }
 have() { command -v "$1" >/dev/null 2>&1; }
+
+# Prebuilt release: download, check its checksum, and check it runs on this system's C library.
+fetch_release() {
+    have curl && have sha256sum && have tar || return 1
+    f=klink-x86_64-linux.tar.gz
+    tmp=$DATA/release.new
+    rm -rf "$tmp" && mkdir -p "$tmp" || return 1
+    if ! curl -fsSL -o "$tmp/$f" "$RELEASES/$f" || ! curl -fsSL -o "$tmp/$f.sha256" "$RELEASES/$f.sha256"; then
+        rm -rf "$tmp"; return 1
+    fi
+    if ! (cd "$tmp" && sha256sum -c --quiet "$f.sha256" >/dev/null 2>&1); then
+        warn "the download does not match its checksum"; rm -rf "$tmp"; return 1
+    fi
+    tar -xzf "$tmp/$f" -C "$tmp" || { rm -rf "$tmp"; return 1; }
+    if ! "$tmp/klink-x86_64-linux/bin/klink" --help 2>&1 | grep -q '^usage:'; then
+        warn "the prebuilt binary does not run here (C library too old?)"; rm -rf "$tmp"; return 1
+    fi
+    rm -rf "$DATA/release" && mv "$tmp/klink-x86_64-linux" "$DATA/release" && rm -rf "$tmp"
+}
+mkdir -p "$DATA"
+if [ "$MODE" = release ]; then
+    say "downloading the latest KLINK release"
+    if fetch_release; then
+        say "got KLINK $(cat "$DATA/release/VERSION")"
+    else
+        say "no usable release download: building from source instead"
+        MODE=source
+    fi
+fi
 
 # sudo only when something needs root: none as root; a password prompt only with a terminal.
 SUDO=
@@ -63,6 +99,7 @@ else
     warn "no dnf, apt-get or pacman: install git, a C compiler, pkg-config and curl yourself"
 fi
 
+[ "$MODE" = source ] || BUILD=
 if [ -n "$PM" ]; then
     missing_build=
     for p in $BUILD; do installed "$p" || missing_build="$missing_build $p"; done
@@ -95,50 +132,58 @@ if [ -n "$PM" ]; then
     fi
 fi
 
-# Rust: the crate needs a recent toolchain, so rustup in the home folder unless cargo is new enough.
-export PATH="$HOME/.cargo/bin:$PATH"
-rust_ok() {
-    v=$(cargo --version 2>/dev/null | cut -d' ' -f2) || return 1
-    [ -n "$v" ] && [ "$(printf '%s\n%s\n' "${1:-0}" "$v" | sort -V | head -n1)" = "${1:-0}" ]
-}
-if have rustup; then
-    say "updating Rust (rustup)"
-    rustup -q toolchain install stable --profile minimal >/dev/null || warn "could not update Rust; using the installed toolchain"
-    rustup -q default stable >/dev/null 2>&1 || true
-elif ! have cargo; then
-    say "installing Rust with rustup into $HOME/.cargo"
-    curl -fsSL https://sh.rustup.rs | sh -s -- -y -q --profile minimal --no-modify-path
-fi
-
-say "getting the source into $SRC"
-mkdir -p "$DATA"
-if [ -d "$SRC/.git" ]; then
-    git -C "$SRC" remote set-url origin "$REPO"
-    git -C "$SRC" fetch -q origin "$BRANCH"
-    git -C "$SRC" reset -q --hard FETCH_HEAD
-else
-    rm -rf "$SRC"
-    git clone -q --branch "$BRANCH" "$REPO" "$SRC"
-fi
-
-CRATE=$SRC/desktop/klink
-need_rust=$(sed -n 's/^rust-version *= *"\(.*\)"/\1/p' "$CRATE/Cargo.toml")
-if ! rust_ok "$need_rust"; then
+if [ "$MODE" = source ]; then
+    # Rust: the crate needs a recent toolchain, so rustup in the home folder unless cargo is new enough.
+    export PATH="$HOME/.cargo/bin:$PATH"
+    rust_ok() {
+        v=$(cargo --version 2>/dev/null | cut -d' ' -f2) || return 1
+        [ -n "$v" ] && [ "$(printf '%s\n%s\n' "${1:-0}" "$v" | sort -V | head -n1)" = "${1:-0}" ]
+    }
     if have rustup; then
-        rustup -q toolchain install stable --profile minimal >/dev/null
-    else
-        say "cargo is older than $need_rust: installing Rust with rustup into $HOME/.cargo"
+        say "updating Rust (rustup)"
+        rustup -q toolchain install stable --profile minimal >/dev/null || warn "could not update Rust; using the installed toolchain"
+        rustup -q default stable >/dev/null 2>&1 || true
+    elif ! have cargo; then
+        say "installing Rust with rustup into $HOME/.cargo"
         curl -fsSL https://sh.rustup.rs | sh -s -- -y -q --profile minimal --no-modify-path
     fi
-fi
 
-say "building (cargo build --release; the first build takes a few minutes)"
-(cd "$CRATE" && cargo build -q --release --locked)
+    say "getting the source into $SRC"
+    mkdir -p "$DATA"
+    if [ -d "$SRC/.git" ]; then
+        git -C "$SRC" remote set-url origin "$REPO"
+        git -C "$SRC" fetch -q origin "$BRANCH"
+        git -C "$SRC" reset -q --hard FETCH_HEAD
+    else
+        rm -rf "$SRC"
+        git clone -q --branch "$BRANCH" "$REPO" "$SRC"
+    fi
+
+    CRATE=$SRC/desktop/klink
+    need_rust=$(sed -n 's/^rust-version *= *"\(.*\)"/\1/p' "$CRATE/Cargo.toml")
+    if ! rust_ok "$need_rust"; then
+        if have rustup; then
+            rustup -q toolchain install stable --profile minimal >/dev/null
+        else
+            say "cargo is older than $need_rust: installing Rust with rustup into $HOME/.cargo"
+            curl -fsSL https://sh.rustup.rs | sh -s -- -y -q --profile minimal --no-modify-path
+        fi
+    fi
+
+    say "building (cargo build --release; the first build takes a few minutes)"
+    (cd "$CRATE" && cargo build -q --release --locked)
+    BUILT=$CRATE/target/release
+    FILES=$SRC/desktop
+else
+    rm -rf "$SRC" # an earlier source build
+    BUILT=$DATA/release/bin
+    FILES=$DATA/release/share
+fi
 
 mkdir -p "$BIN"
 for b in klink klink-relay; do
     # Copy then rename, so a running service keeps its old binary until it restarts.
-    cp "$CRATE/target/release/$b" "$BIN/.$b.new"
+    cp "$BUILT/$b" "$BIN/.$b.new"
     chmod 755 "$BIN/.$b.new"
     mv -f "$BIN/.$b.new" "$BIN/$b"
 done
@@ -146,11 +191,11 @@ say "installed $BIN/klink and $BIN/klink-relay"
 
 # The desktop panel (ADR-033): a Plasma widget, and the same as an app with a tray icon.
 SHARE=${XDG_DATA_HOME:-$HOME/.local/share}
-install -Dm644 "$SRC/desktop/klink.svg" "$SHARE/icons/hicolor/scalable/apps/klink.svg"
+install -Dm644 "$FILES/klink.svg" "$SHARE/icons/hicolor/scalable/apps/klink.svg"
 if have kpackagetool6 && have plasmawindowed; then
-    kpackagetool6 -t Plasma/Applet -u "$SRC/desktop/widget" >/dev/null 2>&1 \
-        || kpackagetool6 -t Plasma/Applet -i "$SRC/desktop/widget" >/dev/null
-    install -Dm644 "$SRC/desktop/io.github.l41n_pr0t0.klink.desktop" \
+    kpackagetool6 -t Plasma/Applet -u "$FILES/widget" >/dev/null 2>&1 \
+        || kpackagetool6 -t Plasma/Applet -i "$FILES/widget" >/dev/null
+    install -Dm644 "$FILES/io.github.l41n_pr0t0.klink.desktop" \
         "$SHARE/applications/io.github.l41n_pr0t0.klink.desktop"
     say "installed the KLINK panel: add the widget to a panel, or open the KLINK app"
 else
