@@ -75,9 +75,15 @@ private fun App() {
     var pairing by remember { mutableStateOf<Pairing?>(null) }
     var open by remember { mutableStateOf<String?>(null) }
 
-    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
     LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= 33) notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        // Android 17 drops every connection to the local network without ACCESS_LOCAL_NETWORK.
+        permissions.launch(
+            listOfNotNull(
+                Manifest.permission.POST_NOTIFICATIONS.takeIf { Build.VERSION.SDK_INT >= 33 },
+                "android.permission.ACCESS_LOCAL_NETWORK".takeIf { Build.VERSION.SDK_INT >= 37 },
+            ).toTypedArray(),
+        )
     }
     LaunchedEffect(Unit) {
         val listing = mutableListOf<Device>()
