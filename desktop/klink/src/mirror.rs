@@ -217,18 +217,19 @@ fn norm(s: &str) -> String {
     s.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect()
 }
 
-/// Which paired device a USB phone is: a pinned serial, then a shared IP address, then a
-/// name. Only paired devices are candidates.
+/// Which paired device a USB phone is: a shared IP address (the device connected right now),
+/// then a pinned serial, then a name. Only paired devices are candidates. The address comes
+/// first so a reinstalled app (a new device id on the same phone) beats an old pin.
 pub fn match_phone(facts: &Facts, model: &str, paired: &[PairedDevice], pinned: Option<&str>) -> Match {
-    if let Some(id) = pinned
-        && paired.iter().any(|p| p.id == id)
-    {
-        return Match::Device(id.to_string());
-    }
     let by_ip: Vec<&PairedDevice> =
         paired.iter().filter(|p| p.address.is_some_and(|a| facts.addresses.contains(&a))).collect();
     if by_ip.len() == 1 {
         return Match::Device(by_ip[0].id.clone());
+    }
+    if let Some(id) = pinned
+        && paired.iter().any(|p| p.id == id)
+    {
+        return Match::Device(id.to_string());
     }
     let mut names: Vec<String> = facts.names.iter().map(|n| norm(n)).collect();
     if !model.is_empty() {
@@ -521,7 +522,7 @@ fn identify(opts: &Options, shared: &Mutex<State>, serial: &str) {
             phone.status = Status::Idle;
             emit(format!("usb-connected {serial} device={id} name={names} {app}"));
             // Learn a match made by address, so a later plug-in matches without Wi-Fi.
-            if pinned.is_none()
+            if pinned.as_deref() != Some(id.as_str())
                 && paired
                     .iter()
                     .any(|p| p.id == id && p.address.is_some_and(|a| facts.addresses.contains(&a)))
@@ -576,6 +577,8 @@ fn poll(opts: &Options, shared: &Mutex<State>) {
                 emit(format!("usb-unplugged {serial}"));
             }
         }
+        let reachable: BTreeSet<String> =
+            state.paired.iter().filter(|p| p.address.is_some()).map(|p| p.id.clone()).collect();
         for d in &now {
             let phone = state.phones.entry(d.serial.clone()).or_insert_with(|| Phone {
                 state: String::new(),
@@ -592,7 +595,10 @@ fn poll(opts: &Options, shared: &Mutex<State>) {
             phone.state = d.state.clone();
             if d.state == "device" {
                 // Newly authorized, or not matched yet and the paired list changed.
-                let rematch = matches!(phone.status, Status::Unpaired | Status::Ambiguous)
+                // Also a phone matched to a device that is offline: it may be an old pairing.
+                let offline = phone.status == Status::Idle
+                    && phone.device.as_ref().is_some_and(|id| !reachable.contains(id));
+                let rematch = (offline || matches!(phone.status, Status::Unpaired | Status::Ambiguous))
                     && phone.matched_with != generation;
                 if changed || rematch {
                     to_identify.push(d.serial.clone());
@@ -1222,6 +1228,11 @@ mod tests {
             Match::Device("ccc".into())
         );
         assert_eq!(match_phone(&f(&["Moto"], &[]), "", &list, Some("gone")), Match::None);
+        // The device connected from the phone's address beats an old pin (app reinstalled).
+        assert_eq!(
+            match_phone(&f(&[], &["192.168.1.20"]), "", &list, Some("bbb")),
+            Match::Device("aaa".into())
+        );
     }
 
     #[test]
