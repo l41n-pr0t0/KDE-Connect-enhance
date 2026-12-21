@@ -130,7 +130,18 @@ impl UploadJob {
                         _ => "link closed".to_string(),
                     };
                     sent(Err(format!("{name}: {e}")));
-                    return; // "Sending packet failed": the job stops.
+                    // "Sending packet failed": the job stops. Say so for every file still
+                    // waiting, so none is dropped silently.
+                    more.close();
+                    while let Ok(paths) = more.try_recv() {
+                        for (path, _) in paths.iter().flat_map(|p| expand(p)) {
+                            sent(Err(format!("{}: not sent", path.display())));
+                        }
+                    }
+                    for (np, _) in self.queue.drain(..) {
+                        sent(Err(format!("{}: not sent", np.get_string("filename", ""))));
+                    }
+                    return;
                 }
             }
         }

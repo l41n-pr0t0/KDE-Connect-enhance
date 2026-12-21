@@ -140,6 +140,10 @@ class Everyday(private val context: Context, private val downloads: File) {
             Notification.Builder(context, CHANNEL_FIND)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle("Found it")
+                // Its own group and an alarm: not bundled with "Received" notifications.
+                .setGroup(CHANNEL_FIND)
+                .setCategory(Notification.CATEGORY_ALARM)
+                .setOngoing(true)
                 .setContentIntent(found)
                 .setDeleteIntent(found)
                 .addAction(Notification.Action.Builder(null, "Found it", found).build())
