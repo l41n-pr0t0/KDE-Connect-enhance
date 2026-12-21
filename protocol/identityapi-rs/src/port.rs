@@ -142,7 +142,9 @@ pub mod identity {
             hasher.update(ts.to_string().as_bytes());
         }
         let hash = hasher.finalize();
-        hash.iter().take(4).map(|b| format!("{b:02X}")).collect()
+        // KLINK: 6 digits, easier to compare than hex; must match PairingHandler.humanReadableHash on the phone.
+        let n = u32::from_be_bytes([hash[0], hash[1], hash[2], hash[3]]);
+        format!("{:06}", n % 1_000_000)
     }
 
     pub fn timestamp_accepted(pairing: i64, now: i64) -> bool {
@@ -305,6 +307,7 @@ mod tests {
         let k1 = verification_key_bytes(&[1, 2], &[3], Some(5));
         let k2 = verification_key_bytes(&[3], &[1, 2], Some(5));
         assert_eq!(k1, k2);
-        assert_eq!(k1.len(), 8);
+        assert_eq!(k1.len(), 6);
+        assert!(k1.bytes().all(|b| b.is_ascii_digit()));
     }
 }

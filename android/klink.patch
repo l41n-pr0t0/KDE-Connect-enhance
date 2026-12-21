@@ -329,6 +329,34 @@ index d3999618..39ca1fdd 100644
 +    // android.util.Log isn't available in host unit tests
 +    private inline fun log(block: () -> Unit) = try { block() } catch (_: RuntimeException) { System.err.println("$TAG: codec active check ran without Android logging") }
 +}
+diff --git a/src/main/java/org/kde/kdeconnect/PairingHandler.kt b/src/main/java/org/kde/kdeconnect/PairingHandler.kt
+index c174d644..1dc1f016 100644
+--- a/src/main/java/org/kde/kdeconnect/PairingHandler.kt
++++ b/src/main/java/org/kde/kdeconnect/PairingHandler.kt
+@@ -18,7 +18,6 @@ import org.kde.kdeconnect.helpers.security.SslHelper
+ import org.kde.kdeconnect_tp.R
+ import java.security.MessageDigest
+ import java.security.cert.Certificate
+-import java.util.Formatter
+ import kotlin.time.Duration.Companion.seconds
+ 
+ class PairingHandler(private val device: Device, private val callback: PairingCallback, var state: PairState) {
+@@ -253,12 +252,10 @@ class PairingHandler(private val device: Device, private val callback: PairingCa
+         }
+ 
+         private fun humanReadableHash(bytes: ByteArray): String {
++            // KLINK: 6 digits, the first 4 hash bytes mod 10^6; must match verification_key_bytes in protocol/identityapi-rs.
+             val hash = MessageDigest.getInstance("SHA-256").digest(bytes)
+-            val formatter = Formatter()
+-            for (value in hash) {
+-                formatter.format("%02x", value)
+-            }
+-            return formatter.toString().substring(0, 8).uppercase()
++            val n = hash.take(4).fold(0L) { acc, b -> (acc shl 8) or (b.toLong() and 0xff) }
++            return "%06d".format(n % 1_000_000)
+         }
+         fun getVerificationKey(certificateA: Certificate, certificateB: Certificate, timestamp: Long): String {
+             val certsConcat = sortedConcat(certificateA.publicKey.encoded, certificateB.publicKey.encoded)
 diff --git a/src/main/java/org/kde/kdeconnect/backends/bluetooth/BluetoothLinkProvider.kt b/src/main/java/org/kde/kdeconnect/backends/bluetooth/BluetoothLinkProvider.kt
 index 9bcda8b5..3fbd9e11 100644
 --- a/src/main/java/org/kde/kdeconnect/backends/bluetooth/BluetoothLinkProvider.kt
@@ -5835,7 +5863,7 @@ index 30a12780..ad940e21 100644
          get() = supportFragmentManager.findFragmentById(R.id.container)
  
 diff --git a/src/main/java/org/kde/kdeconnect/ui/PairingFragment.kt b/src/main/java/org/kde/kdeconnect/ui/PairingFragment.kt
-index 881987c0..c4c8373b 100644
+index 881987c0..c1194941 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/PairingFragment.kt
 +++ b/src/main/java/org/kde/kdeconnect/ui/PairingFragment.kt
 @@ -89,7 +89,7 @@ class PairingFragment : BaseFragment<DevicesListBinding>() {
@@ -5847,7 +5875,7 @@ index 881987c0..c4c8373b 100644
  
          activity?.addMenuProvider(menuProvider, viewLifecycleOwner, Lifecycle.State.RESUMED)
  
-@@ -151,7 +151,14 @@ class PairingFragment : BaseFragment<DevicesListBinding>() {
+@@ -151,7 +151,15 @@ class PairingFragment : BaseFragment<DevicesListBinding>() {
                                  localNetworkPermissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
                              }
                          },
@@ -5860,6 +5888,7 @@ index 881987c0..c4c8373b 100644
 +                                deviceClicked(device)
 +                            }
 +                        },
++                        onUnpair = { deviceId -> viewModel.getDeviceById(deviceId)?.unpair() },
                      )
                  }
              }
@@ -6810,37 +6839,70 @@ index f6774dac..2b33659c 100644
      }
  }
 diff --git a/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/DevicePairingScreen.kt b/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/DevicePairingScreen.kt
-index 6a047eda..4d61a039 100644
+index 6a047eda..1302af89 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/DevicePairingScreen.kt
 +++ b/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/DevicePairingScreen.kt
-@@ -6,6 +6,26 @@
+@@ -6,29 +6,53 @@
  
  package org.kde.kdeconnect.ui.compose.screen.device
  
-+import androidx.compose.foundation.background
-+import androidx.compose.foundation.layout.Box
-+import androidx.compose.foundation.layout.fillMaxSize
-+import androidx.compose.foundation.layout.height
-+import androidx.compose.foundation.layout.size
-+import androidx.compose.foundation.rememberScrollState
-+import androidx.compose.foundation.verticalScroll
-+import androidx.compose.foundation.shape.RoundedCornerShape
-+import androidx.compose.material3.ButtonDefaults
-+import androidx.compose.material3.HorizontalDivider
-+import androidx.compose.material3.LinearProgressIndicator
-+import androidx.compose.material3.LocalContentColor
-+import androidx.compose.material3.OutlinedButton
-+import androidx.compose.runtime.CompositionLocalProvider
-+import androidx.compose.ui.text.font.FontFamily
-+import androidx.compose.ui.text.font.FontWeight
-+import androidx.compose.ui.unit.sp
-+import org.kde.kdeconnect.extensions.safeDrawingBottomPadding
-+import org.kde.kdeconnect.ui.compose.screen.pairing.MonoLabel
++import androidx.compose.animation.core.RepeatMode
++import androidx.compose.animation.core.animateFloat
++import androidx.compose.animation.core.infiniteRepeatable
++import androidx.compose.animation.core.rememberInfiniteTransition
++import androidx.compose.animation.core.tween
++import androidx.compose.foundation.BorderStroke
++import androidx.compose.foundation.border
 +import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
  import androidx.compose.foundation.layout.Column
  import androidx.compose.foundation.layout.Row
  import androidx.compose.foundation.layout.Spacer
-@@ -36,6 +56,8 @@ fun DevicePairingScreen(
++import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+-import androidx.compose.foundation.layout.width
+-import androidx.compose.material3.Button
+-import androidx.compose.material3.CircularProgressIndicator
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.shape.CircleShape
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.filled.Check
++import androidx.compose.material.icons.filled.Close
+ import androidx.compose.material3.Icon
++import androidx.compose.material3.LocalContentColor
+ import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Surface
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.getValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.alpha
++import androidx.compose.ui.draw.scale
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.vector.ImageVector
+ import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.res.painterResource
+-import androidx.compose.ui.res.stringResource
++import androidx.compose.ui.text.font.FontFamily
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
+ import org.kde.kdeconnect.PairingHandler
++import org.kde.kdeconnect.extensions.safeDrawingBottomPadding
+ import org.kde.kdeconnect.ui.compose.KdeTheme
+-import org.kde.kdeconnect.ui.compose.components.KdeBodyMediumText
+ import org.kde.kdeconnect.ui.compose.components.KdeThemePreviews
+-import org.kde.kdeconnect.ui.compose.components.KdeTitleMediumText
++import org.kde.kdeconnect.ui.compose.screen.pairing.MonoLabel
+ import org.kde.kdeconnect_tp.R
+ 
+ @Composable
+@@ -36,6 +60,8 @@ fun DevicePairingScreen(
      pairStatus: PairingHandler.PairState,
      verificationKey: String,
      pairMessage: String? = null,
@@ -6849,7 +6911,7 @@ index 6a047eda..4d61a039 100644
      onRequestPairing: () -> Unit,
      onAcceptPairing: () -> Unit,
      onRejectPairing: () -> Unit
-@@ -44,91 +66,111 @@ fun DevicePairingScreen(
+@@ -44,93 +70,95 @@ fun DevicePairingScreen(
          pairStatus = pairStatus,
          verificationKey = verificationKey,
          pairMessage = pairMessage,
@@ -6861,7 +6923,7 @@ index 6a047eda..4d61a039 100644
      )
  }
  
-+// KLINK: a full-screen request, the key large enough to compare at a glance.
++// KLINK: the key fills the screen; round ✕ / ✓ to answer, a pulsing ring while the other side decides.
  @Composable
  private fun DevicePairingScreenContent(
      pairStatus: PairingHandler.PairState,
@@ -6894,41 +6956,46 @@ index 6a047eda..4d61a039 100644
 -        )
 -
 -        if (pairStatus != PairingHandler.PairState.NotPaired) {
-+    val scheme = MaterialTheme.colorScheme
-+    CompositionLocalProvider(LocalContentColor provides scheme.onSurface) {
-+        Column(
-+            modifier = Modifier
-+                .fillMaxSize()
-+                .verticalScroll(rememberScrollState())
-+                .padding(safeDrawingBottomPadding())
-+                .padding(horizontal = 24.dp, vertical = 16.dp)
-+        ) {
-+            MonoLabel(
-+                text = when (pairStatus) {
-+                    PairingHandler.PairState.RequestedByPeer -> "Pairing request"
-+                    PairingHandler.PairState.Requested -> "Waiting for an answer"
-+                    else -> "Not paired"
-+                },
-+                modifier = Modifier,
-+            )
-+            Spacer(modifier = Modifier.height(56.dp))
-             Row(
-+                modifier = Modifier.fillMaxWidth(),
-+                horizontalArrangement = Arrangement.Center,
-                 verticalAlignment = Alignment.CenterVertically,
+-            Row(
+-                verticalAlignment = Alignment.CenterVertically,
 -                modifier = Modifier.padding(bottom = 8.dp)
-             ) {
+-            ) {
 -                Icon(
 -                    painter = painterResource(id = R.drawable.ic_key),
 -                    contentDescription = null,
 -                    modifier = Modifier.padding(end = 5.dp),
 -                    tint = MaterialTheme.colorScheme.onSurfaceVariant
--                )
++    val scheme = MaterialTheme.colorScheme
++    CompositionLocalProvider(LocalContentColor provides scheme.onSurface) {
++        Column(
++            modifier = Modifier
++                .fillMaxSize()
++                .padding(safeDrawingBottomPadding())
++                .padding(horizontal = 24.dp, vertical = 24.dp),
++            horizontalAlignment = Alignment.CenterHorizontally,
++        ) {
++            MonoLabel(
++                text = when (pairStatus) {
++                    PairingHandler.PairState.RequestedByPeer -> "$deviceName wants to pair"
++                    PairingHandler.PairState.Requested -> "Accept on $deviceName"
++                    else -> deviceName
++                },
++                modifier = Modifier,
++            )
++            Spacer(modifier = Modifier.weight(1f))
++            if (pairStatus != PairingHandler.PairState.NotPaired && verificationKey.isNotEmpty()) {
++                Text(
++                    text = verificationKey.chunked(3).joinToString("\n"),
++                    fontFamily = FontFamily.Monospace,
++                    fontSize = 120.sp,
++                    lineHeight = 120.sp,
++                    fontWeight = FontWeight.Medium,
++                    textAlign = TextAlign.Center,
++                    color = scheme.primary,
+                 )
 -                KdeTitleMediumText(text = verificationKey)
-+                Icon(painter = painterResource(R.drawable.ic_device_phone_32dp), contentDescription = null, modifier = Modifier.size(40.dp))
-+                Box(modifier = Modifier.padding(horizontal = 10.dp).width(36.dp).height(3.dp).background(scheme.onSurface))
-+                Box(modifier = Modifier.padding(end = 10.dp).width(36.dp).height(3.dp).background(scheme.outlineVariant))
-+                Icon(painter = painterResource(deviceIcon), contentDescription = null, modifier = Modifier.size(40.dp))
++            } else {
++                Icon(painter = painterResource(deviceIcon), contentDescription = null, modifier = Modifier.size(120.dp))
              }
 -        }
 -
@@ -6937,16 +7004,7 @@ index 6a047eda..4d61a039 100644
 -                modifier = Modifier
 -                    .padding(vertical = 8.dp)
 -                    .align(Alignment.CenterHorizontally)
-+            Spacer(modifier = Modifier.height(48.dp))
-+            Text(
-+                text = when (pairStatus) {
-+                    PairingHandler.PairState.RequestedByPeer -> "Pair with $deviceName?"
-+                    PairingHandler.PairState.Requested -> "Accept on $deviceName"
-+                    else -> "Pair with $deviceName"
-+                },
-+                style = MaterialTheme.typography.headlineMedium,
-+                fontWeight = FontWeight.SemiBold,
-             )
+-            )
 -        }
 -
 -        if (pairStatus == PairingHandler.PairState.NotPaired) {
@@ -6955,18 +7013,8 @@ index 6a047eda..4d61a039 100644
 -                modifier = Modifier.fillMaxWidth()
 -            ) {
 -                Text(text = stringResource(id = R.string.request_pairing))
-+            Spacer(modifier = Modifier.height(10.dp))
-+            Text(
-+                text = if (pairStatus == PairingHandler.PairState.Requested)
-+                    "Check that $deviceName shows the same key, then accept there."
-+                else
-+                    "Check that the same key shows on $deviceName. Once paired, it can send you files and notifications, and you can control it from this phone.",
-+                style = MaterialTheme.typography.bodyMedium,
-+                color = scheme.onSurfaceVariant,
-+            )
 +            if (pairMessage != null) {
-+                Spacer(modifier = Modifier.height(10.dp))
-+                Text(text = pairMessage, style = MaterialTheme.typography.bodyMedium, color = scheme.error)
++                Text(text = pairMessage, modifier = Modifier.padding(top = 16.dp), style = MaterialTheme.typography.bodyMedium, color = scheme.error, textAlign = TextAlign.Center)
              }
 -        }
 -
@@ -6981,35 +7029,11 @@ index 6a047eda..4d61a039 100644
 -                    modifier = Modifier.weight(1f)
 -                ) {
 -                    Text(text = stringResource(id = R.string.pairing_accept))
-+            if (pairStatus != PairingHandler.PairState.NotPaired && verificationKey.isNotEmpty()) {
-+                Spacer(modifier = Modifier.height(28.dp))
-+                HorizontalDivider(thickness = 0.5.dp, color = scheme.outlineVariant)
-+                MonoLabel(text = "Verification key", modifier = Modifier.padding(top = 20.dp, bottom = 10.dp))
-+                Text(
-+                    text = verificationKey.chunked(4).joinToString(" "),
-+                    fontFamily = FontFamily.Monospace,
-+                    fontSize = 32.sp,
-+                    letterSpacing = 3.sp,
-+                    fontWeight = FontWeight.Medium,
-+                )
-+                Spacer(modifier = Modifier.height(20.dp))
-+                HorizontalDivider(thickness = 0.5.dp, color = scheme.outlineVariant)
-+            }
-+            Spacer(modifier = Modifier.weight(1f).height(32.dp))
-+            val primary = ButtonDefaults.buttonColors(containerColor = scheme.onSurface, contentColor = scheme.surface)
-+            val shape = RoundedCornerShape(4.dp)
++            Spacer(modifier = Modifier.weight(1f))
 +            when (pairStatus) {
-+                PairingHandler.PairState.RequestedByPeer -> {
-+                    Button(onClick = onAcceptPairing, colors = primary, shape = shape, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-+                        Text(stringResource(id = R.string.pairing_accept))
-+                    }
-+                    Spacer(modifier = Modifier.height(10.dp))
-+                    OutlinedButton(onClick = onRejectPairing, shape = shape, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-+                        Text(stringResource(id = R.string.pairing_reject))
-+                    }
-+                }
-+                PairingHandler.PairState.Requested -> {
-+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = scheme.onSurface, trackColor = scheme.outlineVariant)
++                PairingHandler.PairState.RequestedByPeer -> Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
++                    RoundButton(Icons.Filled.Close, "Decline", filled = false, onClick = onRejectPairing)
++                    RoundButton(Icons.Filled.Check, "Accept", filled = true, onClick = onAcceptPairing)
                  }
 -                Spacer(modifier = Modifier.width(8.dp))
 -                Button(
@@ -7017,13 +7041,38 @@ index 6a047eda..4d61a039 100644
 -                    modifier = Modifier.weight(1f)
 -                ) {
 -                    Text(text = stringResource(id = R.string.pairing_reject))
-+                else -> {
-+                    Button(onClick = onRequestPairing, colors = primary, shape = shape, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-+                        Text(stringResource(id = R.string.request_pairing))
-+                    }
++                PairingHandler.PairState.Requested -> Box(contentAlignment = Alignment.Center) {
++                    val pulse = rememberInfiniteTransition(label = "pulse")
++                    val t by pulse.animateFloat(0f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Restart), label = "t")
++                    Box(
++                        Modifier.size(76.dp).scale(1f + 0.6f * t).alpha(1f - t)
++                            .border(2.dp, scheme.primary, CircleShape)
++                    )
++                    RoundButton(Icons.Filled.Close, "Cancel", filled = false, onClick = onRejectPairing)
                  }
++                else -> RoundButton(Icons.Filled.Check, "Pair", filled = true, onClick = onRequestPairing)
              }
++            Spacer(modifier = Modifier.height(24.dp))
++        }
++    }
++}
++
++@Composable
++private fun RoundButton(icon: ImageVector, label: String, filled: Boolean, onClick: () -> Unit) {
++    val scheme = MaterialTheme.colorScheme
++    Surface(
++        onClick = onClick,
++        shape = CircleShape,
++        color = if (filled) scheme.primary else Color.Transparent,
++        contentColor = if (filled) scheme.onPrimary else scheme.onSurface,
++        border = if (filled) null else BorderStroke(1.dp, scheme.outline),
++        modifier = Modifier.size(76.dp),
++    ) {
++        Box(contentAlignment = Alignment.Center) {
++            Icon(icon, contentDescription = label, modifier = Modifier.size(32.dp))
          }
+     }
+ }
 diff --git a/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/PluginsScreen.kt b/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/PluginsScreen.kt
 index 9a2e94ed..fea667c9 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/compose/screen/device/PluginsScreen.kt
@@ -7454,13 +7503,26 @@ index 9a2e94ed..fea667c9 100644
 +    else -> a.button.name
 +}
 diff --git a/src/main/java/org/kde/kdeconnect/ui/compose/screen/pairing/PairingScreen.kt b/src/main/java/org/kde/kdeconnect/ui/compose/screen/pairing/PairingScreen.kt
-index 3e7c8400..2e794dd4 100644
+index 3e7c8400..5c35b07c 100644
 --- a/src/main/java/org/kde/kdeconnect/ui/compose/screen/pairing/PairingScreen.kt
 +++ b/src/main/java/org/kde/kdeconnect/ui/compose/screen/pairing/PairingScreen.kt
-@@ -7,6 +7,23 @@
+@@ -7,6 +7,36 @@
  package org.kde.kdeconnect.ui.compose.screen.pairing
  
  import androidx.compose.foundation.Image
++import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.shape.CircleShape
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.filled.MoreVert
++import androidx.compose.material3.DropdownMenu
++import androidx.compose.material3.DropdownMenuItem
++import androidx.compose.material3.IconButton
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.draw.clip
 +import androidx.compose.material3.LocalContentColor
 +import androidx.compose.runtime.CompositionLocalProvider
 +import androidx.compose.foundation.layout.PaddingValues
@@ -7481,7 +7543,7 @@ index 3e7c8400..2e794dd4 100644
  import androidx.compose.foundation.clickable
  import androidx.compose.foundation.layout.Column
  import androidx.compose.foundation.layout.Row
-@@ -20,6 +37,7 @@ import androidx.compose.foundation.layout.size
+@@ -20,6 +50,7 @@ import androidx.compose.foundation.layout.size
  import androidx.compose.foundation.layout.width
  import androidx.compose.foundation.layout.wrapContentHeight
  import androidx.compose.foundation.layout.wrapContentSize
@@ -7489,33 +7551,36 @@ index 3e7c8400..2e794dd4 100644
  import androidx.compose.foundation.lazy.LazyColumn
  import androidx.compose.foundation.lazy.LazyListState
  import androidx.compose.foundation.lazy.itemsIndexed
-@@ -59,7 +77,8 @@ fun PairingScreen(
+@@ -59,7 +90,9 @@ fun PairingScreen(
      onWifiSettingsClick: () -> Unit = {},
      onNotificationSettingsClick: () -> Unit = {},
      onLocalNetworkPermissionClick: () -> Unit = {},
 -    onRefresh: () -> Unit = {}
 +    onRefresh: () -> Unit = {},
 +    onPair: (String) -> Unit = {},
++    onUnpair: (String) -> Unit = {},
  ) {
      val lazyListState = rememberLazyListState()
      val pullRefreshState = rememberPullToRefreshState()
-@@ -72,7 +91,8 @@ fun PairingScreen(
+@@ -72,7 +105,9 @@ fun PairingScreen(
          onWifiSettingsClick = onWifiSettingsClick,
          onNotificationSettingsClick = onNotificationSettingsClick,
          onLocalNetworkPermissionClick = onLocalNetworkPermissionClick,
 -        onRefresh = onRefresh
 +        onRefresh = onRefresh,
 +        onPair = onPair,
++        onUnpair = onUnpair,
      )
  }
  
-@@ -85,87 +105,145 @@ private fun PairingScreenContent(
+@@ -85,91 +120,163 @@ private fun PairingScreenContent(
      onWifiSettingsClick: () -> Unit,
      onNotificationSettingsClick: () -> Unit,
      onLocalNetworkPermissionClick: () -> Unit,
 -    onRefresh: () -> Unit = {}
 +    onRefresh: () -> Unit = {},
 +    onPair: (String) -> Unit = {},
++    onUnpair: (String) -> Unit = {},
  ) {
 +    // KLINK: flat list on black, PAIRED / NEARBY, pair in place, Refresh at the thumb.
      PullToRefreshBox(
@@ -7555,7 +7620,6 @@ index 3e7c8400..2e794dd4 100644
 +                modifier = Modifier.weight(1f).fillMaxWidth(),
 +                state = lazyListState
 +            ) {
-+                item { DevicesHeader(uiState) }
                  item {
 -                    EmptyPlaceholder()
 -                }
@@ -7593,10 +7657,9 @@ index 3e7c8400..2e794dd4 100644
 -                        device = availableDevice,
 -                        onClick = onClick
 -                    )
-+                item { MonoLabel("Paired") }
 +                val paired = uiState.connected + uiState.remembered
-+                if (paired.isEmpty()) item { EmptyPlaceholder() }
-+                items(items = paired, key = { it.id }) { DeviceRow(it, onClick, onPair = null) }
++                if (paired.isEmpty() && uiState.available.isEmpty()) item { EmptyPlaceholder() }
++                items(items = paired, key = { it.id }) { DeviceCard(it, onClick, onUnpair) }
 +                if (uiState.available.isNotEmpty()) {
 +                    item { MonoLabel("Nearby") }
 +                    items(items = uiState.available, key = { it.id }) { DeviceRow(it, onClick, onPair) }
@@ -7626,46 +7689,61 @@ index 3e7c8400..2e794dd4 100644
 -                    )
 -                }
 +@Composable
-+private fun PairingFooter(uiState: PairingUiState, onRefresh: () -> Unit) {
-+            Column(
-+                modifier = Modifier
-+                    .fillMaxWidth()
-+                    .padding(safeDrawingBottomPadding())
-+                    .padding(horizontal = 20.dp, vertical = 12.dp)
-+            ) {
-+                Text(
-+                    text = "Don't see a device? Open KLINK on it and make sure both are on the same Wi-Fi.",
-+                    style = MaterialTheme.typography.bodySmall,
-+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-+                )
-+                Spacer(modifier = Modifier.height(12.dp))
-+                Button(
-+                    onClick = onRefresh,
-+                    enabled = !uiState.isRefreshing,
-+                    modifier = Modifier.fillMaxWidth().height(48.dp),
-+                    shape = RoundedCornerShape(4.dp),
-+                    colors = ButtonDefaults.buttonColors(
-+                        containerColor = MaterialTheme.colorScheme.onSurface,
-+                        contentColor = MaterialTheme.colorScheme.surface,
-+                    ),
-+                ) { Text(if (uiState.isRefreshing) "Refreshing…" else "Refresh") }
-             }
++private fun PairingFooter(@Suppress("UNUSED_PARAMETER") uiState: PairingUiState, @Suppress("UNUSED_PARAMETER") onRefresh: () -> Unit) {
++    Text(
++        text = "Keep both on the same Wi-Fi",
++        modifier = Modifier.fillMaxWidth().padding(safeDrawingBottomPadding()).padding(horizontal = 20.dp, vertical = 24.dp),
++        style = MaterialTheme.typography.bodyMedium,
++        color = MaterialTheme.colorScheme.onSurfaceVariant,
++        textAlign = TextAlign.Center,
++    )
 +}
 +
 +@Composable
-+private fun DevicesHeader(uiState: PairingUiState) {
-+    val context = LocalContext.current
-+    val phone = remember { DeviceHelper.getDeviceName(context) }
-+    Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp)) {
-+        Text(text = "Devices", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold)
-+        Spacer(modifier = Modifier.height(6.dp))
-+        MonoLabel(
-+            text = "This phone · $phone · " + if (uiState.isWifiAvailable) "Wi-Fi" else "no Wi-Fi",
-+            modifier = Modifier,
-+        )
-+    }
-+}
-+
++private fun DeviceCard(device: DeviceUiModel, onClick: (String) -> Unit, onUnpair: (String) -> Unit) {
++    val scheme = MaterialTheme.colorScheme
++    var menu by remember { mutableStateOf(false) }
++    val shape = RoundedCornerShape(24.dp)
++    Row(
++        modifier = Modifier
++            .padding(start = 20.dp, end = 20.dp, top = 20.dp)
++            .fillMaxWidth()
++            .clip(shape)
++            .background(scheme.surfaceContainerLow)
++            .border(1.dp, scheme.outlineVariant, shape)
++            .clickable { onClick(device.id) }
++            .padding(start = 20.dp, end = 8.dp, top = 20.dp, bottom = 20.dp),
++        verticalAlignment = Alignment.CenterVertically,
++    ) {
++        Box(
++            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)).background(scheme.surfaceContainerHigh),
++            contentAlignment = Alignment.Center,
++        ) {
++            if (device.icon > 0) Icon(imageVector = ImageVector.vectorResource(id = device.icon), contentDescription = null, modifier = Modifier.size(32.dp))
++        }
++        Column(modifier = Modifier.weight(1f).padding(start = 18.dp, end = 8.dp)) {
++            Text(text = device.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
++            Row(modifier = Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
++                Box(Modifier.size(8.dp).clip(CircleShape).background(if (device.isReachable) scheme.primary else scheme.outline))
++                Spacer(modifier = Modifier.width(8.dp))
++                Text(
++                    text = if (device.summaryRes > 0) stringResource(id = device.summaryRes) else if (device.isReachable) "Connected" else "Not reachable",
++                    style = MaterialTheme.typography.bodyMedium,
++                    color = if (device.summaryRes > 0) scheme.error else scheme.onSurfaceVariant,
++                    maxLines = 1,
++                    overflow = TextOverflow.Ellipsis,
++                )
++            }
++        }
++        Box {
++            IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "${device.name} options") }
++            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
++                DropdownMenuItem(text = { Text("Unpair", color = scheme.error) }, onClick = { menu = false; onUnpair(device.id) })
+             }
+         }
+     }
+ }
+ 
 +@Composable
 +fun MonoLabel(
 +    text: String,
@@ -7720,10 +7798,14 @@ index 3e7c8400..2e794dd4 100644
 +            ) { Text("Pair") }
 +        } else {
 +            Icon(painter = painterResource(id = R.drawable.ic_notification), contentDescription = null, modifier = Modifier.size(20.dp))
-         }
-     }
- }
-@@ -205,9 +283,7 @@ private fun PairingExplanations(
++        }
++    }
++}
++
+ @Composable
+ private fun PairingExplanations(
+     uiState: PairingUiState,
+@@ -205,9 +312,7 @@ private fun PairingExplanations(
          val someDevicesReachable = uiState.available.isNotEmpty() || uiState.connected.isNotEmpty()
  
          if (someDevicesReachable || uiState.isWifiAvailable) {
@@ -7734,15 +7816,22 @@ index 3e7c8400..2e794dd4 100644
                  PairingExplanationRow(
                      text = stringResource(R.string.on_non_trusted_message),
                      icon = R.drawable.ic_warning
-@@ -263,64 +339,10 @@ fun DuplicateNamesWarning() {
+@@ -261,66 +366,15 @@ fun DuplicateNamesWarning() {
+ 
+ @Composable
  fun EmptyPlaceholder() {
-     KdeBodySmallText(
-         text = stringResource(R.string.device_list_empty),
+-    KdeBodySmallText(
+-        text = stringResource(R.string.device_list_empty),
 -        modifier = Modifier.padding(10.dp),
--        textAlign = TextAlign.Center,
--    )
--}
--
++    Text(
++        text = "Looking for your computer…",
++        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 96.dp),
++        style = MaterialTheme.typography.titleMedium,
++        color = MaterialTheme.colorScheme.onSurfaceVariant,
+         textAlign = TextAlign.Center,
+     )
+ }
+ 
 -@Composable
 -private fun CardContent(
 -    device: DeviceUiModel,
@@ -7754,10 +7843,9 @@ index 3e7c8400..2e794dd4 100644
 -            PairingScreenCardContent(device = device)
 -        },
 -        onClick = { onClick(device.id) }
-+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-     )
- }
- 
+-    )
+-}
+-
 -@Composable
 -private fun PairingScreenCardContent(device: DeviceUiModel) {
 -    Row(
@@ -9290,6 +9378,35 @@ index 9a7dcf6b..1ac10731 100644
      @Test
      fun testNetworkPacket() {
          val np = NetworkPacket("com.test")
+diff --git a/src/test/java/org/kde/kdeconnect/PairingHandlerTest.kt b/src/test/java/org/kde/kdeconnect/PairingHandlerTest.kt
+index afd6e25a..cb97a03f 100644
+--- a/src/test/java/org/kde/kdeconnect/PairingHandlerTest.kt
++++ b/src/test/java/org/kde/kdeconnect/PairingHandlerTest.kt
+@@ -35,9 +35,9 @@ class PairingHandlerTest {
+     fun getVerificationKey() {
+         val timestampA = 1737228658L
+         val timestampB = 2737228658L
+-        Assert.assertEquals("54DC916E", PairingHandler.getVerificationKey(certA, certB, timestampA))
+-        Assert.assertEquals("54DC916E", PairingHandler.getVerificationKey(certB, certA, timestampA))
+-        Assert.assertEquals("8C07153A", PairingHandler.getVerificationKey(certA, certB, timestampB))
++        Assert.assertEquals("741294", PairingHandler.getVerificationKey(certA, certB, timestampA))
++        Assert.assertEquals("741294", PairingHandler.getVerificationKey(certB, certA, timestampA))
++        Assert.assertEquals("274426", PairingHandler.getVerificationKey(certA, certB, timestampB))
+     }
+ 
+ 
+@@ -67,8 +67,8 @@ class PairingHandlerTest {
+ 
+     @Test
+     fun getVerificationKeyV7() {
+-        Assert.assertEquals("F3900DB5", PairingHandler.getVerificationKeyV7(certA, certB))
+-        Assert.assertEquals("F3900DB5", PairingHandler.getVerificationKeyV7(certB, certA))
+-        Assert.assertEquals("97A75917", PairingHandler.getVerificationKeyV7(certA, certA))
++        Assert.assertEquals("304181", PairingHandler.getVerificationKeyV7(certA, certB))
++        Assert.assertEquals("304181", PairingHandler.getVerificationKeyV7(certB, certA))
++        Assert.assertEquals("326935", PairingHandler.getVerificationKeyV7(certA, certA))
+     }
+ }
 diff --git a/src/test/java/org/kde/kdeconnect/plugins/mpris/LyricsTest.kt b/src/test/java/org/kde/kdeconnect/plugins/mpris/LyricsTest.kt
 new file mode 100644
 index 00000000..e61ac0e6
