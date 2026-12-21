@@ -119,5 +119,8 @@ pub fn all() -> Vec<Box<dyn Plugin>> {
     list.extend(crate::sound::plugins());
     list.extend(crate::display::plugins());
     list.extend(crate::gamepad::plugins());
+    if cfg!(target_os = "android") {
+        list.extend(crate::klinkphone::plugins());
+    }
     list
 }

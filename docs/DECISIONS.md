@@ -934,3 +934,4 @@ Phases, one at a time, each tested on a phone before the next:
 4. Phone data: SMS and contacts, calls, network signal.
 5. Media and screen: media screen with lyrics, volume, sound either way, mirroring setup (Wireless debugging), USB actions.
 6. Take over the package id, delete `android/` (the patch, its build script and the branding copy step); then replace the `protocol/` crates (machine ports of KDE's Kotlin) with our own packet code, so nothing in the project derives from KDE's source.
+7. UI (added 2026-12-21 at the user's request): mock-ups of every page for approval, then the phone app's look and the PC app (the PC app is in poor shape: rename this computer, drop PC-useless features such as Lock/Unlock). First find out why the current UI differs from the design the user approved.

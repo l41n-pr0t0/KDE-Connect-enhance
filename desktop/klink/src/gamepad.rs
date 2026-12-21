@@ -229,8 +229,7 @@ impl Controller {
     }
 }
 
-const GAMEPAD_USAGE: &str =
-    "gamepad <device> close|<field>=<value>...   (lx ly rx ry -1..1, lt rt 0..1, dx dy -1|0|1, a b x y lb rb select start guide ls rs 0|1)";
+const GAMEPAD_USAGE: &str = "gamepad <device> close|<field>=<value>...   (lx ly rx ry -1..1, lt rt 0..1, dx dy -1|0|1, a b x y lb rb select start guide ls rs 0|1)";
 
 /// The phone's side: one `gamepad` packet with only the fields that changed.
 fn gamepad_packet(args: &str) -> Result<NetworkPacket, String> {

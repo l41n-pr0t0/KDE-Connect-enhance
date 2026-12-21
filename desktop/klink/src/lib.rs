@@ -14,6 +14,7 @@ pub mod discovery;
 pub mod display;
 pub mod gamepad;
 pub mod input;
+pub mod klinkphone;
 pub mod lan;
 pub mod media;
 pub mod messages;

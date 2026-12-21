@@ -111,24 +111,33 @@ pub fn emit(line: String) {
 
 /// Writes a plugin's incoming payload to `path` (through a temporary file), then prints `done`.
 async fn save_payload(mut payload: IncomingPayload, path: PathBuf, size: i64, done: String) {
-    let tmp = path.with_extension("part");
+    // A named pipe (the phone's sound) is written as it arrives: no temporary file.
+    let pipe =
+        std::fs::metadata(&path).is_ok_and(|m| std::os::unix::fs::FileTypeExt::is_fifo(&m.file_type()));
+    let tmp = if pipe { path.clone() } else { path.with_extension("part") };
     let result = async {
         if let Some(dir) = path.parent() {
             tokio::fs::create_dir_all(dir).await?;
         }
-        let mut out = tokio::fs::File::create(&tmp).await?;
+        let mut out = if pipe {
+            tokio::fs::OpenOptions::new().write(true).open(&tmp).await?
+        } else {
+            tokio::fs::File::create(&tmp).await?
+        };
         let n = crate::share::copy_until_closed(&mut payload, &mut out).await?;
         tokio::io::AsyncWriteExt::flush(&mut out).await?;
         if size >= 0 && i64::try_from(n).unwrap_or(i64::MAX) < size {
             return Err(std::io::Error::other(format!("received {n} of {size} bytes")));
         }
-        tokio::fs::rename(&tmp, &path).await
+        if pipe { Ok(()) } else { tokio::fs::rename(&tmp, &path).await }
     }
     .await;
     match result {
         Ok(()) => emit(done),
         Err(e) => {
-            let _ = tokio::fs::remove_file(&tmp).await;
+            if !pipe {
+                let _ = tokio::fs::remove_file(&tmp).await;
+            }
             emit(format!("error payload {}", json(&e.to_string())));
         }
     }

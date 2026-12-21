@@ -1,0 +1,140 @@
+//! The phone's side of KLINK's own packets (ADR-044, phase 5), loaded only in the Android
+//! build: the computer's USB state and the USB actions it offers (mirror.rs), and this
+//! computer's sound played on the phone (sound.rs). The sound arrives as one endless payload
+//! of raw PCM (48 kHz, stereo, s16le), written into a named pipe the app plays (`sound-pipe`).
+
+use std::path::PathBuf;
+
+use api_rs::port::NetworkPacket;
+
+use crate::mirror::{USB_REQUEST, USB_STATE};
+use crate::more::{Out, Plugin, Target, json, word};
+use crate::sound::{SOUND, SOUND_REQUEST};
+
+pub fn plugins() -> Vec<Box<dyn Plugin>> {
+    vec![Box::new(PhoneSide::default())]
+}
+
+#[derive(Default)]
+pub struct PhoneSide {
+    /// The named pipe the app reads the computer's sound from.
+    pipe: Option<PathBuf>,
+}
+
+fn request(kind: &str, action: &str) -> NetworkPacket {
+    let mut np = NetworkPacket::new(kind);
+    if !action.is_empty() {
+        np.set_string("action", action);
+    }
+    np
+}
+
+fn error_part(np: &NetworkPacket) -> String {
+    let e = np.get_string("error", "");
+    if e.is_empty() { String::new() } else { format!(" error={}", json(&e)) }
+}
+
+impl Plugin for PhoneSide {
+    fn incoming(&self) -> &'static [&'static str] {
+        &[USB_STATE, SOUND]
+    }
+    fn outgoing(&self) -> &'static [&'static str] {
+        &[USB_REQUEST, SOUND_REQUEST]
+    }
+    fn loaded(&mut self, _device: &str) -> Vec<NetworkPacket> {
+        // No action: each asks for the current state.
+        vec![request(USB_REQUEST, ""), request(SOUND_REQUEST, "")]
+    }
+    fn packet(&mut self, device: &str, np: &NetworkPacket) -> Out {
+        let b = |k: &str| np.get_boolean(k, false);
+        if np.r#type == USB_STATE {
+            return Out::event(format!(
+                "usb-state {device} usb={} mirroring={} wifi={}{}{}",
+                b("usb"),
+                b("mirroring"),
+                b("wifi"),
+                // The computer asks the phone to turn Wireless debugging back on.
+                if b("enableAdbWifi") { " adb-wifi=true" } else { "" },
+                error_part(np)
+            ));
+        }
+        Out::event(format!(
+            "sound {device} playing={} rate={} channels={}{}",
+            b("playing"),
+            np.get_long("rate", 48000),
+            np.get_long("channels", 2),
+            error_part(np)
+        ))
+    }
+    fn payload_to(&mut self, device: &str, np: &NetworkPacket) -> Option<(PathBuf, String)> {
+        (np.r#type == SOUND && np.get_boolean("playing", false))
+            .then(|| self.pipe.clone())
+            .flatten()
+            .map(|p| (p, format!("sound-ended {device}")))
+    }
+    fn command(&mut self, w: &str, rest: &str) -> Option<Result<(Target, Out), String>> {
+        let (device, action) = word(rest);
+        let action = action.trim();
+        let send = |kind: &str, allowed: &[&str], usage: &str| -> Result<(Target, Out), String> {
+            if device.is_empty() || !allowed.contains(&action) {
+                return Err(usage.into());
+            }
+            let action = if action == "state" { "" } else { action };
+            Ok((Target::Device(device.into()), Out::send(request(kind, action))))
+        };
+        match w {
+            "usb-action" => Some(send(
+                USB_REQUEST,
+                &["mirror", "camera", "audio", "wifi", "stop", "state"],
+                "usage: usb-action <device> mirror|camera|audio|wifi|stop|state",
+            )),
+            "sound-here" => Some(send(
+                SOUND_REQUEST,
+                &["phone", "stop", "state"],
+                "usage: sound-here <device> phone|stop|state",
+            )),
+            "sound-pipe" => {
+                let path = rest.trim();
+                if path.is_empty() {
+                    return Some(Err("usage: sound-pipe <named pipe>".into()));
+                }
+                self.pipe = Some(PathBuf::from(path));
+                Some(Ok((Target::Local, Out::default())))
+            }
+            _ => None,
+        }
+    }
+    fn usage(&self) -> &'static [&'static str] {
+        &[
+            "usb-action <device> mirror|camera|audio|wifi|stop|state   (asks the computer)",
+            "sound-here <device> phone|stop|state   (the computer's sound on this phone)",
+            "sound-pipe <named pipe>   (where that sound is written)",
+        ]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn usb_and_sound() {
+        let mut p = PhoneSide::default();
+        let mut np = NetworkPacket::new(USB_STATE);
+        np.set_boolean("usb", true);
+        np.set_boolean("wifi", false);
+        assert_eq!(p.packet("dev", &np).events, ["usb-state dev usb=true mirroring=false wifi=false"]);
+        let (t, out) = p.command("usb-action", "dev wifi").unwrap().unwrap();
+        assert_eq!(t, Target::Device("dev".into()));
+        assert_eq!(out.send[0].get_string("action", ""), "wifi");
+        assert!(!p.command("usb-action", "dev state").unwrap().unwrap().1.send[0].has("action"));
+        assert!(p.command("usb-action", "dev dance").unwrap().is_err());
+
+        let mut s = NetworkPacket::new(SOUND);
+        s.set_boolean("playing", true);
+        assert!(p.payload_to("dev", &s).is_none(), "no pipe yet: payload dropped");
+        p.command("sound-pipe", "/x/sound").unwrap().unwrap();
+        assert_eq!(p.payload_to("dev", &s), Some((PathBuf::from("/x/sound"), "sound-ended dev".into())));
+        assert_eq!(p.packet("dev", &s).events, ["sound dev playing=true rate=48000 channels=2"]);
+    }
+}
