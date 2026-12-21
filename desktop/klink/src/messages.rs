@@ -6,6 +6,8 @@
 //!   `sms-receive`; the ones the desktop asks to send are stored as sent, as Android's provider
 //!   does once a message goes out. Every change is reported to the devices that asked for
 //!   messages, as `SMSPlugin`'s content observer does. Attachments are files kept next to it.
+//!   On a phone (`sms-forward`) Android's provider holds the messages instead: requests become
+//!   `sms-want-*` event lines for the app, which answers with `sms-push` and `sms-push-file`.
 //! - Contacts are the vCard files in the folder given with `--contacts` (or `contacts-dir`).
 //!   Without one the plugin stays quiet, as Android's does until the user agrees to share.
 //!
@@ -414,6 +416,8 @@ struct Sms {
     requested: HashSet<String>,
     /// `mostRecentTimestamp`, per device.
     most_recent: HashMap<String, i64>,
+    /// The app answers requests from Android's provider (`sms-forward`).
+    forward: bool,
 }
 
 impl Sms {
@@ -549,6 +553,57 @@ impl Sms {
         Ok(out)
     }
 
+    /// A request for the app, as one event line.
+    fn ask_app(&mut self, device: &str, np: &NetworkPacket) -> Out {
+        let line = match np.r#type.as_str() {
+            PACKET_TYPE_SMS_REQUEST_CONVERSATIONS => {
+                self.requested.insert(device.to_string());
+                format!("sms-want-conversations {device}")
+            }
+            PACKET_TYPE_SMS_REQUEST_CONVERSATION => {
+                self.requested.insert(device.to_string());
+                format!(
+                    "sms-want-thread {device} {} {} {}",
+                    np.get_long("threadID", 0),
+                    np.get_long("rangeStartTimestamp", -1),
+                    np.get_long("numberToRequest", -1)
+                )
+            }
+            PACKET_TYPE_SMS_REQUEST => {
+                let r = send_request(np);
+                let ask = serde_json::json!({
+                    "to": r.addresses, "body": r.body, "sub": r.sub_id, "attachments": r.attachments.len()
+                });
+                format!("sms-want-send {device} {ask}")
+            }
+            PACKET_TYPE_SMS_REQUEST_ATTACHMENT => format!(
+                "sms-want-attachment {device} {} {}",
+                np.get_long("part_id", 0),
+                json(&np.get_string("unique_identifier", ""))
+            ),
+            _ => return Out::default(),
+        };
+        Out::event(line)
+    }
+
+    /// `sms-push`: messages from the app to one device, or with `*` to every device that asked.
+    fn push(&self, rest: &str) -> Result<(Target, Out), String> {
+        const USAGE: &str = "usage: sms-push <device|*> <messages as a JSON array>";
+        let (who, list) = word(rest);
+        let Ok(Value::Array(list)) = api_rs::port::kjson::parse_to_json_element(list.trim()) else {
+            return Err(USAGE.into());
+        };
+        let np = bulk_message_packet(&list.iter().filter_map(Message::from_json).collect::<Vec<_>>());
+        match who {
+            "" => Err(USAGE.into()),
+            "*" => {
+                let to = self.requested.iter().map(|d| (d.clone(), np.clone())).collect();
+                Ok((Target::AllPaired, Out { to, ..Out::default() }))
+            }
+            d => Ok((Target::Device(d.into()), Out::send(np))),
+        }
+    }
+
     fn list(&mut self) -> Out {
         let mut out = Out::default();
         for m in self.store().conversations() {
@@ -595,6 +650,9 @@ impl Plugin for Sms {
         self.most_recent.remove(device);
     }
     fn packet(&mut self, device: &str, np: &NetworkPacket) -> Out {
+        if self.forward {
+            return self.ask_app(device, np);
+        }
         match np.r#type.as_str() {
             PACKET_TYPE_SMS_REQUEST_CONVERSATIONS => {
                 self.requested.insert(device.to_string());
@@ -641,6 +699,21 @@ impl Plugin for Sms {
         match w {
             "sms-receive" => Some(self.receive(rest).map(|o| (Target::AllPaired, o))),
             "sms-list" => Some(Ok((Target::AllPaired, self.list()))),
+            "sms-forward" => {
+                self.forward = true;
+                Some(Ok((Target::Local, Out::default())))
+            }
+            "sms-push" => Some(self.push(rest)),
+            "sms-push-file" => {
+                let (who, path) = word(rest);
+                let path = PathBuf::from(path.trim());
+                let Some(name) = path.file_name().and_then(|n| n.to_str()).filter(|_| !who.is_empty()) else {
+                    return Some(Err("usage: sms-push-file <device> <file>".into()));
+                };
+                let mut reply = NetworkPacket::new(PACKET_TYPE_SMS_ATTACHMENT_FILE);
+                reply.set_string("filename", name);
+                Some(Ok((Target::Device(who.into()), Out { files: vec![(reply, path)], ..Out::default() })))
+            }
             "sms-read" => {
                 let Ok(thread) = rest.trim().parse::<i64>() else {
                     return Some(Err("usage: sms-read <thread>".into()));
@@ -855,6 +928,24 @@ impl Plugin for Contacts {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn forwarding_asks_the_app() {
+        let mut p = Sms::default();
+        p.command("sms-forward", "").unwrap().unwrap();
+        let mut np = NetworkPacket::new(PACKET_TYPE_SMS_REQUEST_CONVERSATION);
+        np.set_long("threadID", 7);
+        np.set_long("rangeStartTimestamp", 500);
+        np.set_long("numberToRequest", 20);
+        assert_eq!(p.packet("dev", &np).events, ["sms-want-thread dev 7 500 20"]);
+        let (_, out) = p
+            .command("sms-push", r#"* [{"addresses":[{"address":"+1555"}],"body":"hi","date":9,"type":1,"read":0,"thread_id":7,"_id":3}]"#)
+            .unwrap()
+            .unwrap();
+        assert_eq!(out.to.len(), 1);
+        assert_eq!(out.to[0].0, "dev");
+        assert!(out.to[0].1.serialize().unwrap().contains(r#""body":"hi""#));
+    }
 
     fn msg(thread: i64, date: i64, uid: i64) -> Message {
         Message {

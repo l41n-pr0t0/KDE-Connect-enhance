@@ -60,7 +60,6 @@
 
         <!-- Full screens of phases 3, 4 and 5 (ADR-044) -->
         <activity android:name=".ControlActivity" android:exported="false" />
-        <activity android:name=".PhoneDataActivity" android:exported="false" />
         <activity android:name=".MediaScreenActivity" android:exported="false" />
 
         <receiver android:name=".FoundReceiver" android:exported="false" />
