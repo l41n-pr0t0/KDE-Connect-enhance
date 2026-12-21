@@ -717,7 +717,13 @@ impl UsbMirror {
     /// plugged in it is switched on through the cable and the phone app is granted the right to
     /// switch it on itself, so after a restart no cable is needed. Older phones: `adb tcpip`
     /// through the cable, which lasts until the phone restarts.
-    fn mirror_wifi(&self, opts: &Options, state: &mut State, q: &str, extra: &[String]) -> Result<(), String> {
+    fn mirror_wifi(
+        &self,
+        opts: &Options,
+        state: &mut State,
+        q: &str,
+        extra: &[String],
+    ) -> Result<(), String> {
         let usb = self.find(state, q).ok().filter(|s| !state.wireless.contains(s));
         let id = match usb.as_ref().and_then(|s| state.phones[s].device.clone()) {
             Some(id) => id,
@@ -761,9 +767,8 @@ impl UsbMirror {
                         .unwrap_or(0);
                     if sdk >= 30 {
                         // Fails harmlessly on a phone without the KLINK app.
-                        let _ = sh(&format!(
-                            "pm grant {KLINK_PACKAGE} android.permission.WRITE_SECURE_SETTINGS"
-                        ));
+                        let _ =
+                            sh(&format!("pm grant {KLINK_PACKAGE} android.permission.WRITE_SECURE_SETTINGS"));
                         let _ = sh("settings put global adb_wifi_enabled 1");
                         wait_tls(&opts, addr, 10)
                     } else {

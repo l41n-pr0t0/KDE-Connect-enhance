@@ -204,9 +204,8 @@ pub fn command_list_json(list: &[CommandInfo]) -> String {
 /// Lock and Unlock ask for the phone owner's fingerprint first.
 fn default_commands() -> Vec<CommandInfo> {
     // This program, quoted for sh: it does the locking on any desktop (`session::lock`).
-    let me = std::env::current_exe()
-        .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_else(|_| "klink".into());
+    let me =
+        std::env::current_exe().map(|p| p.to_string_lossy().into_owned()).unwrap_or_else(|_| "klink".into());
     let me = format!("'{}'", me.replace('\'', r"'\''"));
     vec![
         CommandInfo {

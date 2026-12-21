@@ -334,7 +334,8 @@ impl Default for ReceiveNotifications {
 fn popup_args(np: &NetworkPacket, app: &str, ticker: &str, replace: Option<u32>) -> Vec<String> {
     let title = np.get_string("title", "");
     let text = np.get_string("text", "");
-    let (summary, body) = if title.is_empty() { (app.to_string(), ticker.to_string()) } else { (title, text) };
+    let (summary, body) =
+        if title.is_empty() { (app.to_string(), ticker.to_string()) } else { (title, text) };
     let mut a = vec!["-a".into(), app.to_string(), "-i".into(), "smartphone".into(), "-p".into()];
     if let Some(id) = replace {
         a.push("-r".into());
@@ -378,17 +379,19 @@ impl Plugin for ReceiveNotifications {
                     let out = std::process::Command::new("notify-send")
                         .args(popup_args(np, &s.app_name, &s.ticker, old))
                         .output();
-                    if let Some(id) = out.ok().and_then(|o| String::from_utf8_lossy(&o.stdout).trim().parse().ok()) {
+                    if let Some(id) =
+                        out.ok().and_then(|o| String::from_utf8_lossy(&o.stdout).trim().parse().ok())
+                    {
                         self.popups.insert(key, id);
                     }
                 }
                 Out::event(format!(
-                "notification {device} {} app={} ticker={} silent={}",
-                s.int_id,
-                json(&s.app_name),
-                json(&s.ticker),
-                s.silent
-            ))
+                    "notification {device} {} app={} ticker={} silent={}",
+                    s.int_id,
+                    json(&s.app_name),
+                    json(&s.ticker),
+                    s.silent
+                ))
             }
             None => Out::default(),
         }

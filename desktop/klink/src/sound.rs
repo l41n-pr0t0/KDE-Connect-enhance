@@ -63,7 +63,10 @@ pub fn resolve(paired: &[PairedDevice], q: &str) -> Result<String, String> {
 }
 
 fn pactl(args: &[&str]) -> Result<String, String> {
-    let out = Command::new("pactl").args(args).output().map_err(|e| format!("pactl: {e} (install pulseaudio-utils)"))?;
+    let out = Command::new("pactl")
+        .args(args)
+        .output()
+        .map_err(|e| format!("pactl: {e} (install pulseaudio-utils)"))?;
     if !out.status.success() {
         return Err(format!("pactl {}: {}", args.join(" "), String::from_utf8_lossy(&out.stderr).trim()));
     }
@@ -149,10 +152,11 @@ impl Sound {
             return Err(e);
         }
         // Streams that were playing follow the default only if nothing pinned them: move them all.
-        let moved: Vec<(String, String)> = sink_inputs(&pactl(&["list", "short", "sink-inputs"]).unwrap_or_default())
-            .into_iter()
-            .filter(|(id, _)| pactl(&["move-sink-input", id, SINK]).is_ok())
-            .collect();
+        let moved: Vec<(String, String)> =
+            sink_inputs(&pactl(&["list", "short", "sink-inputs"]).unwrap_or_default())
+                .into_iter()
+                .filter(|(id, _)| pactl(&["move-sink-input", id, SINK]).is_ok())
+                .collect();
         let child = Command::new("parec")
             .args([
                 &format!("--device={SINK}.monitor"),

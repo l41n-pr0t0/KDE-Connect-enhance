@@ -218,12 +218,8 @@ pub fn parse_outputs(raw: &str) -> Vec<OutputInfo> {
                 let mut parts = geom.split_whitespace();
                 if let (Some(pos), Some(size)) = (parts.next(), parts.next())
                     && let (Some((xs, ys)), Some((ws, hs))) = (pos.split_once(','), size.split_once('x'))
-                    && let (Ok(x), Ok(y), Ok(w), Ok(h)) = (
-                        xs.parse::<i32>(),
-                        ys.parse::<i32>(),
-                        ws.parse::<i32>(),
-                        hs.parse::<i32>(),
-                    )
+                    && let (Ok(x), Ok(y), Ok(w), Ok(h)) =
+                        (xs.parse::<i32>(), ys.parse::<i32>(), ws.parse::<i32>(), hs.parse::<i32>())
                 {
                     info.x = x;
                     info.y = y;
@@ -391,9 +387,8 @@ fn apply_kscreen_layout(output_name: &str, cfg: &DisplayConfig) -> Result<(), St
     let Some(virt) = outputs.iter().find(|o| o.name == output_name) else {
         return Err(format!("output {output_name} is not present"));
     };
-    let primary = outputs
-        .iter()
-        .find(|o| o.enabled && o.name != output_name && !o.name.starts_with("Virtual-"));
+    let primary =
+        outputs.iter().find(|o| o.enabled && o.name != output_name && !o.name.starts_with("Virtual-"));
     let mut args = vec![
         format!("output.{output_name}.rotation.{}", cfg.rotation.kscreen_arg()),
         format!("output.{output_name}.scale.{}", cfg.scale),
@@ -477,9 +472,8 @@ impl DisplayPlugin {
             if let Some(p) = outputs.iter().find(|o| o.enabled && !o.name.starts_with("Virtual-"))
                 && (p.x != 0 || p.y != 0)
             {
-                let _ = Command::new("kscreen-doctor")
-                    .arg(format!("output.{}.position.0,0", p.name))
-                    .output();
+                let _ =
+                    Command::new("kscreen-doctor").arg(format!("output.{}.position.0,0", p.name)).output();
             }
         }
         let mut s = self.lock_shared();
@@ -683,9 +677,9 @@ impl Plugin for DisplayPlugin {
                     .map(|st| (Target::Local, Out::event(status_line(&st)))),
             ),
             "display-stop" => Some(Ok((Target::Local, Out::event(status_line(&self.stop()))))),
-            "display-layout" => Some(
-                self.update_layout(rest).map(|st| (Target::Local, Out::event(status_line(&st)))),
-            ),
+            "display-layout" => {
+                Some(self.update_layout(rest).map(|st| (Target::Local, Out::event(status_line(&st)))))
+            }
             "display-status" => {
                 // Reap krdpserver if it exited unexpectedly.
                 if let Some(r) = self.running.as_mut()
@@ -693,7 +687,8 @@ impl Plugin for DisplayPlugin {
                 {
                     let why = std::mem::take(&mut self.lock_shared().last_err);
                     let mut st = self.stop();
-                    st.error = format!("krdpserver stopped: {}", if why.is_empty() { "no message" } else { &why });
+                    st.error =
+                        format!("krdpserver stopped: {}", if why.is_empty() { "no message" } else { &why });
                     self.lock_shared().status.error.clone_from(&st.error);
                     return Some(Ok((Target::Local, Out::event(status_line(&st)))));
                 }

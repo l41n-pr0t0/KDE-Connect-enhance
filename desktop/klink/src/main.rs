@@ -16,16 +16,9 @@
 //! relay (`--relay`, with the same `--relay-group` phrase on each device).
 
 use std::path::PathBuf;
-use std::sync::Arc;
 
-use klink::config::{self, Config};
-use klink::core::{Command, Core};
-use klink::discovery::{self, Mdns, Peer};
-use klink::lan::{LanLinkProvider, RemotePolicy};
-use klink::relay::RelayClient;
-use klink::sftp::Storage;
-use tokio::io::AsyncBufReadExt;
-use tokio::sync::mpsc;
+use klink::lan::RemotePolicy;
+use klink::serve::Options;
 
 const USAGE: &str = "usage: klink [--config DIR] [--name NAME] [--downloads DIR] [--peer HOST[:PORT]]... \
 [--accept-remote none|paired|all] [--no-mdns] [--no-bluetooth] [--relay HOST[:PORT] --relay-group PHRASE [--relay-key KEY]] \
@@ -34,25 +27,9 @@ const USAGE: &str = "usage: klink [--config DIR] [--name NAME] [--downloads DIR]
        klink ctl [--control PATH] <command...>
        klink session lock|unlock";
 
-struct Args {
-    config: PathBuf,
-    name: Option<String>,
-    downloads: PathBuf,
-    peers: Vec<Peer>,
-    sftp_dirs: Vec<PathBuf>,
-    mirror: klink::mirror::Options,
-    accept_remote: RemotePolicy,
-    mdns: bool,
-    bluetooth: bool,
-    relay: Option<String>,
-    relay_group: Option<String>,
-    relay_key: Option<String>,
-    control: Option<PathBuf>,
-}
-
-fn parse_args() -> Result<Args, String> {
+fn parse_args() -> Result<Options, String> {
     let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
-    let mut args = Args {
+    let mut args = Options {
         config: home.join(".config/klink"),
         name: None,
         downloads: home.join("Downloads"),
@@ -151,124 +128,9 @@ async fn main() {
             std::process::exit(2);
         }
     };
-    klink::messages::set_data_dir(&args.config);
-    klink::browse::set_key_file(&args.config.join("private_key.pem"));
-    let mut mirror = args.mirror.clone();
-    mirror.store = Some(args.config.clone());
-    klink::mirror::configure(mirror);
-    klink::session::watch();
-    let config = match Config::load_or_create(&args.config, args.name.as_deref()) {
-        Ok(c) => Arc::new(c),
-        Err(e) => {
-            eprintln!("cannot load {}: {e}", args.config.display());
-            std::process::exit(1);
-        }
-    };
-    let (link_tx, link_rx) = mpsc::unbounded_channel();
-    // Peers given as addresses may connect from public addresses; host names are added
-    // once resolved.
-    let peer_ips = args.peers.iter().filter_map(|p| p.host.parse().ok()).collect();
-    let provider = LanLinkProvider::new(config.clone(), peer_ips, link_tx.clone())
-        .with_remote_policy(args.accept_remote);
-    if let Err(e) = provider.start().await {
-        eprintln!("cannot start the LAN backend: {e}");
+    if let Err(e) = klink::serve::serve(args, true).await {
+        eprintln!("{e}");
         std::process::exit(1);
-    }
-    let mdns = if args.mdns {
-        match Mdns::start(provider.clone()) {
-            Ok(m) => Some(m),
-            Err(e) => {
-                eprintln!("mDNS is off: {e}");
-                None
-            }
-        }
-    } else {
-        None
-    };
-    let relay = match (&args.relay, &args.relay_group) {
-        (Some(address), Some(group)) => match RelayClient::new(address, group, args.relay_key.clone()) {
-            Ok(r) => {
-                tokio::spawn(r.clone().run(provider.clone()));
-                Some(r)
-            }
-            Err(e) => {
-                eprintln!("--relay: {e}");
-                std::process::exit(2);
-            }
-        },
-        _ => None,
-    };
-    #[cfg(feature = "bluetooth")]
-    let bluetooth = if args.bluetooth {
-        klink::bluetooth::BluetoothLinkProvider::start(config.clone(), link_tx.clone()).await
-    } else {
-        None
-    };
-    #[cfg(not(feature = "bluetooth"))]
-    let _ = args.bluetooth;
-    println!(
-        "ready {} tcp={} cert={}",
-        config.device_id,
-        provider.tcp_port().unwrap_or(0),
-        config::certificate_hash(&config.cert_der)
-    );
-
-    let (cmd_tx, cmd_rx) = mpsc::unbounded_channel();
-    let control_tx = cmd_tx.clone();
-    tokio::spawn(async move {
-        let mut lines = tokio::io::BufReader::new(tokio::io::stdin()).lines();
-        while let Ok(Some(line)) = lines.next_line().await {
-            match Command::parse(&line) {
-                Ok(c) => {
-                    if cmd_tx.send(c).is_err() {
-                        break;
-                    }
-                }
-                Err(e) if e.is_empty() => {}
-                Err(e) => println!("error {e}"),
-            }
-        }
-        // Without stdin the client keeps running until it is stopped.
-        std::future::pending::<()>().await;
-    });
-    if let Some(path) = &args.control
-        && let Err(e) = klink::control::listen(path, control_tx)
-    {
-        eprintln!("--control {}: {e}", path.display());
-        std::process::exit(1);
-    }
-    let sftp_storage = if args.sftp_dirs.is_empty() {
-        None
-    } else {
-        match Storage::new(&args.sftp_dirs) {
-            Ok(s) => Some(s),
-            Err(e) => {
-                eprintln!("--sftp-dir: {e}");
-                std::process::exit(2);
-            }
-        }
-    };
-    let refresh = {
-        let relay = relay.clone();
-        #[cfg(feature = "bluetooth")]
-        let bluetooth = bluetooth.clone();
-        move || {
-            if let Some(r) = &relay {
-                r.refresh();
-            }
-            #[cfg(feature = "bluetooth")]
-            if let Some(b) = &bluetooth {
-                b.refresh();
-            }
-        }
-    };
-    tokio::spawn(discovery::maintain(provider.clone(), args.peers.clone(), refresh.clone()));
-    let mut core = Core::new(config, provider, args.downloads, sftp_storage);
-    core.add_refresher(refresh);
-    core.run(link_rx, cmd_rx).await;
-    klink::mirror::shutdown();
-    if let Some(m) = &mdns {
-        m.stop();
     }
     // The stdin reader blocks a thread the runtime would wait for on shutdown.
     std::process::exit(0);

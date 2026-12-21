@@ -166,10 +166,9 @@ impl Controller {
             }
         }
 
-        for (field, axis, btn_name) in [
-            ("lt", AbsoluteAxisCode::ABS_Z.0, "lt_btn"),
-            ("rt", AbsoluteAxisCode::ABS_RZ.0, "rt_btn"),
-        ] {
+        for (field, axis, btn_name) in
+            [("lt", AbsoluteAxisCode::ABS_Z.0, "lt_btn"), ("rt", AbsoluteAxisCode::ABS_RZ.0, "rt_btn")]
+        {
             if np.has(field) {
                 let v = np.get_double(field, 0.0).clamp(0.0, 1.0);
                 let val = clamp_trigger(v);
@@ -305,11 +304,7 @@ impl Plugin for GamepadPlugin {
         if let Err(e) = ctrl.apply_packet(np) {
             return Out::event(format!("error gamepad {e}"));
         }
-        if was_new {
-            Out::event(self.list_line())
-        } else {
-            Out::default()
-        }
+        if was_new { Out::event(self.list_line()) } else { Out::default() }
     }
     fn command(&mut self, w: &str, rest: &str) -> Option<Result<(Target, Out), String>> {
         match w {
