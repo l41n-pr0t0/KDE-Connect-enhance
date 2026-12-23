@@ -151,6 +151,27 @@ if [ -n "$PM" ]; then
     fi
 fi
 
+# Mirror and camera need scrcpy. Where the distro has none (Debian 13, Fedora without the COPR,
+# image-based systems), use scrcpy's own Linux build. shortcut: pinned; bump with scrcpy releases.
+SCRCPY_VERSION=5.2
+SCRCPY_SHA256=b5a13b73dd82d39dd2816b68e28c2f1ef8944d116b29b21b7f0ffd4cda174a9d
+if ! have scrcpy && [ "$(uname -m)" = x86_64 ] && have curl && have sha256sum && have tar; then
+    f=scrcpy-linux-x86_64-v$SCRCPY_VERSION
+    say "no scrcpy package: downloading scrcpy $SCRCPY_VERSION from github.com/Genymobile/scrcpy"
+    rm -rf "$DATA/scrcpy.new" && mkdir -p "$DATA/scrcpy.new" "$BIN"
+    if curl -fsSL -o "$DATA/scrcpy.new/$f.tar.gz" "https://github.com/Genymobile/scrcpy/releases/download/v$SCRCPY_VERSION/$f.tar.gz" \
+        && echo "$SCRCPY_SHA256  $DATA/scrcpy.new/$f.tar.gz" | sha256sum -c --quiet - >/dev/null 2>&1 \
+        && tar -xzf "$DATA/scrcpy.new/$f.tar.gz" -C "$DATA/scrcpy.new"; then
+        rm -rf "$DATA/scrcpy" && mv "$DATA/scrcpy.new/$f" "$DATA/scrcpy" && rm -rf "$DATA/scrcpy.new"
+        ln -sf "$DATA/scrcpy/scrcpy" "$BIN/scrcpy"
+        have adb || ln -sf "$DATA/scrcpy/adb" "$BIN/adb"
+        say "installed scrcpy into $DATA/scrcpy"
+    else
+        rm -rf "$DATA/scrcpy.new"
+        warn "could not get scrcpy: mirror and camera need it"
+    fi
+fi
+
 if [ "$MODE" = source ]; then
     # Rust: the crate needs a recent toolchain, so rustup in the home folder unless cargo is new enough.
     export PATH="$HOME/.cargo/bin:$PATH"

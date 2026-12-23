@@ -44,6 +44,11 @@ if [ -f "$UNIT_DIR/$UNIT" ]; then
 fi
 
 rm -f "$BIN/klink" "$BIN/klink-relay" "$BIN/knit"
+# scrcpy that install.sh downloaded (only its own links).
+for l in scrcpy adb; do
+    if [ "$(readlink "$BIN/$l" 2>/dev/null)" = "$DATA/scrcpy/$l" ]; then rm -f "$BIN/$l"; fi
+done
+rm -rf "$DATA/scrcpy"
 say "removed $BIN/klink, $BIN/klink-relay and $BIN/knit"
 
 SHARE=${XDG_DATA_HOME:-$HOME/.local/share}
