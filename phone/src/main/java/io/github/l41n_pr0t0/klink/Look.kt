@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -125,7 +126,7 @@ enum class AppIcon(val label: String, val icon: Int, val foreground: Int, val co
 
 private class Palette(val bg: Long, val surface: Long, val raised: Long, val line: Long, val fg: Long, val muted: Long)
 
-private val BLACK = Palette(0xFF000000, 0xFF0E0E10, 0xFF141416, 0xFF1C1C20, 0xFFF5F5F7, 0xFFA1A1AA)
+private val BLACK = Palette(0xFF000000, 0xFF141417, 0xFF202024, 0xFF2C2C32, 0xFFF5F5F7, 0xFFA1A1AA)
 private val DARK = Palette(0xFF16161A, 0xFF1E1E23, 0xFF26262C, 0xFF2E2E35, 0xFFF5F5F7, 0xFFA1A1AA)
 private val LIGHT = Palette(0xFFFFFFFF, 0xFFF3F3F5, 0xFFE8E8EC, 0xFFE0E0E5, 0xFF0B0B0C, 0xFF6B6B73)
 
@@ -175,6 +176,39 @@ fun Glyph(path: String, color: Color = Fg, size: Dp = 22.dp, modifier: Modifier 
             filled?.let { drawPath(it, fillColor) }
             drawPath(parsed, color, style = Stroke(width = 1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
+    }
+}
+
+/** Each paired device's icon and colour, picked from its ⋮ menu on home. */
+object DeviceLook {
+    val icons = listOf(
+        "Computer" to Icons.COMPUTER,
+        "Laptop" to "M4 5h16v10H4zM2 19h20",
+        "Tablet" to "M5 3h14v18H5zM11 18h2",
+        "Phone" to Icons.PHONE_SOUND,
+        "TV" to Icons.TV,
+    )
+    /** id → "icon name|colour", colour is a preset name or "" for the text colour. */
+    private val looks = mutableStateMapOf<String, String>()
+    private var loaded = false
+
+    private fun prefs(context: Context) = context.getSharedPreferences("device_look", Context.MODE_PRIVATE)
+
+    fun load(context: Context) {
+        if (loaded) return
+        loaded = true
+        prefs(context).all.forEach { (k, v) -> if (v is String) looks[k] = v }
+    }
+
+    fun icon(id: String): String = looks[id]?.substringBefore('|')?.let { n -> icons.firstOrNull { it.first == n }?.second } ?: Icons.COMPUTER
+    fun colorName(id: String): String = looks[id]?.substringAfter('|', "") ?: ""
+    @Composable fun color(id: String): Color = colorName(id).let { if (it.isEmpty()) Fg else Look.accentColor(it) }
+
+    fun set(context: Context, id: String, icon: String? = null, color: String? = null) {
+        val name = icon ?: looks[id]?.substringBefore('|') ?: icons[0].first
+        val v = "$name|${color ?: colorName(id)}"
+        looks[id] = v
+        prefs(context).edit { putString(id, v) }
     }
 }
 

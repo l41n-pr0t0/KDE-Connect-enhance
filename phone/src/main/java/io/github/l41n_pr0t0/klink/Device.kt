@@ -94,7 +94,7 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit) {
         }
         Row(Modifier.padding(start = 4.dp, bottom = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(Raised), contentAlignment = Alignment.Center) {
-                Glyph(Icons.COMPUTER)
+                Glyph(DeviceLook.icon(d.id), DeviceLook.color(d.id))
             }
             Spacer(Modifier.size(14.dp))
             Column {
@@ -310,7 +310,7 @@ fun SendScreen(devices: List<Device>, onBack: () -> Unit) {
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Raised), contentAlignment = Alignment.Center) {
-                            Glyph(Icons.COMPUTER)
+                            Glyph(DeviceLook.icon(d.id), DeviceLook.color(d.id))
                         }
                         Spacer(Modifier.size(12.dp))
                         Text(d.name, color = if (ready) Fg else Muted, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)

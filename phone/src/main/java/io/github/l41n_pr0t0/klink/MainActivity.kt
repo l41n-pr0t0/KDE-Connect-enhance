@@ -36,6 +36,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.ui.semantics.selected
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -73,6 +76,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Look.load(this)
+        DeviceLook.load(this)
         startForegroundService(Intent(this, KlinkService::class.java))
         val intro = savedInstanceState == null
         setContent { Themed { App(); if (intro) Intro() } }
@@ -173,31 +177,62 @@ private fun HomeScreen(devices: List<Device>, onOpen: (Device) -> Unit, onSettin
     }
 }
 
-/** The paired computer: one big card; ⋮ holds Unpair. */
+/** A paired device: icon and name on one row; ⋮ holds Icon, Colour and Unpair. */
 @Composable
 private fun DeviceCard(d: Device, onOpen: (Device) -> Unit) {
+    val context = LocalContext.current
     var menu by remember { mutableStateOf(false) }
-    Column(
-        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Surface)
-            .border(1.dp, Line, RoundedCornerShape(28.dp)).clickable { onOpen(d) }.padding(20.dp),
+    var pick by remember { mutableStateOf<String?>(null) }
+    Row(
+        Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Surface)
+            .border(1.dp, Line, RoundedCornerShape(24.dp)).clickable { onOpen(d) }.padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.Top) {
-            Box(Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(Raised), contentAlignment = Alignment.Center) {
-                Glyph(Icons.COMPUTER, size = 28.dp)
-            }
-            Spacer(Modifier.weight(1f))
-            Box {
-                IconButton(Icons.MORE, "More", { menu = true })
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Raised) {
-                    DropdownMenuItem(text = { Text("Unpair", color = Fg) }, onClick = { menu = false; Link.send("unpair ${d.id}") })
-                }
+        Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(Raised), contentAlignment = Alignment.Center) {
+            Glyph(DeviceLook.icon(d.id), DeviceLook.color(d.id), size = 26.dp)
+        }
+        Spacer(Modifier.size(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(d.name, color = Fg, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Spacer(Modifier.height(2.dp))
+            Status(d)
+        }
+        Box {
+            IconButton(Icons.MORE, "More", { menu = true })
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Raised) {
+                DropdownMenuItem(text = { Text("Icon", color = Fg) }, onClick = { menu = false; pick = "icon" })
+                DropdownMenuItem(text = { Text("Colour", color = Fg) }, onClick = { menu = false; pick = "colour" })
+                DropdownMenuItem(text = { Text("Unpair", color = Fg) }, onClick = { menu = false; Link.send("unpair ${d.id}") })
             }
         }
-        Spacer(Modifier.height(28.dp))
-        Text(d.name, color = Fg, fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
-        Spacer(Modifier.height(6.dp))
-        Status(d)
     }
+    if (pick != null) AlertDialog(
+        onDismissRequest = { pick = null },
+        containerColor = Raised,
+        title = { Text(if (pick == "icon") "Icon" else "Colour", color = Fg) },
+        text = {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (pick == "icon") for ((name, path) in DeviceLook.icons) {
+                    val on = DeviceLook.icon(d.id) == path
+                    Box(
+                        Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(if (on) Accent else Surface)
+                            .semantics { contentDescription = name; selected = on }
+                            .clickable { DeviceLook.set(context, d.id, icon = name); pick = null },
+                        contentAlignment = Alignment.Center,
+                    ) { Glyph(path, if (on) Bg else Fg) }
+                } else for (name in listOf("") + Look.presets.map { it.first }) {
+                    val on = DeviceLook.colorName(d.id) == name
+                    Box(
+                        Modifier.size(40.dp).border(2.dp, if (on) Fg else Color.Transparent, CircleShape).padding(4.dp).clip(CircleShape)
+                            .background(if (name.isEmpty()) Fg else Look.accentColor(name))
+                            .semantics { contentDescription = name.ifEmpty { "Plain" }; selected = on }
+                            .clickable { DeviceLook.set(context, d.id, color = name); pick = null },
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton({ pick = null }) { Text("Close", color = Fg) } },
+    )
 }
 
 /** "Connected · 82%", or "Not reachable". */
