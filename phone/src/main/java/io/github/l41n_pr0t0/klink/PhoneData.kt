@@ -246,24 +246,6 @@ object PhoneData {
         }
         if (lines != lastSignal) { lastSignal = lines; lines.forEach(Link::send) }
     }
-
-    @Composable
-    fun Tiles(d: Device) {
-        val context = LocalContext.current
-        var missing by remember { mutableStateOf(PERMISSIONS.any { !allowed(context, it) }) }
-        val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-            missing = PERMISSIONS.any { p -> !allowed(context, p) }
-            watch()
-        }
-        if (!missing) return
-        Row(
-            Modifier.fillMaxWidth().clickable { ask.launch(PERMISSIONS) }.padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("Messages and calls", color = White, fontSize = 16.sp, modifier = Modifier.weight(1f))
-            Text("Allow", color = Pink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        }
-    }
 }
 
 /** One SMS as the core's `sms-push` reads it (`Message.toJsonObject`). */

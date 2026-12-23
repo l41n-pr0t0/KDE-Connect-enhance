@@ -23,6 +23,8 @@ android {
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
     buildFeatures { compose = true }
+    // Every app icon of the logo sheet (phone/branding/make-icons.py); Settings picks one.
+    sourceSets["main"].res.srcDir("branding/res")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

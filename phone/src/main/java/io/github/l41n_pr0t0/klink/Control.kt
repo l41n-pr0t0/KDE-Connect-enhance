@@ -33,32 +33,6 @@ object Control {
     }
 
     fun stop() {}
-
-    @Composable
-    fun Tiles(d: Device) {
-        val context = LocalContext.current
-        fun open(mode: String) = context.startActivity(
-            Intent(context, ControlActivity::class.java).putExtra("mode", mode).putExtra("device", d.id).putExtra("name", d.name),
-        )
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            for (row in TILES.chunked(2)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    for ((mode, label) in row) Tile(label, enabled = d.reachable, modifier = Modifier.weight(1f)) { open(mode) }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
-        }
-    }
-
-    private val TILES = listOf(
-        "touchpad" to "Touchpad",
-        "type" to "Type",
-        "present" to "Present",
-        "draw" to "Draw",
-        "gamepad" to "Gamepad",
-        "tv" to "TV remote",
-        "commands" to "Commands",
-    )
 }
 
 /** One of the computer's commands. [biometric]: the computer asks for a fingerprint or PIN first. */

@@ -75,7 +75,7 @@ class Everyday(private val context: Context, private val downloads: File) {
                 notify(e.url.hashCode(), "Link received", e.url, view)
             }
             is Event.FileReceived -> received(File(e.path))
-            is Event.FindMyPhone -> main { ring() }
+            is Event.FindMyPhone -> main { ring(Send.paired.find { it.id == e.id }?.name) }
             else -> {}
         }
     }
@@ -122,7 +122,7 @@ class Everyday(private val context: Context, private val downloads: File) {
     private val handler = Handler(Looper.getMainLooper())
 
     /** Rings loudly on the alarm stream, through silent mode, until Found it or two minutes. */
-    private fun ring() {
+    private fun ring(name: String?) {
         stopRinging()
         val audio = context.getSystemService(AudioManager::class.java)
         volumeBefore = audio.getStreamVolume(AudioManager.STREAM_ALARM)
@@ -135,6 +135,8 @@ class Everyday(private val context: Context, private val downloads: File) {
             play()
         }
         val found = PendingIntent.getBroadcast(context, 0, Intent(context, FoundReceiver::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val screen = PendingIntent.getActivity(context, 1, Intent(context, FindActivity::class.java).putExtra("name", name)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         nm.notify(
             NOTIFY_FIND,
             Notification.Builder(context, CHANNEL_FIND)
@@ -144,15 +146,20 @@ class Everyday(private val context: Context, private val downloads: File) {
                 .setGroup(CHANNEL_FIND)
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setOngoing(true)
-                .setContentIntent(found)
+                .setContentIntent(screen)
+                .setFullScreenIntent(screen, true)
                 .setDeleteIntent(found)
                 .addAction(Notification.Action.Builder(null, "Found it", found).build())
                 .build(),
         )
+        // With KLINK in front Android shows the full-screen intent as a heads-up: open the screen directly.
+        try { screen.send() } catch (_: PendingIntent.CanceledException) {}
+        ringing.value = true
         handler.postDelayed(::stopRinging, 120_000)
     }
 
     fun stopRinging() {
+        ringing.value = false
         handler.removeCallbacksAndMessages(null)
         ringtone?.stop()
         ringtone = null
@@ -183,6 +190,8 @@ class Everyday(private val context: Context, private val downloads: File) {
         const val NOTIFY_FIND = 2
         /** The running instance, for [FoundReceiver]. */
         @Volatile var current: Everyday? = null
+        /** True while ringing; the Find my phone screen closes when it goes false. */
+        val ringing = kotlinx.coroutines.flow.MutableStateFlow(false)
     }
 }
 

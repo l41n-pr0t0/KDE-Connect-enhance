@@ -53,7 +53,8 @@ class MediaScreenActivity : ComponentActivity() {
         Link.send("mpris $id refresh")
         Link.send("mpris $id players")
         Link.send("volume $id list")
-        setContent { Box(Modifier.fillMaxSize().background(Black).safeDrawingPadding()) { MediaPage(id) } }
+        Look.load(this)
+        setContent { Themed { MediaPage(id) } }
     }
 }
 
@@ -73,7 +74,7 @@ private fun MediaPage(id: String) {
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (mine.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (m in mine) Text(
-                m.name, color = if (m.name == p?.name) Pink else Muted, fontSize = 14.sp,
+                m.name, color = if (m.name == p?.name) Accent else Muted, fontSize = 14.sp,
                 modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { chosen = m.name }.padding(8.dp),
             )
         }
@@ -83,7 +84,7 @@ private fun MediaPage(id: String) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Art(p.artFile)
                 Column(Modifier.weight(1f)) {
-                    Text(p.title.ifEmpty { p.name }, color = White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(p.title.ifEmpty { p.name }, color = Fg, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (p.artist.isNotEmpty()) Text(p.artist, color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -118,7 +119,7 @@ private fun Volume(id: String) {
     val s = sinks.values.firstOrNull { it.default } ?: sinks.values.firstOrNull() ?: return
     var dragging by remember { mutableStateOf<Float?>(null) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(if (s.muted) "Muted" else "Volume", color = if (s.muted) Pink else Muted, fontSize = 14.sp,
+        Text(if (s.muted) "Muted" else "Volume", color = if (s.muted) Accent else Muted, fontSize = 14.sp,
             modifier = Modifier.clickable { Link.send("volume $id ${if (s.muted) "unmute" else "mute"} ${s.name}") }.padding(end = 12.dp))
         Slider(
             value = dragging ?: s.volume.toFloat(), valueRange = 0f..s.max.coerceAtLeast(1).toFloat(),
@@ -142,7 +143,7 @@ private fun Lyrics(p: Player, pos: Long, modifier: Modifier) {
         itemsIndexed(l.lines) { i, line ->
             Text(
                 line.text, fontSize = if (i == current) 22.sp else 18.sp,
-                color = when { !l.timed -> White; i == current -> Pink; else -> Muted },
+                color = when { !l.timed -> Fg; i == current -> Accent; else -> Muted },
                 fontWeight = if (i == current) FontWeight.Bold else FontWeight.Normal,
                 textAlign = TextAlign.Start,
                 modifier = Modifier.clickable(enabled = l.timed) { Link.send("mpris ${p.device} position ${line.atMs} ${p.name}") },
@@ -162,12 +163,12 @@ private fun Art(file: String?) {
 @Composable
 private fun Round(label: String, size: Int, filled: Boolean = false, onClick: () -> Unit) {
     Box(
-        Modifier.size(size.dp).clip(CircleShape).background(if (filled) Pink else Line).clickable(onClick = onClick),
+        Modifier.size(size.dp).clip(CircleShape).background(if (filled) Accent else Line).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(label, color = White, fontSize = (size / 2.6).sp) }
+    ) { Text(label, color = Fg, fontSize = (size / 2.6).sp) }
 }
 
 @Composable
-private fun sliderColors() = SliderDefaults.colors(thumbColor = Pink, activeTrackColor = Pink, inactiveTrackColor = Line)
+private fun sliderColors() = SliderDefaults.colors(thumbColor = Accent, activeTrackColor = Accent, inactiveTrackColor = Line)
 
 fun clock(ms: Long): String = (ms / 1000).let { s -> "%d:%02d".format(s / 60, s % 60) }

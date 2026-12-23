@@ -4,11 +4,20 @@ import android.Manifest
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,15 +30,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,26 +44,27 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import android.widget.Toast
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-
-internal val Black = Color(0xFF000000)
-internal val White = Color(0xFFFFFFFF)
-internal val Muted = Color(0xFF8A8A8A)
-internal val Line = Color(0xFF1F1F1F)
-internal val Pink = Color(0xFFE0218A)
+import kotlin.math.pow
 
 /** Pairing on screen: [incoming] waits for Accept or Reject here; otherwise the other side accepts. */
 private data class Pairing(val id: String, val key: String, val name: String, val incoming: Boolean)
@@ -64,8 +72,10 @@ private data class Pairing(val id: String, val key: String, val name: String, va
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Look.load(this)
         startForegroundService(Intent(this, KlinkService::class.java))
-        setContent { App() }
+        val intro = savedInstanceState == null
+        setContent { Themed { App(); if (intro) Intro() } }
     }
 }
 
@@ -73,7 +83,8 @@ class MainActivity : ComponentActivity() {
 private fun App() {
     var devices by remember { mutableStateOf(emptyList<Device>()) }
     var pairing by remember { mutableStateOf<Pairing?>(null) }
-    var open by remember { mutableStateOf<String?>(null) }
+    // "device:<id>", "send:<id>", "settings[/page]" or null for home.
+    var screen by rememberSaveable { mutableStateOf<String?>(null) }
 
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
     LaunchedEffect(Unit) {
@@ -106,160 +117,178 @@ private fun App() {
         while (true) { Link.send("devices"); delay(3000) }
     }
 
-    Box(Modifier.fillMaxSize().background(Black).safeDrawingPadding()) {
-        val p = pairing
-        val device = devices.find { it.id == open }
-        when {
-            p != null -> PairScreen(p, onAccept = { Link.send("accept ${p.id}"); pairing = null },
-                onReject = { Link.send("reject ${p.id}"); pairing = null })
-            device != null -> DeviceScreen(device, onBack = { open = null })
-            else -> DevicesScreen(devices, onOpen = { d ->
-                if (d.paired) open = d.id else Link.send("pair ${d.id}")
-            })
-        }
+    val p = pairing
+    val s = screen
+    val home = { screen = null }
+    when {
+        p != null -> PairScreen(p, onAccept = { Link.send("accept ${p.id}"); pairing = null },
+            onReject = { Link.send("reject ${p.id}"); pairing = null })
+        s?.startsWith("settings") == true -> SettingsScreen(s.substringAfter('/', ""), go = { screen = it })
+        s?.startsWith("send:") == true -> devices.find { it.id == s.substringAfter(':') }
+            ?.let { SendScreen(devices, onBack = { screen = "device:${it.id}" }) } ?: home()
+        s?.startsWith("device:") == true -> devices.find { it.id == s.substringAfter(':') && it.paired }
+            ?.let { DevicePage(it, onBack = home, onSend = { screen = "send:${it.id}" }) }
+            ?: run { if (devices.isNotEmpty()) home() }
+        else -> HomeScreen(devices, onOpen = { screen = "device:${it.id}" }, onSettings = { screen = "settings" })
     }
 }
 
-@Composable
-private fun Title(text: String) =
-    Text(text, color = White, fontSize = 34.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp))
+// ---- home --------------------------------------------------------------------------------------
 
 @Composable
 internal fun Label(text: String) =
     Text(text, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 1.5.sp,
-        modifier = Modifier.padding(start = 24.dp, top = 20.dp, bottom = 8.dp))
+        modifier = Modifier.padding(start = 20.dp, top = 24.dp, bottom = 10.dp))
 
 @Composable
-private fun DevicesScreen(devices: List<Device>, onOpen: (Device) -> Unit) {
+private fun HomeScreen(devices: List<Device>, onOpen: (Device) -> Unit, onSettings: () -> Unit) {
     val paired = devices.filter { it.paired }
     val nearby = devices.filter { !it.paired && it.reachable }
-    LazyColumn(Modifier.fillMaxSize()) {
-        item { Title("Devices") }
-        if (paired.isNotEmpty()) item { Label("PAIRED") }
-        items(paired, key = { it.id }) { DeviceRow(it, onOpen) }
-        item { Label("NEARBY") }
-        items(nearby, key = { "n" + it.id }) { DeviceRow(it, onOpen) }
-        if (nearby.isEmpty()) item {
-            Text("Searching…", color = Muted, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp))
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("KLINK", color = Fg, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
+            IconButton(Icons.GEAR, "Settings", onSettings)
+        }
+        LazyColumn(Modifier.weight(1f)) {
+            items(paired, key = { it.id }) { DeviceCard(it, onOpen) }
+            if (nearby.isNotEmpty() || paired.isEmpty()) item { Label("NEARBY") }
+            items(nearby, key = { "n" + it.id }) { d ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { Link.send("pair ${d.id}") }.padding(horizontal = 20.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Glyph(Icons.COMPUTER, Muted)
+                    Spacer(Modifier.size(16.dp))
+                    Text(d.name, color = Fg, fontSize = 17.sp, modifier = Modifier.weight(1f))
+                    Text("Pair", color = Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                }
+                HorizontalDivider(color = Line, thickness = 1.dp, modifier = Modifier.padding(start = 20.dp))
+            }
+            if (nearby.isEmpty() && paired.isEmpty()) item { Searching() }
+        }
+        if (paired.none { it.reachable }) {
+            Text("Keep both on the same Wi-Fi", color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(20.dp))
         }
     }
 }
 
+/** The paired computer: one big card; ⋮ holds Unpair. */
 @Composable
-private fun DeviceRow(d: Device, onOpen: (Device) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable { onOpen(d) }.padding(horizontal = 24.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun DeviceCard(d: Device, onOpen: (Device) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Column(
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Surface)
+            .border(1.dp, Line, RoundedCornerShape(28.dp)).clickable { onOpen(d) }.padding(20.dp),
     ) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(if (d.reachable) Pink else Line))
-        Spacer(Modifier.size(16.dp))
-        Text(d.name, color = White, fontSize = 18.sp, modifier = Modifier.weight(1f))
-        d.battery?.let { Text("$it%", color = Muted, fontFamily = FontFamily.Monospace, fontSize = 13.sp) }
+        Row(verticalAlignment = Alignment.Top) {
+            Box(Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(Raised), contentAlignment = Alignment.Center) {
+                Glyph(Icons.COMPUTER, size = 28.dp)
+            }
+            Spacer(Modifier.weight(1f))
+            Box {
+                IconButton(Icons.MORE, "More", { menu = true })
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Raised) {
+                    DropdownMenuItem(text = { Text("Unpair", color = Fg) }, onClick = { menu = false; Link.send("unpair ${d.id}") })
+                }
+            }
+        }
+        Spacer(Modifier.height(28.dp))
+        Text(d.name, color = Fg, fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
+        Spacer(Modifier.height(6.dp))
+        Status(d)
     }
-    HorizontalDivider(color = Line, thickness = 1.dp, modifier = Modifier.padding(start = 24.dp))
 }
 
+/** The dot and "Connected · 82%", or "Not reachable". */
 @Composable
-private fun DeviceScreen(d: Device, onBack: () -> Unit) {
-    BackHandler(onBack = onBack)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Text("←", color = White, fontSize = 26.sp, modifier = Modifier.clickable(onClick = onBack).padding(20.dp))
-        Text(d.name, color = White, fontSize = 34.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 24.dp))
+internal fun Status(d: Device) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(7.dp).clip(CircleShape).background(if (d.reachable) Accent else Line))
+        Spacer(Modifier.size(8.dp))
         Text(
             if (d.reachable) listOfNotNull("Connected", d.battery?.let { "$it%" }).joinToString(" · ") else "Not reachable",
-            color = Muted, fontSize = 15.sp, modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
+            color = Muted, fontSize = 14.sp,
         )
-        val context = LocalContext.current
-        val files = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
-            if (uris.isNotEmpty()) Thread { Send.files(context, d.id, uris) }.start()
-        }
-        val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
-            if (tree != null) Thread { Send.folder(context, d.id, tree) }.start()
-        }
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Tile("Ping", enabled = d.reachable, modifier = Modifier.weight(1f)) { Link.send("ping ${d.id}") }
-                Tile("Ring", enabled = d.reachable, modifier = Modifier.weight(1f)) { Link.send("find ${d.id}") }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Tile("Files", enabled = true, modifier = Modifier.weight(1f)) { files.launch("*/*") }
-                Tile("Folder", enabled = true, modifier = Modifier.weight(1f)) { folder.launch(null) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Tile("Clipboard", enabled = d.reachable, modifier = Modifier.weight(1f)) {
-                    if (!Send.clipboard(context)) Toast.makeText(context, "Clipboard is empty", Toast.LENGTH_SHORT).show()
-                }
-                Spacer(Modifier.weight(1f))
-            }
-        }
-        Control.Tiles(d)
-        PhoneData.Tiles(d)
-        MediaScreen.Tiles(d)
-        NotificationAccess()
-        Spacer(Modifier.height(24.dp))
-        Text("Unpair", color = Muted, fontSize = 15.sp,
-            modifier = Modifier.clickable { Link.send("unpair ${d.id}"); onBack() }.padding(24.dp))
-    }
-}
-
-/** Notifications reach the computer once Android's notification access is on. */
-@Composable
-private fun NotificationAccess() {
-    val context = LocalContext.current
-    var allowed by remember { mutableStateOf(Notifications.allowed(context)) }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(lifecycle) {
-        lifecycle.currentStateFlow.collect { if (it == Lifecycle.State.RESUMED) allowed = Notifications.allowed(context) }
-    }
-    if (allowed) return
-    Row(
-        Modifier.fillMaxWidth().clickable { context.startActivity(Notifications.askIntent()) }.padding(horizontal = 24.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("Notifications", color = White, fontSize = 16.sp, modifier = Modifier.weight(1f))
-        Text("Allow", color = Pink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
 @Composable
-internal fun Tile(text: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(
-        modifier.height(96.dp).clip(RoundedCornerShape(20.dp)).border(1.dp, Line, RoundedCornerShape(20.dp))
-            .clickable(enabled = enabled, onClick = onClick).padding(16.dp),
-        contentAlignment = Alignment.BottomStart,
-    ) {
-        Text(text, color = if (enabled) White else Muted, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+private fun Searching() {
+    val pulse by rememberInfiniteTransition(label = "search").animateFloat(
+        0.3f, 1f, infiniteRepeatable(tween(1200), RepeatMode.Reverse), label = "pulse",
+    )
+    Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(8.dp).alpha(pulse).clip(CircleShape).background(Accent))
+        Spacer(Modifier.size(12.dp))
+        Text("Searching", color = Muted, fontSize = 15.sp)
     }
 }
+
+// ---- pairing: the "Big key" ------------------------------------------------------------------
 
 @Composable
 private fun PairScreen(p: Pairing, onAccept: () -> Unit, onReject: () -> Unit) {
     BackHandler(onBack = onReject)
-    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text("PAIRING", color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 1.5.sp)
-        Spacer(Modifier.height(12.dp))
-        Text(p.name, color = White, fontSize = 24.sp, fontWeight = FontWeight.Medium)
-        Spacer(Modifier.height(32.dp))
-        Text(p.key, color = Pink, fontFamily = FontFamily.Monospace, fontSize = 44.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
-        Spacer(Modifier.height(48.dp))
-        if (p.incoming) {
-            Button("Accept", filled = true, onClick = onAccept)
-            Spacer(Modifier.height(12.dp))
-            Button("Reject", filled = false, onClick = onReject)
-        } else {
-            Button("Cancel", filled = false, onClick = onReject)
+    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.height(24.dp))
+        Text(p.name, color = Muted, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Text(
+                p.key.chunked(3).joinToString("\n"), color = Fg, fontFamily = FontFamily.Monospace, fontSize = 104.sp,
+                fontWeight = FontWeight.Bold, lineHeight = 112.sp, letterSpacing = 4.sp, textAlign = TextAlign.Center,
+            )
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(56.dp), verticalAlignment = Alignment.CenterVertically) {
+            Round(Icons.CLOSE, if (p.incoming) "Reject" else "Cancel", Surface, Fg, onReject)
+            if (p.incoming) Round(Icons.CHECK, "Accept", Accent, Color.Black, onAccept) else Waiting()
+        }
+        Spacer(Modifier.height(32.dp))
     }
 }
 
 @Composable
-private fun Button(text: String, filled: Boolean, onClick: () -> Unit) {
+private fun Round(path: String, label: String, fill: Color, ink: Color, onClick: () -> Unit) {
     Box(
-        Modifier.widthIn(max = 360.dp).fillMaxWidth().height(52.dp).clip(RoundedCornerShape(26.dp))
-            .background(if (filled) White else Black).border(1.dp, if (filled) White else Line, RoundedCornerShape(26.dp))
-            .clickable(onClick = onClick),
+        Modifier.size(80.dp).clip(CircleShape).background(fill).border(1.dp, Line, CircleShape)
+            .clickable(onClickLabel = label, onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Glyph(path, ink, 30.dp) }
+}
+
+/** The other side has to accept: a ring pulses where Accept would be. */
+@Composable
+private fun Waiting() {
+    val t by rememberInfiniteTransition(label = "wait").animateFloat(
+        0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "ring",
+    )
+    Box(Modifier.size(80.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(80.dp).scale(0.6f + 0.6f * t).alpha(1 - t).border(2.dp, Accent, CircleShape))
+        Box(Modifier.size(14.dp).clip(CircleShape).background(Accent))
+    }
+}
+
+// ---- start-up animation (like Morphe's: a blurred glow pulls into focus) ---------------------
+
+@Composable
+private fun Intro() {
+    val context = LocalContext.current
+    if (Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f) return
+    val t = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { t.animateTo(1f, tween(1100, easing = LinearEasing)) }
+    if (t.value >= 1f) return
+    fun part(from: Float, to: Float) = ((t.value - from) / (to - from)).coerceIn(0f, 1f)
+    fun easeOut(x: Float) = 1 - (1 - x).pow(3)
+    val bloom = easeOut(part(0f, 0.25f))
+    val focus = easeOut(part(0.15f, 0.72f))
+    val icon = Look.icon
+    Box(
+        Modifier.fillMaxSize().alpha(1 - part(0.86f, 1f)).background(Color.Black).clickable(enabled = false) {},
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = if (filled) Black else White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Image(painterResource(icon.foreground), null, colorFilter = ColorFilter.tint(Color(icon.color)),
+            modifier = Modifier.size(288.dp).scale(1.8f - 0.75f * focus).alpha(bloom * (1 - 0.7f * focus)).blur((70 - 40 * focus).dp))
+        Image(painterResource(icon.foreground), null,
+            modifier = Modifier.size(288.dp).scale(1.3f - 0.3f * focus).alpha(focus).blur((36 * (1 - focus)).dp))
     }
 }

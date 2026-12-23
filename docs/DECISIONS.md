@@ -949,3 +949,18 @@ Phase 6 of ADR-044. The five `protocol/*-rs` crates were machine ports of KDE Co
 - Not carried over, as KLINK does not use them: notification conversations, icons, blocked contents and the alert-once flag, the notification key and MD5 icon checksum helpers, and `networkTypeToString`. Pairing keys were recorded before KLINK's 6-digit key, so the test compares the SHA-256 they come from.
 
 Tested on the user's phone with the new code on both sides: reconnecting on a saved pairing, a fresh pairing (both screens showed the same key), ping both ways, a 300 KB file to the phone (checksum matched).
+
+
+## ADR-046: The phone app gets the approved look (phase 7 part 1)
+
+Why the new app did not look approved: phases 1-5 of ADR-044 rebuilt the features on a five-colour placeholder palette; the approved designs (ADR-037's device page and screens, the Settings mock-up https://claude.ai/artifact/AQHFMMV7PbjuBkKfYPcR8a, the Big key pairing and the home card) lived only in the KDE-based app's Kotlin patch, deleted in phase 6, and no phase carried them over.
+
+Decision: the screens follow those designs again, in Compose; no new mock-ups were needed, as every screen already had an approved one.
+- `Look.kt`: the theme (System, Light, Dark, Black; Black by default), the accent colour (the logo sheet's five K colours or any colour, light shade on dark screens and mid shade on light ones), the app icon (one `activity-alias` per icon of `phone/branding`, which is now a resource folder; switching asks first, as Android closes the app), line icons drawn from the mock-ups' SVG paths, and the shared buttons. Colours are read while drawing, so a change redraws every open screen.
+- Home: one card per paired computer with ⋮ → Unpair; nearby computers below with Pair; "Keep both on the same Wi-Fi" only while no paired computer is reachable. Settings is the gear.
+- Pairing: the Big key (two lines of three digits), round ✕ and accent ✓; when the other side has to accept, a ring pulses where ✓ would be.
+- Device page, Send, Remote input, Type and send, Presentation (timer with Pause and Reset), Drawing tablet (Finger/Pen, ink that fades after 0.5/1/2 s, stays or is hidden; the first stylus touch switches to Pen; full screen), TV remote (Speak types what Android's speech recognition heard), Run command (+ opens the computer's command settings) and Find my phone (its own screen, over the lock screen) as in ADR-037. Send counts files sent: the core reports each file, not bytes.
+- Settings: Theme, App icon, Accent colour, Name, Add device by IP (saved addresses are connected whenever the core starts), About. The name is in `device.json`, which the core reads at start, so saving it restarts the app.
+- Start-up animation: Android's splash on black, then the chosen icon's mark as a blurred glow pulling into focus (about 1.1 s; skipped when animations are off).
+
+Left out of the Settings mock-up, as nothing behind them exists yet: persistent notification, trusted networks, Bluetooth, the plugin tile grid (the core has no way to turn a plugin off) and Export logs. Presentation's zoom is not offered.

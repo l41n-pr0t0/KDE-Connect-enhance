@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -56,6 +57,7 @@ class KlinkService : Service() {
         for (phase in phases) phase(this)
         Core.start(config.path, controlPath(), downloads.path)
         Link.connect(scope, controlPath())
+        scope.launch { delay(1500); Addresses.connectAll(this@KlinkService) }
         scope.launch {
             val listing = mutableListOf<Device>()
             Link.events.collect { line ->

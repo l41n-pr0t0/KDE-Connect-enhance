@@ -160,35 +160,6 @@ object MediaScreen {
         if (Build.VERSION.SDK_INT < 30) return
         try { Settings.Global.putInt(c.contentResolver, "adb_wifi_enabled", 1) } catch (_: SecurityException) {}
     }
-
-    // ---- device page ---------------------------------------------------------------------------
-
-    @Composable
-    fun Tiles(d: Device) {
-        val context = LocalContext.current
-        val usb by usb.collectAsState()
-        val here by soundHere.collectAsState()
-        val tiles = buildList<Pair<String, () -> Unit>> {
-            add("Media" to { context.startActivity(Intent(context, MediaScreenActivity::class.java).putExtra("device", d.id)) })
-            when {
-                usb.mirroring -> add("Stop mirroring" to { usbAction(d.id, "stop") })
-                else -> {
-                    if (usb.usb) { add("Mirror" to { usbAction(d.id, "mirror") }); add("Camera" to { usbAction(d.id, "camera") }) }
-                    if (usb.wifi) add("Wi-Fi mirror" to { usbAction(d.id, "wifi") })
-                    if (usb.usb || usb.wifi) add("Sound on computer" to { usbAction(d.id, "audio") })
-                }
-            }
-            add((if (here) "Stop sound" else "Sound on phone") to { soundHere(d.id, !here) })
-        }
-        Column(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            for (row in tiles.chunked(2)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    for ((label, onClick) in row) Tile(label, enabled = d.reachable, modifier = Modifier.weight(1f), onClick = onClick)
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
-        }
-    }
 }
 
 data class Usb(val usb: Boolean = false, val mirroring: Boolean = false, val wifi: Boolean = false)

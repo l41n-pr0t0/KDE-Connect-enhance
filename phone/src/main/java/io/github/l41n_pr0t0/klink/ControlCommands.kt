@@ -11,7 +11,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -31,14 +40,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Run command: the computer's commands; a locked one needs the phone's fingerprint, face or PIN first. */
+/** Commands the user locked with a long press: they need the phone's lock first, like biometric ones. */
+private fun lockedSet(activity: ComponentActivity, id: String): Set<String> =
+    activity.getSharedPreferences("run-locked", Activity.MODE_PRIVATE).getStringSet(id, emptySet())!!.toSet()
+
+/** Runs [c], asking for the phone's lock when it is locked. False when only the list screen can ask (Android 8). */
+fun runCommand(activity: ComponentActivity, id: String, c: RunCommand): Boolean {
+    if (!c.biometric && c.key !in lockedSet(activity, id)) { Link.send("run $id ${c.key}"); return true }
+    var ok = true
+    authenticate(activity, c.name, onOk = { Link.send("run $id ${c.key}") }, legacy = { ok = false })
+    return ok
+}
+
+/** Run command: each row is an icon and the name; + opens the computer's command settings. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CommandsScreen(id: String, activity: ComponentActivity) {
     val all by Control.commands.collectAsState()
     val list = all[id].orEmpty()
     val prefs = remember { activity.getSharedPreferences("run-locked", Activity.MODE_PRIVATE) }
-    var locked by remember { mutableStateOf(prefs.getStringSet(id, emptySet())!!.toSet()) }
+    var locked by remember { mutableStateOf(lockedSet(activity, id)) }
     var pending by remember { mutableStateOf<String?>(null) }
     val confirm = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == Activity.RESULT_OK) pending?.let { Link.send("run $id $it") }
@@ -53,22 +74,27 @@ fun CommandsScreen(id: String, activity: ComponentActivity) {
         })
     }
 
-    LazyColumn(Modifier.fillMaxSize()) {
-        item { Label("COMMANDS") }
-        items(list, key = { it.key }) { c ->
-            Row(
-                Modifier.fillMaxWidth()
-                    .combinedClickable(onClick = { run(c) }, onLongClick = {
-                        locked = if (c.key in locked) locked - c.key else locked + c.key
-                        prefs.edit().putStringSet(id, locked).apply()
-                    })
-                    .padding(horizontal = 24.dp, vertical = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(c.name, color = White, fontSize = 18.sp, modifier = Modifier.weight(1f))
-                if (c.biometric || c.key in locked) Text("Locked", color = Pink, fontSize = 13.sp)
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        TopBar("Run command", activity::finish) { IconButton(Icons.PLUS, "Add command", { Link.send("run-setup $id") }) }
+        LazyColumn(Modifier.padding(top = 8.dp)) {
+            items(list, key = { it.key }) { c ->
+                Row(
+                    Modifier.fillMaxWidth().height(68.dp)
+                        .combinedClickable(onClick = { run(c) }, onLongClick = {
+                            locked = if (c.key in locked) locked - c.key else locked + c.key
+                            prefs.edit().putStringSet(id, locked).apply()
+                        })
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Raised), contentAlignment = Alignment.Center) {
+                        Glyph(if (c.biometric || c.key in locked) Icons.LOCK else Icons.TERMINAL, if (c.biometric || c.key in locked) Accent else Fg, 20.dp)
+                    }
+                    Spacer(Modifier.size(14.dp))
+                    Text(c.name, color = Fg, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                }
+                HorizontalDivider(color = Line, thickness = 1.dp)
             }
-            HorizontalDivider(color = Line, thickness = 1.dp, modifier = Modifier.padding(start = 24.dp))
         }
     }
 }

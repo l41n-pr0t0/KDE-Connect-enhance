@@ -13,6 +13,8 @@
     <!-- Phase 3: Run command with biometrics, game controller rumble -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Find my phone shows its screen over the lock screen -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <!-- Phase 4: SMS, contacts, calls, signal -->
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.SEND_SMS" />
@@ -33,17 +35,123 @@
         android:label="KLINK"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+        android:theme="@style/Klink">
 
         <activity
             android:name=".MainActivity"
-            android:exported="true"
+            android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize">
+        </activity>
+
+        <!-- One launcher entry per app icon; Settings enables the chosen one (AppIcon in Look.kt) -->
+        <activity-alias
+            android:name=".Icon_K"
+            android:targetActivity=".MainActivity"
+            android:icon="@drawable/rc_icon_k"
+            android:roundIcon="@drawable/rc_icon_k"
+            android:enabled="true"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".Icon_K_MOSS"
+            android:targetActivity=".MainActivity"
+            android:icon="@drawable/rc_icon_k_moss"
+            android:roundIcon="@drawable/rc_icon_k_moss"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".Icon_K_ROSE"
+            android:targetActivity=".MainActivity"
+            android:icon="@drawable/rc_icon_k_rose"
+            android:roundIcon="@drawable/rc_icon_k_rose"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".Icon_K_BLUE"
+            android:targetActivity=".MainActivity"
+            android:icon="@drawable/rc_icon_k_blue"
+            android:roundIcon="@drawable/rc_icon_k_blue"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".Icon_K_LAVENDER"
+            android:targetActivity=".MainActivity"
+            android:icon="@drawable/rc_icon_k_lavender"
+            android:roundIcon="@drawable/rc_icon_k_lavender"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".Icon_C"
+            android:targetActivity=".MainActivity"
+            android:icon="@drawable/rc_icon_c"
+            android:roundIcon="@drawable/rc_icon_c"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".Icon_C_MOSS"
+            android:targetActivity=".MainActivity"
+            android:icon="@drawable/rc_icon_c_moss"
+            android:roundIcon="@drawable/rc_icon_c_moss"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".Icon_C_ROSE"
+            android:targetActivity=".MainActivity"
+            android:icon="@drawable/rc_icon_c_rose"
+            android:roundIcon="@drawable/rc_icon_c_rose"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".Icon_C_BLUE"
+            android:targetActivity=".MainActivity"
+            android:icon="@drawable/rc_icon_c_blue"
+            android:roundIcon="@drawable/rc_icon_c_blue"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <activity
             android:name=".ShareActivity"
@@ -62,6 +170,7 @@
         <!-- Full screens of phases 3, 4 and 5 (ADR-044) -->
         <activity android:name=".ControlActivity" android:exported="false" />
         <activity android:name=".MediaScreenActivity" android:exported="false" />
+        <activity android:name=".FindActivity" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleTop" />
 
         <receiver android:name=".FoundReceiver" android:exported="false" />
 
