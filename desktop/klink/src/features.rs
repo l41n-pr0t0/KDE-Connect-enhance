@@ -43,7 +43,8 @@ fn state() -> &'static Mutex<State> {
 /// Reads `features.json` from the config folder; a missing or broken file means all on.
 pub fn load(dir: &Path) {
     let file = dir.join("features.json");
-    let off = std::fs::read_to_string(&file).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+    let off =
+        std::fs::read_to_string(&file).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
     *state().lock().unwrap() = State { file: Some(file), off };
 }
 
@@ -75,7 +76,11 @@ pub fn line(device: &str, missing: &[&str]) -> String {
     let s = state().lock().unwrap();
     let off: Vec<&String> = s.off.get(device).map(|s| s.iter().collect()).unwrap_or_default();
     let json = |v: &[&str]| serde_json::to_string(v).unwrap_or_default();
-    format!("features {device} off={} missing={}", json(&off.iter().map(|s| s.as_str()).collect::<Vec<_>>()), json(missing))
+    format!(
+        "features {device} off={} missing={}",
+        json(&off.iter().map(|s| s.as_str()).collect::<Vec<_>>()),
+        json(missing)
+    )
 }
 
 /// Turns a feature on or off for a device and saves the list.
@@ -86,8 +91,14 @@ pub fn set(device: &str, key: &str, on: bool) -> Result<(), String> {
     }
     let mut s = state().lock().unwrap();
     let set = s.off.entry(device.to_string()).or_default();
-    if on { set.remove(key); } else { set.insert(key.to_string()); }
-    if set.is_empty() { s.off.remove(device); }
+    if on {
+        set.remove(key);
+    } else {
+        set.insert(key.to_string());
+    }
+    if set.is_empty() {
+        s.off.remove(device);
+    }
     if let Some(file) = &s.file {
         let json = serde_json::to_string_pretty(&s.off).map_err(|e| e.to_string())?;
         std::fs::write(file, json).map_err(|e| format!("cannot save {}: {e}", file.display()))?;
@@ -113,9 +124,12 @@ mod tests {
         assert!(allowed("d1", "kdeconnect.pair"), "pairing is never a feature");
         assert!(allowed("d1", "kdeconnect.smsx"), "a prefix alone does not match");
         assert_eq!(line("d1", &["sound"]), r#"features d1 off=["clipboard"] missing=["sound"]"#);
-        let caps = vec!["kdeconnect.presenter", "kdeconnect.klink.usb.request", "kdeconnect.mousepad.request"];
+        let caps =
+            vec!["kdeconnect.presenter", "kdeconnect.klink.usb.request", "kdeconnect.mousepad.request"];
         let gone = missing(Some(caps));
-        assert!(!gone.contains(&"presentation") && !gone.contains(&"mirror") && !gone.contains(&"remote-input"));
+        assert!(
+            !gone.contains(&"presentation") && !gone.contains(&"mirror") && !gone.contains(&"remote-input")
+        );
         assert!(gone.contains(&"sound") && gone.contains(&"clipboard"));
         assert!(missing(None).is_empty(), "nothing announced: nothing hidden");
         load(&dir);

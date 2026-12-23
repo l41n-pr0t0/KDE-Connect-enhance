@@ -116,6 +116,15 @@ pub fn sink_inputs(short: &str) -> Vec<(String, String)> {
         .collect()
 }
 
+/// `pactl list short sinks`: the index of the sink called [name].
+pub fn sink_index(short: &str, name: &str) -> Option<String> {
+    short.lines().find_map(|l| {
+        let mut f = l.split_whitespace();
+        let (i, n) = (f.next()?, f.next()?);
+        (n == name).then(|| i.to_string())
+    })
+}
+
 pub fn state_packet(playing: bool, error: Option<&str>) -> NetworkPacket {
     let mut np = NetworkPacket::new(SOUND);
     np.set_boolean("playing", playing);
@@ -131,16 +140,22 @@ pub fn state_packet(playing: bool, error: Option<&str>) -> NetworkPacket {
 
 /// Where the phone's sound comes in: a named pipe `pacat` plays from.
 fn phone_pipe(device: &str) -> std::path::PathBuf {
-    std::env::var_os("XDG_RUNTIME_DIR")
-        .map_or_else(std::env::temp_dir, Into::into)
-        .join(format!("knit-sound-{}.pcm", device.chars().filter(char::is_ascii_alphanumeric).collect::<String>()))
+    std::env::var_os("XDG_RUNTIME_DIR").map_or_else(std::env::temp_dir, Into::into).join(format!(
+        "knit-sound-{}.pcm",
+        device.chars().filter(char::is_ascii_alphanumeric).collect::<String>()
+    ))
 }
 
 /// Plays the phone's PCM stream (`np` gives the format) from a fresh named pipe; returns the pipe.
 fn play_phone(device: &str, np: &NetworkPacket) -> Result<std::path::PathBuf, String> {
     let pipe = phone_pipe(device);
     let _ = std::fs::remove_file(&pipe);
-    let made = Command::new("mkfifo").arg("-m").arg("600").arg(&pipe).status().map_err(|e| format!("mkfifo: {e}"))?;
+    let made = Command::new("mkfifo")
+        .arg("-m")
+        .arg("600")
+        .arg(&pipe)
+        .status()
+        .map_err(|e| format!("mkfifo: {e}"))?;
     if !made.success() {
         return Err("mkfifo failed".into());
     }
@@ -192,10 +207,14 @@ impl Sound {
             undo(&module, &[]);
             return Err(e);
         }
-        // Streams that were playing follow the default only if nothing pinned them: move them all.
+        // Streams playing on the old default follow it only if nothing pinned them: move those.
+        // Not the rest: a filter's own output (an equalizer feeding the speakers) must stay, or
+        // "both" would loop back into the phone and leave the speakers silent.
+        let old_index = sink_index(&pactl(&["list", "short", "sinks"]).unwrap_or_default(), &old_default);
         let moved: Vec<(String, String)> =
             sink_inputs(&pactl(&["list", "short", "sink-inputs"]).unwrap_or_default())
                 .into_iter()
+                .filter(|(_, sink)| Some(sink.as_str()) == old_index.as_deref())
                 .filter(|(id, _)| pactl(&["move-sink-input", id, SINK]).is_ok())
                 .collect();
         let child = Command::new("parec")
@@ -247,7 +266,8 @@ impl Sound {
                 l.send(Ended(id));
             }
         });
-        self.stream = Some(Stream { id, device: device.to_string(), parec, module, loopback, old_default, moved });
+        self.stream =
+            Some(Stream { id, device: device.to_string(), parec, module, loopback, old_default, moved });
         Ok(Out { files: vec![(state_packet(true, None), path)], ..Out::default() })
     }
 
@@ -324,7 +344,10 @@ impl Plugin for Sound {
     }
     fn packet(&mut self, device: &str, np: &NetworkPacket) -> Out {
         if np.r#type == SOUND {
-            return Out::event(format!("sound-from-phone {device} playing={}", np.get_boolean("playing", false)));
+            return Out::event(format!(
+                "sound-from-phone {device} playing={}",
+                np.get_boolean("playing", false)
+            ));
         }
         match np.get_string("action", "").as_str() {
             "phone" => {
@@ -377,6 +400,13 @@ mod tests {
     fn sink_inputs_keep_their_sink() {
         let list = "48\t84\t-\tPipeWire\tfloat32le 2ch 48000Hz\n51\t47\t12\tPipeWire\ts16le 2ch 44100Hz\n";
         assert_eq!(sink_inputs(list), vec![("48".into(), "84".into()), ("51".into(), "47".into())]);
+    }
+
+    #[test]
+    fn the_default_sink_is_found_by_name() {
+        let sinks = "48\tspk_enh\tPipeWire\tfloat32le 2ch 48000Hz\tRUNNING\n85\talsa_output.pci\tPipeWire\ts32le 2ch 48000Hz\tIDLE\n";
+        assert_eq!(sink_index(sinks, "spk_enh").as_deref(), Some("48"));
+        assert_eq!(sink_index(sinks, "nope"), None);
     }
 
     #[test]

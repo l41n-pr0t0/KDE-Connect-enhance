@@ -8,8 +8,8 @@ use std::path::PathBuf;
 use klink_protocol::NetworkPacket;
 
 use crate::mirror::{USB_REQUEST, USB_STATE};
-use crate::present::PACKET_TYPE_DIGITIZER_BOARD_STATE as BOARD;
 use crate::more::{Out, Plugin, Target, json, word};
+use crate::present::PACKET_TYPE_DIGITIZER_BOARD_STATE as BOARD;
 use crate::sound::{SOUND, SOUND_REQUEST};
 
 pub fn plugins() -> Vec<Box<dyn Plugin>> {
@@ -51,7 +51,11 @@ impl Plugin for PhoneSide {
         if np.r#type == BOARD {
             // The drawing board's answers; a screenshot is announced once saved (payload_to).
             return match np.get_string("action", "").as_str() {
-                "page" => Out::event(format!("draw-page {device} {} {}", np.get_int("page", 1), np.get_int("pages", 1))),
+                "page" => Out::event(format!(
+                    "draw-page {device} {} {}",
+                    np.get_int("page", 1),
+                    np.get_int("pages", 1)
+                )),
                 "picked" => Out::event(format!("draw-picked {device} {}", np.get_string("color", ""))),
                 "saved" => Out::event(format!("draw-saved {device} {}", json(&np.get_string("path", "")))),
                 "failed" => Out::event(format!("draw-failed {device} {}", json(&np.get_string("error", "")))),
@@ -81,7 +85,10 @@ impl Plugin for PhoneSide {
         if np.r#type == BOARD {
             // Next to the sound pipe, in the app's cache.
             let path = self.pipe.as_ref()?.with_file_name("board-screen.jpg");
-            return Some((path.clone(), format!("draw-screen {device} {}", json(&path.display().to_string()))));
+            return Some((
+                path.clone(),
+                format!("draw-screen {device} {}", json(&path.display().to_string())),
+            ));
         }
         (np.r#type == SOUND && np.get_boolean("playing", false))
             .then(|| self.pipe.clone())
@@ -128,7 +135,10 @@ impl Plugin for PhoneSide {
                 np.set_boolean("playing", true);
                 np.set_long("rate", f.next().unwrap_or(48000));
                 np.set_long("channels", f.next().unwrap_or(2));
-                Some(Ok((Target::Device(device.into()), Out { files: vec![(np, PathBuf::from(pipe))], ..Out::default() })))
+                Some(Ok((
+                    Target::Device(device.into()),
+                    Out { files: vec![(np, PathBuf::from(pipe))], ..Out::default() },
+                )))
             }
             "sound-pipe" => {
                 let path = rest.trim();

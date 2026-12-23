@@ -56,13 +56,18 @@ import androidx.compose.foundation.gestures.detectDragGestures
 
 private const val DRAG = "M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01"
 
-/** Commands the user locked with a long press: they need the phone's lock first, like biometric ones. */
-private fun lockedSet(activity: ComponentActivity, id: String): Set<String> =
-    activity.getSharedPreferences("run-locked", Activity.MODE_PRIVATE).getStringSet(id, emptySet())!!.toSet()
+private const val UNLOCKED = "M5 11h14v10H5zM7 11V7a5 5 0 0 1 9.9-1"
+
+/** A command's icon from what it does: Lock, Unlock, or any other. */
+fun commandIcon(c: RunCommand): String = when {
+    c.key == "unlock" || c.name.contains("unlock", ignoreCase = true) -> UNLOCKED
+    c.key == "lock" || c.name.contains("lock", ignoreCase = true) -> Icons.LOCK
+    else -> Icons.TERMINAL
+}
 
 /** Runs [c], asking for the phone's lock when it is locked. False when only the list screen can ask (Android 8). */
 fun runCommand(activity: ComponentActivity, id: String, c: RunCommand): Boolean {
-    if (!c.biometric && c.key !in lockedSet(activity, id)) { Link.send("run $id ${c.key}"); return true }
+    if (!c.biometric) { Link.send("run $id ${c.key}"); return true }
     var ok = true
     authenticate(activity, c.name, onOk = { Link.send("run $id ${c.key}") }, legacy = { ok = false })
     return ok
@@ -73,12 +78,11 @@ fun runCommand(activity: ComponentActivity, id: String, c: RunCommand): Boolean 
 @Composable
 fun CommandsScreen(id: String, activity: ComponentActivity) {
     val all by Control.commands.collectAsState()
-    var list by remember(all[id]) { mutableStateOf(orderedCommands(activity, id, all[id].orEmpty())) }
+    var list by remember(all[id]) { mutableStateOf(all[id].orEmpty()) }
     var dragging by remember { mutableStateOf<String?>(null) }
     var dragY by remember { mutableFloatStateOf(0f) }
     val rowPx = with(LocalDensity.current) { 69.dp.toPx() }
-    val prefs = remember { activity.getSharedPreferences("run-locked", Activity.MODE_PRIVATE) }
-    var locked by remember { mutableStateOf(lockedSet(activity, id)) }
+    var more by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<String?>(null) }
     var menu by remember { mutableStateOf<String?>(null) }
     val confirm = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -88,14 +92,25 @@ fun CommandsScreen(id: String, activity: ComponentActivity) {
     LaunchedEffect(id) { Link.send("commands $id") }
 
     fun run(c: RunCommand) {
-        if (!c.biometric && c.key !in locked) return Link.send("run $id ${c.key}")
+        if (!c.biometric) return Link.send("run $id ${c.key}")
         authenticate(activity, c.name, onOk = { Link.send("run $id ${c.key}") }, legacy = { intent ->
             pending = c.key; confirm.launch(intent)
         })
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        TopBar("Run command", activity::finish) { IconButton(Icons.PLUS, "Add command", { Link.send("run-setup $id") }) }
+        TopBar("Run command", activity::finish) {
+            IconButton(Icons.PLUS, "Add command", { Link.send("run-setup $id") })
+            Box {
+                IconButton(Icons.MORE, "More", { more = true })
+                DropdownMenu(more, { more = false }, containerColor = Raised) {
+                    // Lock, Unlock and Ping, back on the computer if they were deleted.
+                    DropdownMenuItem({ Text("Restore Lock, Unlock, Ping", color = Fg) }, {
+                        more = false; Link.send("run-restore $id"); Link.send("commands $id")
+                    })
+                }
+            }
+        }
         Column(Modifier.padding(top = 8.dp).verticalScroll(rememberScrollState())) {
             for (c in list) key(c.key) {
                 val lifted = dragging == c.key
@@ -108,18 +123,13 @@ fun CommandsScreen(id: String, activity: ComponentActivity) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Raised), contentAlignment = Alignment.Center) {
-                        Glyph(if (c.biometric || c.key in locked) Icons.LOCK else Icons.TERMINAL, if (c.biometric || c.key in locked) Accent else Fg, 20.dp)
+                        Glyph(commandIcon(c), Fg, 20.dp)
                     }
                     Spacer(Modifier.size(14.dp))
                     Text(c.name, color = Fg, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                    // Long press: lock it behind the phone's lock, or delete it on the computer.
+                    // Long press: delete it on the computer.
                     Box {
                         DropdownMenu(expanded = menu == c.key, onDismissRequest = { menu = null }, containerColor = Raised) {
-                            if (!c.biometric) DropdownMenuItem(text = { Text(if (c.key in locked) "Unlock" else "Lock", color = Fg) }, onClick = {
-                                locked = if (c.key in locked) locked - c.key else locked + c.key
-                                prefs.edit().putStringSet(id, locked).apply()
-                                menu = null
-                            })
                             DropdownMenuItem(text = { Text("Delete", color = Fg) }, onClick = { Link.send("run-remove $id ${c.key}"); menu = null })
                         }
                     }
@@ -128,7 +138,7 @@ fun CommandsScreen(id: String, activity: ComponentActivity) {
                         Modifier.size(44.dp).semantics { contentDescription = "Move ${c.name}" }.pointerInput(c.key) {
                             detectDragGestures(
                                 onDragStart = { dragging = c.key; dragY = 0f },
-                                onDragEnd = { dragging = null; dragY = 0f; saveCommandOrder(activity, id, list) },
+                                onDragEnd = { dragging = null; dragY = 0f; Link.send("run-order $id ${list.joinToString(" ") { it.key }}") },
                                 onDragCancel = { dragging = null; dragY = 0f },
                             ) { change, d ->
                                 change.consume()

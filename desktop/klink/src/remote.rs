@@ -181,6 +181,21 @@ impl Plugin for RunCommand {
                 np.set_string("removeCommand", &self.key_for(device, arg));
                 np
             }
+            // Knit's own: Lock, Unlock and Ping back after they were deleted (`restoreDefaults`).
+            "run-restore" => {
+                let mut np = NetworkPacket::new(PACKET_TYPE_RUNCOMMAND_REQUEST);
+                np.set_boolean("restoreDefaults", true);
+                np
+            }
+            // Knit's own: the commands in this order (`commandOrder`).
+            "run-order" => {
+                let mut np = NetworkPacket::new(PACKET_TYPE_RUNCOMMAND_REQUEST);
+                np.set_string_list(
+                    "commandOrder",
+                    &arg.split_whitespace().map(str::to_string).collect::<Vec<_>>(),
+                );
+                np
+            }
             _ => return None,
         };
         if device.is_empty() {
@@ -195,6 +210,8 @@ impl Plugin for RunCommand {
             "run-setup <device>   (opens its command settings)",
             "run-stop <device>   (stops its running commands)",
             "run-remove <device> <command key or name>   (deletes it on that computer)",
+            "run-restore <device>   (Lock, Unlock and Ping back on that computer)",
+            "run-order <device> <key> <key> ...   (that computer's commands in this order)",
         ]
     }
 }

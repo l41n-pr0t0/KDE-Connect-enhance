@@ -154,8 +154,9 @@ object MediaScreen {
             while (true) {
                 data.readFully(buf)
                 val queued = written - (track.playbackHeadPosition.toLong() and 0xffffffffL)
-                if (queued > maxQueued) continue
-                written += track.write(buf, 0, buf.size, AudioTrack.WRITE_NON_BLOCKING) / (2 * channels)
+                // Behind after a Wi-Fi burst: catch up 2.5 ms per chunk, not a whole chunk at once (a click).
+                val skip = if (queued > maxQueued) rate / 400 * 2 * channels else 0
+                written += track.write(buf, skip, buf.size - skip, AudioTrack.WRITE_NON_BLOCKING) / (2 * channels)
             }
         } catch (_: IOException) {
             // The computer stopped, or the link went.

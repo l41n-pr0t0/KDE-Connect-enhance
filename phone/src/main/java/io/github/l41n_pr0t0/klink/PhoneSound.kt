@@ -25,11 +25,12 @@ import java.io.IOException
 /**
  * This phone's sound on the computer: Android 10+ playback capture (what apps play, not the
  * microphone), written as 48 kHz stereo s16le into a named pipe the core sends as one endless
- * payload (`sound-send`). The phone keeps playing too; Android cannot hold other apps back,
- * so the computer is a little behind. Apps that opt out of capture are not heard.
+ * payload (`sound-send`). The phone's own media sound is muted meanwhile (the capture is taken
+ * before the volume), so it plays on the computer only. Apps that opt out of capture are not heard.
  */
 class PhoneSoundService : Service() {
     @Volatile private var running = false
+    private var muted = false
     private var projection: MediaProjection? = null
 
     override fun onBind(intent: Intent?) = null
@@ -72,6 +73,12 @@ class PhoneSoundService : Service() {
         runCatching { Os.mkfifo(pipe.path, "600".toInt(8)) }.onFailure { record.release(); stop(); return }
         running = true
         state.value = device
+        // Only on the computer: mute the phone's media sound (unmuted again in stop()).
+        val audio = getSystemService(android.media.AudioManager::class.java)
+        if (!audio.isStreamMute(android.media.AudioManager.STREAM_MUSIC)) {
+            audio.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_MUTE, 0)
+            muted = true
+        }
         // The core opens the pipe to read once asked; opening it to write waits for that.
         Link.send("sound-send $device ${pipe.path} $RATE 2")
         Thread({
@@ -94,8 +101,16 @@ class PhoneSoundService : Service() {
         }, "PhoneSound").start()
     }
 
+    private fun unmute() {
+        if (!muted) return
+        muted = false
+        getSystemService(android.media.AudioManager::class.java)
+            .adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.ADJUST_UNMUTE, 0)
+    }
+
     private fun stop() {
         running = false
+        unmute()
         state.value = null
         projection?.stop()
         projection = null
@@ -103,7 +118,7 @@ class PhoneSoundService : Service() {
         stopSelf()
     }
 
-    override fun onDestroy() { running = false; state.value = null; super.onDestroy() }
+    override fun onDestroy() { running = false; unmute(); state.value = null; super.onDestroy() }
 
     companion object {
         const val STOP = "stop"

@@ -165,7 +165,7 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onSettings: ()
                         }
                     }
                 }
-                if (has("run-command")) RunCard(d, orderedCommands(context, d.id, commands[d.id].orEmpty()), onAll = { open("commands") })
+                if (has("run-command")) RunCard(d, commands[d.id].orEmpty(), onAll = { open("commands") })
                 for (row in small.chunked(if (wide) 4 else 2)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         for (t in row) SmallTile(t, on || !t.needsLink, Modifier.weight(1f))

@@ -939,7 +939,12 @@ impl Core {
         let caps = self.devices.get(id).and_then(|d| {
             let i = &d.identity;
             (i.incoming_capabilities.is_some() || i.outgoing_capabilities.is_some()).then(|| {
-                i.incoming_capabilities.iter().chain(&i.outgoing_capabilities).flatten().map(String::as_str).collect()
+                i.incoming_capabilities
+                    .iter()
+                    .chain(&i.outgoing_capabilities)
+                    .flatten()
+                    .map(String::as_str)
+                    .collect()
             })
         });
         crate::features::missing(caps)

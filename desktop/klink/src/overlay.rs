@@ -11,8 +11,8 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use tiny_skia::{
-    BlendMode, Color, FilterQuality, FillRule, LineCap, LineJoin, Paint, PathBuilder, Pixmap, PixmapPaint, Stroke,
-    Transform,
+    BlendMode, Color, FillRule, FilterQuality, LineCap, LineJoin, Paint, PathBuilder, Pixmap, PixmapPaint,
+    Stroke, Transform,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -231,9 +231,23 @@ impl Rect {
 #[derive(Clone)]
 enum Item {
     /// Points with the width there; erasing clears the ink under it.
-    Stroke { color: [u8; 3], erase: bool, points: Vec<(f32, f32, f32)> },
-    Shape { shape: Shape, color: [u8; 3], width: f32, from: (f32, f32), to: (f32, f32) },
-    Image { x: f32, y: f32, pix: Pixmap },
+    Stroke {
+        color: [u8; 3],
+        erase: bool,
+        points: Vec<(f32, f32, f32)>,
+    },
+    Shape {
+        shape: Shape,
+        color: [u8; 3],
+        width: f32,
+        from: (f32, f32),
+        to: (f32, f32),
+    },
+    Image {
+        x: f32,
+        y: f32,
+        pix: Pixmap,
+    },
     /// Clear wipes what came before it; undoing it brings that back.
     Clear,
 }
@@ -303,8 +317,12 @@ fn segment(p: &mut Pixmap, color: [u8; 3], erase: bool, a: (f32, f32, f32), b: (
 fn shape_path(shape: Shape, from: (f32, f32), to: (f32, f32), width: f32) -> Option<tiny_skia::Path> {
     let (l, t, r, b) = (from.0.min(to.0), from.1.min(to.1), from.0.max(to.0), from.1.max(to.1));
     match shape {
-        Shape::Rect => Some(PathBuilder::from_rect(tiny_skia::Rect::from_ltrb(l, t, r.max(l + 1.0), b.max(t + 1.0))?)),
-        Shape::Circle => PathBuilder::from_oval(tiny_skia::Rect::from_ltrb(l, t, r.max(l + 1.0), b.max(t + 1.0))?),
+        Shape::Rect => {
+            Some(PathBuilder::from_rect(tiny_skia::Rect::from_ltrb(l, t, r.max(l + 1.0), b.max(t + 1.0))?))
+        }
+        Shape::Circle => {
+            PathBuilder::from_oval(tiny_skia::Rect::from_ltrb(l, t, r.max(l + 1.0), b.max(t + 1.0))?)
+        }
         Shape::Free | Shape::Line | Shape::Arrow => {
             let mut pb = PathBuilder::new();
             pb.move_to(from.0, from.1);
@@ -346,8 +364,20 @@ fn render(p: &mut Pixmap, item: &Item) -> Option<Rect> {
             Some(shape_rect(*from, *to, *width))
         }
         Item::Image { x, y, pix } => {
-            p.draw_pixmap(*x as i32, *y as i32, pix.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
-            Some(Rect { x0: *x as i32, y0: *y as i32, x1: *x as i32 + pix.width() as i32, y1: *y as i32 + pix.height() as i32 })
+            p.draw_pixmap(
+                *x as i32,
+                *y as i32,
+                pix.as_ref(),
+                &PixmapPaint::default(),
+                Transform::identity(),
+                None,
+            );
+            Some(Rect {
+                x0: *x as i32,
+                y0: *y as i32,
+                x1: *x as i32 + pix.width() as i32,
+                y1: *y as i32 + pix.height() as i32,
+            })
         }
         Item::Clear => None,
     }
@@ -357,7 +387,14 @@ fn render(p: &mut Pixmap, item: &Item) -> Option<Rect> {
 fn scaled(src: &Pixmap, w: u32, h: u32) -> Option<Pixmap> {
     let mut out = Pixmap::new(w.max(1), h.max(1))?;
     let t = Transform::from_scale(w as f32 / src.width() as f32, h as f32 / src.height() as f32);
-    out.draw_pixmap(0, 0, src.as_ref(), &PixmapPaint { quality: FilterQuality::Bilinear, ..PixmapPaint::default() }, t, None);
+    out.draw_pixmap(
+        0,
+        0,
+        src.as_ref(),
+        &PixmapPaint { quality: FilterQuality::Bilinear, ..PixmapPaint::default() },
+        t,
+        None,
+    );
     Some(out)
 }
 
@@ -419,7 +456,10 @@ impl Scene {
     /// The pad point (x, y) in screen pixels, clamped to the screen.
     pub fn screen_point(&self, x: f32, y: f32) -> (u32, u32) {
         let (sx, sy) = self.to_screen(x, y);
-        ((sx.max(0.0) as u32).min(self.w - 1), (sy.max(0.0) as u32).min(self.h - 1))
+        (
+            (sx.max(0.0) as u32).min(self.w.saturating_sub(1)),
+            (sy.max(0.0) as u32).min(self.h.saturating_sub(1)),
+        )
     }
 
     fn page_reply(&self) {
@@ -461,7 +501,13 @@ impl Scene {
                     if let Some(path) = pb.finish() {
                         let mut p = Paint::default();
                         p.set_color_rgba8(205, 215, 230, 255);
-                        b.stroke_path(&path, &p, &Stroke { width: 1.0, ..Stroke::default() }, Transform::identity(), None);
+                        b.stroke_path(
+                            &path,
+                            &p,
+                            &Stroke { width: 1.0, ..Stroke::default() },
+                            Transform::identity(),
+                            None,
+                        );
                     }
                 }
                 Some(b)
@@ -582,7 +628,11 @@ impl Scene {
                 let (sx, sy) = self.to_screen(x, y);
                 let s = self.map.map_or(1.0, |m| m.0);
                 if let Ok(img) = Pixmap::decode_png(&png)
-                    && let Some(pix) = scaled(&img, (w * s).max(1.0) as u32, (w * s * img.height() as f32 / img.width() as f32).max(1.0) as u32)
+                    && let Some(pix) = scaled(
+                        &img,
+                        (w * s).max(1.0) as u32,
+                        (w * s * img.height() as f32 / img.width() as f32).max(1.0) as u32,
+                    )
                 {
                     let item = Item::Image { x: sx, y: sy, pix };
                     dirty = render(&mut self.ink, &item);
@@ -601,12 +651,22 @@ impl Scene {
     fn stroke(&mut self, x: f32, y: f32, pressure: f32, tool: Tool) -> Option<Rect> {
         let scale = self.scale();
         let erase = tool == Tool::Rubber;
-        let width = if erase { 28.0 * scale * self.size.max(1.0) } else { (1.5 + 5.0 * pressure.clamp(0.0, 1.0)) * scale * self.size };
+        let width = if erase {
+            28.0 * scale * self.size.max(1.0)
+        } else {
+            (1.5 + 5.0 * pressure.clamp(0.0, 1.0)) * scale * self.size
+        };
         if !erase && self.shape != Shape::Free {
             match &mut self.current {
                 Some(Item::Shape { to, .. }) => *to = (x, y),
                 _ => {
-                    self.current = Some(Item::Shape { shape: self.shape, color: self.color, width: 3.0 * scale * self.size, from: (x, y), to: (x, y) });
+                    self.current = Some(Item::Shape {
+                        shape: self.shape,
+                        color: self.color,
+                        width: 3.0 * scale * self.size,
+                        from: (x, y),
+                        to: (x, y),
+                    });
                 }
             }
             return None; // mark_rect covers the preview
@@ -639,7 +699,8 @@ impl Scene {
             match &self.base {
                 None => {
                     for y in r.y0 as usize..r.y1 as usize {
-                        frame[y * stride + x0..y * stride + x1].copy_from_slice(&ink[y * stride + x0..y * stride + x1]);
+                        frame[y * stride + x0..y * stride + x1]
+                            .copy_from_slice(&ink[y * stride + x0..y * stride + x1]);
                     }
                 }
                 // Premultiplied ink over the background.
@@ -649,7 +710,9 @@ impl Scene {
                         for i in (y * stride + x0..y * stride + x1).step_by(4) {
                             let a = u16::from(ink[i + 3]);
                             for c in 0..4 {
-                                frame[i + c] = (u16::from(ink[i + c]) + u16::from(base[i + c]) * (255 - a) / 255).min(255) as u8;
+                                frame[i + c] = (u16::from(ink[i + c])
+                                    + u16::from(base[i + c]) * (255 - a) / 255)
+                                    .min(255) as u8;
                             }
                         }
                     }
@@ -719,7 +782,12 @@ fn save_path() -> std::path::PathBuf {
         .ok()
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
         .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| format!("{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())));
+        .unwrap_or_else(|| {
+            format!(
+                "{}",
+                std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+            )
+        });
     let home = std::env::var_os("HOME").map_or_else(std::env::temp_dir, Into::into);
     home.join("Pictures/Knit").join(format!("Board {stamp}.png"))
 }
@@ -750,7 +818,8 @@ fn run(mut screen: x11::Screen, rx: Receiver<Msg>) {
                         std::thread::sleep(Duration::from_millis(250));
                     }
                     let path = temp("knit-board-shot.png");
-                    match screenshot(&path).and_then(|()| Pixmap::load_png(&path).map_err(|e| e.to_string())) {
+                    match screenshot(&path).and_then(|()| Pixmap::load_png(&path).map_err(|e| e.to_string()))
+                    {
                         Ok(shot) => scene.set_shot(&shot),
                         Err(e) => {
                             reply(Reply::Failed(e));
@@ -760,7 +829,8 @@ fn run(mut screen: x11::Screen, rx: Receiver<Msg>) {
                 }
                 Msg::Pick { x, y } => {
                     let path = temp("knit-board-pick.png");
-                    match screenshot(&path).and_then(|()| Pixmap::load_png(&path).map_err(|e| e.to_string())) {
+                    match screenshot(&path).and_then(|()| Pixmap::load_png(&path).map_err(|e| e.to_string()))
+                    {
                         Ok(shot) => {
                             let (sx, sy) = scene.screen_point(*x, *y);
                             let (px, py) = (sx * shot.width() / w.max(1), sy * shot.height() / h.max(1));

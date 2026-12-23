@@ -56,6 +56,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -142,7 +145,7 @@ private val SHAPE_ICONS = mapOf(
 )
 
 /** A stroke shown on the phone, in pad units; [shape] draws as that shape from first to last point. */
-private class Ink(val points: SnapshotStateList<Offset>, val color: Color, val shape: String, var end: Long = Long.MAX_VALUE)
+private class Ink(val points: SnapshotStateList<Offset>, val color: Color, val shape: String, val erase: Boolean = false, var end: Long = Long.MAX_VALUE)
 
 private fun hex(c: Int) = String.format("#%06x", c and 0xffffff)
 
@@ -328,8 +331,8 @@ internal fun DrawScreen(id: String, onBack: () -> Unit) {
                         val erase = eraser || drawer.type == PointerType.Eraser
                         val pressure = if (drawer.type == PointerType.Touch) 1f else drawer.pressure
                         Link.send("${if (erase) "draw-erase" else "draw-pen"} $id ${q.x.roundToInt()} ${q.y.roundToInt()} ${num(pressure)}")
-                        if (keep != 0L && !erase) {
-                            if (!drawing) ink += Ink(mutableStateListOf(), Color(color), shape)
+                        if (keep != 0L) {
+                            if (!drawing) ink += Ink(mutableStateListOf(), Color(color), if (erase) "free" else shape, erase)
                             ink.lastOrNull()?.points?.add(q)
                         }
                         drawing = true
@@ -364,12 +367,24 @@ internal fun DrawScreen(id: String, onBack: () -> Unit) {
                         while (gx < w) { var gy = step / 2; while (gy < h) { drawCircle(dots, 1.dp.toPx() / zoom, Offset(gx, gy)); gy += step }; gx += step }
                     }
                 }
+            }
+        }
+        // The ink on its own layer, so the eraser clears ink and not what is under it.
+        Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+            withTransform({ translate(pan.x, pan.y); scale(zoom, zoom, Offset.Zero) }) {
                 val stroke = Stroke(width = 3.dp.toPx() * SIZES[size].first.coerceAtLeast(0.7f) / zoom, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                // As wide as the computer's eraser, in pad units.
+                val rubber = Stroke(width = 28f * SIZES[size].first.coerceAtLeast(1f), cap = StrokeCap.Round, join = StrokeJoin.Round)
                 for (s in ink) {
                     val alpha = if (s.end == Long.MAX_VALUE || keep == Long.MAX_VALUE) 1f else (1f - (now - s.end).toFloat() / keep).coerceIn(0f, 1f)
                     if (s.points.size < 2) continue
                     val c = s.color.copy(alpha = alpha)
                     val (a, b) = s.points.first() to s.points.last()
+                    if (s.erase) {
+                        drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(a.x, a.y); for (p in s.points) lineTo(p.x, p.y) },
+                            Color.Black, style = rubber, blendMode = BlendMode.Clear)
+                        continue
+                    }
                     when (s.shape) {
                         "line", "arrow" -> drawLine(c, a, b, stroke.width, StrokeCap.Round)
                         "rect" -> drawRect(c, Offset(min(a.x, b.x), min(a.y, b.y)), Size(kotlin.math.abs(b.x - a.x), kotlin.math.abs(b.y - a.y)), style = stroke)

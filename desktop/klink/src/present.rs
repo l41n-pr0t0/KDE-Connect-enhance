@@ -337,7 +337,9 @@ impl Plugin for DigitizerReceiver {
                     overlay::send(m);
                     Out::default()
                 }
-                None => Out::event(format!("draw-ignored {device} board {}", json(&np.get_string("action", "")))),
+                None => {
+                    Out::event(format!("draw-ignored {device} board {}", json(&np.get_string("action", ""))))
+                }
             };
         }
         if np.r#type == PACKET_TYPE_DIGITIZER_SESSION {
@@ -347,7 +349,11 @@ impl Plugin for DigitizerReceiver {
                         return Out::event(format!("draw-ignored {device} malformed session"));
                     }
                     let (w, h) = (np.get_int("width", 0), np.get_int("height", 0));
-                    *self = DigitizerReceiver { session: true, device: device.to_string(), ..DigitizerReceiver::default() };
+                    *self = DigitizerReceiver {
+                        session: true,
+                        device: device.to_string(),
+                        ..DigitizerReceiver::default()
+                    };
                     let shown = overlay::send(Msg::InkBegin { width: w as f32, height: h as f32 });
                     Out::event(format!(
                         "draw-started {device} {w}x{h} overlay={}",
@@ -501,7 +507,11 @@ impl Plugin for PresenterRemote {
 fn board_packet(args: &str) -> Result<NetworkPacket, String> {
     let a: Vec<&str> = args.split_whitespace().collect();
     let mut np = NetworkPacket::new(PACKET_TYPE_DIGITIZER_BOARD);
-    let num = |i: usize| a.get(i).and_then(|v| v.parse::<f64>().ok()).ok_or_else(|| format!("draw-board {}: a number is missing", a[0]));
+    let num = |i: usize| {
+        a.get(i)
+            .and_then(|v| v.parse::<f64>().ok())
+            .ok_or_else(|| format!("draw-board {}: a number is missing", a[0]))
+    };
     np.set_string("action", a.first().copied().unwrap_or(""));
     match a.first().copied().unwrap_or("") {
         "style" => {
