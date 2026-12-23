@@ -1,7 +1,7 @@
 //! Android phone as a standard Linux virtual gamepad over `/dev/uinput` (ADR-041).
 //!
 //! Each connected phone gets its own independent virtual evdev gamepad device
-//! (`KLINK Gamepad (<name>)`), so multiple phones can act as Player 1, 2, 3, ...
+//! (`Knit Gamepad (<name>)`), so multiple phones can act as Player 1, 2, 3, ...
 //! simultaneously in Steam, SDL2, RetroArch, browsers, `evtest`, and any Linux game.
 
 use std::collections::{BTreeMap, HashMap};
@@ -116,7 +116,7 @@ impl Controller {
         let trigger_info = AbsInfo::new(0, 0, TRIGGER_MAX, 0, 0, 0);
         let hat_info = AbsInfo::new(0, -1, 1, 0, 0, 0);
 
-        let dev_name = format!("KLINK Gamepad ({name})");
+        let dev_name = format!("Knit Gamepad ({name})");
         let id = InputId::new(BusType::BUS_USB, 0x1209, 0x0001, 0x0100);
 
         let mut dev = VirtualDevice::builder()

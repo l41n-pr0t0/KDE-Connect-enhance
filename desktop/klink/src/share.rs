@@ -287,7 +287,7 @@ pub async fn receive_file(
     }
 }
 
-/// KLINK's `relativePath` (ADR-037): the folder a shared file came from, such as
+/// Knit's `relativePath` (ADR-037): the folder a shared file came from, such as
 /// `Trip/day1`, rebuilt under the download folder. Each part is made a valid file name, and
 /// empty, `.` and `..` parts are dropped, so it can never leave the download folder.
 fn folder_of(relative: &str) -> PathBuf {

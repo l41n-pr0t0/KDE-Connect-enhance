@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=KLINK
+Name=Knit
 GenericName=Phone link
 Comment=Your phone at a glance: battery, files, clipboard, media, mirroring
 Exec=plasmawindowed --statusnotifier io.github.l41n_pr0t0.klink

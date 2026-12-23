@@ -97,7 +97,7 @@ async fn main() {
                 // Run from the phone, nobody sees stderr: say it on the desktop.
                 let what = if unlock { "unlock" } else { "lock" };
                 let _ = std::process::Command::new("notify-send")
-                    .args(["-a", "KLINK", &format!("Could not {what} the screen"), &e])
+                    .args(["-a", "Knit", &format!("Could not {what} the screen"), &e])
                     .status();
                 std::process::exit(1);
             }

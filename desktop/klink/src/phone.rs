@@ -85,7 +85,7 @@ impl Plugin for FindMyPhone {
         let name = self.names.get(device).map_or(device, String::as_str);
         if let Ok(mut child) = quiet(
             "notify-send",
-            &["-a".into(), "KLINK".into(), format!("{name} is looking for this computer")],
+            &["-a".into(), "Knit".into(), format!("{name} is looking for this computer")],
         ) {
             tokio::spawn(async move { child.wait().await });
         }

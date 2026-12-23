@@ -3,7 +3,7 @@ name = "klink"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.97"
-description = "KLINK: your phone and your computer as one"
+description = "Knit: your phone and your computer as one"
 license = "GPL-2.0-only OR GPL-3.0-only"
 publish = false
 

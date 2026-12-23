@@ -25,10 +25,10 @@ use klink_protocol::NetworkPacket;
 
 use crate::more::{Local, Out, PairedDevice, Plugin, Target, json, word};
 
-/// To a KLINK phone: whether it is plugged in here (and authorized) and mirrored, so it
+/// To a Knit phone: whether it is plugged in here (and authorized) and mirrored, so it
 /// shows its USB actions only then (ADR-031). Sent when that changes, and on request.
 pub const USB_STATE: &str = "kdeconnect.klink.usb";
-/// From a KLINK phone: `action` mirror, camera, audio, wifi or stop; none asks for the state.
+/// From a Knit phone: `action` mirror, camera, audio, wifi or stop; none asks for the state.
 pub const USB_REQUEST: &str = "kdeconnect.klink.usb.request";
 
 /// The Android app's package; its presence is reported, not required.
@@ -36,7 +36,7 @@ const KDECONNECT_PACKAGE: &str = "org.kde.kdeconnect_tp";
 const POLL: Duration = Duration::from_millis(1500);
 /// The port `adb tcpip` opens for wireless mirroring (Android 10 and older, and the fallback).
 const ADB_TCP_PORT: u16 = 5555;
-/// The KLINK phone app: granted WRITE_SECURE_SETTINGS over the cable once, so it can turn
+/// The Knit phone app: granted WRITE_SECURE_SETTINGS over the cable once, so it can turn
 /// Android 11+'s Wireless debugging back on by itself after a restart.
 const KLINK_PACKAGE: &str = "io.github.l41n_pr0t0.klink";
 
@@ -468,7 +468,7 @@ fn start_mirror(opts: &Options, state: &mut State, serial: &str, extra: &[String
             None if !phone.model.is_empty() => phone.model.replace('_', " "),
             None => serial.to_string(),
         };
-        format!("{name} (KLINK)")
+        format!("{name} (Knit)")
     };
     let mut cmd = Command::new(&opts.scrcpy);
     cmd.args(["--serial", serial, "--window-title", &title]);
@@ -772,7 +772,7 @@ impl UsbMirror {
                         .and_then(|v| v.trim().parse().ok())
                         .unwrap_or(0);
                     if sdk >= 30 {
-                        // Fails harmlessly on a phone without the KLINK app.
+                        // Fails harmlessly on a phone without the Knit app.
                         let _ =
                             sh(&format!("pm grant {KLINK_PACKAGE} android.permission.WRITE_SECURE_SETTINGS"));
                         let _ = sh("settings put global adb_wifi_enabled 1");
@@ -806,7 +806,7 @@ impl UsbMirror {
                 Ok(o) if o.contains("connected to") => {}
                 Ok(o) | Err(o) => {
                     let hint = if usb.is_none() {
-                        " (plug it in once: then KLINK turns on Wireless debugging by itself)"
+                        " (plug it in once: then Knit turns on Wireless debugging by itself)"
                     } else {
                         ""
                     };

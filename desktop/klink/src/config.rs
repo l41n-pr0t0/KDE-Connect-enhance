@@ -200,10 +200,10 @@ pub fn encode_certificate(der: &[u8]) -> String {
 fn hostname() -> String {
     let name = fs::read_to_string("/etc/hostname").unwrap_or_default();
     let name = filter_name(name.trim());
-    if name.is_empty() { "KLINK".into() } else { name }
+    if name.is_empty() { "Knit".into() } else { name }
 }
 
-/// `SslHelper.initialiseCertificate`: self-signed, CN = device id (the only field peers read), OU = O = KLINK,
+/// `SslHelper.initialiseCertificate`: self-signed, CN = device id (the only field peers read), OU = O = Knit,
 /// serial 1, valid from a year ago to ten years ahead.
 fn make_certificate(device_id: &str, key_pem: &str) -> io::Result<Vec<u8>> {
     let key = KeyPair::from_pem(key_pem).map_err(io::Error::other)?;

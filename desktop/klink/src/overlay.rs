@@ -479,7 +479,7 @@ mod x11 {
                 window,
                 xproto::AtomEnum::WM_NAME,
                 xproto::AtomEnum::STRING,
-                b"KLINK presenter",
+                b"Knit presenter",
             )
             .map_err(|e| e.to_string())?;
             // Clicks go through: an empty input region.

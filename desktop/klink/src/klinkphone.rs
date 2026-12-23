@@ -1,4 +1,4 @@
-//! The phone's side of KLINK's own packets (ADR-044, phase 5), loaded only in the Android
+//! The phone's side of Knit's own packets (ADR-044, phase 5), loaded only in the Android
 //! build: the computer's USB state and the USB actions it offers (mirror.rs), and this
 //! computer's sound played on the phone (sound.rs). The sound arrives as one endless payload
 //! of raw PCM (48 kHz, stereo, s16le), written into a named pipe the app plays (`sound-pipe`).

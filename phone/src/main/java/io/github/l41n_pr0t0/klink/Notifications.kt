@@ -13,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Sends this phone's notifications to the computers (`notify`, `notify-cancel`) and carries
- * out the actions and replies the computers send back. Runs once the user allows KLINK
+ * out the actions and replies the computers send back. Runs once the user allows Knit
  * notification access.
  */
 class Notifications : NotificationListenerService() {

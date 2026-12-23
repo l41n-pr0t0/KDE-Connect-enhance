@@ -582,7 +582,7 @@ pub fn call_of(np: &NetworkPacket) -> (String, String, String, bool) {
 /// `notify-send`, when it is installed.
 fn notify(title: &str, text: &str, icon: &str) {
     if let Ok(mut child) = std::process::Command::new("notify-send")
-        .args(["--app-name=KLINK", "-i", icon, title, text])
+        .args(["--app-name=Knit", "-i", icon, title, text])
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .spawn()

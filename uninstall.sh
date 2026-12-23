@@ -1,6 +1,6 @@
 #!/bin/sh
 # Removes what install.sh set up (ADR-026):
-#   curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/KDE-Connect-enhance/main/uninstall.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/uninstall.sh | sh
 # Add `-s -- --purge` after `sh` to also delete the configuration (keys, paired devices,
 # messages) and the source checkout. Packages installed by install.sh are left in place.
 set -eu
@@ -51,7 +51,7 @@ if have kpackagetool6; then
     kpackagetool6 -t Plasma/Applet -r io.github.l41n_pr0t0.klink >/dev/null 2>&1 || true
 fi
 rm -f "$SHARE/applications/io.github.l41n_pr0t0.klink.desktop" "$SHARE/icons/hicolor/scalable/apps/klink.svg"
-say "removed the KLINK panel"
+say "removed the Knit panel"
 
 # Only the firewall rules install.sh added (it records them).
 FW_MARK=$DATA/firewall

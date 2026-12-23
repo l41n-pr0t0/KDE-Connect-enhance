@@ -81,11 +81,11 @@ class Everyday(private val context: Context, private val downloads: File) {
     }
 
     private fun setClipboard(text: String) =
-        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("KLINK", text))
+        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Knit", text))
 
     /**
      * The core writes into the app's own folder; Android 10+ moves the file to the public
-     * Downloads/KLINK (keeping a shared folder's tree), so other apps and the Files app see it.
+     * Downloads/Knit (keeping a shared folder's tree), so other apps and the Files app see it.
      */
     private fun received(file: File) {
         val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
@@ -101,7 +101,7 @@ class Everyday(private val context: Context, private val downloads: File) {
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, file.name)
             put(MediaStore.Downloads.MIME_TYPE, mime)
-            put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/KLINK$folder")
+            put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/Knit$folder")
         }
         val resolver = context.contentResolver
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
@@ -152,7 +152,7 @@ class Everyday(private val context: Context, private val downloads: File) {
                 .addAction(Notification.Action.Builder(null, "Found it", found).build())
                 .build(),
         )
-        // With KLINK in front Android shows the full-screen intent as a heads-up: open the screen directly.
+        // With Knit in front Android shows the full-screen intent as a heads-up: open the screen directly.
         try { screen.send() } catch (_: PendingIntent.CanceledException) {}
         ringing.value = true
         handler.postDelayed(::stopRinging, 120_000)

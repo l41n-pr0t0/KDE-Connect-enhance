@@ -7,9 +7,9 @@
         "Icon": "klink",
         "Id": "io.github.l41n_pr0t0.klink",
         "License": "GPL-2.0-or-later",
-        "Name": "KLINK",
+        "Name": "Knit",
         "Version": "0.1.0",
-        "Website": "https://github.com/l41n-pr0t0/KDE-Connect-enhance"
+        "Website": "https://github.com/l41n-pr0t0/Knit"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
 }

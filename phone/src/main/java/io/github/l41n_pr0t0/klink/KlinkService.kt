@@ -34,7 +34,7 @@ class KlinkService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val running = Notification.Builder(this, CHANNEL_RUNNING)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("KLINK")
+            .setContentTitle("Knit")
             .setContentIntent(open)
             .build()
         startForeground(1, running, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the KLINK phone app (ADR-044): the Rust core for arm64 and x86_64 (the emulator),
+# Builds the Knit phone app (ADR-044): the Rust core for arm64 and x86_64 (the emulator),
 # then the APK with Gradle. Output: phone/build/outputs/apk/debug/klink-phone-debug.apk
 # Needs: curl, unzip, rustup with aarch64-linux-android and x86_64-linux-android, cargo-ndk.
 # Fetches a JDK 21 and the Android SDK and NDK into user directories if missing; no sudo.

@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 l41n-pr0t0
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
- * About page: Navya TS's KLINK logo, credits with aligned GitHub icon links,
+ * About page: Navya TS's Knit logo, credits with aligned GitHub icon links,
  * no KDE branding, no website entry.
  */
 import QtQuick
@@ -133,7 +133,7 @@ Rectangle {
                 spacing: 2
                 PC3.Label {
                     Layout.alignment: Qt.AlignHCenter
-                    text: "KLINK"
+                    text: "Knit"
                     color: app.textPrimary
                     font.pixelSize: 24
                     font.weight: Font.Bold

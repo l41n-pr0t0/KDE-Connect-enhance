@@ -1,4 +1,4 @@
-// KLINK phone app (ADR-044): our own Kotlin and Compose UI over the shared Rust core in
+// Knit phone app (ADR-044): our own Kotlin and Compose UI over the shared Rust core in
 // core/ (built into src/main/jniLibs by build.sh).
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget

@@ -150,7 +150,7 @@ private fun HomeScreen(devices: List<Device>, onOpen: (Device) -> Unit, onSettin
     val nearby = devices.filter { !it.paired && it.reachable }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("KLINK", color = Fg, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
+            Text("Knit", color = Fg, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
             IconButton(Icons.GEAR, "Settings", onSettings)
         }
         LazyColumn(Modifier.weight(1f)) {

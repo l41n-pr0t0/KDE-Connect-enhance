@@ -3,7 +3,7 @@ name = "klink-protocol"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.97"
-description = "KLINK's packets: the KDE Connect wire format, identity, pairing, sharing, browsing and phone features"
+description = "Knit's packets: the KDE Connect wire format, identity, pairing, sharing, browsing and phone features"
 license = "GPL-2.0-only OR GPL-3.0-only"
 publish = false
 

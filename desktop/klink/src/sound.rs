@@ -1,4 +1,4 @@
-//! This computer's sound on a KLINK phone (issue #5, ADR-038). A "Phone" null sink becomes
+//! This computer's sound on a Knit phone (issue #5, ADR-038). A "Phone" null sink becomes
 //! the default output, so what plays here moves to it; `parec` records its monitor as raw PCM
 //! (48 kHz, stereo, s16le) and the pipe goes to the phone as one payload of unknown size, over the
 //! paired TLS payload socket. Stopping restores the old default and removes the sink, which moves

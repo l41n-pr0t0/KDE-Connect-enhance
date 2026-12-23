@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 l41n-pr0t0
  * SPDX-License-Identifier: GPL-2.0-or-later
  *
- * KLINK desktop app (Plasma 6 widget or standalone `plasmawindowed --statusnotifier`).
+ * Knit desktop app (Plasma 6 widget or standalone `plasmawindowed --statusnotifier`).
  * True-black AMOLED only, Barbie Pink default accent, live-only accent rule.
  */
 import QtQuick
@@ -166,7 +166,7 @@ PlasmoidItem {
 
     Plasmoid.icon: "klink"
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
-    toolTipMainText: phone ? phone.name : "KLINK"
+    toolTipMainText: phone ? phone.name : "Knit"
     toolTipSubText: statusText(phone)
 
     function statusText(dev) {
@@ -705,7 +705,7 @@ PlasmoidItem {
                         }
                         PC3.Label {
                             Layout.fillWidth: true
-                            text: "KLINK"
+                            text: "Knit"
                             color: root.textPrimary
                             font.pixelSize: 14
                             font.weight: Font.Bold

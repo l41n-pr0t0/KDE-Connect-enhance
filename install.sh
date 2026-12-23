@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installs or updates klink for this user (ADR-026):
-#   curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/KDE-Connect-enhance/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/install.sh | sh
 # Fedora (dnf), Debian and Ubuntu (apt-get), Arch (pacman). Run it again to update.
 # On x86_64 it downloads the latest release's prebuilt binaries (ADR-043); it builds from source
 # when there is no release, on other CPUs, or when asked to.
@@ -8,12 +8,12 @@
 # the GitHub repo), KLINK_BRANCH (default main); either of the last two also means a source build.
 set -eu
 
-RELEASES=${KLINK_RELEASES:-https://github.com/l41n-pr0t0/KDE-Connect-enhance/releases/latest/download}
+RELEASES=${KLINK_RELEASES:-https://github.com/l41n-pr0t0/Knit/releases/latest/download}
 MODE=release
 if [ -n "${KLINK_REPO:-}${KLINK_BRANCH:-}" ] || [ "${KLINK_FROM_SOURCE:-}" = 1 ] || [ "$(uname -m)" != x86_64 ]; then
     MODE=source
 fi
-REPO=${KLINK_REPO:-https://github.com/l41n-pr0t0/KDE-Connect-enhance.git}
+REPO=${KLINK_REPO:-https://github.com/l41n-pr0t0/Knit.git}
 BRANCH=${KLINK_BRANCH:-main}
 DATA=${XDG_DATA_HOME:-$HOME/.local/share}/klink
 SRC=$DATA/src
@@ -45,9 +45,9 @@ fetch_release() {
 }
 mkdir -p "$DATA"
 if [ "$MODE" = release ]; then
-    say "downloading the latest KLINK release"
+    say "downloading the latest Knit release"
     if fetch_release; then
-        say "got KLINK $(cat "$DATA/release/VERSION")"
+        say "got Knit $(cat "$DATA/release/VERSION")"
     else
         say "no usable release download: building from source instead"
         MODE=source
@@ -197,7 +197,7 @@ if have kpackagetool6 && have plasmawindowed; then
         || kpackagetool6 -t Plasma/Applet -i "$FILES/widget" >/dev/null
     install -Dm644 "$FILES/io.github.l41n_pr0t0.klink.desktop" \
         "$SHARE/applications/io.github.l41n_pr0t0.klink.desktop"
-    say "installed the KLINK panel: add the widget to a panel, or open the KLINK app"
+    say "installed the Knit panel: add the widget to a panel, or open the Knit app"
 else
     say "no Plasma 6 here (kpackagetool6, plasmawindowed): skipping the desktop panel"
 fi
@@ -227,14 +227,14 @@ rm -f "$BIN/kdeconnect-rs" "$BIN/kdeconnect-relay" \
     "$SHARE/applications/io.github.l41n_pr0t0.rustconnect.desktop" "$SHARE/icons/hicolor/scalable/apps/rust-connect.svg"
 if have kpackagetool6 && kpackagetool6 -t Plasma/Applet -s io.github.l41n_pr0t0.rustconnect >/dev/null 2>&1; then
     kpackagetool6 -t Plasma/Applet -r io.github.l41n_pr0t0.rustconnect >/dev/null 2>&1 || true
-    say "removed the old Rust-connect widget: add the KLINK widget to your panel"
+    say "removed the old Rust-connect widget: add the Knit widget to your panel"
 fi
 
 mkdir -p "$UNIT_DIR"
 cat >"$UNIT_DIR/$UNIT" <<'EOF'
 [Unit]
-Description=KLINK: phone and computer link
-Documentation=https://github.com/l41n-pr0t0/KDE-Connect-enhance
+Description=Knit: phone and computer link
+Documentation=https://github.com/l41n-pr0t0/Knit
 After=network-online.target graphical-session.target
 
 [Service]

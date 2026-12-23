@@ -1,4 +1,4 @@
-//! KLINK's packets: the KDE Connect wire format (one JSON object per line) and the helpers the
+//! Knit's packets: the KDE Connect wire format (one JSON object per line) and the helpers the
 //! plugins share. Our own code; the recorded cases in `tests/` check it against the behaviour
 //! KDE Connect Android has on the wire.
 

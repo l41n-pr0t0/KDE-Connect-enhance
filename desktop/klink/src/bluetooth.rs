@@ -2,7 +2,7 @@
 //! a computer and a phone talk over Bluetooth with no network at all (ADR-021).
 //!
 //! As in the original: an RFCOMM service with UUID `185f3df4-3268-4e3f-9fca-d4d5059915bd`
-//! named "KLINK"; one connection per device, split into channels by the multiplexing
+//! named "Knit"; one connection per device, split into channels by the multiplexing
 //! protocol (`mux.rs`); on the default channel each side sends its identity packet with its
 //! certificate in PEM as `certificate`, then packets as lines. There is no TLS: the Bluetooth
 //! pairing protects the link, and the certificate from the identity is the one KDE Connect
@@ -122,7 +122,7 @@ impl BluetoothLinkProvider {
         }
         let profile = Profile {
             uuid: SERVICE_UUID,
-            name: Some("KLINK".into()),
+            name: Some("Knit".into()),
             require_authentication: Some(true),
             require_authorization: Some(false),
             auto_connect: Some(false),
@@ -131,7 +131,7 @@ impl BluetoothLinkProvider {
         let handle = match session.register_profile(profile).await {
             Ok(h) => h,
             Err(e) => {
-                log(format!("off: cannot register the KLINK service ({e})"));
+                log(format!("off: cannot register the Knit service ({e})"));
                 return None;
             }
         };
@@ -187,7 +187,7 @@ impl BluetoothLinkProvider {
                 }
             }
         }
-        log("BlueZ closed the KLINK service");
+        log("BlueZ closed the Knit service");
     }
 
     /// `ClientRunnable`: tries the Bluetooth-paired devices that may run KDE Connect.

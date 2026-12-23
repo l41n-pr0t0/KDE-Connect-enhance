@@ -66,7 +66,7 @@ sleep 2
 echo "PX1 device usb:1-1 product:shiba model:Pixel_8 device:shiba transport_id:1" >"$WORK/devices"
 wait_for "usb-connected PX1 device=$PIXEL name=\"Pixel 8\" app=yes"
 wait_for "mirror-started PX1 device=$PIXEL"
-wait_for "--serial PX1 --window-title Pixel 8 (KLINK) --stay-awake" "$WORK/scrcpy.log"
+wait_for "--serial PX1 --window-title Pixel 8 (Knit) --stay-awake" "$WORK/scrcpy.log"
 
 say "usb"
 wait_for "usb PX1 device Mirroring device=$PIXEL"
@@ -113,7 +113,7 @@ echo "MT1 device usb:1-2 model:moto_g transport_id:3" >"$WORK/devices"
 wait_for "usb-unpaired MT1 name=\"Moto\" app=no"
 say "usb-link MT1 fedc"
 wait_for "usb-linked MT1 device=$GALAXY"
-wait_for "mirror-started MT1 device=$GALAXY name=\"Work phone (KLINK)\""
+wait_for "mirror-started MT1 device=$GALAXY name=\"Work phone (Knit)\""
 grep -q "\"MT1\": \"$GALAXY\"" "$WORK/cfg/usb.json" && echo "ok: link saved"
 
 say "quit"

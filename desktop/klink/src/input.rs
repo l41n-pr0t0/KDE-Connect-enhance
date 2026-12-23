@@ -278,7 +278,7 @@ mod uinput {
                 rel.insert(axis);
             }
             let dev = VirtualDevice::builder()
-                .and_then(|b| b.name("KLINK remote input").with_keys(&keys))
+                .and_then(|b| b.name("Knit remote input").with_keys(&keys))
                 .and_then(|b| b.with_relative_axes(&rel))
                 .and_then(|b| b.build())
                 .map_err(|e| format!("/dev/uinput: {e}"))?;

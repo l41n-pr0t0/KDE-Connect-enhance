@@ -79,7 +79,7 @@ object LyricsSource {
         c.connectTimeout = 8000
         c.readTimeout = 8000
         // LRCLIB asks apps to name themselves.
-        c.setRequestProperty("User-Agent", "KLINK (https://github.com/l41n-pr0t0/KDE-Connect-enhance)")
+        c.setRequestProperty("User-Agent", "Knit (https://github.com/l41n-pr0t0/Knit)")
         try {
             if (c.responseCode == 200) JSONArray(c.inputStream.bufferedReader().readText()).takeIf { it.length() > 0 } else null
         } finally {

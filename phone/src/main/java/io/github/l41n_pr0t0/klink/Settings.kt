@@ -62,7 +62,7 @@ import androidx.compose.ui.unit.sp
 import java.io.File
 import org.json.JSONObject
 
-private const val REPO = "https://github.com/l41n-pr0t0/KDE-Connect-enhance"
+private const val REPO = "https://github.com/l41n-pr0t0/Knit"
 
 /** Settings and its pages ("", "name", "ip", "about"); [go] moves between them, null for home. */
 @Composable
@@ -176,7 +176,7 @@ private fun MainSettings(onBack: () -> Unit, open: (String) -> Unit) {
             onDismissRequest = { confirm = null },
             containerColor = Raised,
             title = { Text("Use ${icon.label}?", color = Fg) },
-            text = { Text("KLINK closes to change its icon. Open it again from the new one.", color = Muted) },
+            text = { Text("Knit closes to change its icon. Open it again from the new one.", color = Muted) },
             confirmButton = { TextButton({ confirm = null; icon.select(context) }) { Text("Close now", color = Accent) } },
             dismissButton = { TextButton({ confirm = null }) { Text("Cancel", color = Fg) } },
         )
@@ -336,7 +336,7 @@ private fun AboutPage(onBack: () -> Unit) {
                 Image(painterResource(Look.icon.foreground), null, Modifier.fillMaxSize())
             }
             Spacer(Modifier.height(16.dp))
-            Text("KLINK", color = Fg, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text("Knit", color = Fg, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Text("0.1.0", color = Muted, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
         }
         Section("CREDITS")

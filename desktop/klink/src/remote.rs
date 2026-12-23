@@ -34,7 +34,7 @@ pub struct CommandInfo {
     pub key: String,
     pub name: String,
     pub command: String,
-    /// KLINK: the phone asks for the owner's fingerprint (or PIN) before running it.
+    /// Knit: the phone asks for the owner's fingerprint (or PIN) before running it.
     pub biometric: bool,
 }
 
@@ -46,7 +46,7 @@ fn string_field(obj: &packet::Map, key: &str) -> Option<String> {
 /// `onPacketReceived`'s reading of `commandList`: a JSON object (sent as a string) of
 /// `key -> {name, command}`. An entry that is not a valid command is skipped; a list that is not
 /// a JSON object of objects gives no commands at all. In the list's own order: the order they
-/// were made in, or as the user arranged them (KLINK keeps it; KDE Connect sorts by name).
+/// were made in, or as the user arranged them (Knit keeps it; KDE Connect sorts by name).
 pub fn parse_command_list(text: &str) -> Vec<CommandInfo> {
     let Ok(Value::Object(map)) = serde_json::from_str::<Value>(text) else {
         return Vec::new();
@@ -172,7 +172,7 @@ impl Plugin for RunCommand {
             }
             "run-setup" => request("setup"),
             "run-stop" => request("stop"),
-            // KLINK's own: the computer deletes the command (`removeCommand`).
+            // Knit's own: the computer deletes the command (`removeCommand`).
             "run-remove" => {
                 if arg.is_empty() {
                     return Some(Err("usage: run-remove <device> <command key or name>".into()));
@@ -239,7 +239,7 @@ fn default_commands() -> Vec<CommandInfo> {
         CommandInfo {
             key: "ping".into(),
             name: "Ping".into(),
-            command: "notify-send -a KLINK -i phone Ping 'From your phone'".into(),
+            command: "notify-send -a Knit -i phone Ping 'From your phone'".into(),
             biometric: false,
         },
     ]
@@ -302,7 +302,7 @@ impl RunCommandHost {
         let mut np = NetworkPacket::new(PACKET_TYPE_RUNCOMMAND);
         np.set_string("commandList", &command_list_json(self.list()));
         np.set_boolean("canAddCommand", true);
-        // KLINK's own: the phone may reorder and delete (`commandOrder`, `removeCommand`).
+        // Knit's own: the phone may reorder and delete (`commandOrder`, `removeCommand`).
         np.set_boolean("canEditCommands", true);
         np
     }

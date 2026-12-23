@@ -2,7 +2,7 @@
 name = "klinkcore"
 version = "0.1.0"
 edition = "2024"
-description = "The KLINK core (desktop/klink) for the phone app, behind a small JNI entry point (ADR-044)"
+description = "The Knit core (desktop/klink) for the phone app, behind a small JNI entry point (ADR-044)"
 license = "GPL-2.0-only OR GPL-3.0-only"
 publish = false
 

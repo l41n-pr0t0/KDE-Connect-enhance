@@ -100,7 +100,7 @@ object Send {
 /** A file name from another app: no folders, never empty. */
 fun safe(name: String) = name.replace(Regex("[/\u0000\r\n]"), "_").trim().ifEmpty { "file" }.let { if (it == "." || it == "..") "file" else it }
 
-/** The "KLINK" entry in other apps' share sheets. */
+/** The "Knit" entry in other apps' share sheets. */
 class ShareActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

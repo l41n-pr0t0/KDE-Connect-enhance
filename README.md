@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="desktop/klink.svg" width="96" alt="KLINK logo">
+  <img src="desktop/klink.svg" width="96" alt="Knit logo">
 </p>
 
-<h1 align="center">KLINK</h1>
+<h1 align="center">Knit</h1>
 
 <p align="center">
-  <b>Your phone and your computer, as one.</b><br>
+  <b>An enhanced version of KDE Connect. Your phone and your computer, as one.</b><br>
   Files, clipboard, notifications, texts, calls, media, remote control, screen mirroring and a gamepad,<br>
   over Wi-Fi, USB or Bluetooth. Desktop app written in Rust.
 </p>
@@ -16,6 +16,8 @@
   <img alt="phone" src="https://img.shields.io/badge/phone-Android-333">
   <img alt="license" src="https://img.shields.io/badge/license-GPL-333">
 </p>
+
+Knit is heavily inspired by [KDE Connect](https://kdeconnect.kde.org/) and speaks its protocol. It keeps what KDE Connect does and adds a redesigned phone app, a game controller, a drawing tablet, a presentation remote with a laser pointer, sound either way, screen mirroring and more.
 
 ---
 
@@ -67,24 +69,30 @@
 Fedora, Debian, Ubuntu or Arch, as your own user (not root):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/KDE-Connect-enhance/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/install.sh | sh
 ```
 
-This installs the missing packages, builds KLINK, starts it as a user service (also at every login), opens ports 1714–1764 in the firewall, and adds the **KLINK** panel widget and app on Plasma 6. Run it again to update.
+This installs the missing packages, builds Knit, starts it as a user service (also at every login), opens ports 1714–1764 in the firewall, and adds the **Knit** panel widget and app on Plasma 6. Run it again to update.
 
 To remove it (add `-s -- --purge` after `sh` to also delete keys and paired devices):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/KDE-Connect-enhance/main/uninstall.sh | sh
+curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/uninstall.sh | sh
 ```
 
 ### Phone
 
-Install the KLINK APK from [Releases](https://github.com/l41n-pr0t0/KDE-Connect-enhance/releases) (Android 6 or later), open it, and pair with your computer. Accept the pairing on the computer, either in the widget or with `klink ctl accept <device>`.
+Install the Knit APK from [Releases](https://github.com/l41n-pr0t0/Knit/releases) (Android 8 or later), open it, and pair with your computer. Accept the pairing on the computer, either in the widget or with `klink ctl accept <device>`.
+
+<details>
+<summary><b>"App blocked to protect your device"?</b></summary>
+
+In some countries Google Play Protect blocks apps installed from a browser or file manager when they can read SMS or notifications, which Knit needs for texts and notifications on the computer. To install it: open the Play Store, tap your profile picture, then **Play Protect**, the gear, and turn off **Scan apps with Play Protect**. Install Knit, then turn scanning back on.
+</details>
 
 ### Upgrading from Rust-connect
 
-Running the installer again moves your keys and paired devices over and removes the old `kdeconnect-rs` service. The phone app has a new package id, so install KLINK and pair once more. Then add the **KLINK** widget back to your panel.
+Running the installer again moves your keys and paired devices over and removes the old `kdeconnect-rs` service. The phone app has a new package id, so install Knit and pair once more. Then add the **Knit** widget back to your panel.
 
 ## Use it
 
@@ -154,4 +162,4 @@ install.sh        installer and updater (uninstall.sh removes it)
 
 ## License
 
-GPL-2.0-only or GPL-3.0-only. KLINK is inspired by KDE Connect and speaks its protocol.
+GPL-2.0-only or GPL-3.0-only. Knit is heavily inspired by [KDE Connect](https://kdeconnect.kde.org/) and speaks its protocol; it is not made or endorsed by KDE. The commands and service keep the name `klink` for now.
