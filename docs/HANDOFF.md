@@ -29,6 +29,15 @@ Tracked as GitHub issues #1–#11 (labels android / desktop / media). Close them
 7. Hyprland compatibility discussion (no code yet).
 8. Small things: friendlier player names (e.g. "Mozilla org.mozilla.firefox"); the desktop panel's 3 s `mpris status` poll logs a harmless `error no player ""`.
 
+## Feature backlog (user, 2026-12-23: not now, test existing features first)
+
+1. Continuous folder sync, like Syncthing.
+2. Image clipboard: copy and paste images between devices.
+3. Clipboard history, synced across devices.
+4. Second monitor: the phone or tablet as an extended desktop display.
+5. Change plugin settings for a device while it is offline.
+6. QR code pairing: the desktop shows a QR code, so phones connect without typing an IP (university and changing Wi-Fi).
+
 ## User decisions to keep
 - Universal Android app, not tuned to one phone. Linux desktops first; Windows/macOS ports later.
 - Minimal UI: show only what's usable (USB-only features appear when USB is plugged in; Wi-Fi mirror shows without USB).

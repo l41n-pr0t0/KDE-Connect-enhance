@@ -339,6 +339,10 @@ private fun AboutPage(onBack: () -> Unit) {
             Text("KLINK", color = Fg, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Text("0.1.0", color = Muted, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
         }
+        Section("CREDITS")
+        SettingRow("Harshul Kala", "Maintainer and developer", onClick = null)
+        SettingRow("Navya TS", "App logo", onClick = null)
+        Section("PROJECT")
         SettingRow("Source code") { open(REPO) }
         SettingRow("Report a bug") { open("$REPO/issues") }
         HorizontalDivider(color = Line, thickness = 1.dp)
