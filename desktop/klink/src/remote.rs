@@ -20,7 +20,12 @@ pub const PACKET_TYPE_RUNCOMMAND_OUTPUT: &str = "kdeconnect.runcommand.output";
 pub const PACKET_TYPE_RUNCOMMAND_REQUEST: &str = "kdeconnect.runcommand.request";
 
 pub fn plugins() -> Vec<Box<dyn Plugin>> {
-    vec![Box::new(RunCommand::default()), Box::new(RunCommandHost::default()), Box::new(MousePad::default())]
+    let mut list: Vec<Box<dyn Plugin>> = vec![Box::new(RunCommand::default()), Box::new(MousePad::default())];
+    // A phone runs no commands for the computer.
+    if !cfg!(target_os = "android") {
+        list.push(Box::new(RunCommandHost::default()));
+    }
+    list
 }
 
 /// `CommandInfo`.
