@@ -104,6 +104,18 @@ impl Config {
         })
     }
 
+    /// Saves a new name for this device in `device.json`; it is used from the next start.
+    pub fn save_name(&self, name: &str) -> io::Result<String> {
+        let path = self.dir.join("device.json");
+        let mut me: MyDeviceFile = serde_json::from_slice(&fs::read(&path)?).map_err(io::Error::other)?;
+        me.device_name = filter_name(name);
+        if me.device_name.trim().is_empty() {
+            return Err(io::Error::other("empty name"));
+        }
+        fs::write(&path, serde_json::to_vec_pretty(&me).map_err(io::Error::other)?)?;
+        Ok(me.device_name)
+    }
+
     fn trusted_path(&self, device_id: &str) -> Option<PathBuf> {
         valid_device_id(device_id).then(|| self.dir.join("trusted").join(format!("{device_id}.json")))
     }
@@ -226,4 +238,19 @@ pub fn cert_public_key(der: &[u8]) -> Option<Vec<u8>> {
 pub fn certificate_hash(der: &[u8]) -> String {
     use sha2::{Digest, Sha256};
     Sha256::digest(der).iter().map(|b| format!("{b:02x}:")).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rename_is_saved_for_the_next_start() {
+        let dir = std::env::temp_dir().join(format!("klink-rename-{}", std::process::id()));
+        let c = Config::load_or_create(&dir, Some("Old")).unwrap();
+        assert_eq!(c.save_name("New desk").unwrap(), "New desk");
+        assert!(c.save_name("   ").is_err());
+        assert_eq!(Config::load_or_create(&dir, None).unwrap().device_name, "New desk");
+        let _ = fs::remove_dir_all(dir);
+    }
 }

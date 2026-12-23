@@ -24,6 +24,8 @@ use klink_protocol::sftp;
 pub enum Command {
     Devices,
     Refresh,
+    /// A new name for this computer (`rename <name>`): saved, then the service restarts.
+    Rename(String),
     /// Connect to a device by address or host name, on any network (`connect <host[:port]>`).
     Connect(String),
     Pair(String),
@@ -58,6 +60,7 @@ impl Command {
         Ok(match word {
             "devices" => Command::Devices,
             "refresh" => Command::Refresh,
+            "rename" => Command::Rename(crate::control::text_arg(&need("<name>")?)),
             "connect" => Command::Connect(need("<host[:port]>")?),
             "pair" => Command::Pair(need("<device>")?),
             "accept" => Command::Accept(need("<device>")?),
@@ -945,6 +948,22 @@ impl Core {
                 }
                 emit("end".into());
             }
+            Command::Rename(name) => match self.config.save_name(&name) {
+                Ok(name) => {
+                    emit(format!("renamed {}", json(&name)));
+                    // The name is read at start; under systemd, exit for Restart=on-failure.
+                    if std::env::var_os("INVOCATION_ID").is_some() {
+                        tokio::spawn(async {
+                            tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+                            crate::mirror::shutdown();
+                            std::process::exit(crate::session::RESTART);
+                        });
+                    } else {
+                        emit("restart klink to use the new name".into());
+                    }
+                }
+                Err(e) => emit(format!("error rename: {e}")),
+            },
             Command::Refresh => {
                 self.provider.broadcast_udp_identity_packet().await;
                 for f in &self.refreshers {
@@ -1059,7 +1078,7 @@ impl Core {
             }
             Command::More(word, rest) => self.more_command(&word, &rest),
             Command::Help => {
-                emit("commands: devices, refresh, connect <host[:port]>, pair|accept|reject|unpair <device>, ping <device> [message], clip <text>, battery <charge> <0|1>, share|share-text|share-url <device> <what> (queued while a paired device is away), queue, queue-clear [device], quit".into());
+                emit("commands: devices, refresh, rename <name>, connect <host[:port]>, pair|accept|reject|unpair <device>, ping <device> [message], clip <text>, battery <charge> <0|1>, share|share-text|share-url <device> <what> (queued while a paired device is away), queue, queue-clear [device], quit".into());
                 for plugin in &self.more {
                     for usage in plugin.usage() {
                         emit(format!("commands: {usage}"));

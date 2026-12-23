@@ -11,7 +11,7 @@ use std::process::{Command, Stdio};
 use std::time::Duration;
 
 /// Exit status asking systemd for the restart; any failure status does.
-const RESTART: i32 = 75;
+pub(crate) const RESTART: i32 = 75;
 
 /// Whether `systemctl --user show-environment` output has a display.
 pub fn has_display(env: &str) -> bool {
