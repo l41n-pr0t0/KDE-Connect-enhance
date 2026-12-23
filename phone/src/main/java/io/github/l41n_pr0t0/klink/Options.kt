@@ -71,6 +71,20 @@ object Opt {
 /** Features with a settings page, in the Plugins grid's order. */
 val FEATURE_PAGES = setOf("remote-input", "presentation", "drawing", "media", "share", "clipboard", "find")
 
+/** What a plugin does and how to use it, where that is not plain from its name: (what, how). */
+private val ABOUT = mapOf(
+    "remote-input" to ("Your phone becomes the computer's touchpad and keyboard." to
+        "One finger moves the pointer, a tap clicks, two fingers scroll. Keyboard types as you go; Type and send sends a whole text."),
+    "presentation" to ("Change slides and point at the screen." to
+        "Open the slides on the computer, then Presentation here. Tap Next or use the volume keys; hold the pointer button and tilt the phone to aim."),
+    "drawing" to ("Draw on the computer's screen with a finger or a stylus." to
+        "Shapes, text and colours are in the toolbar. Two fingers zoom. ⋮ shows the computer's screen here, changes the background and saves the board to Pictures › Knit."),
+    "clipboard" to ("Copy on one, paste on the other." to
+        "What you copy on the computer is ready to paste here. Android lets Knit read this phone's clipboard only when it is open: tap Clipboard on the computer's page to send it."),
+    "find" to ("Rings this phone from the computer, even on silent." to
+        "Click Ring in the Knit window on the computer; tap Found it to stop. Ring computer on the device page rings the computer."),
+)
+
 @Composable
 fun FeatureSettingsPage(device: String, key: String, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
@@ -80,6 +94,10 @@ fun FeatureSettingsPage(device: String, key: String, onBack: () -> Unit) {
         Box(Modifier.padding(start = 8.dp, top = 20.dp, bottom = 8.dp)) { IconButton(Icons.BACK, "Back", onBack) }
         Text(title, color = Fg, fontSize = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp,
             modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 12.dp))
+        ABOUT[key]?.let { (what, how) ->
+            Text(what, color = Fg, fontSize = 16.sp, lineHeight = 22.sp, modifier = Modifier.padding(horizontal = 20.dp))
+            Text(how, color = Muted, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp))
+        }
         when (key) {
             "remote-input" -> {
                 Heading("TOUCHPAD")
