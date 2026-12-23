@@ -1,0 +1,13 @@
+# Removes Knit for Windows: irm https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/uninstall.ps1 | iex
+# Pairings and settings in %APPDATA%\klink are kept; delete that folder too to forget them.
+$ErrorActionPreference = 'Stop'
+$Dir = Join-Path $env:LOCALAPPDATA 'Programs\Knit'
+Get-Process klink, knit -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Dir\*" } | Stop-Process -Force
+Start-Sleep -Milliseconds 500
+Remove-Item "$([Environment]::GetFolderPath('Programs'))\Knit.lnk", "$([Environment]::GetFolderPath('Startup'))\Knit.lnk" -Force -ErrorAction SilentlyContinue
+Remove-Item $Dir -Recurse -Force -ErrorAction SilentlyContinue
+if (Get-NetFirewallRule -DisplayName 'Knit (TCP)' -ErrorAction SilentlyContinue) {
+    try { Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', "Remove-NetFirewallRule -DisplayName 'Knit (TCP)', 'Knit (UDP)'" }
+    catch { Write-Warning 'Firewall rules left in place: remove "Knit (TCP)" and "Knit (UDP)" in Windows Defender Firewall.' }
+}
+Write-Host 'Knit is removed.'

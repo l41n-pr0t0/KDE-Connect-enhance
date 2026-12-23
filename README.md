@@ -88,7 +88,7 @@ Knit is heavily inspired by [KDE Connect](https://kdeconnect.kde.org/) and speak
 | **Linux** | Fedora (also Atomic: Silverblue, Kinoite, Bazzite), Debian, Ubuntu, Kali, Arch, CachyOS, NixOS. Other distros: build from source. |
 | **Desktops** | KDE Plasma, GNOME, XFCE, Cinnamon, Hyprland, Sway and others, on Wayland or X11. |
 | **Phone** | Android 8 or later. |
-| **Windows** | Preview, not released yet: see below. |
+| **Windows** | Preview: PowerShell install from the next release, see below. |
 
 ## Set up
 
@@ -164,17 +164,19 @@ The phone side is in [Mirroring](#mirroring) below. More in scrcpy's [documentat
 </details>
 
 <details>
-<summary><b>Windows</b> (preview, not released yet)</summary>
+<summary><b>Windows</b> (preview, from the next release)</summary>
 
-The service builds for Windows and offers what works there: pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command (Lock, no Unlock), remote input, presentation (slides, no laser dot) and mirroring with [scrcpy](https://github.com/Genymobile/scrcpy). Drawing, media, sound, browsing the phone's files and the gamepad are Linux only for now.
+In PowerShell, as your own user (not as administrator):
 
-It is not yet tested on a Windows PC, and there is no installer or `.exe` download yet. To try it, build it from source (on Linux with MinGW, or on Windows with Rust):
-
-```sh
-cd desktop/klink && cargo build --release --target x86_64-pc-windows-gnu
+```powershell
+irm https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/install.ps1 | iex
 ```
 
-Run `klink.exe` and allow it through the Windows firewall (ports 1714-1764). Settings live in `%APPDATA%\klink`.
+It installs Knit into `%LOCALAPPDATA%\Programs\Knit` with [scrcpy](https://github.com/Genymobile/scrcpy) for mirroring, adds Knit to the Start menu, starts it at sign-in, and asks once for permission to open ports 1714-1764 in the firewall. Run it again to update. To remove: `irm https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/uninstall.ps1 | iex`
+
+What works on Windows: pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command (Lock, no Unlock), remote input, the TV remote, presentation (slides, no laser dot) and mirroring. Drawing, media, sound, browsing the phone's files and the gamepad are Linux only for now. Not yet tested on a real Windows PC: please [open an issue](https://github.com/l41n-pr0t0/Knit/issues) if something fails.
+
+Build it yourself: `sh scripts/build-windows.sh` (on Linux, with MinGW) makes `dist/knit-x86_64-windows.zip`.
 </details>
 
 <details>

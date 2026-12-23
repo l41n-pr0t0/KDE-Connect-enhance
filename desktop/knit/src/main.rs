@@ -1,3 +1,5 @@
+// On Windows the window opens without a console beside it.
+#![cfg_attr(windows, windows_subsystem = "windows")]
 //! Knit's window (Linux and Windows): the current phone, the features it lends this computer,
 //! what ran lately, and a side panel with the other devices. It talks to the klink service over
 //! its control socket, the way `klink ctl` does, but stays connected to get its events.
@@ -32,6 +34,15 @@ fn main() -> eframe::Result {
     #[cfg(target_os = "linux")]
     if std::env::args().nth(1).as_deref() == Some("--tray") {
         tray::run();
+    }
+    // Windows has no service manager here: the window starts the service, and `--start-service`
+    // (run at sign-in) only does that.
+    #[cfg(windows)]
+    {
+        start_service();
+        if std::env::args().nth(1).as_deref() == Some("--start-service") {
+            return Ok(());
+        }
     }
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
@@ -69,6 +80,19 @@ fn connect() -> std::io::Result<(Box<dyn BufRead + Send>, Box<dyn Write + Send>)
     let mut s = std::net::TcpStream::connect(("127.0.0.1", port))?;
     s.write_all(format!("{token}\n").as_bytes())?;
     Ok((Box::new(std::io::BufReader::new(s.try_clone()?)), Box::new(s)))
+}
+
+/// Starts `klink.exe` from this folder, without a console, unless it is already running.
+#[cfg(windows)]
+fn start_service() {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    if connect().is_ok() {
+        return;
+    }
+    if let Some(exe) = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("klink.exe"))) {
+        let _ = std::process::Command::new(exe).creation_flags(CREATE_NO_WINDOW).spawn();
+    }
 }
 
 pub type Writer = Arc<Mutex<Option<Box<dyn Write + Send>>>>;

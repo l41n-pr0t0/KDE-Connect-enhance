@@ -65,13 +65,24 @@ pub const DEFAULT_SCRCPY_ARGS: &[&str] = &["--stay-awake"];
 /// 50 ms of audio buffer crackles with Wi-Fi jitter. Given first, so `scrcpy_args` can override them.
 const WIFI_SCRCPY_ARGS: &[&str] = &["--max-size=1280", "--video-bit-rate=4M", "--audio-buffer=120"];
 
+/// [name] from the `scrcpy` folder beside this program when there is one (the Windows install
+/// puts scrcpy and its adb there), else from the PATH.
+fn bundled(name: &str) -> String {
+    let exe = if cfg!(windows) { format!("{name}.exe") } else { name.to_string() };
+    std::env::current_exe()
+        .ok()
+        .and_then(|me| Some(me.parent()?.join("scrcpy").join(&exe)))
+        .filter(|p| p.is_file())
+        .map_or_else(|| name.to_string(), |p| p.to_string_lossy().into_owned())
+}
+
 impl Default for Options {
     fn default() -> Self {
         Options {
             // Opening a window on every plug-in surprised people; `--mirror auto` asks for it.
             mode: Mode::Manual,
-            adb: std::env::var("ADB").unwrap_or_else(|_| "adb".into()),
-            scrcpy: std::env::var("SCRCPY").unwrap_or_else(|_| "scrcpy".into()),
+            adb: std::env::var("ADB").unwrap_or_else(|_| bundled("adb")),
+            scrcpy: std::env::var("SCRCPY").unwrap_or_else(|_| bundled("scrcpy")),
             scrcpy_args: None,
             store: None,
         }

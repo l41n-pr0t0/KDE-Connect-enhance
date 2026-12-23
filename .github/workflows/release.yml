@@ -19,21 +19,28 @@ jobs:
       - name: Build tools
         run: |
           apt-get update -q
-          DEBIAN_FRONTEND=noninteractive apt-get install -y -q build-essential pkg-config curl ca-certificates git
-          curl -fsSL https://sh.rustup.rs | sh -s -- -y -q --profile minimal
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -q build-essential pkg-config curl ca-certificates git mingw-w64 zip
+          curl -fsSL https://sh.rustup.rs | sh -s -- -y -q --profile minimal --target x86_64-pc-windows-gnu
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - uses: actions/checkout@v4
       - name: Test
         run: cd desktop/klink && cargo test --locked --release
       - name: Build
         run: sh scripts/build-release.sh
+      # The Windows download (install.ps1), cross-built with MinGW.
+      - name: Build for Windows
+        run: sh scripts/build-windows.sh
       - uses: actions/upload-artifact@v4
         with:
           name: knit-x86_64-linux
-          path: dist/knit-x86_64-linux.tar.gz*
+          path: |
+            dist/knit-x86_64-linux.tar.gz*
+            dist/knit-x86_64-windows.zip*
       - name: Attach to the release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/knit-x86_64-linux.tar.gz*
+          files: |
+            dist/knit-x86_64-linux.tar.gz*
+            dist/knit-x86_64-windows.zip*
           generate_release_notes: true
