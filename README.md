@@ -273,6 +273,8 @@ Parts of Knit's Rust core are ports of KDE Connect for Android and its desktop a
 
 Thanks to their authors, among them Albert Vaca Cintora, Matthijs Tijink, Rob Emery, Saikrishna Arcot, Erik Duisters, Samoilenko Yuri, ShellWen Chen, Aleix Pol Gonzalez, Ahmed I. Khalil, Nicolas Fella, Vineet Garg and TPJ Schikhof.
 
+App logo designed by Navya TS ([@NavyaTs22](https://github.com/NavyaTs22)).
+
 ## License
 
 GPL-2.0-only or GPL-3.0-only. Knit is heavily inspired by [KDE Connect](https://kdeconnect.kde.org/) and speaks its protocol; it is not made or endorsed by KDE.
