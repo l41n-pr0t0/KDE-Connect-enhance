@@ -22,7 +22,7 @@ use klink::serve::Options;
 
 const USAGE: &str = "usage: klink [--config DIR] [--name NAME] [--downloads DIR] [--peer HOST[:PORT]]... \
 [--accept-remote none|paired|all] [--no-mdns] [--no-bluetooth] [--relay HOST[:PORT] --relay-group PHRASE [--relay-key KEY]] \
-[--sftp-dir DIR]... [--input auto|uinput|wtype|x11|none] [--contacts DIR] [--mirror auto|manual|off] [--adb PATH] \
+[--sftp-dir DIR]... [--sync-dir DIR] [--input auto|uinput|wtype|x11|none] [--contacts DIR] [--mirror auto|manual|off] [--adb PATH] \
 [--scrcpy PATH] [--scrcpy-arg ARG]... [--control PATH]
        klink ctl [--control PATH] <command...>
        klink session lock|unlock";
@@ -39,6 +39,7 @@ fn parse_args() -> Result<Options, String> {
         downloads: home.join("Downloads"),
         peers: Vec::new(),
         sftp_dirs: Vec::new(),
+        sync_dir: home.join("Knit"),
         mirror: Default::default(),
         accept_remote: RemotePolicy::Paired,
         mdns: true,
@@ -68,6 +69,7 @@ fn parse_args() -> Result<Options, String> {
             "--input" => klink::input::configure(&value()?),
             "--contacts" => klink::messages::set_contacts_dir(std::path::Path::new(&value()?)),
             "--sftp-dir" => args.sftp_dirs.push(PathBuf::from(value()?)),
+            "--sync-dir" => args.sync_dir = PathBuf::from(value()?),
             "--mirror" => args.mirror.mode = klink::mirror::Mode::parse(&value()?)?,
             "--adb" => args.mirror.adb = value()?,
             "--scrcpy" => args.mirror.scrcpy = value()?,

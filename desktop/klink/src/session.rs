@@ -52,13 +52,32 @@ pub fn set_clipboard(text: &str) -> Result<(), String> {
     arboard::Clipboard::new().and_then(|mut c| c.set_text(text)).map_err(|e| format!("clipboard: {e}"))
 }
 
-/// Puts text on this computer's clipboard: `wl-copy` on Wayland, `xclip` on X11.
+/// Puts a PNG file on this computer's clipboard.
+#[cfg(windows)]
+pub fn set_clipboard_image(_png: &std::path::Path) -> Result<(), String> {
+    Err("images on the clipboard need Linux for now".into())
+}
+
+/// Puts a PNG file on this computer's clipboard.
+#[cfg(unix)]
+pub fn set_clipboard_image(png: &std::path::Path) -> Result<(), String> {
+    let png = std::fs::read(png).map_err(|e| format!("clipboard: {e}"))?;
+    copy(&png, &["--type", "image/png"], &["-t", "image/png"])
+}
+
+/// Puts text on this computer's clipboard.
 #[cfg(unix)]
 pub fn set_clipboard(text: &str) -> Result<(), String> {
-    let (program, args): (&str, &[&str]) = if std::env::var_os("WAYLAND_DISPLAY").is_some() {
-        ("wl-copy", &[])
+    copy(text.as_bytes(), &[], &[])
+}
+
+/// `wl-copy` on Wayland, `xclip` on X11, with each one's extra arguments.
+#[cfg(unix)]
+fn copy(data: &[u8], wl: &[&str], x11: &[&str]) -> Result<(), String> {
+    let (program, args) = if std::env::var_os("WAYLAND_DISPLAY").is_some() {
+        ("wl-copy", wl.to_vec())
     } else if std::env::var_os("DISPLAY").is_some() {
-        ("xclip", &["-selection", "clipboard"])
+        ("xclip", [&["-selection", "clipboard"], x11].concat())
     } else {
         return Err("no display for the clipboard".into());
     };
@@ -72,7 +91,7 @@ pub fn set_clipboard(text: &str) -> Result<(), String> {
     child
         .stdin
         .take()
-        .map(|mut i| i.write_all(text.as_bytes()))
+        .map(|mut i| i.write_all(data))
         .transpose()
         .map_err(|e| format!("{program}: {e}"))?;
     // wl-copy and xclip stay to serve the clipboard; reap them when they go.

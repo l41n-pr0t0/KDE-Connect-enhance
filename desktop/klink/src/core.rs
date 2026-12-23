@@ -13,7 +13,7 @@ use tokio::sync::mpsc;
 use crate::failure::Failure;
 use crate::config::{self, Config, TrustedDevice};
 use crate::lan::{IncomingPayload, LanLinkProvider, Link, LinkEvent};
-use crate::more::{self, Out, Target};
+use crate::more::{self, Clip, Out, Target};
 use crate::pairing::{PairState, PairingHandler, PairingHost};
 use crate::plugins::{self, BatteryInfo, Clipboard, PluginEvent};
 use crate::queue::{Queue, What};
@@ -328,6 +328,7 @@ impl Core {
             uploads: Default::default(),
             queue: Arc::new(std::sync::Mutex::new({
                 crate::features::load(config.dir());
+                crate::clips::load(config.dir());
                 Queue::load(config.dir())
             })),
             config,
@@ -599,7 +600,7 @@ impl Core {
         }
         if let Some(plugin) = self.more.iter_mut().find(|p| p.incoming().contains(&np.r#type.as_str())) {
             if np.has_payload()
-                && let Some(payload) = payload
+                && let Some(payload) = payload.and_then(|p| plugin.take_payload(id, &np, p))
                 && let Some((path, done)) = plugin.payload_to(id, &np)
             {
                 tokio::spawn(save_payload(payload, path, np.payload_size(), done));
@@ -619,6 +620,7 @@ impl Core {
             }
             Some(PluginEvent::Clipboard(content)) => {
                 emit(format!("clipboard {id} {}", json(&content)));
+                crate::clips::note(&content);
                 // Onto this computer's clipboard too, as the desktop app does.
                 if let Err(e) = crate::session::set_clipboard(&content) {
                     emit(format!("error clipboard {id} {}", json(&e)));
@@ -701,6 +703,7 @@ impl Core {
         if !self.clipboard.local_change(text, now_millis()) {
             return None;
         }
+        crate::clips::note(text);
         let links = self.paired_links();
         for link in &links {
             link.send(&plugins::clipboard_packet(text));
@@ -864,14 +867,21 @@ impl Core {
                 }
             }
         }
-        if !out.files.is_empty()
-            && let Some(link) = device
-                .and_then(|id| self.devices.get(id))
-                .filter(|d| d.pairing.state == PairState::Paired)
-                .and_then(|d| d.link.clone())
-        {
-            for (mut np, path) in out.files {
-                let link = link.clone();
+        for (np, path) in &out.files {
+            let takes = |d: &Device| {
+                d.identity.incoming_capabilities.as_ref().is_some_and(|c| c.contains(&np.r#type))
+            };
+            let links = self
+                .devices
+                .iter()
+                .filter(|(id, d)| match device {
+                    Some(device) => device == id.as_str(),
+                    None => takes(d) && crate::features::allowed(id, &np.r#type),
+                })
+                .filter(|(_, d)| d.pairing.state == PairState::Paired)
+                .filter_map(|(_, d)| d.link.clone());
+            for link in links {
+                let (mut np, path) = (np.clone(), path.clone());
                 tokio::spawn(async move {
                     let file = match tokio::fs::File::open(&path).await {
                         Ok(f) => f,
@@ -898,6 +908,14 @@ impl Core {
             if let Some(link) = self.devices.get(id).and_then(|d| d.link.as_ref()) {
                 link.send(np);
             }
+        }
+        match out.clip {
+            Some(Clip::Text(text)) => {
+                self.local_clipboard_change(&text);
+            }
+            // The text before it may be copied again, and is not sent on connecting.
+            Some(Clip::Image) => self.clipboard.current_content = None,
+            None => {}
         }
         for line in out.events {
             emit(line);

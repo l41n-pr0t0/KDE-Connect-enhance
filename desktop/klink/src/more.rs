@@ -24,6 +24,15 @@ pub struct PairedDevice {
     pub address: Option<std::net::IpAddr>,
 }
 
+/// What a plugin put on this computer's clipboard, or found copied there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Clip {
+    /// Sent to every paired device, as a copy made here.
+    Text(String),
+    /// An image: the last text is no longer what the clipboard holds.
+    Image,
+}
+
 /// What a plugin wants done: packets to send and event lines to print.
 #[derive(Debug, Default)]
 pub struct Out {
@@ -33,9 +42,11 @@ pub struct Out {
     pub broadcast: Vec<NetworkPacket>,
     /// To the named devices.
     pub to: Vec<(String, NetworkPacket)>,
-    /// Packets with a file as payload, to the same device as `send`.
+    /// Packets with a file as payload, to the same device as `send`; without one, to every paired
+    /// device that takes the packet.
     pub files: Vec<(NetworkPacket, std::path::PathBuf)>,
     pub events: Vec<String>,
+    pub clip: Option<Clip>,
     /// For what a plugin does on its own (`local`): the device `send` and `files` go to.
     pub device: Option<String>,
 }
@@ -92,6 +103,16 @@ pub trait Plugin: Send {
     fn local(&mut self, _msg: LocalMsg) -> Out {
         Out::default()
     }
+    /// Takes the payload of a packet it is about to receive, to read it on its own. What it gives
+    /// back goes on to [Plugin::payload_to].
+    fn take_payload(
+        &mut self,
+        _device: &str,
+        _np: &NetworkPacket,
+        payload: crate::lan::IncomingPayload,
+    ) -> Option<crate::lan::IncomingPayload> {
+        Some(payload)
+    }
     /// Where to save the payload of a packet this plugin is about to receive, and the event to
     /// print once it is saved. The payload is dropped when this is `None`.
     fn payload_to(&mut self, _device: &str, _np: &NetworkPacket) -> Option<(std::path::PathBuf, String)> {
@@ -116,6 +137,8 @@ pub fn all() -> Vec<Box<dyn Plugin>> {
     list.extend(crate::deskphone::plugins());
     list.extend(crate::mirror::plugins());
     list.extend(crate::present::plugins());
+    list.extend(crate::clips::plugins());
+    list.extend(crate::sync::plugins());
     // What needs Linux (MPRIS, sshfs, PulseAudio, krdpserver, uinput gamepads). Left out
     // elsewhere, they are not announced, so the phone hides them (features::missing).
     #[cfg(unix)]

@@ -21,6 +21,8 @@ pub struct Options {
     pub downloads: PathBuf,
     pub peers: Vec<Peer>,
     pub sftp_dirs: Vec<PathBuf>,
+    /// Where synced folders that another device offers are made.
+    pub sync_dir: PathBuf,
     pub mirror: crate::mirror::Options,
     pub accept_remote: RemotePolicy,
     pub mdns: bool,
@@ -45,6 +47,7 @@ pub async fn serve(o: Options, read_stdin: bool) -> Result<(), String> {
             return Err(format!("cannot load {}: {e}", o.config.display()));
         }
     };
+    crate::sync::configure(&o.config, &config.device_id, &o.sync_dir);
     let (link_tx, link_rx) = mpsc::unbounded_channel();
     // Peers given as addresses may connect from public addresses; host names are added
     // once resolved.
@@ -146,6 +149,7 @@ pub async fn serve(o: Options, read_stdin: bool) -> Result<(), String> {
     core.add_refresher(refresh);
     core.run(link_rx, cmd_rx).await;
     crate::mirror::shutdown();
+    crate::clips::shutdown();
     if let Some(m) = &mdns {
         m.stop();
     }

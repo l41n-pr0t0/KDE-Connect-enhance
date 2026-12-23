@@ -6,6 +6,7 @@
 #[cfg(all(feature = "bluetooth", target_os = "linux"))]
 pub mod bluetooth;
 pub mod browse;
+pub mod clips;
 pub mod config;
 pub mod control;
 pub mod core;
@@ -40,6 +41,7 @@ pub mod sftp;
 pub mod share;
 #[cfg(unix)]
 pub mod sound;
+pub mod sync;
 pub mod tls;
 pub mod videourls;
 pub mod winmedia;
