@@ -251,6 +251,21 @@ elif have plasmawindowed; then
     say "installed the Knit app (the Plasma panel in a window)"
 fi
 have update-desktop-database && update-desktop-database -q "$SHARE/applications" 2>/dev/null || true
+# The tray icon at every login (XDG autostart: GNOME, KDE, XFCE, Cinnamon...; on Hyprland or Sway
+# add `exec-once = knit --tray` or `exec knit --tray` to the config), started now too.
+if [ -x "$BIN/knit" ]; then
+    AUTOSTART=${XDG_CONFIG_HOME:-$HOME/.config}/autostart
+    mkdir -p "$AUTOSTART"
+    sed -e "s|^Exec=knit$|Exec=$BIN/knit --tray|" -e "s|^Name=Knit$|Name=Knit tray|" -e "/^StartupNotify=/d" \
+        "$FILES/io.github.l41n_pr0t0.klink.desktop" >"$AUTOSTART/io.github.l41n_pr0t0.klink-tray.desktop"
+    # The old Plasma panel ran as a tray app: Knit's own tray replaces it.
+    pkill -f "plasmawindowed --statusnotifier io.github.l41n_pr0t0.klink" 2>/dev/null || true
+    pkill -f "$BIN/knit --tray" 2>/dev/null || true
+    if [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
+        (setsid "$BIN/knit" --tray >/dev/null 2>&1 &) || true
+    fi
+    say "Knit is in the system tray, and starts there at every login"
+fi
 # Plasma also gets the panel widget (ADR-033).
 if have kpackagetool6; then
     kpackagetool6 -t Plasma/Applet -u "$FILES/widget" >/dev/null 2>&1 \

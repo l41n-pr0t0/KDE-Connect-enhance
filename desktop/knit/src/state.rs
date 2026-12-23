@@ -156,6 +156,43 @@ impl State {
         }
     }
 
+    /// The device to show: the first paired one, reachable first.
+    pub fn first_device(&self) -> Option<String> {
+        let mut list: Vec<_> = self.devices.iter().filter(|d| d.paired).collect();
+        list.sort_by_key(|d| !d.reachable);
+        list.first().map(|d| d.id.clone())
+    }
+
+    /// Starts or stops a feature on a device: the lines to send the service.
+    pub fn toggle(&mut self, id: &str, f: Feature) -> Vec<String> {
+        let live = self.is_live(id, f);
+        let target = self.serial_of(id).unwrap_or(id).to_string();
+        match (f, live) {
+            (Feature::Presentation, false) => {
+                self.start(id, f);
+                vec![format!("present {id} start")]
+            }
+            (Feature::Presentation, true) => {
+                self.stop(id, f);
+                vec![format!("pointer-stop {id}"), format!("present {id} stop")]
+            }
+            (Feature::Drawing, _) => {
+                self.stop(id, f);
+                vec![format!("draw-end {id}")]
+            }
+            (_, true) => vec![format!("mirror-stop {target}")],
+            (Feature::Mirror, false) => {
+                self.mirror_kind.insert(id.into(), f);
+                vec![format!("mirror {id}")]
+            }
+            (Feature::Camera, false) => {
+                self.mirror_kind.insert(id.into(), f);
+                vec![format!("mirror {id} --video-source=camera --camera-facing=back --no-audio")]
+            }
+            (Feature::WifiMirror, false) => vec![format!("mirror-wifi {id}")],
+        }
+    }
+
     fn mirror_feature(&self, serial: &str, device: &str) -> Feature {
         if serial.contains(':') {
             Feature::WifiMirror
@@ -328,6 +365,13 @@ mod tests {
         assert_eq!(s.pair_request, Some(("77aa".into(), "482913".into())));
         s.apply(r#"mirror-failed RZCX "scrcpy not found""#);
         assert_eq!(s.notice.as_deref(), Some("scrcpy not found"));
+
+        assert_eq!(s.first_device().as_deref(), Some("ba1c"));
+        s.apply(r#"usb RZCX device Idle device=ba1c model="SM S928B""#);
+        assert_eq!(s.toggle("ba1c", Feature::Camera), ["mirror ba1c --video-source=camera --camera-facing=back --no-audio"]);
+        s.apply(r#"usb RZCX device Mirroring device=ba1c model="SM S928B""#);
+        assert!(s.is_live("ba1c", Feature::Camera));
+        assert_eq!(s.toggle("ba1c", Feature::Camera), ["mirror-stop RZCX"]);
 
         let text = s.recent_to_text();
         assert_eq!(State::recent_from_text(&text), s.recent);

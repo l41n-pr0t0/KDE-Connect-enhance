@@ -10,3 +10,6 @@ eframe = { version = "0.37", features = ["glow"] }
 
 [lints.rust]
 unsafe_code = "forbid"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ksni = { version = "0.3", features = ["blocking"] }

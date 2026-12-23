@@ -43,6 +43,8 @@ if [ -f "$UNIT_DIR/$UNIT" ]; then
     fi
 fi
 
+pkill -f "$BIN/knit" 2>/dev/null || true
+rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/io.github.l41n_pr0t0.klink-tray.desktop"
 rm -f "$BIN/klink" "$BIN/klink-relay" "$BIN/knit"
 # scrcpy that install.sh downloaded (only its own links).
 for l in scrcpy adb; do

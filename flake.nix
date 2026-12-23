@@ -79,6 +79,14 @@
           };
           config = lib.mkIf cfg.enable {
             environment.systemPackages = [ cfg.package ];
+            # The tray icon at every graphical login (XDG autostart).
+            environment.etc."xdg/autostart/io.github.l41n_pr0t0.klink-tray.desktop".text = ''
+              [Desktop Entry]
+              Type=Application
+              Name=Knit tray
+              Exec=${cfg.package}/bin/knit --tray
+              Icon=klink
+            '';
             systemd.user.services.klink = {
               description = "Knit: phone and computer link";
               wantedBy = [ "default.target" ];

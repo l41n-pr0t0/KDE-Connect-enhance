@@ -3,6 +3,8 @@
 //! its control socket, the way `klink ctl` does, but stays connected to get its events.
 
 mod state;
+#[cfg(target_os = "linux")]
+mod tray;
 
 use eframe::egui::{
     self, Align2, Color32, FontData, FontDefinitions, FontFamily, FontId, Rect, Sense, Shape,
@@ -27,6 +29,10 @@ const ACCENT_TEXT: Color32 = Color32::from_rgb(0xFF, 0x8C, 0xC6);
 const ACCENT_BG: Color32 = Color32::from_rgb(0x2A, 0x0A, 0x1B);
 
 fn main() -> eframe::Result {
+    #[cfg(target_os = "linux")]
+    if std::env::args().nth(1).as_deref() == Some("--tray") {
+        tray::run();
+    }
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Knit")
@@ -57,27 +63,39 @@ fn connect() -> std::io::Result<(Box<dyn BufRead + Send>, Box<dyn Write + Send>)
     Err(std::io::Error::other("the Knit service does not run on Windows yet"))
 }
 
-/// Keeps one connection up: lines in go to `lines`, and `writer` holds the open socket.
-fn keep_connected(ctx: egui::Context, lines: Sender<Option<String>>, writer: Arc<Mutex<Option<Box<dyn Write + Send>>>>) {
+pub type Writer = Arc<Mutex<Option<Box<dyn Write + Send>>>>;
+
+/// Keeps one connection up: lines in go to `lines` (`None`: just connected), `wake` runs after each.
+pub fn keep_connected(wake: impl Fn() + Send + 'static, lines: Sender<Option<String>>, writer: Writer) {
     std::thread::spawn(move || {
         loop {
             if let Ok((read, write)) = connect() {
                 *writer.lock().unwrap() = Some(write);
                 let _ = lines.send(None); // connected: the window asks for the lists
-                ctx.request_repaint();
+                wake();
                 for line in read.lines() {
                     let Ok(line) = line else { break };
                     if lines.send(Some(line)).is_err() {
                         return;
                     }
-                    ctx.request_repaint();
+                    wake();
                 }
                 *writer.lock().unwrap() = None;
-                ctx.request_repaint();
+                wake();
             }
             std::thread::sleep(Duration::from_secs(2));
         }
     });
+}
+
+/// Writes one command line to the service, if connected.
+pub fn send(writer: &Writer, line: &str) {
+    let mut w = writer.lock().unwrap();
+    if let Some(s) = w.as_mut()
+        && s.write_all(format!("{line}\n").as_bytes()).and_then(|()| s.flush()).is_err()
+    {
+        *w = None;
+    }
 }
 
 // ---- The app ----
@@ -85,7 +103,7 @@ fn keep_connected(ctx: egui::Context, lines: Sender<Option<String>>, writer: Arc
 struct App {
     state: State,
     lines: Receiver<Option<String>>,
-    writer: Arc<Mutex<Option<Box<dyn Write + Send>>>>,
+    writer: Writer,
     current: Option<String>,
     panel_open: bool,
     /// Phone settings this window turned on (the service cannot read them back).
@@ -113,7 +131,8 @@ impl App {
         ctx.set_visuals(v);
         let (tx, rx) = channel();
         let writer = Arc::new(Mutex::new(None));
-        keep_connected(ctx.clone(), tx, writer.clone());
+        let ctx2 = ctx.clone();
+        keep_connected(move || ctx2.request_repaint(), tx, writer.clone());
         let mut state = State::default();
         if let Some(text) = data_file().and_then(|f| std::fs::read_to_string(f).ok()) {
             state.recent = State::recent_from_text(&text);
@@ -126,12 +145,7 @@ impl App {
     }
 
     fn send(&mut self, line: &str) {
-        let mut w = self.writer.lock().unwrap();
-        if let Some(s) = w.as_mut()
-            && s.write_all(format!("{line}\n").as_bytes()).and_then(|()| s.flush()).is_err()
-        {
-            *w = None;
-        }
+        send(&self.writer, line);
     }
 
     fn take_lines(&mut self) {
@@ -154,11 +168,8 @@ impl App {
             let _ = std::fs::write(f, self.state.recent_to_text());
         }
         // The current device: the one picked, else the first paired one, reachable first.
-        let paired = |d: &&state::Device| d.paired;
         if self.current.as_ref().is_none_or(|c| self.state.device(c).is_none_or(|d| !d.paired)) {
-            let mut list: Vec<_> = self.state.devices.iter().filter(paired).collect();
-            list.sort_by_key(|d| !d.reachable);
-            self.current = list.first().map(|d| d.id.clone());
+            self.current = self.state.first_device();
         }
     }
 }
@@ -504,41 +515,17 @@ impl App {
                     };
                     let tag = if live { "LIVE" } else { tag };
                     if tile(ui, w, f, sub, tag, live, ready || live) {
-                        self.toggle(&id, f, live);
+                        self.toggle(&id, f);
                     }
                 }
             });
         }
     }
 
-    fn toggle(&mut self, id: &str, f: Feature, live: bool) {
-        let target = self.state.serial_of(id).unwrap_or(id).to_string();
-        let line = match (f, live) {
-            (Feature::Presentation, false) => {
-                self.state.start(id, f);
-                format!("present {id} start")
-            }
-            (Feature::Presentation, true) => {
-                self.state.stop(id, f);
-                self.send(&format!("pointer-stop {id}"));
-                format!("present {id} stop")
-            }
-            (Feature::Drawing, _) => {
-                self.state.stop(id, f);
-                format!("draw-end {id}")
-            }
-            (_, true) => format!("mirror-stop {target}"),
-            (Feature::Mirror, false) => {
-                self.state.mirror_kind.insert(id.into(), f);
-                format!("mirror {id}")
-            }
-            (Feature::Camera, false) => {
-                self.state.mirror_kind.insert(id.into(), f);
-                format!("mirror {id} --video-source=camera --camera-facing=back --no-audio")
-            }
-            (Feature::WifiMirror, false) => format!("mirror-wifi {id}"),
-        };
-        self.send(&line);
+    fn toggle(&mut self, id: &str, f: Feature) {
+        for line in self.state.toggle(id, f) {
+            self.send(&line);
+        }
     }
 
     fn recent(&mut self, ui: &mut Ui) {
