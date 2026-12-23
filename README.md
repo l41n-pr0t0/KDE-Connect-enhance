@@ -6,6 +6,7 @@
 
 <p align="center">
   <b>Your phone and your computer, as one.</b><br>
+  An open-source KDE Connect alternative.<br>
   Files, clipboard, calls, media, remote control, screen mirroring and a gamepad,
   over Wi-Fi, USB or Bluetooth. Desktop app written in Rust, for Linux, with Windows on the way.
 </p>
@@ -18,7 +19,7 @@
   <img alt="license" src="https://img.shields.io/badge/license-GPL-333">
 </p>
 
-Knit is heavily inspired by [KDE Connect](https://kdeconnect.kde.org/) and speaks its protocol. It is a separate app, and adds a game controller, a drawing board, sound either way, screen mirroring and more. [How the two compare](#knit-and-kde-connect).
+Knit is an open-source alternative to [KDE Connect](https://kdeconnect.kde.org/), heavily inspired by it, and speaks its protocol. It is a separate app, and adds a game controller, a drawing board, sound either way, screen mirroring and more. [How the two compare](#knit-and-kde-connect).
 
 ---
 
