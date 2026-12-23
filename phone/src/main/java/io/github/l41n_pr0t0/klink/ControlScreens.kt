@@ -39,6 +39,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -185,6 +188,10 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.touchpad
 @Composable
 private fun LiveKeyboard(id: String) {
     var text by remember { mutableStateOf("") }
+    // Opened by the Keyboard button: type at once, no second tap on the field.
+    val focus = remember { FocusRequester() }
+    val ime = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) { focus.requestFocus(); ime?.show() }
     BasicTextField(
         value = text,
         onValueChange = { new ->
@@ -198,7 +205,7 @@ private fun LiveKeyboard(id: String) {
         textStyle = TextStyle(color = Fg, fontSize = 18.sp),
         cursorBrush = SolidColor(Accent),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(52.dp)
-            .border(1.dp, Line, RoundedCornerShape(16.dp)).padding(14.dp),
+            .border(1.dp, Line, RoundedCornerShape(16.dp)).padding(14.dp).focusRequester(focus),
     )
 }
 
