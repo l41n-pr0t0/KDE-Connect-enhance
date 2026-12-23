@@ -424,7 +424,7 @@ private fun DrawScreen(id: String, onBack: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Glyph(Icons.DROP, Accent, 20.dp)
-                Text("Ink ${INK[inkMode].lowercase()}", color = if (options) Fg else Muted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                Text("Ink", color = if (options) Fg else Muted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
             }
         }
         if (vertical) Column(Modifier.width(88.dp).fillMaxHeight().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
@@ -436,9 +436,7 @@ private fun DrawScreen(id: String, onBack: () -> Unit) {
     }
 
     @Composable
-    fun Tablet(modifier: Modifier) = BoxWithConstraints(
-        modifier.padding(8.dp).clip(RoundedCornerShape(16.dp)).background(Surface).border(1.dp, Line, RoundedCornerShape(16.dp)),
-    ) {
+    fun Tablet(modifier: Modifier) = BoxWithConstraints(modifier.background(Bg)) {
         val density = LocalDensity.current
         val w = with(density) { maxWidth.toPx() }.roundToInt()
         val h = with(density) { maxHeight.toPx() }.roundToInt()
@@ -527,13 +525,9 @@ private fun DrawScreen(id: String, onBack: () -> Unit) {
 
     @Composable
     fun Sheet(modifier: Modifier) = Column(
-        modifier.background(Surface).border(1.dp, Line).padding(horizontal = 20.dp, vertical = 16.dp),
+        modifier.background(Bg).border(1.dp, Line).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Drawing options", color = Fg, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            IconButton(Icons.CLOSE, "Close", { options = false }, Muted)
-        }
         Choice("INK ON THIS PHONE", INK, inkMode) { inkMode = it; prefs.edit().putInt("ink", it).apply() }
         if (inkMode == 0) Choice("FADES AFTER", FADE_MS.map { it.second }, fadeAfter) { fadeAfter = it; prefs.edit().putInt("fade_after", it).apply() }
         Choice("FINGERS IN PEN MODE", listOf("Move pointer", "Ignored"), if (fingersMove) 0 else 1) {
@@ -546,9 +540,11 @@ private fun DrawScreen(id: String, onBack: () -> Unit) {
             Options(vertical = true); Tablet(Modifier.weight(1f).fillMaxHeight())
             if (options) Sheet(Modifier.width(320.dp).fillMaxHeight())
         }
+        // Portrait: the tools sit at the bottom, under the thumb, with the options above them.
         else Column(Modifier.fillMaxSize()) {
-            Options(vertical = false); Tablet(Modifier.weight(1f).fillMaxWidth())
+            Tablet(Modifier.weight(1f).fillMaxWidth())
             if (options) Sheet(Modifier.fillMaxWidth())
+            Options(vertical = false)
         }
     }
 }

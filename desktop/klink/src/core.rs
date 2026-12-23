@@ -32,6 +32,10 @@ pub enum Command {
     Accept(String),
     Reject(String),
     Unpair(String),
+    /// The features turned off for a device (`features <device>`).
+    Features(String),
+    /// Turns a feature on or off for a device (`feature <device> <key> on|off`).
+    Feature(String, String, bool),
     Ping(String, Option<String>),
     /// A local clipboard change, sent to every paired device.
     Clip(String),
@@ -66,6 +70,15 @@ impl Command {
             "accept" => Command::Accept(need("<device>")?),
             "reject" => Command::Reject(need("<device>")?),
             "unpair" => Command::Unpair(need("<device>")?),
+            "features" => Command::Features(need("<device>")?),
+            "feature" => {
+                let rest = need("<device> <feature> on|off")?;
+                match rest.split_whitespace().collect::<Vec<_>>()[..] {
+                    [dev, key, "on"] => Command::Feature(dev.into(), key.into(), true),
+                    [dev, key, "off"] => Command::Feature(dev.into(), key.into(), false),
+                    _ => return Err("usage: feature <device> <feature> on|off".into()),
+                }
+            }
             "ping" => {
                 let rest = need("<device> [message]")?;
                 match rest.split_once(' ') {
@@ -309,7 +322,10 @@ impl Core {
             sftp_servers: Default::default(),
             more: more::all(),
             uploads: Default::default(),
-            queue: Arc::new(std::sync::Mutex::new(Queue::load(config.dir()))),
+            queue: Arc::new(std::sync::Mutex::new({
+                crate::features::load(config.dir());
+                Queue::load(config.dir())
+            })),
             config,
             provider,
             devices: BTreeMap::new(),
@@ -563,6 +579,9 @@ impl Core {
         if device.pairing.state != PairState::Paired {
             // A packet from a device that thinks it is paired: unpair it.
             self.with_pairing(id, |p, host| p.unpair(host));
+            return;
+        }
+        if !crate::features::allowed(id, &np.r#type) {
             return;
         }
         if np.r#type == sftp::PACKET_TYPE_SFTP_REQUEST {
@@ -1002,6 +1021,19 @@ impl Core {
                     self.with_pairing(&id, |p, host| p.unpair(host));
                 }
             }
+            Command::Features(q) => {
+                if let Some(id) = device_of(self, &q) {
+                    emit(crate::features::line(&id));
+                }
+            }
+            Command::Feature(q, key, on) => {
+                if let Some(id) = device_of(self, &q) {
+                    match crate::features::set(&id, &key, on) {
+                        Ok(()) => emit(crate::features::line(&id)),
+                        Err(e) => emit(format!("error {e}")),
+                    }
+                }
+            }
             Command::Ping(q, message) => {
                 if let Some(id) = device_of(self, &q) {
                     let sent = self
@@ -1078,7 +1110,7 @@ impl Core {
             }
             Command::More(word, rest) => self.more_command(&word, &rest),
             Command::Help => {
-                emit("commands: devices, refresh, rename <name>, connect <host[:port]>, pair|accept|reject|unpair <device>, ping <device> [message], clip <text>, battery <charge> <0|1>, share|share-text|share-url <device> <what> (queued while a paired device is away), queue, queue-clear [device], quit".into());
+                emit("commands: devices, refresh, rename <name>, connect <host[:port]>, pair|accept|reject|unpair <device>, features <device>, feature <device> <feature> on|off, ping <device> [message], clip <text>, battery <charge> <0|1>, share|share-text|share-url <device> <what> (queued while a paired device is away), queue, queue-clear [device], quit".into());
                 for plugin in &self.more {
                     for usage in plugin.usage() {
                         emit(format!("commands: {usage}"));

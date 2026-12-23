@@ -303,7 +303,8 @@ private fun SingAlong(lyrics: Lyrics?, pos: Long, follows: Boolean, p: Player) {
 private fun SeekRow(p: Player, pos: Long) {
     var dragging by remember { mutableStateOf<Float?>(null) }
     var remaining by remember { mutableStateOf(false) }
-    val fraction = dragging ?: (pos.toFloat() / p.lengthMs).coerceIn(0f, 1f)
+    // The length can drop to 0 between songs while the bar is still fading out: never divide by it.
+    val fraction = dragging ?: if (p.lengthMs > 0) (pos.toFloat() / p.lengthMs).coerceIn(0f, 1f) else 0f
     val at = (fraction * p.lengthMs).toLong()
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(clock(at), color = Muted, fontSize = 12.sp, modifier = Modifier.width(44.dp))
@@ -370,7 +371,7 @@ private fun WavySeekBar(fraction: Float, playing: Boolean, onDrag: (Float) -> Un
             }
             .semantics {
                 contentDescription = "Position"
-                progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
+                progressBarRangeInfo = ProgressBarRangeInfo(fraction.takeUnless { it.isNaN() } ?: 0f, 0f..1f)
                 setProgress { onRelease(it.coerceIn(0f, 1f)); true }
             },
     ) {

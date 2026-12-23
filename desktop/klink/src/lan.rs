@@ -144,6 +144,9 @@ impl Link {
 
     /// `sendPacket`: false when the packet cannot be serialized or the link is gone.
     pub fn send(&self, np: &NetworkPacket) -> bool {
+        if !crate::features::allowed(&self.device_id, &np.r#type) {
+            return false;
+        }
         match np.serialize() {
             Ok(line) => self.tx.send(LinkMsg::Send(line)).is_ok(),
             Err(_) => false,

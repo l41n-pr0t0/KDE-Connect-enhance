@@ -1,0 +1,110 @@
+package io.github.l41n_pr0t0.klink
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import org.json.JSONArray
+
+/** Features turned on or off per computer; the core drops an off feature's packets both ways. */
+object Features {
+    /** Key (as the core names it), label, icon. SMS and notifications are not in this build. */
+    val all = listOf(
+        Triple("remote-input", "Remote input", "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM5 14h14M12 14v7"),
+        Triple("presentation", "Presentation", "M3 4h18M5 4v11h14V4M12 15v5M8 20h8"),
+        Triple("drawing", "Drawing tablet", "M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"),
+        Triple("gamepad", "Gamepad", "M6 8h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5 2l-2-2H9l-2 2a3 3 0 0 1-5-2v-1a4 4 0 0 1 4-4zM7 10v4M5 12h4"),
+        Triple("run-command", "Run command", "M4 5h16v14H4zM7 9l3 3-3 3M12 15h5"),
+        Triple("media", "Media", "M8 5v14l11-7z"),
+        Triple("volume", "Volume", "M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6"),
+        Triple("sound", "Sound", Icons.SPEAKER),
+        Triple("mirror", "Mirror", Icons.MIRROR),
+        Triple("share", "Share", "M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"),
+        Triple("files", "Files", "M3 6h6l2 2h10v11H3z"),
+        Triple("clipboard", "Clipboard", "M9 3h6v3H9zM7 4H5v17h14V4h-2"),
+        Triple("calls", "Calls", "M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"),
+        Triple("contacts", "Contacts", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"),
+        Triple("find", "Find my phone", "M8 3h8v18H8zM11 18h2M4 9v6M20 9v6"),
+        Triple("battery", "Battery", "M3 8h15v8H3zM21 11v2M6 11h6v2H6z"),
+        Triple("signal", "Signal", "M4 20v-3M9 20v-7M14 20V9M19 20V4"),
+        Triple("ping", "Ping", "M2 12h4l3-7 6 14 3-7h4"),
+    )
+
+    private val offState = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
+    val off: StateFlow<Map<String, Set<String>>> = offState
+
+    /** `features <device> off=[...]`. */
+    fun onLine(line: String) {
+        if (!line.startsWith("features ")) return
+        val device = line.split(' ').getOrNull(1) ?: return
+        val list = runCatching { JSONArray(line.substringAfter("off=")).let { a -> (0 until a.length()).map(a::getString).toSet() } }.getOrNull() ?: return
+        offState.update { it + (device to list) }
+    }
+
+    fun set(device: String, key: String, on: Boolean) {
+        offState.update { all -> all + (device to all[device].orEmpty().let { if (on) it - key else it + key }) }
+        Link.send("feature $device $key ${if (on) "on" else "off"}")
+    }
+}
+
+/** The mock-up's Plugins page: one tile per feature, filled while on. */
+@Composable
+fun FeaturesPage(d: Device, onBack: () -> Unit) {
+    BackHandler(onBack = onBack)
+    LaunchedEffect(d.id) { Link.send("features ${d.id}") }
+    val all by Features.off.collectAsState()
+    val off = all[d.id].orEmpty()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Box(Modifier.padding(start = 8.dp, top = 20.dp, bottom = 8.dp)) { IconButton(Icons.BACK, "Back", onBack) }
+        Text("Plugins", color = Fg, fontSize = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp,
+            modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 20.dp))
+        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (row in Features.all.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((key, label, icon) in row) {
+                    val on = key !in off
+                    val shape = RoundedCornerShape(14.dp)
+                    Column(
+                        Modifier.weight(1f).height(76.dp).clip(shape).background(if (on) Fg else Surface).border(1.dp, if (on) Fg else Line, shape)
+                            .semantics { role = Role.Switch; selected = on }
+                            .clickable { Features.set(d.id, key, !on) }.padding(start = 10.dp, top = 11.dp, end = 10.dp, bottom = 10.dp),
+                        verticalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Glyph(icon, if (on) Bg else Muted)
+                        Text(label, color = if (on) Bg else Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 15.sp)
+                    }
+                }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}

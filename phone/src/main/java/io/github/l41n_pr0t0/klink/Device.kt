@@ -37,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -69,32 +70,42 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit) {
     val players by MediaScreen.players.collectAsState()
     val commands by Control.commands.collectAsState()
     LaunchedEffect(d.id, d.reachable) { if (d.reachable) Link.send("commands ${d.id}") }
+    LaunchedEffect(d.id) { Link.send("features ${d.id}") }
+    var plugins by rememberSaveable { mutableStateOf(false) }
+    if (plugins) return FeaturesPage(d) { plugins = false }
+    val offAll by Features.off.collectAsState()
+    val off = offAll[d.id].orEmpty()
+    fun has(key: String) = key !in off
 
     val small = buildList {
-        add(Small("Clipboard", Icons.CLIPBOARD) {
+        if (has("clipboard")) add(Small("Clipboard", Icons.CLIPBOARD) {
             if (!Send.clipboard(context)) Toast.makeText(context, "Clipboard is empty", Toast.LENGTH_SHORT).show()
         })
-        if (usb.mirroring) add(Small("Stop mirroring", Icons.STOP) { MediaScreen.usbAction(d.id, "stop") })
+        if (!has("mirror")) Unit
+        else if (usb.mirroring) add(Small("Stop mirroring", Icons.STOP) { MediaScreen.usbAction(d.id, "stop") })
         else {
             if (usb.usb) add(Small("Mirror", Icons.MIRROR) { MediaScreen.usbAction(d.id, "mirror") })
             if (usb.wifi) add(Small("Mirror", Icons.MIRROR, "Over Wi-Fi") { MediaScreen.usbAction(d.id, "wifi") })
             if (usb.usb) add(Small("Camera", Icons.CAMERA) { MediaScreen.usbAction(d.id, "camera") })
             if (usb.usb || usb.wifi) add(Small("Sound", Icons.SPEAKER, "On computer") { MediaScreen.usbAction(d.id, "audio") })
         }
-        add(Small("Sound", Icons.PHONE_SOUND, if (here) "Playing here" else "On phone") { MediaScreen.soundHere(d.id, !here) })
-        add(Small("Ring computer", Icons.BELL) { Link.send("find ${d.id}") })
+        if (has("sound")) add(Small("Sound", Icons.PHONE_SOUND, if (here) "Playing here" else "On phone") { MediaScreen.soundHere(d.id, !here) })
+        if (has("find")) add(Small("Ring computer", Icons.BELL) { Link.send("find ${d.id}") })
         val playing = players.values.firstOrNull { it.device == d.id && it.playing }
-        add(Small("Media", Icons.MUSIC, playing?.title?.ifBlank { null } ?: "Nothing playing") {
+        if (has("media")) add(Small("Media", Icons.MUSIC, playing?.title?.ifBlank { null } ?: "Nothing playing") {
             context.startActivity(Intent(context, MediaScreenActivity::class.java).putExtra("device", d.id))
         })
-        add(Small("Gamepad", Icons.GAMEPAD) { open("gamepad") })
-        add(Small("TV remote", Icons.TV) { open("tv") })
+        if (has("gamepad")) add(Small("Gamepad", Icons.GAMEPAD) { open("gamepad") })
+        if (has("remote-input")) add(Small("TV remote", Icons.TV) { open("tv") })
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             IconButton(Icons.BACK, "All devices", onBack)
-            DeviceMenu(d, onUnpair = onBack)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(Icons.GEAR, "Plugins", { plugins = true })
+                DeviceMenu(d, onUnpair = onBack)
+            }
         }
         Row(Modifier.padding(start = 4.dp, bottom = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(Raised), contentAlignment = Alignment.Center) {
@@ -113,11 +124,14 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit) {
             val wide = maxWidth >= 600.dp
             val on = d.reachable
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (wide) {
-                    Row(Modifier.height(140.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Big("Remote input", Icons.INPUT, on, Modifier.weight(1f).fillMaxHeight()) { open("touchpad") }
-                        Big("Drawing tablet", Icons.PEN, on, Modifier.weight(1f).fillMaxHeight()) { open("draw") }
-                        Big("Presentation", Icons.SLIDES, on, Modifier.weight(1f).fillMaxHeight()) { open("present") }
+                val big = listOfNotNull(
+                    Triple("Remote input", Icons.INPUT, "touchpad").takeIf { has("remote-input") },
+                    Triple("Drawing tablet", Icons.PEN, "draw").takeIf { has("drawing") },
+                    Triple("Presentation", Icons.SLIDES, "present").takeIf { has("presentation") },
+                )
+                if (wide || big.size < 3) {
+                    if (big.isNotEmpty()) Row(Modifier.height(if (wide) 140.dp else 104.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        for ((label, icon, mode) in big) Big(label, icon, on, Modifier.weight(1f).fillMaxHeight()) { open(mode) }
                     }
                 } else {
                     Row(Modifier.height(218.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -128,7 +142,7 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit) {
                         }
                     }
                 }
-                RunCard(d, commands[d.id].orEmpty(), onAll = { open("commands") })
+                if (has("run-command")) RunCard(d, commands[d.id].orEmpty(), onAll = { open("commands") })
                 for (row in small.chunked(if (wide) 4 else 2)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         for (t in row) SmallTile(t, on || !t.needsLink, Modifier.weight(1f))
