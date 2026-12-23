@@ -16,7 +16,7 @@ Plan for the next release. Start here in a new session.
 ## Getting found
 
 - **A website first (GitHub Pages).** AlternativeTo does not accept a GitHub repo as the app's website, so build a small site before submitting: one page with the demo GIF, what Knit does, a big download button (APK and the Linux install line), and a Knit vs KDE Connect comparison. Serve it from `docs/` or a `gh-pages` branch at `l41n-pr0t0.github.io/Knit`, and put that address in the repo's website field and the README. Search engines and AI search also rank a site above a README.
-- **AlternativeTo:** after the website is live. The field-by-field text (name, short and full description without links, tags, features, platforms Linux and Android only, alternative to KDE Connect, GSConnect, AirDroid) is in the 2026-12-24 session; the icon and screenshots are in `~/Pictures/Knit-alternativeto/`.
+- **AlternativeTo:** after the website is live. The field-by-field text (name, short and full description without links, tags, features, platforms Linux and Android only, alternative to KDE Connect, GSConnect, AirDroid) is in `~/Pictures/Knit-alternativeto/alternativeto.txt` on the maintainer's PC, with the icon and screenshots.
 - **Awesome lists (to do, from the maintainer's account):** open a pull request adding Knit to:
   - [Awesome-Linux-Software](https://github.com/luong-komorebi/Awesome-Linux-Software) (phone and device tools),
   - [android-foss](https://github.com/offa/android-foss) (once the APK is on F-Droid, which that list prefers),
