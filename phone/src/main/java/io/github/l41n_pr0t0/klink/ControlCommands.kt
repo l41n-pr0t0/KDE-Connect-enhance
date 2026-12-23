@@ -41,6 +41,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.key
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.gestures.detectDragGestures
+
+private const val DRAG = "M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01"
 
 /** Commands the user locked with a long press: they need the phone's lock first, like biometric ones. */
 private fun lockedSet(activity: ComponentActivity, id: String): Set<String> =
@@ -59,7 +73,10 @@ fun runCommand(activity: ComponentActivity, id: String, c: RunCommand): Boolean 
 @Composable
 fun CommandsScreen(id: String, activity: ComponentActivity) {
     val all by Control.commands.collectAsState()
-    val list = all[id].orEmpty()
+    var list by remember(all[id]) { mutableStateOf(orderedCommands(activity, id, all[id].orEmpty())) }
+    var dragging by remember { mutableStateOf<String?>(null) }
+    var dragY by remember { mutableFloatStateOf(0f) }
+    val rowPx = with(LocalDensity.current) { 69.dp.toPx() }
     val prefs = remember { activity.getSharedPreferences("run-locked", Activity.MODE_PRIVATE) }
     var locked by remember { mutableStateOf(lockedSet(activity, id)) }
     var pending by remember { mutableStateOf<String?>(null) }
@@ -79,8 +96,11 @@ fun CommandsScreen(id: String, activity: ComponentActivity) {
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         TopBar("Run command", activity::finish) { IconButton(Icons.PLUS, "Add command", { Link.send("run-setup $id") }) }
-        LazyColumn(Modifier.padding(top = 8.dp)) {
-            items(list, key = { it.key }) { c ->
+        Column(Modifier.padding(top = 8.dp).verticalScroll(rememberScrollState())) {
+            for (c in list) key(c.key) {
+                val lifted = dragging == c.key
+                Column(Modifier.zIndex(if (lifted) 1f else 0f).graphicsLayer { translationY = if (lifted) dragY else 0f }
+                    .background(if (lifted) Raised else Color.Transparent)) {
                 Row(
                     Modifier.fillMaxWidth().height(68.dp)
                         .combinedClickable(onClick = { run(c) }, onLongClick = { menu = c.key })
@@ -103,8 +123,29 @@ fun CommandsScreen(id: String, activity: ComponentActivity) {
                             DropdownMenuItem(text = { Text("Delete", color = Fg) }, onClick = { Link.send("run-remove $id ${c.key}"); menu = null })
                         }
                     }
+                    // Drag the handle to move the command; the order is kept on this phone.
+                    Box(
+                        Modifier.size(44.dp).semantics { contentDescription = "Move ${c.name}" }.pointerInput(c.key) {
+                            detectDragGestures(
+                                onDragStart = { dragging = c.key; dragY = 0f },
+                                onDragEnd = { dragging = null; dragY = 0f; saveCommandOrder(activity, id, list) },
+                                onDragCancel = { dragging = null; dragY = 0f },
+                            ) { change, d ->
+                                change.consume()
+                                dragY += d.y
+                                val i = list.indexOfFirst { it.key == c.key }
+                                val to = when { dragY > rowPx / 2 && i < list.lastIndex -> i + 1; dragY < -rowPx / 2 && i > 0 -> i - 1; else -> i }
+                                if (to != i) {
+                                    list = list.toMutableList().apply { add(to, removeAt(i)) }
+                                    dragY -= (to - i) * rowPx
+                                }
+                            }
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) { Glyph(DRAG, Muted, 20.dp) }
                 }
                 HorizontalDivider(color = Line, thickness = 1.dp)
+                }
             }
         }
     }

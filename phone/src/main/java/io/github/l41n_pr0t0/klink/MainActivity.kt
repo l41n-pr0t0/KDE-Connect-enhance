@@ -127,11 +127,18 @@ private fun App() {
     when {
         p != null -> PairScreen(p, onAccept = { Link.send("accept ${p.id}"); pairing = null },
             onReject = { Link.send("reject ${p.id}"); pairing = null })
-        s?.startsWith("settings") == true -> SettingsScreen(s.substringAfter('/', ""), go = { screen = it })
+        // "settings" from home, "settings@<device>" from a device; "/<page>" after either.
+        s?.startsWith("settings") == true -> {
+            val base = s.substringBefore('/')
+            val from = base.substringAfter('@', "")
+            SettingsScreen(s.substringAfter('/', ""), devices.find { it.id == from && it.paired },
+                go = { screen = if (it == null) base else "$base/$it" },
+                exit = { screen = if (from.isEmpty()) null else "device:$from" })
+        }
         s?.startsWith("send:") == true -> devices.find { it.id == s.substringAfter(':') }
             ?.let { SendScreen(devices, onBack = { screen = "device:${it.id}" }) } ?: home()
         s?.startsWith("device:") == true -> devices.find { it.id == s.substringAfter(':') && it.paired }
-            ?.let { DevicePage(it, onBack = home, onSend = { screen = "send:${it.id}" }) }
+            ?.let { DevicePage(it, onBack = home, onSend = { screen = "send:${it.id}" }, onSettings = { screen = "settings@${it.id}" }) }
             ?: run { if (devices.isNotEmpty()) home() }
         else -> HomeScreen(devices, onOpen = { screen = "device:${it.id}" }, onSettings = { screen = "settings" })
     }

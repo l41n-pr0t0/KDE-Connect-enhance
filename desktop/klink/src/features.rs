@@ -13,8 +13,8 @@ pub const FEATURES: &[(&str, &[&str])] = &[
     ("drawing", &["kdeconnect.digitizer"]),
     ("gamepad", &["kdeconnect.klink.gamepad"]),
     ("run-command", &["kdeconnect.runcommand"]),
-    ("media", &["kdeconnect.mpris"]),
-    ("volume", &["kdeconnect.systemvolume"]),
+    // Media's page has the volume too.
+    ("media", &["kdeconnect.mpris", "kdeconnect.systemvolume"]),
     ("sound", &["kdeconnect.klink.sound"]),
     ("mirror", &["kdeconnect.klink.usb"]),
     ("share", &["kdeconnect.share"]),
@@ -25,9 +25,9 @@ pub const FEATURES: &[(&str, &[&str])] = &[
     ("calls", &["kdeconnect.telephony"]),
     ("contacts", &["kdeconnect.contacts"]),
     ("find", &["kdeconnect.findmyphone"]),
-    ("battery", &["kdeconnect.battery"]),
-    ("signal", &["kdeconnect.connectivity_report"]),
-    ("ping", &["kdeconnect.ping"]),
+    // The phone's battery and signal, as the device card shows them. Ping is not here: it is a
+    // Run command button.
+    ("battery", &["kdeconnect.battery", "kdeconnect.connectivity_report"]),
 ];
 
 struct State {

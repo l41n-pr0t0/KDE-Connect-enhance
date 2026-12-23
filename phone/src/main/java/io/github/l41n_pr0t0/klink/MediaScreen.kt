@@ -104,20 +104,31 @@ object MediaScreen {
         Link.send("usb-action $id $action")
     }
 
-    fun soundHere(id: String, on: Boolean) {
+    private val bothState = MutableStateFlow(false)
+    /** The computer plays its sound too, held back [delayMs] to match this phone. */
+    val soundBoth: StateFlow<Boolean> = bothState
+
+    fun soundHere(id: String, on: Boolean, delayMs: Int? = null) {
         if (on && usb.value.mirroring) Link.send("usb-action $id stop")
-        Link.send("sound-here $id ${if (on) "phone" else "stop"}")
+        bothState.value = on && delayMs != null
+        Link.send("sound-here $id ${if (!on) "stop" else if (delayMs != null) "both $delayMs" else "phone"}")
     }
+
+    /** A new stream came while one plays (a switch to or from Both): read on when this one ends. */
+    @Volatile private var again = false
 
     // ---- the computer's sound, played here ---------------------------------------------------
 
     /** Plays raw s16le PCM from the pipe until the computer stops (end of stream). */
     private fun play(rate: Int, channels: Int) {
         val file = pipe ?: return
-        if (soundHereState.value) return
+        if (soundHereState.value) { again = true; return }
         soundHereState.value = true
         Thread({
-            try { FileInputStream(file).use { playStream(DataInputStream(it), rate, channels) } } catch (_: IOException) {}
+            do {
+                again = false
+                try { FileInputStream(file).use { playStream(DataInputStream(it), rate, channels) } } catch (_: IOException) {}
+            } while (again)
             soundHereState.value = false
         }, "SoundHere").start()
     }

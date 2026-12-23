@@ -44,6 +44,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -59,7 +62,7 @@ private class Small(val label: String, val icon: String, val sub: String? = null
 
 /** The device page (ADR-037): name and state, Send files, three big tiles, Run command, small tiles. */
 @Composable
-fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit) {
+fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onSettings: () -> Unit) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     fun open(mode: String) = context.startActivity(
@@ -67,12 +70,13 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit) {
     )
     val usb by MediaScreen.usb.collectAsState()
     val here by MediaScreen.soundHere.collectAsState()
+    val both by MediaScreen.soundBoth.collectAsState()
+    val sending by PhoneSoundService.sending.collectAsState()
+    var soundMenu by remember { mutableStateOf(false) }
     val players by MediaScreen.players.collectAsState()
     val commands by Control.commands.collectAsState()
     LaunchedEffect(d.id, d.reachable) { if (d.reachable) Link.send("commands ${d.id}") }
     LaunchedEffect(d.id) { Link.send("features ${d.id}") }
-    var plugins by rememberSaveable { mutableStateOf(false) }
-    if (plugins) return FeaturesPage(d) { plugins = false }
     val offAll by Features.off.collectAsState()
     val off = offAll[d.id].orEmpty()
     val missingAll by Features.missing.collectAsState()
@@ -89,9 +93,13 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit) {
             if (usb.usb) add(Small("Mirror", Icons.MIRROR) { MediaScreen.usbAction(d.id, "mirror") })
             if (usb.wifi) add(Small("Mirror", Icons.MIRROR, "Over Wi-Fi") { MediaScreen.usbAction(d.id, "wifi") })
             if (usb.usb) add(Small("Camera", Icons.CAMERA) { MediaScreen.usbAction(d.id, "camera") })
-            if (usb.usb || usb.wifi) add(Small("Sound", Icons.SPEAKER, "On computer") { MediaScreen.usbAction(d.id, "audio") })
         }
-        if (has("sound")) add(Small("Sound", Icons.PHONE_SOUND, if (here) "Playing here" else "On phone") { MediaScreen.soundHere(d.id, !here) })
+        if (has("sound")) add(Small("Sound", Icons.PHONE_SOUND, when {
+            sending == d.id -> "On computer"
+            here && both -> "Both"
+            here -> "On phone"
+            else -> "Off"
+        }) { soundMenu = true })
         if (has("find")) add(Small("Ring computer", Icons.BELL) { Link.send("find ${d.id}") })
         val playing = players.values.firstOrNull { it.device == d.id && it.playing }
         if (has("media")) add(Small("Media", Icons.MUSIC, playing?.title?.ifBlank { null } ?: "Nothing playing") {
@@ -101,11 +109,24 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit) {
         if (has("remote-input")) add(Small("TV remote", Icons.TV) { open("tv") })
     }
 
+    // This phone's sound needs Android's consent each time; asked from here, which outlives the menu.
+    val capture = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val data = r.data
+        if (r.resultCode == android.app.Activity.RESULT_OK && data != null) PhoneSoundService.start(context, d.id, r.resultCode, data)
+    }
+    fun askCapture() = capture.launch(context.getSystemService(android.media.projection.MediaProjectionManager::class.java).createScreenCaptureIntent())
+    val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) askCapture() }
+    if (soundMenu) SoundMenu(d.id, here, both, sending == d.id, onPhoneSound = {
+        if (android.os.Build.VERSION.SDK_INT < 29) Toast.makeText(context, "Needs Android 10", Toast.LENGTH_SHORT).show()
+        else if (context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) askCapture()
+        else mic.launch(android.Manifest.permission.RECORD_AUDIO)
+    }) { soundMenu = false }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             IconButton(Icons.BACK, "All devices", onBack)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(Icons.GEAR, "Plugins", { plugins = true })
+                IconButton(Icons.GEAR, "Settings", onSettings)
                 DeviceMenu(d, onUnpair = onBack)
             }
         }
@@ -144,7 +165,7 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit) {
                         }
                     }
                 }
-                if (has("run-command")) RunCard(d, commands[d.id].orEmpty(), onAll = { open("commands") })
+                if (has("run-command")) RunCard(d, orderedCommands(context, d.id, commands[d.id].orEmpty()), onAll = { open("commands") })
                 for (row in small.chunked(if (wide) 4 else 2)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         for (t in row) SmallTile(t, on || !t.needsLink, Modifier.weight(1f))
@@ -369,4 +390,51 @@ internal fun Bar(fraction: Float, modifier: Modifier, height: Dp = 4.dp) {
     Box(modifier.height(height).clip(RoundedCornerShape(height / 2)).background(Raised)) {
         Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(height).background(Accent))
     }
+}
+
+/** Where sound plays: off, the computer's on this phone, this phone's on the computer, or the
+ *  computer's on both, the computer held back to play in time with the phone. */
+@Composable
+private fun SoundMenu(id: String, here: Boolean, both: Boolean, sending: Boolean, onPhoneSound: () -> Unit, onDone: () -> Unit) {
+    val context = LocalContext.current
+    var delay by remember { mutableIntStateOf(Opt.int(id, "sound_delay", 250)) }
+    val current = when { sending -> 2; here && both -> 3; here -> 1; else -> 0 }
+    fun pick(i: Int) {
+        if (i != 2) PhoneSoundService.stop(context)
+        when (i) {
+            0 -> if (here) MediaScreen.soundHere(id, false)
+            1 -> MediaScreen.soundHere(id, true)
+            2 -> {
+                if (here) MediaScreen.soundHere(id, false)
+                onPhoneSound()
+            }
+            3 -> MediaScreen.soundHere(id, true, delay)
+        }
+        if (i != 3) onDone()
+    }
+    AlertDialog(
+        onDismissRequest = onDone,
+        containerColor = Raised,
+        title = { Text("Sound", color = Fg) },
+        text = {
+            Column {
+                listOf("Off", "Computer → phone", "Phone → computer", "Both, in sync").forEachIndexed { i, label ->
+                    Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(12.dp)).clickable { pick(i) }.padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, color = Fg, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                        if (i == current) Glyph(Icons.CHECK, Accent, 20.dp)
+                    }
+                }
+                if (current == 3) {
+                    Text("Computer delay  $delay ms", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp, top = 8.dp))
+                    androidx.compose.material3.Slider(
+                        value = delay.toFloat(), onValueChange = { delay = (it / 10).toInt() * 10 }, valueRange = 0f..800f,
+                        onValueChangeFinished = { Opt.put(id, "sound_delay", delay); MediaScreen.soundHere(id, true, delay) },
+                        colors = androidx.compose.material3.SliderDefaults.colors(thumbColor = Accent, activeTrackColor = Accent),
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onDone) { Text("Done", color = Accent) } },
+    )
 }

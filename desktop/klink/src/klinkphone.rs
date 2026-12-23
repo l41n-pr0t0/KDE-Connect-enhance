@@ -104,11 +104,32 @@ impl Plugin for PhoneSide {
                 &["mirror", "camera", "audio", "wifi", "stop", "state"],
                 "usage: usb-action <device> mirror|camera|audio|wifi|stop|state",
             )),
+            "sound-here" if action.starts_with("both") => {
+                // Both: the computer keeps playing too, `ms` behind to match this phone.
+                let ms = action.trim_start_matches("both").trim().parse::<i64>().unwrap_or(250);
+                let mut np = request(SOUND_REQUEST, "phone");
+                np.set_boolean("both", true);
+                np.set_long("delay", ms);
+                Some(Ok((Target::Device(device.into()), Out::send(np))))
+            }
             "sound-here" => Some(send(
                 SOUND_REQUEST,
                 &["phone", "stop", "state"],
-                "usage: sound-here <device> phone|stop|state",
+                "usage: sound-here <device> phone|both [ms]|stop|state",
             )),
+            // This phone's own sound to the computer: the app writes PCM into the pipe.
+            "sound-send" => {
+                let (pipe, format) = word(action);
+                let mut f = format.split_whitespace().filter_map(|v| v.parse::<i64>().ok());
+                if device.is_empty() || pipe.is_empty() {
+                    return Some(Err("usage: sound-send <device> <named pipe> [rate] [channels]".into()));
+                }
+                let mut np = NetworkPacket::new(SOUND);
+                np.set_boolean("playing", true);
+                np.set_long("rate", f.next().unwrap_or(48000));
+                np.set_long("channels", f.next().unwrap_or(2));
+                Some(Ok((Target::Device(device.into()), Out { files: vec![(np, PathBuf::from(pipe))], ..Out::default() })))
+            }
             "sound-pipe" => {
                 let path = rest.trim();
                 if path.is_empty() {
@@ -123,7 +144,8 @@ impl Plugin for PhoneSide {
     fn usage(&self) -> &'static [&'static str] {
         &[
             "usb-action <device> mirror|camera|audio|wifi|stop|state   (asks the computer)",
-            "sound-here <device> phone|stop|state   (the computer's sound on this phone)",
+            "sound-here <device> phone|both [ms]|stop|state   (the computer's sound on this phone; both: there too)",
+            "sound-send <device> <named pipe> [rate] [channels]   (this phone's sound on the computer)",
             "sound-pipe <named pipe>   (where that sound is written)",
         ]
     }

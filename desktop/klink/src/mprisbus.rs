@@ -312,10 +312,13 @@ impl Watcher {
             Err(_) => String::new(),
         };
         let suffix = bus.trim_start_matches(MPRIS_PREFIX);
-        let mut name = if identity.is_empty() { suffix.to_string() } else { identity };
-        // Android keys players by app name; two instances of one app get the bus name too.
-        if self.players.values().any(|p| p.name == name) {
-            name = format!("{name} ({suffix})");
+        let base = friendly_name(&identity, suffix);
+        // Android keys players by app name: a second instance of one app is "Firefox (2)".
+        let mut name = base.clone();
+        let mut n = 1;
+        while self.players.values().any(|p| p.name == name) {
+            n += 1;
+            name = format!("{base} ({n})");
         }
         let props = self.get_all(bus, PLAYER_IFACE).await.unwrap_or_default();
         self.players.insert(bus.to_string(), Player { unique, name, props });
@@ -508,6 +511,24 @@ pub fn snapshot(name: &str, props: &HashMap<String, OwnedValue>) -> Snapshot {
     }
 }
 
+/// A player's name as people know it: "Firefox", not "Mozilla org.mozilla.firefox" or
+/// "firefox.instance_1_295".
+pub fn friendly_name(identity: &str, bus_suffix: &str) -> String {
+    let cap = |w: &str| {
+        let mut c = w.chars();
+        c.next().map_or_else(String::new, |f| f.to_uppercase().chain(c).collect())
+    };
+    let identity = identity.trim();
+    // An app id (reverse DNS) in the identity: its last part is the app.
+    if let Some(id) = identity.split_whitespace().find(|w| w.matches('.').count() >= 2) {
+        return cap(id.rsplit('.').next().unwrap_or(id));
+    }
+    if !identity.is_empty() {
+        return identity.to_string();
+    }
+    cap(bus_suffix.split(".instance").next().unwrap_or(bus_suffix))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -517,6 +538,10 @@ mod tests {
         assert!(is_local_player("org.mpris.MediaPlayer2.vlc"));
         assert!(!is_local_player("org.mpris.MediaPlayer2.kdeconnect.mpris_7d23_Phone_calls"));
         assert!(!is_local_player("org.mpris.MediaPlayer2.playerctld"), "a mirror of the others");
+        assert_eq!(friendly_name("Mozilla org.mozilla.firefox", "firefox.instance_1_295"), "Firefox");
+        assert_eq!(friendly_name("", "chromium.instance1234"), "Chromium");
+        assert_eq!(friendly_name("Spotify", "spotify"), "Spotify");
+        assert_eq!(friendly_name("mpv Media Player", "mpv"), "mpv Media Player");
         assert!(!is_local_player("org.freedesktop.Notifications"));
     }
     use zbus::zvariant::{Array, Dict, Signature};

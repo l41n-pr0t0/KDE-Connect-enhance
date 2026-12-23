@@ -35,6 +35,16 @@ object Control {
     fun stop() {}
 }
 
+/** [list] in the order the user dragged it to on this phone; new commands go last. */
+fun orderedCommands(context: Context, id: String, list: List<RunCommand>): List<RunCommand> {
+    val saved = context.getSharedPreferences("run-order", Context.MODE_PRIVATE).getString(id, null)
+        ?.let { runCatching { JSONArray(it).let { a -> (0 until a.length()).map(a::getString) } }.getOrNull() }.orEmpty()
+    return list.sortedBy { c -> saved.indexOf(c.key).let { if (it < 0) Int.MAX_VALUE else it } }
+}
+
+fun saveCommandOrder(context: Context, id: String, list: List<RunCommand>) =
+    context.getSharedPreferences("run-order", Context.MODE_PRIVATE).edit().putString(id, JSONArray(list.map { it.key }).toString()).apply()
+
 /** One of the computer's commands. [biometric]: the computer asks for a fingerprint or PIN first. */
 data class RunCommand(val key: String, val name: String, val command: String, val biometric: Boolean)
 

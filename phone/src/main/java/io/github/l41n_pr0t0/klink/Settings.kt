@@ -62,6 +62,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
+import androidx.compose.ui.draw.alpha
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.key
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -74,16 +84,21 @@ import org.json.JSONObject
 
 private const val REPO = "https://github.com/l41n-pr0t0/Knit"
 
-/** Settings and its pages ("", "name", "ip", "about"); [go] moves between them, null for home. */
+/**
+ * Settings and its pages ("", "name", "ip", "about", "plugins"): one screen from home and from a
+ * device. Opened from a device ([device]), its Plugins are open; from home they are greyed.
+ * [go] moves between pages (null for the main one); [exit] goes back where Settings came from.
+ */
 @Composable
-fun SettingsScreen(page: String, go: (String?) -> Unit) {
-    val back = { go(if (page.isEmpty()) null else "settings") }
+fun SettingsScreen(page: String, device: Device?, go: (String?) -> Unit, exit: () -> Unit) {
+    val back = { if (page.isEmpty()) exit() else go(null) }
     BackHandler(onBack = back)
     when (page) {
         "name" -> NamePage(back)
         "ip" -> AddressPage(back)
         "about" -> AboutPage(back)
-        else -> MainSettings(back, open = { go("settings/$it") })
+        "plugins" -> device?.let { FeaturesPage(it, back) } ?: back()
+        else -> MainSettings(back, device, open = { go(it) })
     }
 }
 
@@ -116,10 +131,11 @@ private fun Section(text: String) = Text(text, color = Muted, fontFamily = FontF
 
 /** A flat row: name on the left, value on the right. */
 @Composable
-private fun SettingRow(name: String, value: String? = null, mono: Boolean = false, onClick: (() -> Unit)?) {
+private fun SettingRow(name: String, value: String? = null, mono: Boolean = false, enabled: Boolean = true, onClick: (() -> Unit)?) {
     HorizontalDivider(color = Line, thickness = 1.dp)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(horizontal = 20.dp),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).alpha(if (enabled) 1f else 0.38f)
+            .let { if (onClick != null && enabled) it.clickable(onClick = onClick) else it }.padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(name, color = Fg, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
@@ -129,7 +145,7 @@ private fun SettingRow(name: String, value: String? = null, mono: Boolean = fals
 }
 
 @Composable
-private fun MainSettings(onBack: () -> Unit, open: (String) -> Unit) {
+private fun MainSettings(onBack: () -> Unit, device: Device?, open: (String) -> Unit) {
     val context = LocalContext.current
     var confirm by remember { mutableStateOf<AppIcon?>(null) }
     var picker by remember { mutableStateOf(false) }
@@ -187,6 +203,13 @@ private fun MainSettings(onBack: () -> Unit, open: (String) -> Unit) {
 
         Section("CONNECTIONS")
         SettingRow("Add device by IP") { open("ip") }
+
+        Section("PLUGINS")
+        val offAll by Features.off.collectAsState()
+        val missingAll by Features.missing.collectAsState()
+        val on = device?.let { d -> Features.all.count { it.first !in offAll[d.id].orEmpty() && it.first !in missingAll[d.id].orEmpty() } }
+        // Plugins belong to one computer: open a device for them.
+        SettingRow("Plugins", on?.let { "$it on" }, enabled = device != null) { open("plugins") }
 
         Section("HELP")
         SettingRow("Export logs") { exportLogs(context) }
@@ -329,7 +352,19 @@ private fun AddressPage(onBack: () -> Unit) {
         Link.send("connect $host")
         saved = saved + host; Addresses.save(context, saved); host = ""
     }
-    fun remove(a: String) { saved = saved - a; Addresses.save(context, saved) }
+    val snack = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    // Deleted, with Undo for a few seconds.
+    fun remove(a: String) {
+        saved = saved - a; Addresses.save(context, saved)
+        scope.launch {
+            snack.currentSnackbarData?.dismiss()
+            if (snack.showSnackbar("Deleted $a", "Undo", duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) {
+                saved = saved + a; Addresses.save(context, saved); Link.send("connect $a")
+            }
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
     Page("Add device by IP", onBack) {
         // One slim field; the arrow (or the keyboard's Go) adds it.
         Row(
@@ -352,13 +387,17 @@ private fun AddressPage(onBack: () -> Unit) {
             HorizontalDivider(color = Line, thickness = 1.dp)
         }
     }
+    SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).padding(16.dp)) {
+        Snackbar(it, containerColor = Raised, contentColor = Fg, actionColor = Accent)
+    }
+    }
 }
 
-/** Swipe either way to delete, as in Gmail; or hold to show Delete. */
+/** Swipe either way to delete, as in Gmail; or hold for Android's menu with Delete. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SavedAddress(address: String, onDelete: () -> Unit) {
-    var holding by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
     val swipe = rememberSwipeToDismissBoxState(confirmValueChange = { if (it != SwipeToDismissBoxValue.Settled) onDelete(); true })
     HorizontalDivider(color = Line, thickness = 1.dp)
     SwipeToDismissBox(
@@ -371,13 +410,16 @@ private fun SavedAddress(address: String, onDelete: () -> Unit) {
         },
     ) {
         Row(
-            Modifier.fillMaxWidth().height(56.dp).background(Bg).combinedClickable(onClick = { holding = false }, onLongClick = { holding = true })
+            Modifier.fillMaxWidth().height(56.dp).background(Bg).combinedClickable(onClick = {}, onLongClick = { menu = true })
                 .padding(start = 20.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(address, color = Fg, fontSize = 15.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
-            if (holding) Text("Delete", color = Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onDelete).padding(horizontal = 12.dp, vertical = 8.dp))
+            Box {
+                DropdownMenu(menu, { menu = false }, containerColor = Raised) {
+                    DropdownMenuItem({ Text("Delete", color = Fg) }, { menu = false; onDelete() })
+                }
+            }
         }
     }
 }

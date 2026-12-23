@@ -27,6 +27,7 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
 
     <application
@@ -176,6 +177,11 @@
             android:name=".KlinkService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+        <!-- This phone's sound on the computer (Android 10+ playback capture). -->
+        <service
+            android:name=".PhoneSoundService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
         <!-- Export logs shares the log file from the cache. -->
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -55,7 +55,6 @@ object Features {
         Triple("gamepad", "Gamepad", "M6 8h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5 2l-2-2H9l-2 2a3 3 0 0 1-5-2v-1a4 4 0 0 1 4-4zM7 10v4M5 12h4"),
         Triple("run-command", "Run command", "M4 5h16v14H4zM7 9l3 3-3 3M12 15h5"),
         Triple("media", "Media", "M8 5v14l11-7z"),
-        Triple("volume", "Volume", "M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6"),
         Triple("sound", "Sound", Icons.SPEAKER),
         Triple("mirror", "Mirror", Icons.MIRROR),
         Triple("share", "Share", "M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"),
@@ -64,9 +63,7 @@ object Features {
         Triple("calls", "Calls", "M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"),
         Triple("contacts", "Contacts", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"),
         Triple("find", "Find my phone", "M8 3h8v18H8zM11 18h2M4 9v6M20 9v6"),
-        Triple("battery", "Battery", "M3 8h15v8H3zM21 11v2M6 11h6v2H6z"),
-        Triple("signal", "Signal", "M4 20v-3M9 20v-7M14 20V9M19 20V4"),
-        Triple("ping", "Ping", "M2 12h4l3-7 6 14 3-7h4"),
+        Triple("battery", "Phone status", "M3 8h15v8H3zM21 11v2M6 11h6v2H6z"),
     )
 
     private val offState = MutableStateFlow<Map<String, Set<String>>>(emptyMap())

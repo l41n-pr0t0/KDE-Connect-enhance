@@ -4,7 +4,11 @@
 //! paired TLS payload socket. Stopping restores the old default and removes the sink, which moves
 //! the streams back. When the phone goes (its app closed, the link lost) the payload ends, parec
 //! gets a broken pipe and exits, and the sound comes back here by itself. Needs PipeWire (with pipewire-pulse): PulseAudio alone is refused, untested.
-//! The other direction (the phone's sound here) is scrcpy, in mirror.rs.
+//! "Both" keeps the sound here as well, through a loopback from the Phone sink delayed by the
+//! phone's buffering, so the two play together.
+//! The other direction: a Knit phone sends its own sound (Android playback capture) the same way,
+//! a `kdeconnect.klink.sound` packet with the PCM as payload; it plays here through `pacat`.
+//! (Over USB, scrcpy can do it too, in mirror.rs.)
 
 use std::os::fd::AsRawFd;
 use std::process::{Child, Command, Stdio};
@@ -33,6 +37,8 @@ struct Stream {
     device: String,
     parec: Arc<Mutex<Child>>,
     module: String,
+    /// The delayed copy kept here in "both" mode.
+    loopback: Option<String>,
     old_default: String,
     /// Streams moved to the phone, with the sink each was on: put back exactly, since a
     /// filter's own output (an equalizer, say) would otherwise land on the filter's input.
@@ -123,8 +129,43 @@ pub fn state_packet(playing: bool, error: Option<&str>) -> NetworkPacket {
     np
 }
 
+/// Where the phone's sound comes in: a named pipe `pacat` plays from.
+fn phone_pipe(device: &str) -> std::path::PathBuf {
+    std::env::var_os("XDG_RUNTIME_DIR")
+        .map_or_else(std::env::temp_dir, Into::into)
+        .join(format!("knit-sound-{}.pcm", device.chars().filter(char::is_ascii_alphanumeric).collect::<String>()))
+}
+
+/// Plays the phone's PCM stream (`np` gives the format) from a fresh named pipe; returns the pipe.
+fn play_phone(device: &str, np: &NetworkPacket) -> Result<std::path::PathBuf, String> {
+    let pipe = phone_pipe(device);
+    let _ = std::fs::remove_file(&pipe);
+    let made = Command::new("mkfifo").arg("-m").arg("600").arg(&pipe).status().map_err(|e| format!("mkfifo: {e}"))?;
+    if !made.success() {
+        return Err("mkfifo failed".into());
+    }
+    Command::new("pacat")
+        .args([
+            "--playback",
+            "--raw",
+            "--format=s16le",
+            &format!("--rate={}", np.get_long("rate", RATE)),
+            &format!("--channels={}", np.get_long("channels", CHANNELS)),
+            "--latency-msec=60",
+            "--client-name=Knit",
+            "--stream-name=Phone",
+        ])
+        .arg(&pipe)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("pacat: {e} (install pulseaudio-utils)"))?;
+    Ok(pipe)
+}
+
 impl Sound {
-    fn start(&mut self, device: &str) -> Result<Out, String> {
+    fn start(&mut self, device: &str, both: Option<u32>) -> Result<Out, String> {
         // Checked first: otherwise this computer's sound would go to a sink nobody hears.
         if !self.paired.iter().any(|p| p.id == device && p.address.is_some()) {
             return Err("the phone is not connected over Wi-Fi".into());
@@ -181,6 +222,17 @@ impl Sound {
         let path = format!("/proc/self/fd/{}", stdout.as_raw_fd()).into();
         self.streams += 1;
         let id = self.streams;
+        // Both: the sound stays here too, held back by the phone's delay.
+        let loopback = both.and_then(|ms| {
+            pactl(&[
+                "load-module",
+                "module-loopback",
+                &format!("source={SINK}.monitor"),
+                &format!("sink={old_default}"),
+                &format!("latency_msec={}", ms.clamp(1, 2000)),
+            ])
+            .ok()
+        });
         let parec = Arc::new(Mutex::new(parec));
         let (watched, local) = (parec.clone(), self.local.clone());
         std::thread::spawn(move || {
@@ -195,7 +247,7 @@ impl Sound {
                 l.send(Ended(id));
             }
         });
-        self.stream = Some(Stream { id, device: device.to_string(), parec, module, old_default, moved });
+        self.stream = Some(Stream { id, device: device.to_string(), parec, module, loopback, old_default, moved });
         Ok(Out { files: vec![(state_packet(true, None), path)], ..Out::default() })
     }
 
@@ -205,6 +257,9 @@ impl Sound {
         if let Ok(mut p) = s.parec.lock() {
             let _ = p.kill();
             let _ = p.wait();
+        }
+        if let Some(l) = &s.loopback {
+            let _ = pactl(&["unload-module", l]);
         }
         for (id, sink) in &s.moved {
             let _ = pactl(&["move-sink-input", id, sink]);
@@ -227,7 +282,20 @@ impl Drop for Sound {
 
 impl Plugin for Sound {
     fn incoming(&self) -> &'static [&'static str] {
-        &[SOUND_REQUEST]
+        // On a phone, the computer's sound is klinkphone's to play.
+        if cfg!(target_os = "android") { &[SOUND_REQUEST] } else { &[SOUND_REQUEST, SOUND] }
+    }
+    fn payload_to(&mut self, device: &str, np: &NetworkPacket) -> Option<(std::path::PathBuf, String)> {
+        if np.r#type != SOUND || !np.get_boolean("playing", false) {
+            return None;
+        }
+        match play_phone(device, np) {
+            Ok(pipe) => Some((pipe, format!("sound-from-phone-ended {device}"))),
+            Err(e) => {
+                eprintln!("phone sound: {e}");
+                None
+            }
+        }
     }
     fn outgoing(&self) -> &'static [&'static str] {
         &[SOUND]
@@ -255,8 +323,14 @@ impl Plugin for Sound {
         }
     }
     fn packet(&mut self, device: &str, np: &NetworkPacket) -> Out {
+        if np.r#type == SOUND {
+            return Out::event(format!("sound-from-phone {device} playing={}", np.get_boolean("playing", false)));
+        }
         match np.get_string("action", "").as_str() {
-            "phone" => self.start(device).unwrap_or_else(|e| Out::send(state_packet(false, Some(&e)))),
+            "phone" => {
+                let both = np.get_boolean("both", false).then(|| np.get_long("delay", 250) as u32);
+                self.start(device, both).unwrap_or_else(|e| Out::send(state_packet(false, Some(&e))))
+            }
             "stop" => {
                 self.stop();
                 Out::send(state_packet(false, None))
@@ -271,7 +345,7 @@ impl Plugin for Sound {
                     Ok(d) => d,
                     Err(e) => return Some(Err(format!("{e} (usage: sound-phone <device>)"))),
                 };
-                Some(self.start(&device).map(|out| (Target::Device(device), out)))
+                Some(self.start(&device, None).map(|out| (Target::Device(device), out)))
             }
             "sound-stop" => Some(match self.stop() {
                 Some(d) => Ok((Target::Device(d), Out::send(state_packet(false, None)))),
