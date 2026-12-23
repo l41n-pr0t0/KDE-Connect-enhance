@@ -219,6 +219,7 @@ say "installed $BIN/klink, $BIN/klink-relay and $BIN/knit"
 SHARE=${XDG_DATA_HOME:-$HOME/.local/share}
 APP=$SHARE/applications/io.github.l41n_pr0t0.klink.desktop
 install -Dm644 "$FILES/klink.svg" "$SHARE/icons/hicolor/scalable/apps/klink.svg"
+mkdir -p "$SHARE/applications"
 if [ -x "$BIN/knit" ]; then
     # The full path: some desktops start apps without ~/.local/bin on PATH.
     sed "s|^Exec=knit$|Exec=$BIN/knit|" "$FILES/io.github.l41n_pr0t0.klink.desktop" >"$APP"
