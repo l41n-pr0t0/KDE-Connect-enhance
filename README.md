@@ -174,7 +174,7 @@ irm https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/install.ps1 | iex
 
 It installs Knit into `%LOCALAPPDATA%\Programs\Knit` with [scrcpy](https://github.com/Genymobile/scrcpy) for mirroring, adds Knit to the Start menu, starts it at sign-in, and asks once for permission to open ports 1714-1764 in the firewall. Run it again to update. To remove: `irm https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/uninstall.ps1 | iex`
 
-What works on Windows: pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command (Lock, no Unlock), remote input, the TV remote, presentation (slides, no laser dot), media keys (play, pause, next, previous) and mirroring. Drawing, track titles and volume, sound, browsing the phone's files and the gamepad are Linux only for now. Not yet tested on a real Windows PC: please [open an issue](https://github.com/l41n-pr0t0/Knit/issues) if something fails.
+What works on Windows: pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command (Lock, no Unlock), remote input, the TV remote, presentation (slides, no laser dot), media keys (play, pause, next, previous) and mirroring. Drawing, track titles and volume, sound, browsing the phone's files, the gamepad, Bluetooth and the tray icon are Linux only for now (open Knit from the Start menu). Not yet tested on a real Windows PC: please [open an issue](https://github.com/l41n-pr0t0/Knit/issues) if something fails.
 
 Build it yourself: `sh scripts/build-windows.sh` (on Linux, with MinGW) makes `dist/knit-x86_64-windows.zip`.
 </details>
