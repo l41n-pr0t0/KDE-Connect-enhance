@@ -292,7 +292,8 @@ private fun PresentScreen(id: String, onBack: () -> Unit) {
     val context = LocalContext.current
     val laser = remember { Laser(context, id) }
     DisposableEffect(Unit) { onDispose { laser.stop() } }
-    var running by rememberSaveable { mutableStateOf(true) }
+    // The talk starts when the user says so, not when the screen opens.
+    var running by rememberSaveable { mutableStateOf(false) }
     var seconds by rememberSaveable { mutableLongStateOf(0L) }
     LaunchedEffect(running) { while (running) { delay(1000); seconds++ } }
 
@@ -301,10 +302,10 @@ private fun PresentScreen(id: String, onBack: () -> Unit) {
         Text(String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60), color = Fg, fontFamily = FontFamily.Monospace,
             fontSize = 40.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1).sp)
         Spacer(Modifier.size(12.dp))
-        Text(if (running) "Pause" else "Resume", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+        Text(if (running) "Pause" else if (seconds == 0L) "Start" else "Resume", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { running = !running }.padding(8.dp))
         Text("Reset", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { seconds = 0 }.padding(8.dp))
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { seconds = 0; running = false }.padding(8.dp))
     }
 
     @Composable
@@ -323,7 +324,8 @@ private fun PresentScreen(id: String, onBack: () -> Unit) {
         Column(
             Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(24.dp)).background(Accent.copy(alpha = 0.08f))
                 .border(1.5.dp, Accent, RoundedCornerShape(24.dp)).semantics { contentDescription = "Hold to point" }
-                .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(); laser.start(); waitForUp(); laser.stop() } },
+                // finally: a cancelled gesture (finger slid off, screen left) still stops the laser.
+                .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(); laser.start(); try { waitForUp() } finally { laser.stop() } } },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
         ) {
@@ -371,6 +373,8 @@ private class Laser(context: Context, private val id: String) : SensorEventListe
     }
 
     override fun onSensorChanged(e: SensorEvent) {
+        // A reading delivered after stop() would show the pointer again on the computer.
+        if (!on) return
         if (last != 0L) {
             val dt = (e.timestamp - last) / 1e9f
             // Turning left/right (z) and tilting up/down (x), as fractions of the screen; 0.6 rad crosses it.
