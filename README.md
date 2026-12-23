@@ -74,19 +74,19 @@ KDE Connect is the mature choice, on more platforms and in the app stores. Knit 
 
 | | Knit | KDE Connect |
 |---|---|---|
-| Drawing | **A board: shapes, text, pages, backgrounds, undo, and the computer's screen under your finger** | Drawing tablet |
-| Phone as a gamepad | **Yes** | No |
-| Sound between phone and computer | **Either way, or both in sync** | No |
-| Phone screen and camera on the computer | **Yes, with scrcpy** | No |
-| Run commands | **Fingerprint for Lock and Unlock; drag to reorder** | Yes |
-| Without shared Wi-Fi | **Your own relay** | Same network or a VPN |
-| Look | **Themes, accent colours, app icons** | Light, dark or system |
-| Files, clipboard, calls, media, remote input, presentation, the phone's files | Yes | Yes |
-| Texts (SMS) and notifications on the computer | Not yet | **Yes** |
-| Phone as a second monitor | Not yet | **Virtual monitor plugin** |
-| Computer | Linux; Windows in progress | **Linux, Windows, macOS** |
-| Phone | Android | **Android, iPhone, SailfishOS, Plasma Mobile** |
-| Get the phone app from | GitHub | **Google Play, F-Droid, App Store** |
+| Drawing | **Full board** | Tablet |
+| Gamepad | **Yes** | No |
+| Sound | **Either way, in sync** | No |
+| Mirroring, webcam | **Yes (scrcpy)** | No |
+| Run commands | **Fingerprint, reorder** | Yes |
+| No shared Wi-Fi | **Own relay** | VPN |
+| Look | **Themes, app icons** | Light, dark |
+| Files, clipboard, media, remote input and more | Yes | Yes |
+| SMS, notifications | Not yet | **Yes** |
+| Second monitor | Not yet | **Yes** |
+| Computer | Linux (Windows soon) | **Linux, Windows, macOS** |
+| Phone | Android | **Android, iPhone, more** |
+| Phone app from | GitHub | **Play, F-Droid, App Store** |
 
 **Pairing Knit with the KDE Connect app:** the keys will not match, because Knit shows six digits and KDE Connect shows letters and numbers. You can't use them to check that you are pairing with the right device, so use Knit on both sides.
 
@@ -241,14 +241,13 @@ To check that the APK is ours, run `apksigner verify --print-certs` on it. The c
 ```
 
 <a id="mirroring"></a>
-<details>
-<summary><b>Mirroring</b>: one-time setup on the phone</summary>
 
-1. Settings › About phone › Software information: tap **Build number** seven times to turn on Developer options.
-2. Settings › Developer options: turn on **USB debugging**.
-3. Plug the phone into the computer and accept **Allow USB debugging**.
-4. In Knit, tap **Mirror**, or **Wi-Fi mirror** to keep going without the cable.
-</details>
+> [!IMPORTANT]
+> **Mirroring and the camera need a one-time setup on the phone:**
+> 1. Settings › About phone › Software information: tap **Build number** seven times to turn on Developer options.
+> 2. Settings › Developer options: turn on **USB debugging**.
+> 3. Plug the phone into the computer and accept **Allow USB debugging**.
+> 4. In Knit, tap **Mirror**, or **Wi-Fi mirror** to keep going without the cable.
 
 ### 3. Use it
 
