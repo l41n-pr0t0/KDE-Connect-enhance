@@ -23,7 +23,8 @@ Knit is heavily inspired by [KDE Connect](https://kdeconnect.kde.org/) and speak
 ---
 
 <p align="center">
-<img src="docs/demo.gif" width="800" alt="Drawing on the phone's board (left) appears live on the computer's screen (right): wires, a portrait with a bob haircut, and the words present day, present time and let's all love knit">
+<img src="docs/demo.gif" width="720" alt="Drawing on the phone's board (left) appears live on the computer's screen (right): wires, a portrait with a bob haircut, and the words present day, present time and let's all love knit">
+<br><sub>Drawn on the phone (left), live on the computer (right).</sub>
 </p>
 
 <p align="center">
@@ -73,13 +74,16 @@ KDE Connect is the mature choice, on more platforms and in the app stores. Knit 
 
 | | Knit | KDE Connect |
 |---|---|---|
-| Files, clipboard, calls, media, remote input, presentation, run commands, the phone's files | Yes | Yes |
-| Texts (SMS) and phone notifications on the computer | Not yet | **Yes** |
-| Phone as a second monitor | Not yet | **Virtual monitor plugin** |
-| Drawing | **Board with shapes, text, pages and the computer's screen** | Drawing tablet |
+| Drawing | **A board: shapes, text, pages, backgrounds, undo, and the computer's screen under your finger** | Drawing tablet |
 | Phone as a gamepad | **Yes** | No |
-| Sound between phone and computer | **Yes** | No |
+| Sound between phone and computer | **Either way, or both in sync** | No |
 | Phone screen and camera on the computer | **Yes, with scrcpy** | No |
+| Run commands | **Fingerprint for Lock and Unlock; drag to reorder** | Yes |
+| Without shared Wi-Fi | **Your own relay** | Same network or a VPN |
+| Look | **Themes, accent colours, app icons** | Light, dark or system |
+| Files, clipboard, calls, media, remote input, presentation, the phone's files | Yes | Yes |
+| Texts (SMS) and notifications on the computer | Not yet | **Yes** |
+| Phone as a second monitor | Not yet | **Virtual monitor plugin** |
 | Computer | Linux; Windows in progress | **Linux, Windows, macOS** |
 | Phone | Android | **Android, iPhone, SailfishOS, Plasma Mobile** |
 | Get the phone app from | GitHub | **Google Play, F-Droid, App Store** |
