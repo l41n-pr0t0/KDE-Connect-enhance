@@ -37,6 +37,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +62,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
+import androidx.compose.runtime.key
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import org.json.JSONObject
 
 private const val REPO = "https://github.com/l41n-pr0t0/Knit"
@@ -75,6 +85,18 @@ fun SettingsScreen(page: String, go: (String?) -> Unit) {
         "about" -> AboutPage(back)
         else -> MainSettings(back, open = { go("settings/$it") })
     }
+}
+
+/** This app's log, shared as a text file (for bug reports). */
+private fun exportLogs(context: Context) {
+    val file = File(context.cacheDir, "outgoing/knit-log.txt").apply { parentFile?.mkdirs() }
+    runCatching {
+        val p = ProcessBuilder("logcat", "-d", "-v", "time", "--pid=${android.os.Process.myPid()}").redirectErrorStream(true).start()
+        file.writeBytes(p.inputStream.readBytes())
+    }
+    val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Export logs"))
 }
 
 @Composable
@@ -167,6 +189,7 @@ private fun MainSettings(onBack: () -> Unit, open: (String) -> Unit) {
         SettingRow("Add device by IP") { open("ip") }
 
         Section("HELP")
+        SettingRow("Export logs") { exportLogs(context) }
         SettingRow("About", "0.1.0", mono = true) { open("about") }
         HorizontalDivider(color = Line, thickness = 1.dp)
     }
@@ -301,25 +324,60 @@ private fun AddressPage(onBack: () -> Unit) {
     val context = LocalContext.current
     var host by remember { mutableStateOf("") }
     var saved by remember { mutableStateOf(Addresses.saved(context)) }
+    fun add() {
+        if (host.isEmpty()) return
+        Link.send("connect $host")
+        saved = saved + host; Addresses.save(context, saved); host = ""
+    }
+    fun remove(a: String) { saved = saved - a; Addresses.save(context, saved) }
     Page("Add device by IP", onBack) {
-        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Field(host, { host = it.trim() }, "IP address or host name", KeyboardOptions(keyboardType = KeyboardType.Uri))
-            Primary("Add", Modifier.fillMaxWidth()) {
-                if (host.isEmpty()) return@Primary
-                Link.send("connect $host")
-                saved = saved + host; Addresses.save(context, saved); host = ""
+        // One slim field; the arrow (or the keyboard's Go) adds it.
+        Row(
+            Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface).border(1.dp, Line, RoundedCornerShape(14.dp))
+                .padding(start = 16.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f).padding(vertical = 16.dp)) {
+                if (host.isEmpty()) Text("IP address or host name", color = Muted, fontSize = 16.sp)
+                BasicTextField(host, { host = it.trim() }, textStyle = TextStyle(color = Fg, fontSize = 16.sp), cursorBrush = SolidColor(Accent),
+                    singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                    keyboardActions = KeyboardActions(onGo = { add() }),
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "IP address or host name" })
             }
+            if (host.isNotEmpty()) IconButton(Icons.UP_ARROW, "Add", { add() }, Accent)
         }
         if (saved.isNotEmpty()) {
             Section("SAVED")
-            for (a in saved.sorted()) {
-                HorizontalDivider(color = Line, thickness = 1.dp)
-                Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(a, color = Fg, fontSize = 15.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
-                    IconButton(Icons.CLOSE, "Remove $a", { saved = saved - a; Addresses.save(context, saved) }, Muted)
-                }
-            }
+            for (a in saved.sorted()) key(a) { SavedAddress(a) { remove(a) } }
             HorizontalDivider(color = Line, thickness = 1.dp)
+        }
+    }
+}
+
+/** Swipe either way to delete, as in Gmail; or hold to show Delete. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SavedAddress(address: String, onDelete: () -> Unit) {
+    var holding by remember { mutableStateOf(false) }
+    val swipe = rememberSwipeToDismissBoxState(confirmValueChange = { if (it != SwipeToDismissBoxValue.Settled) onDelete(); true })
+    HorizontalDivider(color = Line, thickness = 1.dp)
+    SwipeToDismissBox(
+        swipe,
+        backgroundContent = {
+            Box(Modifier.fillMaxSize().background(Color(0xFFB3261E)).padding(horizontal = 20.dp),
+                contentAlignment = if (swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart) Alignment.CenterEnd else Alignment.CenterStart) {
+                Text("Delete", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+        },
+    ) {
+        Row(
+            Modifier.fillMaxWidth().height(56.dp).background(Bg).combinedClickable(onClick = { holding = false }, onLongClick = { holding = true })
+                .padding(start = 20.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(address, color = Fg, fontSize = 15.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+            if (holding) Text("Delete", color = Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onDelete).padding(horizontal = 12.dp, vertical = 8.dp))
         }
     }
 }

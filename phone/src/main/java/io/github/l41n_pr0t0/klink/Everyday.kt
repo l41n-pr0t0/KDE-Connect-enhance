@@ -35,6 +35,7 @@ class Everyday(private val context: Context, private val downloads: File) {
 
     init {
         nm.createNotificationChannel(NotificationChannel(CHANNEL_RECEIVED, "Received", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_QUIET, "Received quietly", NotificationManager.IMPORTANCE_LOW))
         nm.createNotificationChannel(NotificationChannel(CHANNEL_FIND, "Find my phone", NotificationManager.IMPORTANCE_HIGH))
     }
 
@@ -74,8 +75,8 @@ class Everyday(private val context: Context, private val downloads: File) {
                 val view = Intent(Intent.ACTION_VIEW, Uri.parse(e.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 notify(e.url.hashCode(), "Link received", e.url, view)
             }
-            is Event.FileReceived -> received(File(e.path))
-            is Event.FindMyPhone -> main { ring(Send.paired.find { it.id == e.id }?.name) }
+            is Event.FileReceived -> received(e.id, File(e.path))
+            is Event.FindMyPhone -> main { ring(e.id, Send.paired.find { it.id == e.id }?.name) }
             else -> {}
         }
     }
@@ -87,13 +88,13 @@ class Everyday(private val context: Context, private val downloads: File) {
      * The core writes into the app's own folder; Android 10+ moves the file to the public
      * Downloads/Knit (keeping a shared folder's tree), so other apps and the Files app see it.
      */
-    private fun received(file: File) {
+    private fun received(device: String, file: File) {
         val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
         // shortcut: Android 8 and 9 keep received files in the app's folder (no MediaStore Downloads); upgrade if those phones matter.
         val uri = if (Build.VERSION.SDK_INT >= 29) publish(file, mime) else null
         val view = Intent(Intent.ACTION_VIEW).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
             .also { if (uri != null) it.setDataAndType(uri, mime) }
-        notify(file.path.hashCode(), "Received ${file.name}", null, view.takeIf { uri != null })
+        notify(file.path.hashCode(), "Received ${file.name}", null, view.takeIf { uri != null }, device)
     }
 
     private fun publish(file: File, mime: String): Uri? {
@@ -122,18 +123,23 @@ class Everyday(private val context: Context, private val downloads: File) {
     private val handler = Handler(Looper.getMainLooper())
 
     /** Rings loudly on the alarm stream, through silent mode, until Found it or two minutes. */
-    private fun ring(name: String?) {
+    private var ringingFor: String? = null
+
+    private fun ring(device: String, name: String?) {
+        ringingFor = device
         stopRinging()
         val audio = context.getSystemService(AudioManager::class.java)
         volumeBefore = audio.getStreamVolume(AudioManager.STREAM_ALARM)
         audio.setStreamVolume(AudioManager.STREAM_ALARM, audio.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
-        val uri = RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_RINGTONE)
+        val uri = Opt.string(device, "find_ringtone")?.let(android.net.Uri::parse)
+            ?: RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_RINGTONE)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
         ringtone = RingtoneManager.getRingtone(context, uri)?.apply {
             audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
             if (Build.VERSION.SDK_INT >= 28) isLooping = true
             play()
         }
+        if (Opt.bool(device, "find_flash", false)) flash(true)
         val found = PendingIntent.getBroadcast(context, 0, Intent(context, FoundReceiver::class.java), PendingIntent.FLAG_IMMUTABLE)
         val screen = PendingIntent.getActivity(context, 1, Intent(context, FindActivity::class.java).putExtra("name", name)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -158,9 +164,23 @@ class Everyday(private val context: Context, private val downloads: File) {
         handler.postDelayed(::stopRinging, 120_000)
     }
 
+    /** Blinks the flashlight while ringing; stopRinging's removeCallbacks ends it. */
+    private fun flash(on: Boolean) {
+        val camera = context.getSystemService(android.hardware.camera2.CameraManager::class.java)
+        val torch = camera.cameraIdList.firstOrNull {
+            camera.getCameraCharacteristics(it).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+        } ?: return
+        runCatching { camera.setTorchMode(torch, on) }
+        handler.postDelayed({ flash(!on) }, 500)
+    }
+
     fun stopRinging() {
         ringing.value = false
         handler.removeCallbacksAndMessages(null)
+        if (Opt.bool(ringingFor, "find_flash", false)) runCatching {
+            val camera = context.getSystemService(android.hardware.camera2.CameraManager::class.java)
+            camera.cameraIdList.forEach { camera.setTorchMode(it, false) }
+        }
         ringtone?.stop()
         ringtone = null
         if (volumeBefore >= 0) {
@@ -172,8 +192,9 @@ class Everyday(private val context: Context, private val downloads: File) {
 
     // ---- helpers ---------------------------------------------------------------------------
 
-    private fun notify(id: Int, title: String, text: String?, open: Intent?) {
-        val b = Notification.Builder(context, CHANNEL_RECEIVED)
+    private fun notify(id: Int, title: String, text: String?, open: Intent?, device: String? = null) {
+        // "Sound when a file arrives" off: the same notification on a channel without sound.
+        val b = Notification.Builder(context, if (Opt.bool(device, "share_sound", true)) CHANNEL_RECEIVED else CHANNEL_QUIET)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setAutoCancel(true)
@@ -186,6 +207,7 @@ class Everyday(private val context: Context, private val downloads: File) {
 
     companion object {
         const val CHANNEL_RECEIVED = "received"
+        const val CHANNEL_QUIET = "received-quiet"
         const val CHANNEL_FIND = "find"
         const val NOTIFY_FIND = 2
         /** The running instance, for [FoundReceiver]. */

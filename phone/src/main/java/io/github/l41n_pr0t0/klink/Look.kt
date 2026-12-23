@@ -75,6 +75,7 @@ object Look {
     val dark: Boolean get() = when (theme) { Theme.Light -> false; Theme.System -> systemDark; else -> true }
 
     fun load(context: Context) {
+        Opt.load(context)
         if (loaded) return
         loaded = true
         val p = prefs(context)

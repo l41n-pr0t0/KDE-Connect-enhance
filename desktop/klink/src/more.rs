@@ -36,6 +36,8 @@ pub struct Out {
     /// Packets with a file as payload, to the same device as `send`.
     pub files: Vec<(NetworkPacket, std::path::PathBuf)>,
     pub events: Vec<String>,
+    /// For what a plugin does on its own (`local`): the device `send` and `files` go to.
+    pub device: Option<String>,
 }
 
 impl Out {

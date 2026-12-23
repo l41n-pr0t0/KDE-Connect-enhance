@@ -384,8 +384,9 @@ impl Core {
             tokio::select! {
                 Some((index, msg)) = self.local_rx.recv() => {
                     if let Some(plugin) = self.more.get_mut(index) {
-                        let out = plugin.local(msg);
-                        self.apply(None, out);
+                        let mut out = plugin.local(msg);
+                        let device = out.device.take();
+                        self.apply(device.as_deref(), out);
                     }
                 }
                 Some(event) = links.recv() => self.link_event(event),

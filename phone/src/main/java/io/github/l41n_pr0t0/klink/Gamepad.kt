@@ -68,7 +68,7 @@ import kotlin.math.roundToInt
 fun GamepadScreen(id: String, onExit: () -> Unit) {
     val context = LocalContext.current
     val view = LocalView.current
-    val prefs = remember { context.getSharedPreferences("gamepad", Context.MODE_PRIVATE) }
+    val prefs = remember { context.getSharedPreferences("gamepad-$id", Context.MODE_PRIVATE) }
     var swapAb by remember { mutableStateOf(prefs.getBoolean("swap_ab", false)) }
     var swapXy by remember { mutableStateOf(prefs.getBoolean("swap_xy", false)) }
     var showDpad by remember { mutableStateOf(prefs.getBoolean("show_dpad", true)) }

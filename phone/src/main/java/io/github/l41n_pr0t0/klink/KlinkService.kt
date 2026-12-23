@@ -28,6 +28,7 @@ class KlinkService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        Opt.load(this)
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL_RUNNING, "Running", NotificationManager.IMPORTANCE_MIN))
         nm.createNotificationChannel(NotificationChannel(CHANNEL_PING, "Ping", NotificationManager.IMPORTANCE_HIGH))
@@ -63,7 +64,7 @@ class KlinkService : Service() {
             Link.events.collect { line ->
                 val e = parseEvent(line)
                 everyday.on(e)
-                Control.onLine(line); PhoneData.onLine(line); MediaScreen.onLine(line); Features.onLine(line)
+                Control.onLine(line); PhoneData.onLine(line); MediaScreen.onLine(line); Features.onLine(line); Board.onLine(line)
                 when (e) {
                     is Event.DeviceLine -> listing += e.device
                     Event.End -> { Send.paired = listing.filter { it.paired }; listing.clear() }

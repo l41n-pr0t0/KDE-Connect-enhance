@@ -102,9 +102,21 @@ import kotlinx.coroutines.delay
 
 /** The computer's media: what plays, its controls and lyrics, and the computer's volume. */
 class MediaScreenActivity : ComponentActivity() {
+    private var id = ""
+
+    /** The volume keys change the computer's volume (Settings › Plugins › Media). */
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean {
+        val step = when (keyCode) { android.view.KeyEvent.KEYCODE_VOLUME_UP -> 1; android.view.KeyEvent.KEYCODE_VOLUME_DOWN -> -1; else -> 0 }
+        val s = MediaScreen.sinks.value.values.let { all -> all.firstOrNull { it.default } ?: all.firstOrNull() }
+        if (step == 0 || s == null || !Opt.bool(id, "media_volume_keys", true)) return super.onKeyDown(keyCode, event)
+        val v = (s.volume + step * s.max.coerceAtLeast(1) / 20).coerceIn(0, s.max)
+        Link.send("volume $id set $v ${s.name}")
+        return true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val id = intent.getStringExtra("device") ?: return finish()
+        id = intent.getStringExtra("device") ?: return finish()
         Link.send("mpris $id refresh")
         Link.send("mpris $id players")
         Link.send("volume $id list")

@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use klink_protocol::NetworkPacket;
 
 use crate::mirror::{USB_REQUEST, USB_STATE};
+use crate::present::PACKET_TYPE_DIGITIZER_BOARD_STATE as BOARD;
 use crate::more::{Out, Plugin, Target, json, word};
 use crate::sound::{SOUND, SOUND_REQUEST};
 
@@ -36,7 +37,7 @@ fn error_part(np: &NetworkPacket) -> String {
 
 impl Plugin for PhoneSide {
     fn incoming(&self) -> &'static [&'static str] {
-        &[USB_STATE, SOUND]
+        &[USB_STATE, SOUND, BOARD]
     }
     fn outgoing(&self) -> &'static [&'static str] {
         &[USB_REQUEST, SOUND_REQUEST]
@@ -47,6 +48,16 @@ impl Plugin for PhoneSide {
     }
     fn packet(&mut self, device: &str, np: &NetworkPacket) -> Out {
         let b = |k: &str| np.get_boolean(k, false);
+        if np.r#type == BOARD {
+            // The drawing board's answers; a screenshot is announced once saved (payload_to).
+            return match np.get_string("action", "").as_str() {
+                "page" => Out::event(format!("draw-page {device} {} {}", np.get_int("page", 1), np.get_int("pages", 1))),
+                "picked" => Out::event(format!("draw-picked {device} {}", np.get_string("color", ""))),
+                "saved" => Out::event(format!("draw-saved {device} {}", json(&np.get_string("path", "")))),
+                "failed" => Out::event(format!("draw-failed {device} {}", json(&np.get_string("error", "")))),
+                _ => Out::default(),
+            };
+        }
         if np.r#type == USB_STATE {
             return Out::event(format!(
                 "usb-state {device} usb={} mirroring={} wifi={}{}{}",
@@ -67,6 +78,11 @@ impl Plugin for PhoneSide {
         ))
     }
     fn payload_to(&mut self, device: &str, np: &NetworkPacket) -> Option<(PathBuf, String)> {
+        if np.r#type == BOARD {
+            // Next to the sound pipe, in the app's cache.
+            let path = self.pipe.as_ref()?.with_file_name("board-screen.jpg");
+            return Some((path.clone(), format!("draw-screen {device} {}", json(&path.display().to_string()))));
+        }
         (np.r#type == SOUND && np.get_boolean("playing", false))
             .then(|| self.pipe.clone())
             .flatten()

@@ -44,9 +44,11 @@ object Send {
     }
 
     /** Android lets only the app in front read the clipboard, so this runs from a button. */
-    fun clipboard(context: Context): Boolean {
-        val text = context.getSystemService(ClipboardManager::class.java).primaryClip
-            ?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString() ?: return false
+    fun clipboard(context: Context, device: String? = null): Boolean {
+        val clip = context.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 } ?: return false
+        // Password managers and code apps mark what they copy as sensitive (Android 13+).
+        if (Opt.bool(device, "clip_skip_sensitive", true) && clip.description.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) return false
+        val text = clip.getItemAt(0)?.coerceToText(context)?.toString() ?: return false
         Link.send("clip ${JSONObject.quote(text)}")
         return true
     }

@@ -14,8 +14,8 @@ use std::time::{Duration, Instant};
 use klink_protocol::NetworkPacket;
 
 use crate::input;
-use crate::more::{Out, Plugin, Target, json, word};
-use crate::overlay::{self, Msg, Tool};
+use crate::more::{Local, LocalMsg, Out, Plugin, Target, json, word};
+use crate::overlay::{self, Background, Msg, PageAction, Reply, Shape, Tool};
 
 pub const PACKET_TYPE_MOUSEPAD_REQUEST: &str = "kdeconnect.mousepad.request";
 pub const PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE: &str = "kdeconnect.mousepad.keyboardstate";
@@ -23,6 +23,12 @@ pub const PACKET_TYPE_MOUSEPAD_ECHO: &str = "kdeconnect.mousepad.echo";
 pub const PACKET_TYPE_PRESENTER: &str = "kdeconnect.presenter";
 pub const PACKET_TYPE_DIGITIZER_SESSION: &str = "kdeconnect.digitizer.session";
 pub const PACKET_TYPE_DIGITIZER: &str = "kdeconnect.digitizer";
+/// Knit's drawing board, phone to computer: `action` style, undo, redo, clear, background,
+/// page, image, save, pick, capture (see `board`).
+pub const PACKET_TYPE_DIGITIZER_BOARD: &str = "kdeconnect.digitizer.board";
+/// The board's answers, computer to phone: `action` page, picked, saved, failed, screen
+/// (a screenshot as payload).
+pub const PACKET_TYPE_DIGITIZER_BOARD_STATE: &str = "kdeconnect.digitizer.board.state";
 
 pub fn plugins() -> Vec<Box<dyn Plugin>> {
     vec![
@@ -211,14 +217,111 @@ struct DigitizerReceiver {
     x: f32,
     y: f32,
     pressure: f32,
+    /// The device drawing now, which the board's answers go to.
+    device: String,
+}
+
+/// A board request from the phone as an overlay message.
+pub fn board_msg(np: &NetworkPacket) -> Option<Msg> {
+    let f = |k: &str| np.get_double(k, 0.0) as f32;
+    Some(match np.get_string("action", "").as_str() {
+        "style" => {
+            let hex = np.get_string("color", "#ffd60a");
+            let c = u32::from_str_radix(hex.trim_start_matches('#'), 16).ok()?;
+            Msg::Style {
+                color: [(c >> 16) as u8, (c >> 8) as u8, c as u8],
+                size: np.get_double("size", 1.0) as f32,
+                shape: match np.get_string("shape", "").as_str() {
+                    "line" => Shape::Line,
+                    "rect" => Shape::Rect,
+                    "circle" => Shape::Circle,
+                    "arrow" => Shape::Arrow,
+                    _ => Shape::Free,
+                },
+            }
+        }
+        "undo" => Msg::Undo,
+        "redo" => Msg::Redo,
+        "clear" => Msg::InkClear,
+        "save" => Msg::Save,
+        "capture" => Msg::Capture,
+        "pick" => Msg::Pick { x: f("x"), y: f("y") },
+        "background" => Msg::Background(match np.get_string("background", "").as_str() {
+            "white" => Background::White,
+            "black" => Background::Black,
+            "grid" => Background::Grid,
+            "screen" => Background::Screen,
+            _ => Background::None,
+        }),
+        "page" => Msg::Page(match np.get_string("page", "").as_str() {
+            "new" => PageAction::New,
+            "next" => PageAction::Next,
+            "previous" => PageAction::Previous,
+            "delete" => PageAction::Delete,
+            _ => return None,
+        }),
+        "image" => {
+            use base64::Engine;
+            let png = base64::engine::general_purpose::STANDARD.decode(np.get_string("png", "")).ok()?;
+            Msg::Image { x: f("x"), y: f("y"), w: f("w"), png }
+        }
+        _ => return None,
+    })
+}
+
+fn board_state(action: &str) -> NetworkPacket {
+    let mut np = NetworkPacket::new(PACKET_TYPE_DIGITIZER_BOARD_STATE);
+    np.set_string("action", action);
+    np
 }
 
 impl Plugin for DigitizerReceiver {
     fn incoming(&self) -> &'static [&'static str] {
-        &[PACKET_TYPE_DIGITIZER_SESSION, PACKET_TYPE_DIGITIZER]
+        &[PACKET_TYPE_DIGITIZER_SESSION, PACKET_TYPE_DIGITIZER, PACKET_TYPE_DIGITIZER_BOARD]
     }
     fn outgoing(&self) -> &'static [&'static str] {
-        &[]
+        &[PACKET_TYPE_DIGITIZER_BOARD_STATE]
+    }
+    fn start(&mut self, local: Local) {
+        overlay::on_reply(move |r| {
+            local.send(r);
+        });
+    }
+    fn local(&mut self, msg: LocalMsg) -> Out {
+        let Ok(r) = msg.downcast::<Reply>() else { return Out::default() };
+        if self.device.is_empty() {
+            return Out::default();
+        }
+        let mut out = Out { device: Some(self.device.clone()), ..Out::default() };
+        let np = match *r {
+            Reply::Page { page, pages } => {
+                let mut np = board_state("page");
+                np.set_int("page", page as i32);
+                np.set_int("pages", pages as i32);
+                np
+            }
+            Reply::Picked(c) => {
+                let mut np = board_state("picked");
+                np.set_string("color", &format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2]));
+                np
+            }
+            Reply::Saved(path) => {
+                let mut np = board_state("saved");
+                np.set_string("path", &path);
+                np
+            }
+            Reply::Failed(e) => {
+                let mut np = board_state("failed");
+                np.set_string("error", &e);
+                np
+            }
+            Reply::Screen(path) => {
+                out.files.push((board_state("screen"), path));
+                return out;
+            }
+        };
+        out.send.push(np);
+        out
     }
     fn unloaded(&mut self, _device: &str) {
         if self.session {
@@ -227,6 +330,16 @@ impl Plugin for DigitizerReceiver {
         }
     }
     fn packet(&mut self, device: &str, np: &NetworkPacket) -> Out {
+        self.device = device.to_string();
+        if np.r#type == PACKET_TYPE_DIGITIZER_BOARD {
+            return match board_msg(np) {
+                Some(m) => {
+                    overlay::send(m);
+                    Out::default()
+                }
+                None => Out::event(format!("draw-ignored {device} board {}", json(&np.get_string("action", "")))),
+            };
+        }
         if np.r#type == PACKET_TYPE_DIGITIZER_SESSION {
             return match np.get_string("action", "").as_str() {
                 "start" => {
@@ -234,7 +347,7 @@ impl Plugin for DigitizerReceiver {
                         return Out::event(format!("draw-ignored {device} malformed session"));
                     }
                     let (w, h) = (np.get_int("width", 0), np.get_int("height", 0));
-                    *self = DigitizerReceiver { session: true, ..DigitizerReceiver::default() };
+                    *self = DigitizerReceiver { session: true, device: device.to_string(), ..DigitizerReceiver::default() };
                     let shown = overlay::send(Msg::InkBegin { width: w as f32, height: h as f32 });
                     Out::event(format!(
                         "draw-started {device} {w}x{h} overlay={}",
@@ -243,7 +356,7 @@ impl Plugin for DigitizerReceiver {
                 }
                 "end" => {
                     overlay::send(Msg::InkEnd);
-                    *self = DigitizerReceiver::default();
+                    *self = DigitizerReceiver { device: device.to_string(), ..DigitizerReceiver::default() };
                     Out::event(format!("draw-ended {device}"))
                 }
                 _ => Out::event(format!("draw-ignored {device} malformed session")),
@@ -384,6 +497,39 @@ impl Plugin for PresenterRemote {
     }
 }
 
+/// `draw-board <device> ...`'s packet.
+fn board_packet(args: &str) -> Result<NetworkPacket, String> {
+    let a: Vec<&str> = args.split_whitespace().collect();
+    let mut np = NetworkPacket::new(PACKET_TYPE_DIGITIZER_BOARD);
+    let num = |i: usize| a.get(i).and_then(|v| v.parse::<f64>().ok()).ok_or_else(|| format!("draw-board {}: a number is missing", a[0]));
+    np.set_string("action", a.first().copied().unwrap_or(""));
+    match a.first().copied().unwrap_or("") {
+        "style" => {
+            np.set_string("color", a.get(1).copied().unwrap_or("#ffd60a"));
+            np.set_double("size", num(2).unwrap_or(1.0));
+            np.set_string("shape", a.get(3).copied().unwrap_or("free"));
+        }
+        "undo" | "redo" | "clear" | "save" | "capture" => {}
+        "background" => np.set_string("background", a.get(1).copied().unwrap_or("none")),
+        "page" => np.set_string("page", a.get(1).copied().unwrap_or("next")),
+        "pick" => {
+            np.set_double("x", num(1)?);
+            np.set_double("y", num(2)?);
+        }
+        "image" => {
+            use base64::Engine;
+            let path = a.get(4).ok_or("usage: draw-board <device> image <x> <y> <width> <file.png>")?;
+            let png = std::fs::read(path).map_err(|e| format!("draw-board image: {e}"))?;
+            np.set_double("x", num(1)?);
+            np.set_double("y", num(2)?);
+            np.set_double("w", num(3)?);
+            np.set_string("png", &base64::engine::general_purpose::STANDARD.encode(png));
+        }
+        other => return Err(format!("draw-board: unknown action {other:?}")),
+    }
+    Ok(np)
+}
+
 /// Android's `DigitizerPlugin`, driven by commands.
 struct DigitizerRemote;
 
@@ -392,7 +538,7 @@ impl Plugin for DigitizerRemote {
         &[]
     }
     fn outgoing(&self) -> &'static [&'static str] {
-        &[PACKET_TYPE_DIGITIZER_SESSION, PACKET_TYPE_DIGITIZER]
+        &[PACKET_TYPE_DIGITIZER_SESSION, PACKET_TYPE_DIGITIZER, PACKET_TYPE_DIGITIZER_BOARD]
     }
     fn packet(&mut self, _: &str, _: &NetworkPacket) -> Out {
         Out::default()
@@ -404,6 +550,9 @@ impl Plugin for DigitizerRemote {
         let (device, args) = word(rest);
         if device.is_empty() {
             return Some(Err(format!("usage: {w} <device> ...")));
+        }
+        if w == "draw-board" {
+            return Some(board_packet(args).map(|np| (Target::Device(device.to_string()), Out::send(np))));
         }
         let nums: Vec<f64> = args.split_whitespace().filter_map(|a| a.parse().ok()).collect();
         let num = |i: usize| nums.get(i).copied();
@@ -456,6 +605,9 @@ impl Plugin for DigitizerRemote {
             "draw-start <device> <width> <height> [<dpi x> <dpi y>]",
             "draw-pen|draw-erase <device> <x> <y> [pressure]",
             "draw-hover <device> <x> <y>",
+            "draw-board <device> style <#rrggbb> <size> free|line|rect|circle|arrow | undo | redo | clear | save | capture",
+            "draw-board <device> background none|white|black|grid|screen | page new|next|previous|delete | pick <x> <y>",
+            "draw-board <device> image <x> <y> <width> <file.png>   (all in pad units)",
             "draw-up <device>",
             "draw-end <device>",
         ]

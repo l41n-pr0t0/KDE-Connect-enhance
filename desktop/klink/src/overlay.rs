@@ -11,13 +11,43 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use tiny_skia::{
-    BlendMode, Color, FillRule, LineCap, LineJoin, Paint, PathBuilder, Pixmap, Stroke, Transform,
+    BlendMode, Color, FilterQuality, FillRule, LineCap, LineJoin, Paint, PathBuilder, Pixmap, PixmapPaint, Stroke,
+    Transform,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tool {
     Pen,
     Rubber,
+}
+
+/// What a pen stroke becomes: free ink or a shape dragged from where it went down.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shape {
+    Free,
+    Line,
+    Rect,
+    Circle,
+    Arrow,
+}
+
+/// What is under the ink: the screen itself, a plain board, or a screenshot frozen to draw on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Background {
+    #[default]
+    None,
+    White,
+    Black,
+    Grid,
+    Screen,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PageAction {
+    New,
+    Next,
+    Previous,
+    Delete,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -44,6 +74,60 @@ pub enum Msg {
     },
     InkClear,
     InkEnd,
+    /// The pen's colour, size (1 is normal) and shape, for what is drawn next.
+    Style {
+        color: [u8; 3],
+        size: f32,
+        shape: Shape,
+    },
+    Undo,
+    Redo,
+    Background(Background),
+    Page(PageAction),
+    /// A PNG (text written on the phone) placed at pad units, `w` wide.
+    Image {
+        x: f32,
+        y: f32,
+        w: f32,
+        png: Vec<u8>,
+    },
+    /// Saves the board as a picture in ~/Pictures/Knit.
+    Save,
+    /// Takes the colour under pad point (x, y) on the screen.
+    Pick {
+        x: f32,
+        y: f32,
+    },
+    /// Sends a screenshot to the phone (the screen shown under its pad).
+    Capture,
+}
+
+/// What the board tells the phone.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Reply {
+    Page { page: usize, pages: usize },
+    Picked([u8; 3]),
+    Saved(String),
+    Screen(std::path::PathBuf),
+    Failed(String),
+}
+
+type ReplyFn = Box<dyn Fn(Reply) + Send>;
+static REPLY: Mutex<Option<ReplyFn>> = Mutex::new(None);
+
+/// Where the board's replies go (the digitizer plugin, which sends them to the phone).
+pub fn on_reply(f: impl Fn(Reply) + Send + 'static) {
+    if let Ok(mut r) = REPLY.lock() {
+        *r = Some(Box::new(f));
+    }
+}
+
+fn reply(r: Reply) {
+    if let Ok(f) = REPLY.lock()
+        && let Some(f) = f.as_ref()
+    {
+        f(r);
+    }
 }
 
 struct Shared {
@@ -143,13 +227,35 @@ impl Rect {
     }
 }
 
+/// One thing drawn on a page, in screen pixels, kept so it can be undone and drawn again.
+#[derive(Clone)]
+enum Item {
+    /// Points with the width there; erasing clears the ink under it.
+    Stroke { color: [u8; 3], erase: bool, points: Vec<(f32, f32, f32)> },
+    Shape { shape: Shape, color: [u8; 3], width: f32, from: (f32, f32), to: (f32, f32) },
+    Image { x: f32, y: f32, pix: Pixmap },
+    /// Clear wipes what came before it; undoing it brings that back.
+    Clear,
+}
+
+#[derive(Default)]
+struct Page {
+    items: Vec<Item>,
+    undone: Vec<Item>,
+    background: Background,
+    /// The frozen screen under a Screen background, at the overlay's size.
+    shot: Option<Pixmap>,
+}
+
 /// What the overlay shows, drawn in pixels.
 struct Scene {
     w: u32,
     h: u32,
     /// Ink that stays: the strokes.
     ink: Pixmap,
-    /// The frame sent to the window: ink plus pointer and hover marks.
+    /// The page's background, drawn; none when the screen shows through.
+    base: Option<Pixmap>,
+    /// The frame sent to the window: background, ink, then pointer and hover marks.
     frame: Pixmap,
     pointer: Option<(f32, f32)>,
     hover: Option<(f32, f32, Tool)>,
@@ -157,9 +263,103 @@ struct Scene {
     map: Option<(f32, f32, f32)>,
     last_pen: Option<(f32, f32, f32)>,
     ink_shown: bool,
+    pages: Vec<Page>,
+    page: usize,
+    color: [u8; 3],
+    size: f32,
+    shape: Shape,
+    /// The stroke or shape the pen is drawing now.
+    current: Option<Item>,
 }
 
 const POINTER_RADIUS: f32 = 0.012;
+const YELLOW: [u8; 3] = [255, 214, 10];
+
+fn paint(color: [u8; 3], erase: bool) -> Paint<'static> {
+    let mut p = Paint { anti_alias: true, ..Paint::default() };
+    p.set_color_rgba8(color[0], color[1], color[2], 255);
+    if erase {
+        p.blend_mode = BlendMode::Clear;
+    }
+    p
+}
+
+fn round(width: f32) -> Stroke {
+    Stroke { width, line_cap: LineCap::Round, line_join: LineJoin::Round, ..Stroke::default() }
+}
+
+/// One piece of a stroke, from [a] to [b], each with its width.
+fn segment(p: &mut Pixmap, color: [u8; 3], erase: bool, a: (f32, f32, f32), b: (f32, f32, f32)) -> Rect {
+    let mut pb = PathBuilder::new();
+    pb.move_to(a.0, a.1);
+    pb.line_to(b.0 + 0.01, b.1);
+    if let Some(path) = pb.finish() {
+        p.stroke_path(&path, &paint(color, erase), &round((a.2 + b.2) / 2.0), Transform::identity(), None);
+    }
+    let r = a.2.max(b.2);
+    Rect::around(a.0, a.1, r).union(Rect::around(b.0, b.1, r))
+}
+
+fn shape_path(shape: Shape, from: (f32, f32), to: (f32, f32), width: f32) -> Option<tiny_skia::Path> {
+    let (l, t, r, b) = (from.0.min(to.0), from.1.min(to.1), from.0.max(to.0), from.1.max(to.1));
+    match shape {
+        Shape::Rect => Some(PathBuilder::from_rect(tiny_skia::Rect::from_ltrb(l, t, r.max(l + 1.0), b.max(t + 1.0))?)),
+        Shape::Circle => PathBuilder::from_oval(tiny_skia::Rect::from_ltrb(l, t, r.max(l + 1.0), b.max(t + 1.0))?),
+        Shape::Free | Shape::Line | Shape::Arrow => {
+            let mut pb = PathBuilder::new();
+            pb.move_to(from.0, from.1);
+            pb.line_to(to.0 + 0.01, to.1);
+            if shape == Shape::Arrow {
+                let angle = (to.1 - from.1).atan2(to.0 - from.0);
+                let head = (width * 4.0).max(16.0);
+                for side in [-0.45f32, 0.45] {
+                    pb.move_to(to.0, to.1);
+                    pb.line_to(to.0 - head * (angle + side).cos(), to.1 - head * (angle + side).sin());
+                }
+            }
+            pb.finish()
+        }
+    }
+}
+
+fn shape_rect(from: (f32, f32), to: (f32, f32), width: f32) -> Rect {
+    let m = (width * 4.0).max(16.0) + width;
+    Rect::around(from.0, from.1, m).union(Rect::around(to.0, to.1, m))
+}
+
+/// Draws an item onto [p]; returns the area it covers.
+fn render(p: &mut Pixmap, item: &Item) -> Option<Rect> {
+    match item {
+        Item::Stroke { color, erase, points } => {
+            let first = *points.first()?;
+            let mut r = Rect::around(first.0, first.1, first.2);
+            let mut last = first;
+            for &pt in points.iter().skip(usize::from(points.len() > 1)) {
+                r = r.union(segment(p, *color, *erase, last, pt));
+                last = pt;
+            }
+            Some(r)
+        }
+        Item::Shape { shape, color, width, from, to } => {
+            let path = shape_path(*shape, *from, *to, *width)?;
+            p.stroke_path(&path, &paint(*color, false), &round(*width), Transform::identity(), None);
+            Some(shape_rect(*from, *to, *width))
+        }
+        Item::Image { x, y, pix } => {
+            p.draw_pixmap(*x as i32, *y as i32, pix.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
+            Some(Rect { x0: *x as i32, y0: *y as i32, x1: *x as i32 + pix.width() as i32, y1: *y as i32 + pix.height() as i32 })
+        }
+        Item::Clear => None,
+    }
+}
+
+/// [src] stretched to w x h.
+fn scaled(src: &Pixmap, w: u32, h: u32) -> Option<Pixmap> {
+    let mut out = Pixmap::new(w.max(1), h.max(1))?;
+    let t = Transform::from_scale(w as f32 / src.width() as f32, h as f32 / src.height() as f32);
+    out.draw_pixmap(0, 0, src.as_ref(), &PixmapPaint { quality: FilterQuality::Bilinear, ..PixmapPaint::default() }, t, None);
+    Some(out)
+}
 
 impl Scene {
     fn new(w: u32, h: u32) -> Scene {
@@ -168,13 +368,24 @@ impl Scene {
             w,
             h,
             ink: p(),
+            base: None,
             frame: p(),
             pointer: None,
             hover: None,
             map: None,
             last_pen: None,
             ink_shown: false,
+            pages: vec![Page::default()],
+            page: 0,
+            color: YELLOW,
+            size: 1.0,
+            shape: Shape::Free,
+            current: None,
         }
+    }
+
+    fn all(&self) -> Rect {
+        Rect { x0: 0, y0: 0, x1: self.w as i32, y1: self.h as i32 }
     }
 
     fn pointer_radius(&self) -> f32 {
@@ -185,10 +396,11 @@ impl Scene {
         let r = self.pointer_radius() * 2.2;
         let a = self.pointer.map(|(x, y)| Rect::around(x, y, r));
         let b = self.hover.map(|(x, y, _)| Rect::around(x, y, 24.0));
-        match (a, b) {
-            (Some(a), Some(b)) => Some(a.union(b)),
-            (a, b) => a.or(b),
-        }
+        let c = match &self.current {
+            Some(Item::Shape { from, to, width, .. }) => Some(shape_rect(*from, *to, *width)),
+            _ => None,
+        };
+        [a, b, c].into_iter().flatten().reduce(Rect::union)
     }
 
     fn visible(&self) -> bool {
@@ -198,6 +410,79 @@ impl Scene {
     fn to_screen(&self, x: f32, y: f32) -> (f32, f32) {
         let (s, ox, oy) = self.map.unwrap_or((1.0, 0.0, 0.0));
         (ox + x * s, oy + y * s)
+    }
+
+    fn scale(&self) -> f32 {
+        self.map.map_or(1.0, |m| m.0).clamp(0.5, 4.0)
+    }
+
+    /// The pad point (x, y) in screen pixels, clamped to the screen.
+    pub fn screen_point(&self, x: f32, y: f32) -> (u32, u32) {
+        let (sx, sy) = self.to_screen(x, y);
+        ((sx.max(0.0) as u32).min(self.w - 1), (sy.max(0.0) as u32).min(self.h - 1))
+    }
+
+    fn page_reply(&self) {
+        reply(Reply::Page { page: self.page + 1, pages: self.pages.len() });
+    }
+
+    /// Draws the page again from its items: after undo, redo, or a page change.
+    fn rebuild(&mut self) -> Option<Rect> {
+        self.ink.fill(Color::TRANSPARENT);
+        let page = &self.pages[self.page];
+        let from = page.items.iter().rposition(|i| matches!(i, Item::Clear)).map_or(0, |i| i + 1);
+        for item in &page.items[from..] {
+            render(&mut self.ink, item);
+        }
+        self.base = match page.background {
+            Background::None => None,
+            Background::White | Background::Black | Background::Grid => {
+                let mut b = Pixmap::new(self.w.max(1), self.h.max(1))?;
+                if page.background == Background::Black {
+                    b.fill(Color::from_rgba8(17, 17, 17, 255));
+                } else {
+                    b.fill(Color::WHITE);
+                }
+                if page.background == Background::Grid {
+                    let step = (self.w.min(self.h) as f32 / 24.0).max(16.0);
+                    let mut pb = PathBuilder::new();
+                    let mut x = step;
+                    while x < self.w as f32 {
+                        pb.move_to(x, 0.0);
+                        pb.line_to(x, self.h as f32);
+                        x += step;
+                    }
+                    let mut y = step;
+                    while y < self.h as f32 {
+                        pb.move_to(0.0, y);
+                        pb.line_to(self.w as f32, y);
+                        y += step;
+                    }
+                    if let Some(path) = pb.finish() {
+                        let mut p = Paint::default();
+                        p.set_color_rgba8(205, 215, 230, 255);
+                        b.stroke_path(&path, &p, &Stroke { width: 1.0, ..Stroke::default() }, Transform::identity(), None);
+                    }
+                }
+                Some(b)
+            }
+            Background::Screen => page.shot.clone(),
+        };
+        Some(self.all())
+    }
+
+    /// The pen went up: what it drew becomes part of the page.
+    fn finish(&mut self) -> Option<Rect> {
+        self.last_pen = None;
+        let item = self.current.take()?;
+        let dirty = match &item {
+            Item::Shape { .. } => render(&mut self.ink, &item),
+            _ => None,
+        };
+        let page = &mut self.pages[self.page];
+        page.items.push(item);
+        page.undone.clear();
+        dirty
     }
 
     /// Applies a message; returns the screen area that changed.
@@ -213,10 +498,10 @@ impl Scene {
                 let (w, h) = (width.max(1.0), height.max(1.0));
                 let s = (self.w as f32 / w).min(self.h as f32 / h);
                 self.map = Some((s, (self.w as f32 - w * s) / 2.0, (self.h as f32 - h * s) / 2.0));
-                self.ink.fill(Color::TRANSPARENT);
+                // A new pad size (the phone turned, or went full screen) keeps the board.
                 self.ink_shown = true;
-                self.last_pen = None;
-                dirty = Some(Rect { x0: 0, y0: 0, x1: self.w as i32, y1: self.h as i32 });
+                dirty = self.finish();
+                dirty = [dirty, Some(self.all())].into_iter().flatten().reduce(Rect::union);
             }
             Msg::Ink { x, y, pressure, tool, touching, active } => {
                 let (sx, sy) = self.to_screen(x, y);
@@ -225,74 +510,160 @@ impl Scene {
                 if touching && active {
                     dirty = self.stroke(sx, sy, pressure, tool);
                 } else {
-                    self.last_pen = None;
+                    dirty = self.finish();
                 }
             }
             Msg::InkClear => {
+                self.finish();
+                let page = &mut self.pages[self.page];
+                if !page.items.is_empty() && !matches!(page.items.last(), Some(Item::Clear)) {
+                    page.items.push(Item::Clear);
+                    page.undone.clear();
+                }
                 self.ink.fill(Color::TRANSPARENT);
-                self.last_pen = None;
-                dirty = Some(Rect { x0: 0, y0: 0, x1: self.w as i32, y1: self.h as i32 });
+                dirty = Some(self.all());
             }
             Msg::InkEnd => {
-                self.ink.fill(Color::TRANSPARENT);
-                self.ink_shown = false;
-                self.hover = None;
-                self.last_pen = None;
-                self.map = None;
-                dirty = Some(Rect { x0: 0, y0: 0, x1: self.w as i32, y1: self.h as i32 });
+                *self = Scene { pointer: self.pointer, ..Scene::new(self.w, self.h) };
+                dirty = Some(self.all());
             }
+            Msg::Style { color, size, shape } => {
+                self.finish();
+                (self.color, self.size, self.shape) = (color, size.clamp(0.25, 8.0), shape);
+            }
+            Msg::Undo => {
+                self.finish();
+                let page = &mut self.pages[self.page];
+                if let Some(item) = page.items.pop() {
+                    page.undone.push(item);
+                    dirty = self.rebuild();
+                }
+            }
+            Msg::Redo => {
+                self.finish();
+                let page = &mut self.pages[self.page];
+                if let Some(item) = page.undone.pop() {
+                    page.items.push(item);
+                    dirty = self.rebuild();
+                }
+            }
+            Msg::Background(b) => {
+                self.pages[self.page].background = b;
+                self.ink_shown = true;
+                dirty = self.rebuild();
+            }
+            Msg::Page(action) => {
+                self.finish();
+                match action {
+                    PageAction::New => {
+                        let bg = self.pages[self.page].background;
+                        self.pages.push(Page {
+                            background: if bg == Background::Screen { Background::None } else { bg },
+                            ..Page::default()
+                        });
+                        self.page = self.pages.len() - 1;
+                    }
+                    PageAction::Next => self.page = (self.page + 1).min(self.pages.len() - 1),
+                    PageAction::Previous => self.page = self.page.saturating_sub(1),
+                    PageAction::Delete => {
+                        if self.pages.len() > 1 {
+                            self.pages.remove(self.page);
+                        } else {
+                            self.pages[0] = Page::default();
+                        }
+                        self.page = self.page.min(self.pages.len() - 1);
+                    }
+                }
+                self.page_reply();
+                dirty = self.rebuild();
+            }
+            Msg::Image { x, y, w, png } => {
+                self.finish();
+                let (sx, sy) = self.to_screen(x, y);
+                let s = self.map.map_or(1.0, |m| m.0);
+                if let Ok(img) = Pixmap::decode_png(&png)
+                    && let Some(pix) = scaled(&img, (w * s).max(1.0) as u32, (w * s * img.height() as f32 / img.width() as f32).max(1.0) as u32)
+                {
+                    let item = Item::Image { x: sx, y: sy, pix };
+                    dirty = render(&mut self.ink, &item);
+                    let page = &mut self.pages[self.page];
+                    page.items.push(item);
+                    page.undone.clear();
+                    self.ink_shown = true;
+                }
+            }
+            // Handled by `run`, which can hide the window and take screenshots.
+            Msg::Save | Msg::Pick { .. } | Msg::Capture => {}
         }
         [before, self.mark_rect(), dirty].into_iter().flatten().reduce(Rect::union)
     }
 
     fn stroke(&mut self, x: f32, y: f32, pressure: f32, tool: Tool) -> Option<Rect> {
-        let scale = self.map.map_or(1.0, |m| m.0).clamp(0.5, 4.0);
-        let width = match tool {
-            Tool::Pen => (1.5 + 5.0 * pressure.clamp(0.0, 1.0)) * scale,
-            Tool::Rubber => 28.0 * scale,
-        };
-        let (px, py, pw) = self.last_pen.unwrap_or((x, y, width));
-        let mut paint = Paint { anti_alias: true, ..Paint::default() };
-        match tool {
-            Tool::Pen => paint.set_color_rgba8(255, 214, 10, 255),
-            Tool::Rubber => {
-                paint.blend_mode = BlendMode::Clear;
-                paint.set_color_rgba8(0, 0, 0, 255);
+        let scale = self.scale();
+        let erase = tool == Tool::Rubber;
+        let width = if erase { 28.0 * scale * self.size.max(1.0) } else { (1.5 + 5.0 * pressure.clamp(0.0, 1.0)) * scale * self.size };
+        if !erase && self.shape != Shape::Free {
+            match &mut self.current {
+                Some(Item::Shape { to, .. }) => *to = (x, y),
+                _ => {
+                    self.current = Some(Item::Shape { shape: self.shape, color: self.color, width: 3.0 * scale * self.size, from: (x, y), to: (x, y) });
+                }
+            }
+            return None; // mark_rect covers the preview
+        }
+        let pt = (x, y, width);
+        let prev = self.last_pen.unwrap_or(pt);
+        match &mut self.current {
+            Some(Item::Stroke { points, erase: e, .. }) if *e == erase => points.push(pt),
+            _ => {
+                self.finish();
+                self.current = Some(Item::Stroke { color: self.color, erase, points: vec![pt] });
             }
         }
-        let mut pb = PathBuilder::new();
-        pb.move_to(px, py);
-        pb.line_to(x + 0.01, y);
-        let path = pb.finish()?;
-        let stroke = Stroke {
-            width: (width + pw) / 2.0,
-            line_cap: LineCap::Round,
-            line_join: LineJoin::Round,
-            ..Stroke::default()
-        };
-        self.ink.stroke_path(&path, &paint, &stroke, Transform::identity(), None);
-        self.last_pen = Some((x, y, width));
-        let r = width.max(pw);
-        Some(Rect::around(px, py, r).union(Rect::around(x, y, r)))
+        self.last_pen = Some(pt);
+        Some(segment(&mut self.ink, self.color, erase, prev, pt))
     }
 
-    /// Rebuilds the frame inside [r]: the ink, then the marks.
+    /// The frozen screen for a Screen background, taken by `run`.
+    fn set_shot(&mut self, shot: &Pixmap) {
+        self.pages[self.page].shot = scaled(shot, self.w, self.h);
+    }
+
+    /// Rebuilds the frame inside [r]: the background, the ink, then the marks.
     fn compose(&mut self, r: Rect) {
         let stride = self.w as usize * 4;
         let (x0, x1) = (r.x0 as usize * 4, r.x1 as usize * 4);
         {
             let ink = self.ink.data();
             let frame = self.frame.data_mut();
-            for y in r.y0 as usize..r.y1 as usize {
-                frame[y * stride + x0..y * stride + x1]
-                    .copy_from_slice(&ink[y * stride + x0..y * stride + x1]);
+            match &self.base {
+                None => {
+                    for y in r.y0 as usize..r.y1 as usize {
+                        frame[y * stride + x0..y * stride + x1].copy_from_slice(&ink[y * stride + x0..y * stride + x1]);
+                    }
+                }
+                // Premultiplied ink over the background.
+                Some(base) => {
+                    let base = base.data();
+                    for y in r.y0 as usize..r.y1 as usize {
+                        for i in (y * stride + x0..y * stride + x1).step_by(4) {
+                            let a = u16::from(ink[i + 3]);
+                            for c in 0..4 {
+                                frame[i + c] = (u16::from(ink[i + c]) + u16::from(base[i + c]) * (255 - a) / 255).min(255) as u8;
+                            }
+                        }
+                    }
+                }
             }
+        }
+        if let Some(item @ Item::Shape { .. }) = &self.current {
+            render(&mut self.frame, item);
         }
         if let Some((x, y, tool)) = self.hover {
             let mut paint = Paint { anti_alias: true, ..Paint::default() };
             let (c, rad) = match tool {
-                Tool::Pen => ([255, 214, 10, 200], 4.0),
-                Tool::Rubber => ([255, 255, 255, 160], 14.0),
+                Tool::Pen => ([self.color[0], self.color[1], self.color[2], 200], 4.0),
+                Tool::Rubber => ([255, 255, 255, 160], 14.0 * self.size.max(1.0)),
             };
             paint.set_color_rgba8(c[0], c[1], c[2], c[3]);
             if let Some(circle) = PathBuilder::from_circle(x, y, rad) {
@@ -320,6 +691,39 @@ impl Scene {
 /// How long the pointer stays without news, as the desktop's 500 ms timer.
 const POINTER_TIMEOUT: Duration = Duration::from_millis(500);
 
+/// A screenshot of the whole desktop (what the overlay covers), with KDE's Spectacle, else grim.
+fn screenshot(path: &std::path::Path) -> Result<(), String> {
+    let _ = std::fs::remove_file(path);
+    let spectacle = std::process::Command::new("spectacle").args(["-b", "-n", "-f", "-o"]).arg(path).output();
+    if !path.exists() {
+        let grim = std::process::Command::new("grim").arg(path).output();
+        if !path.exists() {
+            return Err(match (spectacle, grim) {
+                (Err(_), Err(_)) => "no screenshot tool: install Spectacle (KDE) or grim".into(),
+                _ => "the screenshot failed".into(),
+            });
+        }
+    }
+    Ok(())
+}
+
+fn temp(name: &str) -> std::path::PathBuf {
+    std::env::var_os("XDG_RUNTIME_DIR").map_or_else(std::env::temp_dir, Into::into).join(name)
+}
+
+/// ~/Pictures/Knit/Board <local time>.png
+fn save_path() -> std::path::PathBuf {
+    let stamp = std::process::Command::new("date")
+        .arg("+%Y-%m-%d %H.%M.%S")
+        .output()
+        .ok()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| format!("{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())));
+    let home = std::env::var_os("HOME").map_or_else(std::env::temp_dir, Into::into);
+    home.join("Pictures/Knit").join(format!("Board {stamp}.png"))
+}
+
 fn run(mut screen: x11::Screen, rx: Receiver<Msg>) {
     let (w, h) = screen.size();
     let mut scene = Scene::new(w, h);
@@ -336,8 +740,69 @@ fn run(mut screen: x11::Screen, rx: Receiver<Msg>) {
         let mut msgs: Vec<Msg> = msg.into_iter().collect();
         msgs.extend(rx.try_iter());
         for m in msgs {
-            if matches!(m, Msg::Pointer { .. }) {
-                last_pointer = Instant::now();
+            match &m {
+                Msg::Pointer { .. } => last_pointer = Instant::now(),
+                Msg::Background(Background::Screen) => {
+                    // The screen without the overlay on it.
+                    if shown {
+                        let _ = screen.hide();
+                        shown = false;
+                        std::thread::sleep(Duration::from_millis(250));
+                    }
+                    let path = temp("knit-board-shot.png");
+                    match screenshot(&path).and_then(|()| Pixmap::load_png(&path).map_err(|e| e.to_string())) {
+                        Ok(shot) => scene.set_shot(&shot),
+                        Err(e) => {
+                            reply(Reply::Failed(e));
+                            continue;
+                        }
+                    }
+                }
+                Msg::Pick { x, y } => {
+                    let path = temp("knit-board-pick.png");
+                    match screenshot(&path).and_then(|()| Pixmap::load_png(&path).map_err(|e| e.to_string())) {
+                        Ok(shot) => {
+                            let (sx, sy) = scene.screen_point(*x, *y);
+                            let (px, py) = (sx * shot.width() / w.max(1), sy * shot.height() / h.max(1));
+                            if let Some(c) = shot.pixel(px, py) {
+                                let c = c.demultiply();
+                                let color = [c.red(), c.green(), c.blue()];
+                                scene.apply(Msg::Style { color, size: scene.size, shape: scene.shape });
+                                reply(Reply::Picked(color));
+                            }
+                        }
+                        Err(e) => reply(Reply::Failed(e)),
+                    }
+                }
+                Msg::Capture => {
+                    // Small and quick: a JPEG of what the screen shows now, ink included.
+                    let path = temp("knit-board-screen.jpg");
+                    match screenshot(&path) {
+                        Ok(()) => reply(Reply::Screen(path)),
+                        Err(e) => reply(Reply::Failed(e)),
+                    }
+                }
+                Msg::Save => {
+                    let path = save_path();
+                    let _ = path.parent().map(std::fs::create_dir_all);
+                    // On the bare screen the ink is saved with what it was drawn over.
+                    let r = if scene.base.is_none() {
+                        screenshot(&path)
+                    } else {
+                        // Without the pen's hover ring and the laser pointer.
+                        let marks = (scene.hover.take(), scene.pointer.take());
+                        scene.compose(scene.all());
+                        let saved = scene.frame.save_png(&path).map_err(|e| e.to_string());
+                        (scene.hover, scene.pointer) = marks;
+                        scene.compose(scene.all());
+                        saved
+                    };
+                    match r {
+                        Ok(()) => reply(Reply::Saved(path.display().to_string())),
+                        Err(e) => reply(Reply::Failed(e)),
+                    }
+                }
+                _ => {}
             }
             dirty = [dirty, scene.apply(m)].into_iter().flatten().reduce(Rect::union);
         }
@@ -694,5 +1159,47 @@ mod tests {
         assert!(s.visible(), "the pointer is still up");
         s.apply(Msg::PointerHide);
         assert!(!s.visible());
+    }
+
+    #[test]
+    fn board_undo_redo_shapes_background_pages() {
+        let mut s = Scene::new(200, 200);
+        s.apply(Msg::InkBegin { width: 200.0, height: 200.0 });
+        let pen = |s: &mut Scene, x: f32, y: f32, touching: bool| {
+            s.apply(Msg::Ink { x, y, pressure: 1.0, tool: Tool::Pen, touching, active: true });
+        };
+        s.apply(Msg::Style { color: [0, 0, 255], size: 1.0, shape: Shape::Free });
+        pen(&mut s, 20.0, 20.0, true);
+        pen(&mut s, 60.0, 20.0, true);
+        pen(&mut s, 60.0, 20.0, false);
+        assert_eq!(px(&s.ink, 40, 20)[2], 255, "blue ink");
+        s.apply(Msg::Undo);
+        assert_eq!(px(&s.ink, 40, 20)[3], 0, "undone");
+        s.apply(Msg::Redo);
+        assert!(px(&s.ink, 40, 20)[3] > 200, "redone");
+        // A rectangle dragged from (100,100) to (150,150): its edge, not its middle.
+        s.apply(Msg::Style { color: [255, 0, 0], size: 1.0, shape: Shape::Rect });
+        pen(&mut s, 100.0, 100.0, true);
+        pen(&mut s, 150.0, 150.0, true);
+        assert_eq!(px(&s.ink, 100, 125)[3], 0, "only previewed while dragging");
+        pen(&mut s, 150.0, 150.0, false);
+        assert!(px(&s.ink, 100, 125)[3] > 100, "edge drawn on release");
+        assert_eq!(px(&s.ink, 125, 125)[3], 0, "hollow");
+        // A white board under the ink.
+        s.apply(Msg::Background(Background::White));
+        s.compose(s.all());
+        assert_eq!(px(&s.frame, 190, 190), [255, 255, 255, 255]);
+        // Clear, then undo the clear.
+        s.apply(Msg::InkClear);
+        assert_eq!(px(&s.ink, 40, 20)[3], 0);
+        s.apply(Msg::Undo);
+        assert!(px(&s.ink, 40, 20)[3] > 200, "clear undone");
+        // A new page is empty and keeps the background; going back shows the first.
+        s.apply(Msg::Page(PageAction::New));
+        assert_eq!((s.page, s.pages.len()), (1, 2));
+        assert_eq!(px(&s.ink, 40, 20)[3], 0);
+        assert!(s.base.is_some());
+        s.apply(Msg::Page(PageAction::Previous));
+        assert!(px(&s.ink, 40, 20)[3] > 200);
     }
 }

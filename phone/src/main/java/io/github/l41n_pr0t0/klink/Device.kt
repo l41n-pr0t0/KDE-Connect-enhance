@@ -81,7 +81,7 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit) {
 
     val small = buildList {
         if (has("clipboard")) add(Small("Clipboard", Icons.CLIPBOARD) {
-            if (!Send.clipboard(context)) Toast.makeText(context, "Clipboard is empty", Toast.LENGTH_SHORT).show()
+            if (!Send.clipboard(context, d.id)) Toast.makeText(context, "Clipboard is empty", Toast.LENGTH_SHORT).show()
         })
         if (!has("mirror")) Unit
         else if (usb.mirroring) add(Small("Stop mirroring", Icons.STOP) { MediaScreen.usbAction(d.id, "stop") })
