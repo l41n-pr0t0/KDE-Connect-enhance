@@ -489,6 +489,7 @@ struct Worker {
     online: BTreeSet<String>,
     /// Commands that failed, for whoever sent them.
     events: Vec<String>,
+    published: Instant,
 }
 
 fn packet(op: &str, folder: &str) -> NetworkPacket {
@@ -526,6 +527,7 @@ impl Worker {
             left: saved.left,
             online: BTreeSet::new(),
             events: Vec::new(),
+            published: Instant::now(),
         }
     }
 
@@ -609,6 +611,14 @@ impl Worker {
     }
 
     fn publish(&mut self) {
+        self.shared.lock().unwrap_or_else(|e| e.into_inner()).folders =
+            self.folders.iter().map(|l| (l.f.id.clone(), (l.f.path.clone(), l.f.devices.clone()))).collect();
+        // While many files arrive, twice a second is enough.
+        let busy = self.folders.iter().any(|l| !l.wanted.is_empty());
+        if busy && self.events.is_empty() && self.published.elapsed() < Duration::from_millis(500) {
+            return;
+        }
+        self.published = Instant::now();
         let list: Vec<Value> = self
             .folders
             .iter()
@@ -626,8 +636,6 @@ impl Worker {
         {
             let mut s = self.shared.lock().unwrap_or_else(|e| e.into_inner());
             if s.listing != listing {
-                s.folders =
-                    self.folders.iter().map(|l| (l.f.id.clone(), (l.f.path.clone(), l.f.devices.clone()))).collect();
                 s.listing = listing.clone();
                 events.push(listing);
             }
@@ -737,7 +745,7 @@ impl Worker {
         for w in self.folders.iter().flat_map(|l| l.wanted.values()).filter(|w| w.asked.is_some()) {
             *busy.entry(w.from.clone()).or_default() += 1;
         }
-        let mut asks = Vec::new();
+        let (mut asks, mut empty) = (Vec::new(), Vec::new());
         for l in &mut self.folders {
             if l.wanted.is_empty() || l.check().is_err() {
                 continue;
@@ -752,6 +760,11 @@ impl Worker {
                     continue;
                 }
                 w.asked = Some(Instant::now());
+                if w.entry.size == 0 {
+                    // An empty file has no payload to wait for.
+                    empty.push((w.from.clone(), l.f.id.clone(), path.clone(), l.f.path.join(OWN).join("in")));
+                    continue;
+                }
                 *n += 1;
                 let mut np = packet("get", &l.f.id);
                 np.set_string("path", path);
@@ -761,6 +774,11 @@ impl Worker {
         }
         for (device, np) in asks {
             self.send(&device, np);
+        }
+        for (device, folder, path, dir) in empty {
+            let tmp = dir.join("empty");
+            let made = std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&tmp, "")).and_then(|()| hash_file(&tmp));
+            self.got(&device, &folder, &path, made.map(|hash| (tmp, hash)).map_err(|e| e.to_string()));
         }
     }
 
