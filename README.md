@@ -41,26 +41,24 @@ Knit is heavily inspired by [KDE Connect](https://kdeconnect.kde.org/) and speak
 
 ## Features
 
-| | Feature |
-|---|---|
-| <img src="docs/icons/send.svg" width="24"> | **Send files and folders**: Files, whole folders, photos or the clipboard, both ways. |
-| <img src="docs/icons/clipboard.svg" width="24"> | **Clipboard**: Copy on one, paste on the other. |
-| <img src="docs/icons/texts.svg" width="24"> | **Calls**: Calls pop up on the computer, and music pauses while you talk. |
-| <img src="docs/icons/media.svg" width="24"> | **Media control**: Lyrics, cover art, controls and volume for what plays on the computer. |
-| <img src="docs/icons/sound.svg" width="24"> | **Sound, either way**: The computer's sound on the phone, the phone's on the computer, or both playing in sync. |
-| <img src="docs/icons/remote.svg" width="24"> | **Remote input**: Touchpad, live keyboard, *Type and send* and a TV remote. |
-| <img src="docs/icons/gamepad.svg" width="24"> | **Game controller**: The phone becomes a Linux gamepad for Steam and any game. |
-| <img src="docs/icons/presentation.svg" width="24"> | **Presentation remote**: Next, previous, a timer and a tilt-to-aim laser pointer. |
-| <img src="docs/icons/drawing.svg" width="24"> | **Drawing board**: Draw on the computer's screen with a finger or stylus: colours, shapes, text, eraser, undo, pages, grid or white backgrounds, and the computer's screen on the phone. Save the board as a picture. |
-| <img src="docs/icons/commands.svg" width="24"> | **Run commands**: Your own commands from the phone, in the order you drag them to. Lock and Unlock ask for your fingerprint. |
-| <img src="docs/icons/mirror.svg" width="24"> | **Screen mirroring**: Show and control the phone on the computer, over USB or Wi-Fi. |
-| <img src="docs/icons/browse.svg" width="24"> | **Browse files**: The phone's storage in your file manager. |
-| <img src="docs/icons/find.svg" width="24"> | **Find my phone**: Ring the phone even on silent, or ring the computer from the phone. |
-| <img src="docs/icons/battery.svg" width="24"> | **Phone status**: The phone's charge and network on the computer and in the tray. |
-| <img src="docs/icons/tray.svg" width="24"> | **Tray**: Phone status, mirroring and the camera from the system tray on any desktop. |
-| <img src="docs/icons/settings.svg" width="24"> | **Settings per device**: Each computer gets its own plugins and settings: pointer speed, volume keys, ink, ringtone and more. |
-| <img src="docs/icons/look.svg" width="24"> | **Your look**: Themes, accent colours, app icons, and an icon per device. |
-| <img src="docs/icons/connection.svg" width="24"> | **Any connection**: Wi-Fi, hotspot, Bluetooth, cable, or a relay. Paired devices only, encrypted, no account. |
+- <img src="docs/icons/send.svg" width="18" align="top"> **Send files and folders**: Files, whole folders, photos or the clipboard, both ways.
+- <img src="docs/icons/clipboard.svg" width="18" align="top"> **Clipboard**: Copy on one, paste on the other.
+- <img src="docs/icons/texts.svg" width="18" align="top"> **Calls**: Calls pop up on the computer, and music pauses while you talk.
+- <img src="docs/icons/media.svg" width="18" align="top"> **Media control**: Lyrics, cover art, controls and volume for what plays on the computer.
+- <img src="docs/icons/sound.svg" width="18" align="top"> **Sound, either way**: The computer's sound on the phone, the phone's on the computer, or both playing in sync.
+- <img src="docs/icons/remote.svg" width="18" align="top"> **Remote input**: Touchpad, live keyboard, *Type and send* and a TV remote.
+- <img src="docs/icons/gamepad.svg" width="18" align="top"> **Game controller**: The phone becomes a Linux gamepad for Steam and any game.
+- <img src="docs/icons/presentation.svg" width="18" align="top"> **Presentation remote**: Next, previous, a timer and a tilt-to-aim laser pointer.
+- <img src="docs/icons/drawing.svg" width="18" align="top"> **Drawing board**: Draw on the computer's screen with a finger or stylus: colours, shapes, text, eraser, undo, pages, grid or white backgrounds, and the computer's screen on the phone. Save the board as a picture.
+- <img src="docs/icons/commands.svg" width="18" align="top"> **Run commands**: Your own commands from the phone, in the order you drag them to. Lock and Unlock ask for your fingerprint.
+- <img src="docs/icons/mirror.svg" width="18" align="top"> **Screen mirroring**: Show and control the phone on the computer, over USB or Wi-Fi.
+- <img src="docs/icons/browse.svg" width="18" align="top"> **Browse files**: The phone's storage in your file manager.
+- <img src="docs/icons/find.svg" width="18" align="top"> **Find my phone**: Ring the phone even on silent, or ring the computer from the phone.
+- <img src="docs/icons/battery.svg" width="18" align="top"> **Phone status**: The phone's charge and network on the computer and in the tray.
+- <img src="docs/icons/tray.svg" width="18" align="top"> **Tray**: Phone status, mirroring and the camera from the system tray on any desktop.
+- <img src="docs/icons/settings.svg" width="18" align="top"> **Settings per device**: Each computer gets its own plugins and settings: pointer speed, volume keys, ink, ringtone and more.
+- <img src="docs/icons/look.svg" width="18" align="top"> **Your look**: Themes, accent colours, app icons, and an icon per device.
+- <img src="docs/icons/connection.svg" width="18" align="top"> **Any connection**: Wi-Fi, hotspot, Bluetooth, cable, or a relay. Paired devices only, encrypted, no account.
 
 ### Coming next
 
@@ -75,13 +73,13 @@ KDE Connect is the mature choice, on more platforms and in the app stores. Knit 
 
 | | Knit | KDE Connect |
 |---|---|---|
-| Files, clipboard, calls, media control, remote input, presentation remote, run commands, browsing the phone's files | Yes | Yes |
+| Files, clipboard, calls, media, remote input, presentation, run commands, the phone's files | Yes | Yes |
 | Texts (SMS) and phone notifications on the computer | Not yet | **Yes** |
 | Phone as a second monitor | Not yet | **Virtual monitor plugin** |
 | Drawing | **Board with shapes, text, pages and the computer's screen** | Drawing tablet |
 | Phone as a gamepad | **Yes** | No |
-| Sound streamed between phone and computer | **Yes** | No |
-| The phone's screen and camera in a window on the computer | **Yes, with scrcpy** | No |
+| Sound between phone and computer | **Yes** | No |
+| Phone screen and camera on the computer | **Yes, with scrcpy** | No |
 | Computer | Linux; Windows in progress | **Linux, Windows, macOS** |
 | Phone | Android | **Android, iPhone, SailfishOS, Plasma Mobile** |
 | Get the phone app from | GitHub | **Google Play, F-Droid, App Store** |
