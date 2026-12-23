@@ -53,9 +53,9 @@ send 4 accept "$A"
 expect a "^paired $B"
 
 echo "--- 1. run command"
-expect a "^commands $B can-add=true \[\]"
+expect a "^commands $B can-add=true \[{\"key\":\"lock\".*\"key\":\"unlock\".*\"key\":\"ping\""
 send 4 command-add Touch marker "|" touch "$WORK/marker"
-expect a "^commands $B can-add=true \[{\"key\":\"[0-9a-f]*\",\"name\":\"Touch marker\""
+expect a "^commands $B can-add=true .*{\"key\":\"[0-9a-f]*\",\"name\":\"Touch marker\""
 grep -q '"name":"Touch marker"' "$WORK/b.cfg/runcommand.json" && echo "ok: saved in the desktop's format"
 send 3 run "$B" touch marker
 expect b "^command-run $A .*\"Touch marker\""

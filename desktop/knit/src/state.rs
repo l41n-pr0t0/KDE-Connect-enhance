@@ -146,6 +146,10 @@ impl State {
         self.live.contains_key(&(id.to_string(), f))
     }
 
+    fn end_pairing(&mut self, id: &str) {
+        self.pair_request.take_if(|(d, _)| d == id);
+    }
+
     pub fn start(&mut self, id: &str, f: Feature) {
         self.live.entry((id.to_string(), f)).or_insert_with(now);
     }
@@ -243,7 +247,9 @@ impl State {
                 }
                 return vec!["devices".into()];
             }
+            "connected" => return vec!["devices".into()],
             "disconnected" => {
+                self.end_pairing(&arg);
                 if let Some(d) = self.device_mut(&arg) {
                     d.reachable = false;
                 }
@@ -252,10 +258,18 @@ impl State {
                     self.stop(&d, f);
                 }
             }
-            "paired" => return vec!["devices".into()],
-            "unpaired" => self.devices.retain(|d| d.id != arg),
-            "pair-requested" => self.pair_request = Some((arg, field(&ws, "key").unwrap_or_default())),
-            "pair-failed" => self.pair_request = None,
+            "paired" => {
+                self.end_pairing(&arg);
+                return vec!["devices".into()];
+            }
+            "unpaired" => {
+                self.end_pairing(&arg);
+                self.devices.retain(|d| d.id != arg);
+                return vec!["devices".into()]; // it may still be nearby
+            }
+            // The phone asks, or this computer asked: the same key to compare.
+            "pair-request" | "pair-requested" => self.pair_request = Some((arg, field(&ws, "key").unwrap_or_default())),
+            "pair-failed" => self.end_pairing(&arg),
             "usb" if ws.len() >= 4 => {
                 let device = field(&ws, "device").filter(|d| d != "-");
                 let mirroring = ws[3] == "Mirroring";
@@ -363,6 +377,18 @@ mod tests {
 
         s.apply("pair-requested 77aa key=482913");
         assert_eq!(s.pair_request, Some(("77aa".into(), "482913".into())));
+        assert_eq!(s.apply("paired 77aa"), ["devices"]);
+        assert_eq!(s.pair_request, None);
+        // The phone asks: the same dialog, gone when the phone leaves (but not when another does).
+        s.apply(r#"pair-request 77aa key=482913 name="Pixel 8""#);
+        s.apply("disconnected ba1c");
+        assert_eq!(s.pair_request, Some(("77aa".into(), "482913".into())));
+        s.apply("disconnected 77aa");
+        assert_eq!(s.pair_request, None);
+        // A phone that comes back, or a new one: ask for the list again.
+        assert_eq!(s.apply(r#"connected ba1c v8 10.0.0.2:1716 name="Galaxy" via=lan"#), ["devices"]);
+        // Unpaired: it may still be nearby, so the list is asked for again.
+        assert_eq!(s.apply("unpaired 77aa"), ["devices"]);
         s.apply(r#"mirror-failed RZCX "scrcpy not found""#);
         assert_eq!(s.notice.as_deref(), Some("scrcpy not found"));
 
