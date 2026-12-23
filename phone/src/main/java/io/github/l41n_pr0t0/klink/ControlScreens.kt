@@ -295,7 +295,7 @@ private fun PresentScreen(id: String, onBack: () -> Unit) {
 
     @Composable
     fun Next(modifier: Modifier) = Box(
-        modifier.clip(RoundedCornerShape(28.dp)).background(Fg).clickable(onClickLabel = "Next slide") { Link.send("present $id next") },
+        modifier.clip(RoundedCornerShape(28.dp)).background(Fg).semantics { contentDescription = "Next slide" }.clickable { Link.send("present $id next") },
         contentAlignment = Alignment.Center,
     ) { Glyph(Icons.NEXT, Bg, 56.dp) }
 
@@ -303,7 +303,7 @@ private fun PresentScreen(id: String, onBack: () -> Unit) {
     fun Small(modifier: Modifier) = Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(
             Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(24.dp)).background(Surface).border(1.dp, Line, RoundedCornerShape(24.dp))
-                .clickable(onClickLabel = "Previous slide") { Link.send("present $id previous") },
+                .semantics { contentDescription = "Previous slide" }.clickable { Link.send("present $id previous") },
             contentAlignment = Alignment.Center,
         ) { Glyph(Icons.PREVIOUS, Fg, 32.dp) }
         Column(
