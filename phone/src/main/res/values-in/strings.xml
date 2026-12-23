@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Indonesian -->
+<resources>
+
+    <!-- Shared -->
+    <string name="back">Kembali</string>
+    <string name="more">Lainnya</string>
+    <string name="settings">Setelan</string>
+    <string name="close">Tutup</string>
+    <string name="cancel">Batal</string>
+    <string name="delete">Hapus</string>
+    <string name="done">Selesai</string>
+    <string name="save">Simpan</string>
+    <string name="undo">Urungkan</string>
+    <string name="icon">Ikon</string>
+    <string name="colour">Warna</string>
+    <string name="found_it">Ketemu</string>
+    <string name="previous">Sebelumnya</string>
+    <string name="next">Berikutnya</string>
+    <string name="fast">Cepat</string>
+    <string name="normal">Normal</string>
+    <string name="slow">Lambat</string>
+    <string name="finger">Jari</string>
+    <string name="pen">Pena</string>
+    <string name="half_second">0,5 dtk</string>
+    <string name="one_second">1 dtk</string>
+    <string name="two_seconds">2 dtk</string>
+
+    <!-- Home and pairing -->
+    <string name="nearby_heading">DI SEKITAR</string>
+    <string name="pair">Pasangkan</string>
+    <string name="same_wifi">Pastikan keduanya di Wi-Fi yang sama</string>
+    <string name="unpair">Lepas pasangan</string>
+    <string name="plain">Polos</string>
+    <string name="connected">Terhubung</string>
+    <string name="not_reachable">Tidak terjangkau</string>
+    <string name="searching">Mencari</string>
+    <string name="reject">Tolak</string>
+    <string name="accept">Terima</string>
+    <string name="device_computer">Komputer</string>
+    <string name="device_laptop">Laptop</string>
+    <string name="device_tablet">Tablet</string>
+    <string name="device_phone">Ponsel</string>
+    <string name="device_tv">TV</string>
+
+    <!-- Features -->
+    <string name="remote_input">Kontrol jarak jauh</string>
+    <string name="tv_remote">Remote TV</string>
+    <string name="presentation">Presentasi</string>
+    <string name="drawing_tablet">Tablet gambar</string>
+    <string name="gamepad">Gamepad</string>
+    <string name="run_command">Jalankan perintah</string>
+    <string name="media">Media</string>
+    <string name="sound">Suara</string>
+    <string name="mirror">Cerminkan layar</string>
+    <string name="share">Bagikan</string>
+    <string name="files">File</string>
+    <string name="clipboard">Papan klip</string>
+    <string name="calls">Panggilan</string>
+    <string name="contacts">Kontak</string>
+    <string name="find_my_phone">Temukan ponsel saya</string>
+    <string name="phone_status">Status ponsel</string>
+    <string name="plugins">Plugin</string>
+    <string name="show_as_grid">Tampilkan sebagai kisi</string>
+    <string name="show_as_list">Tampilkan sebagai daftar</string>
+    <string name="feature_settings">Setelan %1$s</string>
+
+    <!-- Device page -->
+    <string name="clipboard_empty">Papan klip kosong</string>
+    <string name="stop_mirroring">Hentikan pencerminan</string>
+    <string name="over_wifi">Lewat Wi-Fi</string>
+    <string name="camera">Kamera</string>
+    <string name="sound_on_computer">Di komputer</string>
+    <string name="sound_both">Keduanya</string>
+    <string name="sound_on_phone">Di ponsel</string>
+    <string name="off">Nonaktif</string>
+    <string name="ring_computer">Bunyikan komputer</string>
+    <string name="nothing_playing">Tidak ada yang diputar</string>
+    <string name="needs_android_10">Memerlukan Android 10</string>
+    <string name="all_devices">Semua perangkat</string>
+    <string name="send_files">Kirim file</string>
+    <string name="all">Semua</string>
+    <string name="review">Tinjau</string>
+    <string name="computer_to_phone">Komputer → ponsel</string>
+    <string name="phone_to_computer">Ponsel → komputer</string>
+    <string name="both_in_sync">Keduanya, sinkron</string>
+    <string name="computer_delay">Jeda komputer  %1$d md</string>
+
+    <!-- Send -->
+    <string name="send">Kirim</string>
+    <string name="selection">Pilihan</string>
+    <string name="file">File</string>
+    <string name="folder">Folder</string>
+    <string name="clear_selection">Hapus pilihan</string>
+    <string name="nearby">Di sekitar</string>
+    <string name="look_again">Cari lagi</string>
+    <string name="pair_first">Pasangkan komputer terlebih dahulu</string>
+    <string name="sending_to">Mengirim ke %1$s</string>
+
+    <!-- Run command -->
+    <string name="add_command">Tambah perintah</string>
+    <string name="restore_commands">Pulihkan Lock, Unlock, Ping</string>
+    <string name="move_command">Pindahkan %1$s</string>
+
+    <!-- Touchpad, typing, presentation, TV -->
+    <string name="left_click">Klik kiri</string>
+    <string name="middle_click">Klik tengah</string>
+    <string name="right_click">Klik kanan</string>
+    <string name="keyboard">Keyboard</string>
+    <string name="type_and_send">Ketik dan kirim</string>
+    <string name="send_to_computer">Kirim ke komputer</string>
+    <string name="enter_after_sending">Tekan Enter setelah mengirim</string>
+    <string name="pause">Jeda</string>
+    <string name="start">Mulai</string>
+    <string name="resume">Lanjutkan</string>
+    <string name="reset">Atur ulang</string>
+    <string name="next_slide">Slide berikutnya</string>
+    <string name="previous_slide">Slide sebelumnya</string>
+    <string name="hold_to_point">Tahan untuk menunjuk</string>
+    <string name="tilt_to_aim">Miringkan ponsel untuk membidik</string>
+    <string name="full_screen_on_computer">Layar penuh di komputer</string>
+    <string name="end_slideshow">Akhiri presentasi</string>
+    <string name="up">Atas</string>
+    <string name="down">Bawah</string>
+    <string name="left">Kiri</string>
+    <string name="right">Kanan</string>
+    <string name="ok">Oke</string>
+    <string name="home">Beranda</string>
+    <string name="speak">Bicara</string>
+
+    <!-- Gamepad -->
+    <string name="controller_layout">Tata letak kontroler</string>
+    <string name="controller_layout_heading">TATA LETAK KONTROLER</string>
+    <string name="exit">Keluar</string>
+    <string name="swap_ab">Tukar A dan B (Nintendo)</string>
+    <string name="swap_xy">Tukar X dan Y</string>
+    <string name="dpad">D-pad</string>
+    <string name="right_stick">Stik kanan</string>
+    <string name="vibrate_on_press">Getar saat ditekan</string>
+    <string name="size">Ukuran</string>
+
+    <!-- Drawing -->
+    <string name="drawing_saved">Disimpan di Pictures/Knit di komputer</string>
+    <string name="drawing_failed">Gagal menggambar: %1$s</string>
+    <string name="fades">Memudar</string>
+    <string name="stays">Tetap ada</string>
+    <string name="hidden">Tersembunyi</string>
+    <string name="shape_free">Bebas</string>
+    <string name="shape_line">Garis</string>
+    <string name="shape_box">Kotak</string>
+    <string name="shape_circle">Lingkaran</string>
+    <string name="shape_arrow">Panah</string>
+    <string name="background_screen">Layar</string>
+    <string name="background_white">Putih</string>
+    <string name="background_black">Hitam</string>
+    <string name="background_grid">Kisi</string>
+    <string name="background_snapshot">Cuplikan</string>
+    <string name="eraser">Penghapus</string>
+    <string name="colour_and_size">Warna dan ukuran</string>
+    <string name="shapes">Bentuk</string>
+    <string name="text">Teks</string>
+    <string name="redo">Ulangi</string>
+    <string name="tap_for_text">Ketuk tempat teks diletakkan</string>
+    <string name="tap_for_colour">Ketuk sebuah warna di layar komputer</string>
+    <string name="hint_pen">Pena menggambar · jari menggerakkan penunjuk</string>
+    <string name="hint_finger">Satu jari menggambar · dua jari memperbesar</string>
+    <string name="size_heading">UKURAN</string>
+    <string name="from_computer_screen">Dari layar komputer</string>
+    <string name="clear">Bersihkan</string>
+    <string name="hide_screen">Sembunyikan layar</string>
+    <string name="show_screen">Tampilkan layar</string>
+    <string name="full_screen">Layar penuh</string>
+    <string name="background_heading">LATAR BELAKANG</string>
+    <string name="page_heading">HALAMAN %1$d DARI %2$d</string>
+    <string name="new_page">Halaman baru</string>
+    <string name="delete_page">Hapus halaman</string>
+    <string name="draw_with_heading">GAMBAR DENGAN</string>
+    <string name="ink_heading">TINTA DI PONSEL INI</string>
+    <string name="fades_after_heading">MEMUDAR SETELAH</string>
+    <string name="pen_fingers_heading">JARI DALAM MODE PENA</string>
+    <string name="move_pointer">Gerakkan penunjuk</string>
+    <string name="ignored">Diabaikan</string>
+    <string name="place">Tempatkan</string>
+
+    <!-- Notifications -->
+    <string name="channel_running">Berjalan</string>
+    <string name="channel_ping">Ping</string>
+    <string name="channel_received">Diterima</string>
+    <string name="channel_received_quiet">Diterima tanpa suara</string>
+    <string name="text_copied">Teks disalin</string>
+    <string name="link_received">Tautan diterima</string>
+    <string name="file_received">%1$s diterima</string>
+    <string name="phone_sound_playing">Suara ponsel di komputer</string>
+    <string name="your_computer">Komputer Anda</string>
+    <string name="looking_for_phone">%1$s sedang mencari ponsel ini</string>
+
+    <!-- Look -->
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Terang</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="theme_black">Hitam</string>
+    <string name="colour_pink">Pink Barbie</string>
+    <string name="colour_moss">Hijau lumut</string>
+    <string name="colour_rose">Mawar</string>
+    <string name="colour_blue">Biru</string>
+    <string name="colour_lavender">Lavendel</string>
+    <string name="icon_k_pink">K · Pink Barbie</string>
+    <string name="icon_k_moss">K · Hijau lumut</string>
+    <string name="icon_k_rose">K · Mawar</string>
+    <string name="icon_k_blue">K · Biru</string>
+    <string name="icon_k_lavender">K · Lavendel</string>
+    <string name="icon_c_grey">C terbuka · Abu-abu</string>
+    <string name="icon_c_moss">C terbuka · Hijau lumut</string>
+    <string name="icon_c_rose">C terbuka · Mawar</string>
+    <string name="icon_c_blue">C terbuka · Biru</string>
+
+    <!-- Media -->
+    <string name="layout_cover">Sampul</string>
+    <string name="layout_lyrics">Lirik</string>
+    <string name="layout_sing">Ikut bernyanyi</string>
+    <string name="nothing_is_playing">Tidak ada yang diputar</string>
+    <string name="looking_for_lyrics">Mencari lirik…</string>
+    <string name="no_lyrics">Lirik tidak ditemukan</string>
+    <string name="shuffle">Acak</string>
+    <string name="play">Putar</string>
+    <string name="repeat_off">Ulangi: nonaktif</string>
+    <string name="repeat_track">Ulangi: lagu</string>
+    <string name="repeat_playlist">Ulangi: daftar putar</string>
+    <string name="position">Posisi</string>
+    <string name="muted">Dibisukan</string>
+    <string name="volume">Volume</string>
+
+    <!-- Plugin settings -->
+    <string name="about_remote_input">Ponsel Anda menjadi touchpad dan keyboard komputer.</string>
+    <string name="how_remote_input">Satu jari menggerakkan penunjuk, ketuk untuk klik, dua jari untuk menggulir. Keyboard mengetik secara langsung; Ketik dan kirim mengirim seluruh teks.</string>
+    <string name="about_presentation">Ganti slide dan tunjuk ke layar.</string>
+    <string name="how_presentation">Buka slide di komputer, lalu buka Presentasi di sini. Ketuk Berikutnya atau gunakan tombol volume; tahan tombol penunjuk dan miringkan ponsel untuk membidik.</string>
+    <string name="about_drawing">Gambar di layar komputer dengan jari atau stilus.</string>
+    <string name="how_drawing">Bentuk, teks, dan warna ada di bilah alat. Dua jari untuk memperbesar. ⋮ menampilkan layar komputer di sini, mengubah latar belakang, dan menyimpan gambar ke Pictures › Knit.</string>
+    <string name="about_clipboard">Salin di satu perangkat, tempel di perangkat lain.</string>
+    <string name="how_clipboard">Yang Anda salin di komputer siap ditempel di sini. Android hanya mengizinkan Knit membaca papan klip ponsel ini saat aplikasi terbuka: ketuk Papan klip di halaman komputer untuk mengirimnya.</string>
+    <string name="about_find">Membunyikan ponsel ini dari komputer, bahkan dalam mode senyap.</string>
+    <string name="how_find">Klik Ring di jendela Knit di komputer; ketuk Ketemu untuk berhenti. Bunyikan komputer di halaman perangkat membunyikan komputer.</string>
+    <string name="touchpad_heading">TOUCHPAD</string>
+    <string name="speed">Kecepatan</string>
+    <string name="reverse_scrolling">Balik arah gulir</string>
+    <string name="scroll_speed">Kecepatan gulir</string>
+    <string name="mouse_buttons">Tombol mouse</string>
+    <string name="drag_and_drop">Seret dan lepas</string>
+    <string name="drag_detail">Tahan jari untuk mengambil, lalu gerakkan</string>
+    <string name="volume_changes_slides">Tombol volume mengganti slide</string>
+    <string name="pointer_speed">Kecepatan penunjuk</string>
+    <string name="draw_with">Gambar dengan</string>
+    <string name="ink_on_phone">Tinta di ponsel ini</string>
+    <string name="fades_after">Memudar setelah</string>
+    <string name="fingers_in_pen_mode">Jari dalam mode pena</string>
+    <string name="volume_keys">Tombol volume</string>
+    <string name="volume_keys_detail">Mengubah volume komputer saat Media terbuka</string>
+    <string name="sound_on_file">Suara saat file tiba</string>
+    <string name="skip_sensitive">Lewati sandi dan kode</string>
+    <string name="default_ringtone">Default</string>
+    <string name="ringtone">Nada dering</string>
+    <string name="flash_flashlight">Kedipkan senter</string>
+
+    <!-- Settings -->
+    <string name="appearance_heading">TAMPILAN</string>
+    <string name="theme">Tema</string>
+    <string name="app_icon">Ikon aplikasi</string>
+    <string name="accent_colour">Warna aksen</string>
+    <string name="any_colour">Warna apa saja</string>
+    <string name="this_phone_heading">PONSEL INI</string>
+    <string name="language">Bahasa</string>
+    <string name="system_default">Default sistem</string>
+    <string name="name">Nama</string>
+    <string name="connections_heading">KONEKSI</string>
+    <string name="add_by_ip">Tambah perangkat lewat IP</string>
+    <string name="plugins_heading">PLUGIN</string>
+    <string name="plugins_on">%1$d aktif</string>
+    <string name="help_heading">BANTUAN</string>
+    <string name="export_logs">Ekspor log</string>
+    <string name="about">Tentang</string>
+    <string name="use_icon">Gunakan %1$s?</string>
+    <string name="icon_restart">Knit akan ditutup untuk mengganti ikonnya. Buka lagi dari ikon yang baru.</string>
+    <string name="close_now">Tutup sekarang</string>
+    <string name="hue">Rona</string>
+    <string name="saturation">Saturasi</string>
+    <string name="brightness">Kecerahan</string>
+    <string name="hex_colour">Warna hex</string>
+    <string name="use">Gunakan</string>
+    <string name="shown_on_computer">Ditampilkan di komputer Anda</string>
+    <string name="deleted">%1$s dihapus</string>
+    <string name="ip_hint">Alamat IP atau nama host</string>
+    <string name="add">Tambah</string>
+    <string name="saved_heading">TERSIMPAN</string>
+    <string name="credits_heading">KREDIT</string>
+    <string name="maintainer">Pengelola dan pengembang</string>
+    <string name="app_logo">Logo aplikasi</string>
+    <string name="project_heading">PROYEK</string>
+    <string name="source_code">Kode sumber</string>
+    <string name="report_bug">Laporkan bug</string>
+
+    <!-- What went wrong (Failures.kt) -->
+    <string name="pairing_failed">Tidak dapat memasangkan. %1$s</string>
+    <string name="send_failed">Tidak dapat mengirim %1$s</string>
+    <string name="receive_failed">Tidak dapat menerima %1$s</string>
+    <string name="connect_failed">Tidak dapat menjangkau %1$s</string>
+    <string name="core_failed">Knit tidak dapat dimulai: %1$s</string>
+    <string name="failure_clocks_differ">Jam kedua perangkat tidak cocok.</string>
+    <string name="failure_timed_out">Tidak ada jawaban tepat waktu.</string>
+    <string name="failure_canceled_by_peer">Perangkat lain membatalkan.</string>
+    <string name="failure_canceled">Dibatalkan.</string>
+    <string name="failure_not_reachable">Perangkat tidak terjangkau.</string>
+    <string name="failure_connection_lost">Koneksi terputus.</string>
+    <string name="failure_unreadable">File tidak dapat dibaca.</string>
+    <string name="failure_incomplete">Hanya sebagian yang tiba.</string>
+    <string name="failure_no_space">Ruang penyimpanan tidak cukup.</string>
+    <string name="failure_cannot_save">Tidak dapat disimpan.</string>
+    <string name="failure_unknown">Terjadi kesalahan.</string>
+
+    <plurals name="file_count">
+        <item quantity="other">%1$d file</item>
+    </plurals>
+    <plurals name="media_count">
+        <item quantity="other">%1$d foto dan video</item>
+    </plurals>
+    <plurals name="need_permission">
+        <item quantity="other">%1$d fitur lagi memerlukan izin</item>
+    </plurals>
+    <plurals name="files_unreadable">
+        <item quantity="other">%1$d file tidak dapat dibaca dan tidak dikirim</item>
+    </plurals>
+</resources>

@@ -25,6 +25,14 @@ You need Rust 1.97 or later. The phone app also needs `cargo-ndk` and the `aarch
 phone/build.sh        # runs the phone's unit tests, then builds a debug APK
 ```
 
+## Translations
+
+The phone app's text is in `phone/src/main/res/values/strings.xml` (English) and one `values-<language>/strings.xml` per language. The first translations were drafted by AI and need native speakers: correct a text in that file, or say what is wrong in the language's review issue. To add a language, copy the English file into a new folder, translate the text between the tags, and add the language to `Languages.kt`.
+
+- Keep `%1$s` and `%1$d`: the app puts names and numbers there.
+- Keep button labels short, and use the same words when a help text names a button.
+- The phone's unit tests fail when a language misses a text or is not in `Languages.kt`.
+
 ## Pull requests
 
 - One change per pull request, with a test for new logic.

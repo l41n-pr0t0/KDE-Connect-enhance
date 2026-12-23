@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Marathi -->
+<resources>
+
+    <!-- Shared -->
+    <string name="back">मागे</string>
+    <string name="more">आणखी</string>
+    <string name="settings">सेटिंग्ज</string>
+    <string name="close">बंद करा</string>
+    <string name="cancel">रद्द करा</string>
+    <string name="delete">हटवा</string>
+    <string name="done">झाले</string>
+    <string name="save">सेव्ह करा</string>
+    <string name="undo">पूर्ववत करा</string>
+    <string name="icon">आयकॉन</string>
+    <string name="colour">रंग</string>
+    <string name="found_it">सापडला</string>
+    <string name="previous">मागील</string>
+    <string name="next">पुढील</string>
+    <string name="fast">जलद</string>
+    <string name="normal">सामान्य</string>
+    <string name="slow">मंद</string>
+    <string name="finger">बोट</string>
+    <string name="pen">पेन</string>
+    <string name="half_second">0.5 से.</string>
+    <string name="one_second">1 से.</string>
+    <string name="two_seconds">2 से.</string>
+
+    <!-- Home and pairing -->
+    <string name="nearby_heading">जवळपास</string>
+    <string name="pair">जोडा</string>
+    <string name="same_wifi">दोन्ही एकाच वाय-फायवर ठेवा</string>
+    <string name="unpair">जोडणी काढा</string>
+    <string name="plain">रंगाशिवाय</string>
+    <string name="connected">कनेक्ट केलेले</string>
+    <string name="not_reachable">संपर्काबाहेर</string>
+    <string name="searching">शोधत आहे</string>
+    <string name="reject">नाकारा</string>
+    <string name="accept">स्वीकारा</string>
+    <string name="device_computer">संगणक</string>
+    <string name="device_laptop">लॅपटॉप</string>
+    <string name="device_tablet">टॅबलेट</string>
+    <string name="device_phone">फोन</string>
+    <string name="device_tv">टीव्ही</string>
+
+    <!-- Features -->
+    <string name="remote_input">रिमोट कंट्रोल</string>
+    <string name="tv_remote">टीव्ही रिमोट</string>
+    <string name="presentation">सादरीकरण</string>
+    <string name="drawing_tablet">ड्रॉइंग टॅबलेट</string>
+    <string name="gamepad">गेमपॅड</string>
+    <string name="run_command">कमांड चालवा</string>
+    <string name="media">मीडिया</string>
+    <string name="sound">आवाज</string>
+    <string name="mirror">स्क्रीन मिरर करा</string>
+    <string name="share">शेअर करा</string>
+    <string name="files">फाइल्स</string>
+    <string name="clipboard">क्लिपबोर्ड</string>
+    <string name="calls">कॉल</string>
+    <string name="contacts">संपर्क</string>
+    <string name="find_my_phone">माझा फोन शोधा</string>
+    <string name="phone_status">फोनची स्थिती</string>
+    <string name="plugins">प्लगइन</string>
+    <string name="show_as_grid">ग्रिडमध्ये दाखवा</string>
+    <string name="show_as_list">यादीत दाखवा</string>
+    <string name="feature_settings">%1$s सेटिंग्ज</string>
+
+    <!-- Device page -->
+    <string name="clipboard_empty">क्लिपबोर्ड रिकामा आहे</string>
+    <string name="stop_mirroring">मिररिंग थांबवा</string>
+    <string name="over_wifi">वाय-फायवरून</string>
+    <string name="camera">कॅमेरा</string>
+    <string name="sound_on_computer">संगणकावर</string>
+    <string name="sound_both">दोन्ही</string>
+    <string name="sound_on_phone">फोनवर</string>
+    <string name="off">बंद</string>
+    <string name="ring_computer">संगणकाची रिंग वाजवा</string>
+    <string name="nothing_playing">काहीही सुरू नाही</string>
+    <string name="needs_android_10">Android 10 आवश्यक आहे</string>
+    <string name="all_devices">सर्व डिव्हाइस</string>
+    <string name="send_files">फाइल्स पाठवा</string>
+    <string name="all">सर्व</string>
+    <string name="review">तपासा</string>
+    <string name="computer_to_phone">संगणक → फोन</string>
+    <string name="phone_to_computer">फोन → संगणक</string>
+    <string name="both_in_sync">दोन्ही, एकाच वेळी</string>
+    <string name="computer_delay">संगणकाचा विलंब  %1$d मि.से.</string>
+
+    <!-- Send -->
+    <string name="send">पाठवा</string>
+    <string name="selection">निवड</string>
+    <string name="file">फाइल</string>
+    <string name="folder">फोल्डर</string>
+    <string name="clear_selection">निवड काढा</string>
+    <string name="nearby">जवळपास</string>
+    <string name="look_again">पुन्हा शोधा</string>
+    <string name="pair_first">आधी संगणक जोडा</string>
+    <string name="sending_to">%1$s ला पाठवत आहे</string>
+
+    <!-- Run command -->
+    <string name="add_command">कमांड जोडा</string>
+    <string name="restore_commands">Lock, Unlock, Ping परत आणा</string>
+    <string name="move_command">%1$s हलवा</string>
+
+    <!-- Touchpad, typing, presentation, TV -->
+    <string name="left_click">डावे क्लिक</string>
+    <string name="middle_click">मधले क्लिक</string>
+    <string name="right_click">उजवे क्लिक</string>
+    <string name="keyboard">कीबोर्ड</string>
+    <string name="type_and_send">टाइप करून पाठवा</string>
+    <string name="send_to_computer">संगणकाला पाठवा</string>
+    <string name="enter_after_sending">पाठवल्यानंतर Enter दाबा</string>
+    <string name="pause">थांबवा</string>
+    <string name="start">सुरू करा</string>
+    <string name="resume">पुन्हा सुरू करा</string>
+    <string name="reset">रीसेट करा</string>
+    <string name="next_slide">पुढील स्लाइड</string>
+    <string name="previous_slide">मागील स्लाइड</string>
+    <string name="hold_to_point">दाखवण्यासाठी दाबून ठेवा</string>
+    <string name="tilt_to_aim">नेम धरण्यासाठी फोन तिरका करा</string>
+    <string name="full_screen_on_computer">संगणकावर फुल स्क्रीन</string>
+    <string name="end_slideshow">स्लाइड शो संपवा</string>
+    <string name="up">वर</string>
+    <string name="down">खाली</string>
+    <string name="left">डावीकडे</string>
+    <string name="right">उजवीकडे</string>
+    <string name="ok">ठीक आहे</string>
+    <string name="home">होम</string>
+    <string name="speak">बोला</string>
+
+    <!-- Gamepad -->
+    <string name="controller_layout">कंट्रोलरची मांडणी</string>
+    <string name="controller_layout_heading">कंट्रोलरची मांडणी</string>
+    <string name="exit">बाहेर पडा</string>
+    <string name="swap_ab">A आणि B ची अदलाबदल (Nintendo)</string>
+    <string name="swap_xy">X आणि Y ची अदलाबदल</string>
+    <string name="dpad">डी-पॅड</string>
+    <string name="right_stick">उजवी स्टिक</string>
+    <string name="vibrate_on_press">दाबल्यावर कंपन</string>
+    <string name="size">आकारमान</string>
+
+    <!-- Drawing -->
+    <string name="drawing_saved">संगणकावर Pictures/Knit मध्ये सेव्ह झाले</string>
+    <string name="drawing_failed">ड्रॉइंग अयशस्वी: %1$s</string>
+    <string name="fades">पुसट होते</string>
+    <string name="stays">राहते</string>
+    <string name="hidden">लपलेली</string>
+    <string name="shape_free">मुक्त</string>
+    <string name="shape_line">रेषा</string>
+    <string name="shape_box">चौकोन</string>
+    <string name="shape_circle">वर्तुळ</string>
+    <string name="shape_arrow">बाण</string>
+    <string name="background_screen">स्क्रीन</string>
+    <string name="background_white">पांढरा</string>
+    <string name="background_black">काळा</string>
+    <string name="background_grid">ग्रिड</string>
+    <string name="background_snapshot">स्नॅपशॉट</string>
+    <string name="eraser">खोडरबर</string>
+    <string name="colour_and_size">रंग आणि आकारमान</string>
+    <string name="shapes">आकार</string>
+    <string name="text">मजकूर</string>
+    <string name="redo">पुन्हा करा</string>
+    <string name="tap_for_text">जिथे मजकूर हवा तिथे टॅप करा</string>
+    <string name="tap_for_colour">संगणकाच्या स्क्रीनवरील रंगावर टॅप करा</string>
+    <string name="hint_pen">पेनने ड्रॉइंग · बोटांनी पॉइंटर</string>
+    <string name="hint_finger">एका बोटाने ड्रॉइंग · दोन बोटांनी झूम</string>
+    <string name="size_heading">आकारमान</string>
+    <string name="from_computer_screen">संगणकाच्या स्क्रीनवरून</string>
+    <string name="clear">साफ करा</string>
+    <string name="hide_screen">स्क्रीन लपवा</string>
+    <string name="show_screen">स्क्रीन दाखवा</string>
+    <string name="full_screen">फुल स्क्रीन</string>
+    <string name="background_heading">पार्श्वभूमी</string>
+    <string name="page_heading">पान %1$d / %2$d</string>
+    <string name="new_page">नवीन पान</string>
+    <string name="delete_page">पान हटवा</string>
+    <string name="draw_with_heading">कशाने काढायचे</string>
+    <string name="ink_heading">या फोनवरील शाई</string>
+    <string name="fades_after_heading">पुसट होण्याचा वेळ</string>
+    <string name="pen_fingers_heading">पेन मोडमध्ये बोटे</string>
+    <string name="move_pointer">पॉइंटर हलवा</string>
+    <string name="ignored">दुर्लक्षित</string>
+    <string name="place">ठेवा</string>
+
+    <!-- Notifications -->
+    <string name="channel_running">सुरू आहे</string>
+    <string name="channel_ping">Ping</string>
+    <string name="channel_received">मिळाले</string>
+    <string name="channel_received_quiet">आवाजाशिवाय मिळाले</string>
+    <string name="text_copied">मजकूर कॉपी झाला</string>
+    <string name="link_received">लिंक मिळाली</string>
+    <string name="file_received">मिळाली: %1$s</string>
+    <string name="phone_sound_playing">फोनचा आवाज संगणकावर</string>
+    <string name="your_computer">तुमचा संगणक</string>
+    <string name="looking_for_phone">%1$s हा फोन शोधत आहे</string>
+
+    <!-- Look -->
+    <string name="theme_system">सिस्टम</string>
+    <string name="theme_light">उजळ</string>
+    <string name="theme_dark">गडद</string>
+    <string name="theme_black">काळी</string>
+    <string name="colour_pink">बार्बी गुलाबी</string>
+    <string name="colour_moss">शेवाळी</string>
+    <string name="colour_rose">गुलाबी</string>
+    <string name="colour_blue">निळा</string>
+    <string name="colour_lavender">लॅव्हेंडर</string>
+    <string name="icon_k_pink">K · बार्बी गुलाबी</string>
+    <string name="icon_k_moss">K · शेवाळी</string>
+    <string name="icon_k_rose">K · गुलाबी</string>
+    <string name="icon_k_blue">K · निळा</string>
+    <string name="icon_k_lavender">K · लॅव्हेंडर</string>
+    <string name="icon_c_grey">उघडा C · राखाडी</string>
+    <string name="icon_c_moss">उघडा C · शेवाळी</string>
+    <string name="icon_c_rose">उघडा C · गुलाबी</string>
+    <string name="icon_c_blue">उघडा C · निळा</string>
+
+    <!-- Media -->
+    <string name="layout_cover">कव्हर</string>
+    <string name="layout_lyrics">गीत</string>
+    <string name="layout_sing">सोबत गा</string>
+    <string name="nothing_is_playing">काहीही सुरू नाही</string>
+    <string name="looking_for_lyrics">गीत शोधत आहे…</string>
+    <string name="no_lyrics">गीत सापडले नाही</string>
+    <string name="shuffle">शफल</string>
+    <string name="play">चालवा</string>
+    <string name="repeat_off">पुनरावृत्ती: बंद</string>
+    <string name="repeat_track">पुनरावृत्ती: गाणे</string>
+    <string name="repeat_playlist">पुनरावृत्ती: प्लेलिस्ट</string>
+    <string name="position">स्थान</string>
+    <string name="muted">म्यूट</string>
+    <string name="volume">व्हॉल्यूम</string>
+
+    <!-- Plugin settings -->
+    <string name="about_remote_input">तुमचा फोन संगणकाचा टचपॅड आणि कीबोर्ड बनतो.</string>
+    <string name="how_remote_input">एक बोट पॉइंटर हलवते, टॅप केल्यावर क्लिक होते, दोन बोटांनी स्क्रोल होते. कीबोर्ड लगेच टाइप करतो; टाइप करून पाठवा संपूर्ण मजकूर पाठवते.</string>
+    <string name="about_presentation">स्लाइड बदला आणि स्क्रीनवर दाखवा.</string>
+    <string name="how_presentation">संगणकावर स्लाइड उघडा, मग इथे सादरीकरण उघडा. पुढील वर टॅप करा किंवा व्हॉल्यूम बटणे वापरा; नेम धरण्यासाठी पॉइंटरचे बटण दाबून ठेवा आणि फोन तिरका करा.</string>
+    <string name="about_drawing">बोटाने किंवा स्टायलसने संगणकाच्या स्क्रीनवर चित्र काढा.</string>
+    <string name="how_drawing">आकार, मजकूर आणि रंग टूलबारमध्ये आहेत. दोन बोटांनी झूम होते. ⋮ संगणकाची स्क्रीन इथे दाखवते, पार्श्वभूमी बदलते आणि चित्र Pictures/Knit मध्ये सेव्ह करते.</string>
+    <string name="about_clipboard">एकावर कॉपी करा, दुसऱ्यावर पेस्ट करा.</string>
+    <string name="how_clipboard">संगणकावर कॉपी केलेले इथे पेस्ट करण्यासाठी तयार असते. ॲप उघडे असतानाच Android हे Knit ला फोनचा क्लिपबोर्ड वाचू देते: तो पाठवण्यासाठी संगणकाच्या पानावर क्लिपबोर्ड वर टॅप करा.</string>
+    <string name="about_find">संगणकावरून या फोनची रिंग वाजवते, फोन सायलेंट असला तरी.</string>
+    <string name="how_find">संगणकावरील Knit च्या विंडोमध्ये Ring वर क्लिक करा; थांबवण्यासाठी सापडला वर टॅप करा. डिव्हाइसच्या पानावरील संगणकाची रिंग वाजवा ने संगणकाची रिंग वाजते.</string>
+    <string name="touchpad_heading">टचपॅड</string>
+    <string name="speed">वेग</string>
+    <string name="reverse_scrolling">उलटे स्क्रोलिंग</string>
+    <string name="scroll_speed">स्क्रोलचा वेग</string>
+    <string name="mouse_buttons">माउस बटणे</string>
+    <string name="drag_and_drop">ड्रॅग आणि ड्रॉप</string>
+    <string name="drag_detail">पकडण्यासाठी बोट स्थिर ठेवा, मग हलवा</string>
+    <string name="volume_changes_slides">व्हॉल्यूम बटणांनी स्लाइड बदला</string>
+    <string name="pointer_speed">पॉइंटरचा वेग</string>
+    <string name="draw_with">कशाने काढायचे</string>
+    <string name="ink_on_phone">या फोनवरील शाई</string>
+    <string name="fades_after">पुसट होण्याचा वेळ</string>
+    <string name="fingers_in_pen_mode">पेन मोडमध्ये बोटे</string>
+    <string name="volume_keys">व्हॉल्यूम बटणे</string>
+    <string name="volume_keys_detail">मीडिया उघडे असताना संगणकाचा व्हॉल्यूम बदलतात</string>
+    <string name="sound_on_file">फाइल आल्यावर आवाज</string>
+    <string name="skip_sensitive">पासवर्ड आणि कोड वगळा</string>
+    <string name="default_ringtone">डीफॉल्ट</string>
+    <string name="ringtone">रिंगटोन</string>
+    <string name="flash_flashlight">फ्लॅशलाइट चमकवा</string>
+
+    <!-- Settings -->
+    <string name="appearance_heading">स्वरूप</string>
+    <string name="theme">थीम</string>
+    <string name="app_icon">ॲप आयकॉन</string>
+    <string name="accent_colour">ठळक रंग</string>
+    <string name="any_colour">कोणताही रंग</string>
+    <string name="this_phone_heading">हा फोन</string>
+    <string name="language">भाषा</string>
+    <string name="system_default">सिस्टीम डीफॉल्ट</string>
+    <string name="name">नाव</string>
+    <string name="connections_heading">कनेक्शन</string>
+    <string name="add_by_ip">IP ने डिव्हाइस जोडा</string>
+    <string name="plugins_heading">प्लगइन</string>
+    <string name="plugins_on">%1$d सुरू</string>
+    <string name="help_heading">मदत</string>
+    <string name="export_logs">लॉग एक्सपोर्ट करा</string>
+    <string name="about">विषयी</string>
+    <string name="use_icon">%1$s वापरायचे?</string>
+    <string name="icon_restart">आयकॉन बदलण्यासाठी Knit बंद होते. नवीन आयकॉनवरून ते पुन्हा उघडा.</string>
+    <string name="close_now">आता बंद करा</string>
+    <string name="hue">रंगछटा</string>
+    <string name="saturation">संपृक्तता</string>
+    <string name="brightness">चमक</string>
+    <string name="hex_colour">हेक्स रंग</string>
+    <string name="use">वापरा</string>
+    <string name="shown_on_computer">तुमच्या संगणकावर दिसते</string>
+    <string name="deleted">%1$s हटवले</string>
+    <string name="ip_hint">IP पत्ता किंवा होस्टचे नाव</string>
+    <string name="add">जोडा</string>
+    <string name="saved_heading">सेव्ह केलेले</string>
+    <string name="credits_heading">श्रेय</string>
+    <string name="maintainer">देखभाल आणि विकास</string>
+    <string name="app_logo">ॲपचा लोगो</string>
+    <string name="project_heading">प्रकल्प</string>
+    <string name="source_code">सोर्स कोड</string>
+    <string name="report_bug">बग कळवा</string>
+
+    <!-- What went wrong (Failures.kt) -->
+    <string name="pairing_failed">जोडता आले नाही. %1$s</string>
+    <string name="send_failed">%1$s पाठवता आले नाही</string>
+    <string name="receive_failed">%1$s मिळू शकले नाही</string>
+    <string name="connect_failed">%1$s शी संपर्क होऊ शकला नाही</string>
+    <string name="core_failed">Knit सुरू होऊ शकले नाही: %1$s</string>
+    <string name="failure_clocks_differ">दोन्ही डिव्हाइसची घड्याळे जुळत नाहीत.</string>
+    <string name="failure_timed_out">वेळेत उत्तर मिळाले नाही.</string>
+    <string name="failure_canceled_by_peer">दुसऱ्या डिव्हाइसने रद्द केले.</string>
+    <string name="failure_canceled">रद्द केले.</string>
+    <string name="failure_not_reachable">डिव्हाइस संपर्काबाहेर आहे.</string>
+    <string name="failure_connection_lost">कनेक्शन तुटले.</string>
+    <string name="failure_unreadable">फाइल वाचता आली नाही.</string>
+    <string name="failure_incomplete">फक्त काही भाग पोहोचला.</string>
+    <string name="failure_no_space">पुरेशी जागा नाही.</string>
+    <string name="failure_cannot_save">सेव्ह करता आले नाही.</string>
+    <string name="failure_unknown">काहीतरी चूक झाली.</string>
+
+    <plurals name="file_count">
+        <item quantity="one">%1$d फाइल</item>
+        <item quantity="other">%1$d फाइल्स</item>
+    </plurals>
+    <plurals name="media_count">
+        <item quantity="one">%1$d फोटो किंवा व्हिडिओ</item>
+        <item quantity="other">%1$d फोटो आणि व्हिडिओ</item>
+    </plurals>
+    <plurals name="need_permission">
+        <item quantity="one">आणखी %1$d वैशिष्ट्याला परवानगी हवी</item>
+        <item quantity="other">आणखी %1$d वैशिष्ट्यांना परवानगी हवी</item>
+    </plurals>
+    <plurals name="files_unreadable">
+        <item quantity="one">%1$d फाइल वाचता आली नाही आणि पाठवली नाही</item>
+        <item quantity="other">%1$d फाइल्स वाचता आल्या नाहीत आणि पाठवल्या नाहीत</item>
+    </plurals>
+</resources>

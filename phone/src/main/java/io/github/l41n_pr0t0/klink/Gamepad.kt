@@ -1,5 +1,6 @@
 package io.github.l41n_pr0t0.klink
 
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
 import android.content.pm.ActivityInfo
@@ -130,8 +131,8 @@ fun GamepadScreen(id: String, onExit: () -> Unit) {
                     HoldButton("LB", on("lb"), (74 * s).dp, (42 * s).dp, RoundedCornerShape(14.dp)) { button("lb", it) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(Icons.GEAR, "Controller layout", { settings = !settings }, if (settings) Accent else Fg)
-                    Text("Exit", color = Fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                    IconButton(Icons.GEAR, stringResource(R.string.controller_layout), { settings = !settings }, if (settings) Accent else Fg)
+                    Text(stringResource(R.string.exit), color = Fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Surface).border(1.dp, Line, RoundedCornerShape(12.dp))
                             .clickable(onClick = onExit).padding(horizontal = 12.dp, vertical = 6.dp))
                 }
@@ -184,14 +185,14 @@ fun GamepadScreen(id: String, onExit: () -> Unit) {
                 Modifier.width(340.dp).clip(RoundedCornerShape(22.dp)).background(Surface).border(1.dp, Line, RoundedCornerShape(22.dp)).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("CONTROLLER LAYOUT", color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 1.sp)
-                ToggleRow("Swap A and B (Nintendo)", swapAb) { swapAb = it; save() }
-                ToggleRow("Swap X and Y", swapXy) { swapXy = it; save() }
-                ToggleRow("D-pad", showDpad) { showDpad = it; save() }
-                ToggleRow("Right stick", showRight) { showRight = it; save() }
-                ToggleRow("Vibrate on press", haptics) { haptics = it; save() }
+                Text(stringResource(R.string.controller_layout_heading), color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = spacing(1.sp))
+                ToggleRow(stringResource(R.string.swap_ab), swapAb) { swapAb = it; save() }
+                ToggleRow(stringResource(R.string.swap_xy), swapXy) { swapXy = it; save() }
+                ToggleRow(stringResource(R.string.dpad), showDpad) { showDpad = it; save() }
+                ToggleRow(stringResource(R.string.right_stick), showRight) { showRight = it; save() }
+                ToggleRow(stringResource(R.string.vibrate_on_press), haptics) { haptics = it; save() }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Size", color = Fg, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.size), color = Fg, fontSize = 13.sp, modifier = Modifier.weight(1f))
                     for ((value, label) in listOf(0.85f to "S", 1f to "M", 1.15f to "L")) {
                         val sel = abs(scale - value) < 0.05f
                         Text(label, color = if (sel) Bg else Fg, fontWeight = FontWeight.Bold, fontSize = 12.sp,
@@ -199,7 +200,7 @@ fun GamepadScreen(id: String, onExit: () -> Unit) {
                                 .clickable { scale = value; save() }.padding(horizontal = 14.dp, vertical = 6.dp))
                     }
                 }
-                Primary("Done", height = 44.dp) { settings = false }
+                Primary(stringResource(R.string.done), height = 44.dp) { settings = false }
             }
         }
     }

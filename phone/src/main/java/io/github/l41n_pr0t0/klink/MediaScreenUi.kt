@@ -1,5 +1,6 @@
 package io.github.l41n_pr0t0.klink
 
+import androidx.compose.ui.res.stringResource
 import android.graphics.BitmapFactory
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
@@ -57,7 +58,7 @@ import androidx.compose.ui.unit.Dp
 import kotlin.math.PI
 import kotlin.math.sin
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -101,7 +102,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
 /** The computer's media: what plays, its controls and lyrics, and the computer's volume. */
-class MediaScreenActivity : ComponentActivity() {
+class MediaScreenActivity : AppCompatActivity() {
     private var id = ""
 
     /** The volume keys change the computer's volume (Settings › Plugins › Media). */
@@ -121,11 +122,11 @@ class MediaScreenActivity : ComponentActivity() {
         Link.send("mpris $id players")
         Link.send("volume $id list")
         Look.load(this)
-        setContent { Themed { MediaPage(id) } }
+        setContent { Themed(controls = true) { MediaPage(id) } }
     }
 }
 
-private enum class MediaLayout(val label: String) { Cover("Cover"), Lyrics("Lyrics"), Sing("Sing along") }
+private enum class MediaLayout(val label: Int) { Cover(R.string.layout_cover), Lyrics(R.string.layout_lyrics), Sing(R.string.layout_sing) }
 
 private const val SHUFFLE = "M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"
 private const val REPEAT = "M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"
@@ -195,7 +196,7 @@ private fun MediaPage(id: String) {
                 Spacer(Modifier.height(96.dp))
                 Glyph(Icons.MUSIC, Muted, 72.dp)
                 Spacer(Modifier.height(16.dp))
-                Text("Nothing is playing", color = Fg, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.nothing_is_playing), color = Fg, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 return@Column
             }
             AnimatedVisibility(show) {
@@ -248,7 +249,7 @@ private fun LayoutPicker(layout: MediaLayout, onPick: (MediaLayout) -> Unit) {
             val on = l == layout
             Box(Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(10.dp)).background(if (on) Fg else Color.Transparent).clickable { onPick(l) },
                 contentAlignment = Alignment.Center) {
-                Text(l.label, color = if (on) Bg else Muted, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
+                Text(stringResource(l.label), color = if (on) Bg else Muted, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
             }
         }
     }
@@ -257,7 +258,7 @@ private fun LayoutPicker(layout: MediaLayout, onPick: (MediaLayout) -> Unit) {
 @Composable
 private fun Cover(art: ImageBitmap?, modifier: Modifier) {
     Box(modifier.clip(RoundedCornerShape(28.dp)).background(Raised), contentAlignment = Alignment.Center) {
-        if (art != null) Image(art, "Cover", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (art != null) Image(art, stringResource(R.string.layout_cover), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else Glyph(Icons.MUSIC, Muted, 72.dp)
     }
 }
@@ -276,7 +277,7 @@ private fun TitleBlock(p: Player, centered: Boolean) {
 private fun LyricsView(lyrics: Lyrics?, pos: Long, follows: Boolean, p: Player, modifier: Modifier) {
     if (lyrics == null || lyrics.lines.isEmpty()) {
         Box(modifier, contentAlignment = Alignment.Center) {
-            Text(if (lyrics == null) "Looking for lyrics\u2026" else "No lyrics found", color = Muted, fontSize = 16.sp)
+            Text(if (lyrics == null) stringResource(R.string.looking_for_lyrics) else stringResource(R.string.no_lyrics), color = Muted, fontSize = 16.sp)
         }
         return
     }
@@ -333,13 +334,13 @@ private fun SeekRow(p: Player, pos: Long) {
 private fun Transport(p: Player) {
     val send = { verb: String -> Link.send("mpris ${p.device} $verb ${p.name}") }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (p.canShuffle) IconButton(SHUFFLE, "Shuffle", { send("shuffle ${if (p.shuffle) "off" else "on"}") }, if (p.shuffle) Accent else Muted)
-        PillButton(SKIP_PREV, "Previous", 56.dp, 22.dp, false) { send("previous") }
+        if (p.canShuffle) IconButton(SHUFFLE, stringResource(R.string.shuffle), { send("shuffle ${if (p.shuffle) "off" else "on"}") }, if (p.shuffle) Accent else Muted)
+        PillButton(SKIP_PREV, stringResource(R.string.previous), 56.dp, 22.dp, false) { send("previous") }
         val corner by animateDpAsState(if (p.playing) 36.dp else 20.dp, label = "play-shape")
-        PillButton(if (p.playing) PAUSE else Icons.PLAY, if (p.playing) "Pause" else "Play", 104.dp, corner, true) { send("play-pause") }
-        PillButton(SKIP_NEXT, "Next", 56.dp, 22.dp, false) { send("next") }
+        PillButton(if (p.playing) PAUSE else Icons.PLAY, if (p.playing) stringResource(R.string.pause) else stringResource(R.string.play), 104.dp, corner, true) { send("play-pause") }
+        PillButton(SKIP_NEXT, stringResource(R.string.next), 56.dp, 22.dp, false) { send("next") }
         if (p.canLoop) Box {
-            IconButton(REPEAT, "Repeat: ${p.loop}", {
+            IconButton(REPEAT, stringResource(when (p.loop) { "Track" -> R.string.repeat_track; "Playlist" -> R.string.repeat_playlist; else -> R.string.repeat_off }), {
                 send("loop ${when (p.loop) { "None" -> "Track"; "Track" -> "Playlist"; else -> "None" }}")
             }, if (p.loop == "None") Muted else Accent)
             if (p.loop == "Track") Text("1", color = Accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
@@ -364,6 +365,7 @@ private fun PillButton(icon: String, label: String, width: Dp, corner: Dp, main:
 private fun WavySeekBar(fraction: Float, playing: Boolean, onDrag: (Float) -> Unit, onRelease: (Float) -> Unit, modifier: Modifier) {
     val primary = Accent
     val track = Raised
+    val position = stringResource(R.string.position)
     val amplitude by animateFloatAsState(if (playing) 3f else 0f, label = "wave-height")
     val phase by rememberInfiniteTransition(label = "wave").animateFloat(0f, 1f, infiniteRepeatable(tween(1000, easing = LinearEasing)), label = "wave-phase")
     var width by remember { mutableFloatStateOf(1f) }
@@ -382,7 +384,7 @@ private fun WavySeekBar(fraction: Float, playing: Boolean, onDrag: (Float) -> Un
                 )
             }
             .semantics {
-                contentDescription = "Position"
+                contentDescription = position
                 progressBarRangeInfo = ProgressBarRangeInfo(fraction.takeUnless { it.isNaN() } ?: 0f, 0f..1f)
                 setProgress { onRelease(it.coerceIn(0f, 1f)); true }
             },
@@ -419,7 +421,7 @@ private fun Volume(id: String) {
     val s = sinks.values.firstOrNull { it.default } ?: sinks.values.firstOrNull() ?: return
     var dragging by remember { mutableStateOf<Float?>(null) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(if (s.muted) "Muted" else "Volume", color = if (s.muted) Accent else Muted, fontSize = 14.sp,
+        Text(if (s.muted) stringResource(R.string.muted) else stringResource(R.string.volume), color = if (s.muted) Accent else Muted, fontSize = 14.sp,
             modifier = Modifier.clickable { Link.send("volume $id ${if (s.muted) "unmute" else "mute"} ${s.name}") }.padding(end = 12.dp))
         Slider(
             value = dragging ?: s.volume.toFloat(), valueRange = 0f..s.max.coerceAtLeast(1).toFloat(),

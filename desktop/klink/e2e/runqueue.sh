@@ -103,7 +103,7 @@ expect a "^end"
 rm "$WORK/f2.txt"
 start 4 b --peer "127.0.0.1:$APORT"
 expect a "^queue-delivered $B .* text \"last\"" 15
-expect a "^error queue-dropped $B .*f2.txt"
+expect a "^send-failed $B unreadable .*f2.txt"
 grep -o '^queue-delivered [^ ]* [0-9]* [a-z]* .*' "$WORK/a.out" | awk '{print $4}' | tr '\n' ' ' \
   | grep -qx "text file url text " && echo "ok: delivered in order" || fail "wrong order"
 expect b "^share-text $A \"first\""

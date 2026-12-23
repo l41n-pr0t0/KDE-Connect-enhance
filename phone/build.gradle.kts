@@ -43,6 +43,8 @@ android {
         }
     }
     buildFeatures { compose = true }
+    // Android 13+ lists the languages of res/values-* under the app's settings.
+    androidResources { generateLocaleConfig = true }
     // Every app icon of the logo sheet (phone/branding/make-icons.py); Settings picks one.
     sourceSets["main"].res.srcDir("branding/res")
     compileOptions {
@@ -51,8 +53,15 @@ android {
     }
 }
 
+// TextsTest reads these files itself, so Gradle must rerun it when they change.
+tasks.withType<Test>().configureEach {
+    inputs.files(fileTree("src/main/res") { include("values*/strings.xml") }, "../desktop/klink/src/failure.rs")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.appcompat:appcompat:1.8.0") // the app's own language before Android 13
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.compose.material3:material3:1.4.0")

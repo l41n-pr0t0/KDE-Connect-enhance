@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.widget.Toast
@@ -23,17 +25,21 @@ object Send {
     /** One PC and one phone: the reachable paired computer, else the first paired one (the core queues for it). */
     fun target(): Device? = paired.firstOrNull { it.reachable } ?: paired.firstOrNull()
 
-    fun files(context: Context, device: String, uris: List<Uri>) {
+    /** Returns how many could not be read; the user is told. */
+    fun files(context: Context, device: String, uris: List<Uri>): Int {
         val dir = batch(context)
-        for (uri in uris) copy(context, uri, dir)?.let { Link.send("share $device ${it.path}") }
+        var unread = 0
+        for (uri in uris) copy(context, uri, dir)?.let { Link.send("share $device ${it.path}") } ?: unread++
+        report(context, unread)
+        return unread
     }
 
     /** A folder picked with the system picker: copied with its tree, sent as one folder. */
     fun folder(context: Context, device: String, tree: Uri) {
         val root = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-        val name = safe(query(context, root, DocumentsContract.Document.COLUMN_DISPLAY_NAME) ?: "Folder")
+        val name = safe(query(context, root, DocumentsContract.Document.COLUMN_DISPLAY_NAME) ?: context.localized().getString(R.string.folder))
         val dir = File(batch(context), name).apply { mkdirs() }
-        copyTree(context, tree, DocumentsContract.getTreeDocumentId(tree), dir)
+        report(context, copyTree(context, tree, DocumentsContract.getTreeDocumentId(tree), dir))
         Link.send("share $device ${dir.path}")
     }
 
@@ -53,7 +59,18 @@ object Send {
         return true
     }
 
-    fun clearCache(context: Context) = File(context.cacheDir, "outgoing").deleteRecursively()
+    /** Empties `outgoing/`, except what the core still has queued for a computer that is away. */
+    fun clearCache(context: Context) {
+        val queue = File(context.filesDir, "klink/queue.json")
+        val queued = if (queue.exists()) queue.readText() else ""
+        File(context.cacheDir, "outgoing").listFiles()?.filterNot { isQueued(queued, it.name) }?.forEach { it.deleteRecursively() }
+    }
+
+    private fun report(context: Context, unread: Int) {
+        if (unread == 0) return
+        val text = context.localized().resources.getQuantityString(R.plurals.files_unreadable, unread, unread)
+        Handler(Looper.getMainLooper()).post { Toast.makeText(context.applicationContext, text, Toast.LENGTH_LONG).show() }
+    }
 
     private fun batch(context: Context) =
         File(context.cacheDir, "outgoing/${System.currentTimeMillis()}").apply { mkdirs() }
@@ -61,31 +78,38 @@ object Send {
     private fun copy(context: Context, uri: Uri, dir: File): File? = try {
         val name = safe(query(context, uri, OpenableColumns.DISPLAY_NAME) ?: uri.lastPathSegment ?: "file")
         val out = unique(File(dir, name))
-        context.contentResolver.openInputStream(uri)!!.use { input -> out.outputStream().use { input.copyTo(it) } }
-        out
+        out.takeIf { save(context, uri, it) }
     } catch (_: Exception) { null }
 
-    private fun copyTree(context: Context, tree: Uri, parentId: String, dir: File) {
+    /** False when [uri] could not be read to its end; no half file is left. */
+    private fun save(context: Context, uri: Uri, out: File): Boolean = try {
+        context.contentResolver.openInputStream(uri)!!.use { input -> out.outputStream().use { input.copyTo(it) } }
+        true
+    } catch (_: Exception) { out.delete(); false }
+
+    /** Returns how many files (or whole folders) could not be read. */
+    private fun copyTree(context: Context, tree: Uri, parentId: String, dir: File): Int {
+        var unread = 0
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId)
         val cols = arrayOf(
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
             DocumentsContract.Document.COLUMN_DISPLAY_NAME,
             DocumentsContract.Document.COLUMN_MIME_TYPE,
         )
-        context.contentResolver.query(children, cols, null, null, null)?.use { c ->
+        val listing = try { context.contentResolver.query(children, cols, null, null, null) } catch (_: Exception) { null } ?: return 1
+        listing.use { c ->
             while (c.moveToNext()) {
                 val id = c.getString(0)
                 val name = safe(c.getString(1) ?: continue)
                 if (c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR) {
-                    copyTree(context, tree, id, File(dir, name).apply { mkdirs() })
+                    unread += copyTree(context, tree, id, File(dir, name).apply { mkdirs() })
                 } else {
                     val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
-                    try {
-                        context.contentResolver.openInputStream(uri)!!.use { input -> unique(File(dir, name)).outputStream().use { input.copyTo(it) } }
-                    } catch (_: Exception) {}
+                    if (!save(context, uri, unique(File(dir, name)))) unread++
                 }
             }
         }
+        return unread
     }
 
     private fun query(context: Context, uri: Uri, column: String): String? = try {
@@ -99,6 +123,9 @@ object Send {
     }
 }
 
+/** Whether [batch], a folder of `outgoing/`, holds something named in queue.json. */
+fun isQueued(queue: String, batch: String) = "/outgoing/$batch/" in queue
+
 /** A file name from another app: no folders, never empty. */
 fun safe(name: String) = name.replace(Regex("[/\u0000\r\n]"), "_").trim().ifEmpty { "file" }.let { if (it == "." || it == "..") "file" else it }
 
@@ -109,7 +136,7 @@ class ShareActivity : Activity() {
         startForegroundService(Intent(this, KlinkService::class.java))
         val device = Send.target()
         if (device == null) {
-            Toast.makeText(this, "Pair a computer first", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, localized().getString(R.string.pair_first), Toast.LENGTH_SHORT).show()
             finish(); return
         }
         val i = intent
@@ -120,7 +147,7 @@ class ShareActivity : Activity() {
             else -> emptyList()
         }
         val text = i.getStringExtra(Intent.EXTRA_TEXT)
-        Toast.makeText(this, "Sending to ${device.name}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, localized().getString(R.string.sending_to, device.name), Toast.LENGTH_SHORT).show()
         // The read grant on the shared items lasts while this activity does: finish after copying.
         Thread {
             if (uris.isNotEmpty()) Send.files(this, device.id, uris) else if (text != null) Send.text(device.id, text)

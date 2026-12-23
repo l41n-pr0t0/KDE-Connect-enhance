@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Russian -->
+<resources>
+
+    <!-- Shared -->
+    <string name="back">Назад</string>
+    <string name="more">Ещё</string>
+    <string name="settings">Настройки</string>
+    <string name="close">Закрыть</string>
+    <string name="cancel">Отмена</string>
+    <string name="delete">Удалить</string>
+    <string name="done">Готово</string>
+    <string name="save">Сохранить</string>
+    <string name="undo">Отменить</string>
+    <string name="icon">Значок</string>
+    <string name="colour">Цвет</string>
+    <string name="found_it">Нашёлся</string>
+    <string name="previous">Назад</string>
+    <string name="next">Далее</string>
+    <string name="fast">Быстро</string>
+    <string name="normal">Обычно</string>
+    <string name="slow">Медленно</string>
+    <string name="finger">Палец</string>
+    <string name="pen">Перо</string>
+    <string name="half_second">0,5 с</string>
+    <string name="one_second">1 с</string>
+    <string name="two_seconds">2 с</string>
+
+    <!-- Home and pairing -->
+    <string name="nearby_heading">РЯДОМ</string>
+    <string name="pair">Связать</string>
+    <string name="same_wifi">Оба устройства должны быть в одной сети Wi-Fi</string>
+    <string name="unpair">Разорвать связь</string>
+    <string name="plain">Без цвета</string>
+    <string name="connected">Подключено</string>
+    <string name="not_reachable">Недоступно</string>
+    <string name="searching">Поиск</string>
+    <string name="reject">Отклонить</string>
+    <string name="accept">Принять</string>
+    <string name="device_computer">Компьютер</string>
+    <string name="device_laptop">Ноутбук</string>
+    <string name="device_tablet">Планшет</string>
+    <string name="device_phone">Телефон</string>
+    <string name="device_tv">Телевизор</string>
+
+    <!-- Features -->
+    <string name="remote_input">Управление</string>
+    <string name="tv_remote">Пульт для ТВ</string>
+    <string name="presentation">Презентация</string>
+    <string name="drawing_tablet">Графический планшет</string>
+    <string name="gamepad">Геймпад</string>
+    <string name="run_command">Выполнить команду</string>
+    <string name="media">Медиа</string>
+    <string name="sound">Звук</string>
+    <string name="mirror">Дублировать экран</string>
+    <string name="share">Поделиться</string>
+    <string name="files">Файлы</string>
+    <string name="clipboard">Буфер обмена</string>
+    <string name="calls">Вызовы</string>
+    <string name="contacts">Контакты</string>
+    <string name="find_my_phone">Найти телефон</string>
+    <string name="phone_status">Состояние телефона</string>
+    <string name="plugins">Модули</string>
+    <string name="show_as_grid">Показать сеткой</string>
+    <string name="show_as_list">Показать списком</string>
+    <string name="feature_settings">%1$s: настройки</string>
+
+    <!-- Device page -->
+    <string name="clipboard_empty">Буфер обмена пуст</string>
+    <string name="stop_mirroring">Остановить дублирование</string>
+    <string name="over_wifi">По Wi-Fi</string>
+    <string name="camera">Камера</string>
+    <string name="sound_on_computer">На компьютере</string>
+    <string name="sound_both">На обоих</string>
+    <string name="sound_on_phone">На телефоне</string>
+    <string name="off">Выкл.</string>
+    <string name="ring_computer">Позвонить на компьютер</string>
+    <string name="nothing_playing">Ничего не играет</string>
+    <string name="needs_android_10">Нужен Android 10</string>
+    <string name="all_devices">Все устройства</string>
+    <string name="send_files">Отправить файлы</string>
+    <string name="all">Все</string>
+    <string name="review">Проверить</string>
+    <string name="computer_to_phone">Компьютер → телефон</string>
+    <string name="phone_to_computer">Телефон → компьютер</string>
+    <string name="both_in_sync">На обоих, синхронно</string>
+    <string name="computer_delay">Задержка компьютера  %1$d мс</string>
+
+    <!-- Send -->
+    <string name="send">Отправить</string>
+    <string name="selection">Выбрано</string>
+    <string name="file">Файл</string>
+    <string name="folder">Папка</string>
+    <string name="clear_selection">Снять выбор</string>
+    <string name="nearby">Рядом</string>
+    <string name="look_again">Искать снова</string>
+    <string name="pair_first">Сначала свяжите компьютер</string>
+    <string name="sending_to">Отправка на %1$s</string>
+
+    <!-- Run command -->
+    <string name="add_command">Добавить команду</string>
+    <string name="restore_commands">Восстановить Lock, Unlock, Ping</string>
+    <string name="move_command">Переместить %1$s</string>
+
+    <!-- Touchpad, typing, presentation, TV -->
+    <string name="left_click">Левая кнопка</string>
+    <string name="middle_click">Средняя кнопка</string>
+    <string name="right_click">Правая кнопка</string>
+    <string name="keyboard">Клавиатура</string>
+    <string name="type_and_send">Набрать и отправить</string>
+    <string name="send_to_computer">Отправить на компьютер</string>
+    <string name="enter_after_sending">Нажимать Enter после отправки</string>
+    <string name="pause">Пауза</string>
+    <string name="start">Начать</string>
+    <string name="resume">Продолжить</string>
+    <string name="reset">Сбросить</string>
+    <string name="next_slide">Следующий слайд</string>
+    <string name="previous_slide">Предыдущий слайд</string>
+    <string name="hold_to_point">Удерживайте, чтобы указать</string>
+    <string name="tilt_to_aim">Наклоняйте телефон, чтобы навести</string>
+    <string name="full_screen_on_computer">Во весь экран на компьютере</string>
+    <string name="end_slideshow">Завершить показ слайдов</string>
+    <string name="up">Вверх</string>
+    <string name="down">Вниз</string>
+    <string name="left">Влево</string>
+    <string name="right">Вправо</string>
+    <string name="ok">ОК</string>
+    <string name="home">Домой</string>
+    <string name="speak">Сказать</string>
+
+    <!-- Gamepad -->
+    <string name="controller_layout">Раскладка геймпада</string>
+    <string name="controller_layout_heading">РАСКЛАДКА ГЕЙМПАДА</string>
+    <string name="exit">Выход</string>
+    <string name="swap_ab">Поменять A и B (Nintendo)</string>
+    <string name="swap_xy">Поменять X и Y</string>
+    <string name="dpad">Крестовина</string>
+    <string name="right_stick">Правый стик</string>
+    <string name="vibrate_on_press">Вибрация при нажатии</string>
+    <string name="size">Размер</string>
+
+    <!-- Drawing -->
+    <string name="drawing_saved">Сохранено в Pictures/Knit на компьютере</string>
+    <string name="drawing_failed">Ошибка рисования: %1$s</string>
+    <string name="fades">Исчезают</string>
+    <string name="stays">Остаются</string>
+    <string name="hidden">Скрыты</string>
+    <string name="shape_free">От руки</string>
+    <string name="shape_line">Линия</string>
+    <string name="shape_box">Рамка</string>
+    <string name="shape_circle">Круг</string>
+    <string name="shape_arrow">Стрелка</string>
+    <string name="background_screen">Экран</string>
+    <string name="background_white">Белый</string>
+    <string name="background_black">Чёрный</string>
+    <string name="background_grid">Сетка</string>
+    <string name="background_snapshot">Снимок</string>
+    <string name="eraser">Ластик</string>
+    <string name="colour_and_size">Цвет и размер</string>
+    <string name="shapes">Фигуры</string>
+    <string name="text">Текст</string>
+    <string name="redo">Повторить</string>
+    <string name="tap_for_text">Коснитесь места для текста</string>
+    <string name="tap_for_colour">Коснитесь цвета на экране компьютера</string>
+    <string name="hint_pen">Перо рисует · пальцы двигают указатель</string>
+    <string name="hint_finger">Один палец рисует · два меняют масштаб</string>
+    <string name="size_heading">РАЗМЕР</string>
+    <string name="from_computer_screen">С экрана компьютера</string>
+    <string name="clear">Очистить</string>
+    <string name="hide_screen">Скрыть экран</string>
+    <string name="show_screen">Показать экран</string>
+    <string name="full_screen">Во весь экран</string>
+    <string name="background_heading">ФОН</string>
+    <string name="page_heading">СТРАНИЦА %1$d ИЗ %2$d</string>
+    <string name="new_page">Новая страница</string>
+    <string name="delete_page">Удалить страницу</string>
+    <string name="draw_with_heading">ЧЕМ РИСОВАТЬ</string>
+    <string name="ink_heading">ШТРИХИ НА ЭТОМ ТЕЛЕФОНЕ</string>
+    <string name="fades_after_heading">ИСЧЕЗАЮТ ЧЕРЕЗ</string>
+    <string name="pen_fingers_heading">ПАЛЬЦЫ В РЕЖИМЕ ПЕРА</string>
+    <string name="move_pointer">Двигают указатель</string>
+    <string name="ignored">Не действуют</string>
+    <string name="place">Вставить</string>
+
+    <!-- Notifications -->
+    <string name="channel_running">Работает</string>
+    <string name="channel_ping">Ping</string>
+    <string name="channel_received">Получено</string>
+    <string name="channel_received_quiet">Получено без звука</string>
+    <string name="text_copied">Текст скопирован</string>
+    <string name="link_received">Получена ссылка</string>
+    <string name="file_received">Получено: %1$s</string>
+    <string name="phone_sound_playing">Звук телефона на компьютере</string>
+    <string name="your_computer">Ваш компьютер</string>
+    <string name="looking_for_phone">%1$s ищет этот телефон</string>
+
+    <!-- Look -->
+    <string name="theme_system">Система</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="theme_black">Чёрная</string>
+    <string name="colour_pink">Розовый Барби</string>
+    <string name="colour_moss">Мох</string>
+    <string name="colour_rose">Роза</string>
+    <string name="colour_blue">Синий</string>
+    <string name="colour_lavender">Лаванда</string>
+    <string name="icon_k_pink">K · Розовый Барби</string>
+    <string name="icon_k_moss">K · Мох</string>
+    <string name="icon_k_rose">K · Роза</string>
+    <string name="icon_k_blue">K · Синий</string>
+    <string name="icon_k_lavender">K · Лаванда</string>
+    <string name="icon_c_grey">Открытая C · Серый</string>
+    <string name="icon_c_moss">Открытая C · Мох</string>
+    <string name="icon_c_rose">Открытая C · Роза</string>
+    <string name="icon_c_blue">Открытая C · Синий</string>
+
+    <!-- Media -->
+    <string name="layout_cover">Обложка</string>
+    <string name="layout_lyrics">Текст</string>
+    <string name="layout_sing">Караоке</string>
+    <string name="nothing_is_playing">Ничего не играет</string>
+    <string name="looking_for_lyrics">Поиск текста песни…</string>
+    <string name="no_lyrics">Текст песни не найден</string>
+    <string name="shuffle">Вперемешку</string>
+    <string name="play">Воспроизвести</string>
+    <string name="repeat_off">Повтор: выкл.</string>
+    <string name="repeat_track">Повтор: трек</string>
+    <string name="repeat_playlist">Повтор: плейлист</string>
+    <string name="position">Позиция</string>
+    <string name="muted">Без звука</string>
+    <string name="volume">Громкость</string>
+
+    <!-- Plugin settings -->
+    <string name="about_remote_input">Телефон становится тачпадом и клавиатурой компьютера.</string>
+    <string name="how_remote_input">Один палец двигает указатель, касание — щелчок, два пальца прокручивают. Клавиатура печатает сразу; кнопка «Набрать и отправить» отправляет весь текст целиком.</string>
+    <string name="about_presentation">Переключайте слайды и указывайте на экран.</string>
+    <string name="how_presentation">Откройте слайды на компьютере, а здесь — раздел «Презентация». Нажимайте «Далее» или кнопки громкости; удерживайте кнопку указателя и наклоняйте телефон, чтобы навести.</string>
+    <string name="about_drawing">Рисуйте на экране компьютера пальцем или стилусом.</string>
+    <string name="how_drawing">Фигуры, текст и цвета находятся на панели инструментов. Два пальца меняют масштаб. ⋮ показывает здесь экран компьютера, меняет фон и сохраняет рисунок в Pictures › Knit.</string>
+    <string name="about_clipboard">Копируйте на одном, вставляйте на другом.</string>
+    <string name="how_clipboard">Скопированное на компьютере можно сразу вставить здесь. Android разрешает Knit читать буфер обмена этого телефона, только когда приложение открыто: чтобы отправить его, нажмите «Буфер обмена» на странице компьютера.</string>
+    <string name="about_find">Звонит на этот телефон с компьютера, даже в беззвучном режиме.</string>
+    <string name="how_find">Нажмите Ring в окне Knit на компьютере; чтобы остановить, нажмите «Нашёлся». Кнопка «Позвонить на компьютер» на странице устройства включает звонок на компьютере.</string>
+    <string name="touchpad_heading">ТАЧПАД</string>
+    <string name="speed">Скорость</string>
+    <string name="reverse_scrolling">Обратная прокрутка</string>
+    <string name="scroll_speed">Скорость прокрутки</string>
+    <string name="mouse_buttons">Кнопки мыши</string>
+    <string name="drag_and_drop">Перетаскивание</string>
+    <string name="drag_detail">Задержите палец, чтобы захватить, затем двигайте</string>
+    <string name="volume_changes_slides">Кнопки громкости переключают слайды</string>
+    <string name="pointer_speed">Скорость указателя</string>
+    <string name="draw_with">Чем рисовать</string>
+    <string name="ink_on_phone">Штрихи на этом телефоне</string>
+    <string name="fades_after">Исчезают через</string>
+    <string name="fingers_in_pen_mode">Пальцы в режиме пера</string>
+    <string name="volume_keys">Кнопки громкости</string>
+    <string name="volume_keys_detail">Меняют громкость компьютера, пока открыт раздел «Медиа»</string>
+    <string name="sound_on_file">Звук при получении файла</string>
+    <string name="skip_sensitive">Пропускать пароли и коды</string>
+    <string name="default_ringtone">По умолчанию</string>
+    <string name="ringtone">Мелодия звонка</string>
+    <string name="flash_flashlight">Мигать фонариком</string>
+
+    <!-- Settings -->
+    <string name="appearance_heading">ОФОРМЛЕНИЕ</string>
+    <string name="theme">Тема</string>
+    <string name="app_icon">Значок приложения</string>
+    <string name="accent_colour">Цвет акцента</string>
+    <string name="any_colour">Любой цвет</string>
+    <string name="this_phone_heading">ЭТОТ ТЕЛЕФОН</string>
+    <string name="language">Язык</string>
+    <string name="system_default">Как в системе</string>
+    <string name="name">Имя</string>
+    <string name="connections_heading">ПОДКЛЮЧЕНИЯ</string>
+    <string name="add_by_ip">Добавить устройство по IP</string>
+    <string name="plugins_heading">МОДУЛИ</string>
+    <string name="plugins_on">Включено: %1$d</string>
+    <string name="help_heading">СПРАВКА</string>
+    <string name="export_logs">Экспортировать журналы</string>
+    <string name="about">О приложении</string>
+    <string name="use_icon">Использовать %1$s?</string>
+    <string name="icon_restart">Knit закроется, чтобы сменить значок. Откройте его снова с нового значка.</string>
+    <string name="close_now">Закрыть сейчас</string>
+    <string name="hue">Оттенок</string>
+    <string name="saturation">Насыщенность</string>
+    <string name="brightness">Яркость</string>
+    <string name="hex_colour">Цвет в формате HEX</string>
+    <string name="use">Использовать</string>
+    <string name="shown_on_computer">Отображается на компьютере</string>
+    <string name="deleted">Удалено: %1$s</string>
+    <string name="ip_hint">IP-адрес или имя хоста</string>
+    <string name="add">Добавить</string>
+    <string name="saved_heading">СОХРАНЁННЫЕ</string>
+    <string name="credits_heading">АВТОРЫ</string>
+    <string name="maintainer">Сопровождение и разработка</string>
+    <string name="app_logo">Логотип приложения</string>
+    <string name="project_heading">ПРОЕКТ</string>
+    <string name="source_code">Исходный код</string>
+    <string name="report_bug">Сообщить об ошибке</string>
+
+    <!-- What went wrong (Failures.kt) -->
+    <string name="pairing_failed">Не удалось связать. %1$s</string>
+    <string name="send_failed">Не удалось отправить: %1$s</string>
+    <string name="receive_failed">Не удалось получить: %1$s</string>
+    <string name="connect_failed">Не удалось подключиться к %1$s</string>
+    <string name="core_failed">Не удалось запустить Knit: %1$s</string>
+    <string name="failure_clocks_differ">Время на устройствах не совпадает.</string>
+    <string name="failure_timed_out">Ответ не пришёл вовремя.</string>
+    <string name="failure_canceled_by_peer">Отменено на другом устройстве.</string>
+    <string name="failure_canceled">Отменено.</string>
+    <string name="failure_not_reachable">Устройство недоступно.</string>
+    <string name="failure_connection_lost">Соединение потеряно.</string>
+    <string name="failure_unreadable">Не удалось прочитать файл.</string>
+    <string name="failure_incomplete">Получена только часть.</string>
+    <string name="failure_no_space">Недостаточно места.</string>
+    <string name="failure_cannot_save">Не удалось сохранить.</string>
+    <string name="failure_unknown">Что-то пошло не так.</string>
+
+    <plurals name="file_count">
+        <item quantity="one">%1$d файл</item>
+        <item quantity="few">%1$d файла</item>
+        <item quantity="many">%1$d файлов</item>
+        <item quantity="other">%1$d файла</item>
+    </plurals>
+    <plurals name="media_count">
+        <item quantity="one">%1$d фото или видео</item>
+        <item quantity="few">%1$d фото и видео</item>
+        <item quantity="many">%1$d фото и видео</item>
+        <item quantity="other">%1$d фото и видео</item>
+    </plurals>
+    <plurals name="need_permission">
+        <item quantity="one">Ещё %1$d функции нужно разрешение</item>
+        <item quantity="few">Ещё %1$d функциям нужно разрешение</item>
+        <item quantity="many">Ещё %1$d функциям нужно разрешение</item>
+        <item quantity="other">Ещё %1$d функции нужно разрешение</item>
+    </plurals>
+    <plurals name="files_unreadable">
+        <item quantity="one">%1$d файл не удалось прочитать и отправить</item>
+        <item quantity="few">%1$d файла не удалось прочитать и отправить</item>
+        <item quantity="many">%1$d файлов не удалось прочитать и отправить</item>
+        <item quantity="other">%1$d файла не удалось прочитать и отправить</item>
+    </plurals>
+</resources>

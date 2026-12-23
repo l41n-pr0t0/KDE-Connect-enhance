@@ -2,6 +2,7 @@
 //! a client without notifications: text, URLs and files both ways. Which branch a packet takes,
 //! the batch rule and the received file's name are in `klink_protocol::share`.
 
+use crate::failure::Failure;
 use std::collections::VecDeque;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -65,8 +66,8 @@ impl UploadJob {
     }
 
     /// `addNetworkPackets` for files on disk; a file that cannot be read is left out, as
-    /// `uriToNetworkPacket` returning null is.
-    async fn add_files(&mut self, link: &Link, paths: Vec<PathBuf>) {
+    /// `uriToNetworkPacket` returning null is, and `sent` is told.
+    async fn add_files(&mut self, link: &Link, paths: Vec<PathBuf>, sent: &impl Fn(Result<String, (String, Failure)>)) {
         let mut added = false;
         for (path, folder) in paths.iter().flat_map(|p| expand(p)) {
             match file_packet(&path).await {
@@ -81,7 +82,10 @@ impl UploadJob {
                     self.queue.push_back((np, file));
                     added = true;
                 }
-                Err(e) => eprintln!("[share] {}: {e}", path.display()),
+                Err(e) => {
+                    let name = path.file_name().unwrap_or(path.as_os_str()).to_string_lossy().into_owned();
+                    sent(Err((name, Failure::new("unreadable", e))));
+                }
             }
         }
         if added && self.is_running {
@@ -98,20 +102,20 @@ impl UploadJob {
         link: Link,
         first: Vec<PathBuf>,
         mut more: mpsc::UnboundedReceiver<Vec<PathBuf>>,
-        sent: impl Fn(Result<String, String>),
+        sent: impl Fn(Result<String, (String, Failure)>),
     ) {
-        self.add_files(&link, first).await;
+        self.add_files(&link, first, &sent).await;
         self.is_running = true;
         loop {
             while let Ok(paths) = more.try_recv() {
-                self.add_files(&link, paths).await;
+                self.add_files(&link, paths, &sent).await;
             }
             let Some((mut np, file)) = self.queue.pop_front() else {
                 // `finished`: refuse new files, but keep any that raced in.
                 more.close();
                 let mut late = false;
                 while let Ok(paths) = more.try_recv() {
-                    self.add_files(&link, paths).await;
+                    self.add_files(&link, paths, &sent).await;
                     late = true;
                 }
                 if late && !self.queue.is_empty() {
@@ -129,17 +133,19 @@ impl UploadJob {
                         Ok(Err(e)) => e,
                         _ => "link closed".to_string(),
                     };
-                    sent(Err(format!("{name}: {e}")));
+                    let e = Failure::new("connection-lost", e);
+                    sent(Err((name, e.clone())));
                     // "Sending packet failed": the job stops. Say so for every file still
                     // waiting, so none is dropped silently.
                     more.close();
                     while let Ok(paths) = more.try_recv() {
                         for (path, _) in paths.iter().flat_map(|p| expand(p)) {
-                            sent(Err(format!("{}: not sent", path.display())));
+                            let name = path.file_name().unwrap_or(path.as_os_str()).to_string_lossy().into_owned();
+                            sent(Err((name, e.clone())));
                         }
                     }
                     for (np, _) in self.queue.drain(..) {
-                        sent(Err(format!("{}: not sent", np.get_string("filename", ""))));
+                        sent(Err((np.get_string("filename", ""), e.clone())));
                     }
                     return;
                 }
@@ -236,14 +242,14 @@ pub async fn receive_file(
     mut np: NetworkPacket,
     payload: Option<Box<dyn AsyncRead + Send + Unpin>>,
     dir: &Path,
-) -> Result<(PathBuf, u64), String> {
+) -> Result<(PathBuf, u64), Failure> {
     let _can_add_to_batch = share::receive_file_batch(&mut np);
     let now = millis(SystemTime::now()).unwrap_or(0);
     let filename = np.get_string("filename", &now.to_string());
     let dir = &dir.join(folder_of(&np.get_string("relativePath", "")));
-    tokio::fs::create_dir_all(dir).await.map_err(|e| e.to_string())?;
+    tokio::fs::create_dir_all(dir).await.map_err(|e| Failure::saving(&e, "cannot-save"))?;
     let mut existing = Vec::new();
-    let mut entries = tokio::fs::read_dir(dir).await.map_err(|e| e.to_string())?;
+    let mut entries = tokio::fs::read_dir(dir).await.map_err(|e| Failure::saving(&e, "cannot-save"))?;
     while let Ok(Some(entry)) = entries.next_entry().await {
         existing.push(entry.file_name().to_string_lossy().into_owned());
     }
@@ -255,18 +261,23 @@ pub async fn receive_file(
             .create_new(true)
             .open(&path)
             .await
-            .map_err(|e| format!("Can't create {name}: {e}"))?;
+            .map_err(|e| Failure::saving(&e, "cannot-save"))?;
         let received = if np.has_payload() {
-            let mut input = payload.ok_or("Payload InputStream is null")?;
-            let n = copy_until_closed(&mut input, &mut out).await.map_err(|e| e.to_string())?;
-            out.flush().await.map_err(|e| e.to_string())?;
+            let mut input = payload.ok_or(Failure::fixed("connection-lost", "Payload InputStream is null"))?;
+            let n = copy_until_closed(&mut input, &mut out)
+                .await
+                .map_err(|e| Failure::saving(&e, "connection-lost"))?;
+            out.flush().await.map_err(|e| Failure::saving(&e, "cannot-save"))?;
             n
         } else {
             0
         };
         let size = np.payload_size();
         if size >= 0 && i64::try_from(received).unwrap_or(i64::MAX) < size {
-            return Err(format!("Size mismatch: received:{received} bytes, expected: {size} bytes"));
+            return Err(Failure::new(
+                "incomplete",
+                format!("Size mismatch: received:{received} bytes, expected: {size} bytes"),
+            ));
         }
         if np.has("lastModified") {
             let ms = np.get_long("lastModified", -1);
@@ -348,7 +359,7 @@ mod tests {
         let (p, _) = receive_file(packet("a:b.txt", 5), Some(Box::new(data)), &dir).await.unwrap();
         assert_eq!(p.file_name().unwrap(), "a_b (1).txt");
         let err = receive_file(packet("short.bin", 9), Some(Box::new(data)), &dir).await.unwrap_err();
-        assert_eq!(err, "Size mismatch: received:5 bytes, expected: 9 bytes");
+        assert_eq!(err, Failure::new("incomplete", "Size mismatch: received:5 bytes, expected: 9 bytes"));
         assert!(!dir.join("short.bin").exists());
         let mut np = packet("c.txt", 5);
         np.set_string("relativePath", "../Trip/./day:1/");

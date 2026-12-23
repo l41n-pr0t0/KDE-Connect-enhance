@@ -1,5 +1,6 @@
 package io.github.l41n_pr0t0.klink
 
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
@@ -104,7 +105,8 @@ object Board {
     val picked = MutableSharedFlow<Int>(extraBufferCapacity = 1)
     /** The latest screenshot of the computer, and when it came. */
     val screen = MutableStateFlow<Pair<String, Long>?>(null)
-    val messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    /** A message for the user, with what fills its %s. */
+    val messages = MutableSharedFlow<Pair<Int, String>>(extraBufferCapacity = 4)
 
     fun onLine(line: String) {
         val p = line.split(' ', limit = 3)
@@ -113,20 +115,20 @@ object Board {
         when (p[0]) {
             "draw-page" -> p[2].split(' ').mapNotNull { it.toIntOrNull() }.takeIf { it.size == 2 }?.let { page.value = it[0] to it[1] }
             "draw-picked" -> runCatching { android.graphics.Color.parseColor(p[2].trim()) }.getOrNull()?.let { picked.tryEmit(it) }
-            "draw-saved" -> messages.tryEmit("Saved in Pictures/Knit on the computer")
-            "draw-failed" -> text()?.let { messages.tryEmit(it) }
+            "draw-saved" -> messages.tryEmit(R.string.drawing_saved to "")
+            "draw-failed" -> text()?.let { messages.tryEmit(R.string.drawing_failed to it) }
             "draw-screen" -> text()?.let { screen.value = it to System.currentTimeMillis() }
         }
     }
 }
 
 /** Ink on the phone (the computer keeps the drawing): fades, stays or is hidden. */
-private val INK = listOf("Fades", "Stays", "Hidden")
-private val FADE_MS = listOf(500L to "0.5 s", 1000L to "1 s", 2000L to "2 s")
+internal val INK = listOf(R.string.fades, R.string.stays, R.string.hidden)
+internal val FADE_MS = listOf(500L to R.string.half_second, 1000L to R.string.one_second, 2000L to R.string.two_seconds)
 private val SIZES = listOf(0.5f to "S", 1f to "M", 2f to "L", 4f to "XL")
 private val PALETTE = listOf(0xFFFFD60A, 0xFFFFFFFF, 0xFF111111, 0xFFFF453A, 0xFFFF9F0A, 0xFF30D158, 0xFF0A84FF, 0xFFBF5AF2, 0xFFFF375F).map { it.toInt() }
-private val SHAPES = listOf("free" to "Free", "line" to "Line", "rect" to "Box", "circle" to "Circle", "arrow" to "Arrow")
-private val BACKGROUNDS = listOf("none" to "Screen", "white" to "White", "black" to "Black", "grid" to "Grid", "screen" to "Snapshot")
+private val SHAPES = listOf("free" to R.string.shape_free, "line" to R.string.shape_line, "rect" to R.string.shape_box, "circle" to R.string.shape_circle, "arrow" to R.string.shape_arrow)
+private val BACKGROUNDS = listOf("none" to R.string.background_screen, "white" to R.string.background_white, "black" to R.string.background_black, "grid" to R.string.background_grid, "screen" to R.string.background_snapshot)
 
 private const val ERASER = "M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21m-7.752-9.91l8.828 8.828"
 private const val UNDO = "M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"
@@ -213,7 +215,7 @@ internal fun DrawScreen(id: String, onBack: () -> Unit) {
         }
         onDispose { WindowCompat.getInsetsController(window, view).show(WindowInsetsCompat.Type.systemBars()) }
     }
-    LaunchedEffect(Unit) { Board.messages.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() } }
+    LaunchedEffect(Unit) { Board.messages.collect { (text, detail) -> Toast.makeText(context, context.getString(text, detail), Toast.LENGTH_SHORT).show() } }
     LaunchedEffect(Unit) { Board.picked.collect { color = it; save("color", it); eraser = false; sheet = "color" } }
     // The computer's screen under the pad: a new screenshot as soon as the last one is in.
     LaunchedEffect(projected) { if (projected) board("capture") else backdrop = null }
@@ -241,21 +243,21 @@ internal fun DrawScreen(id: String, onBack: () -> Unit) {
     @Composable
     fun Tools(vertical: Boolean) {
         val items: @Composable () -> Unit = {
-            Tool(Icons.BACK, "Back", onClick = onBack)
-            Tool(SHAPE_ICONS[shape] ?: Icons.PEN, "Pen", on = !eraser && tapFor == null) { eraser = false; tapFor = null }
-            Tool(ERASER, "Eraser", on = eraser) { eraser = !eraser; tapFor = null }
+            Tool(Icons.BACK, stringResource(R.string.back), onClick = onBack)
+            Tool(SHAPE_ICONS[shape] ?: Icons.PEN, stringResource(R.string.pen), on = !eraser && tapFor == null) { eraser = false; tapFor = null }
+            Tool(ERASER, stringResource(R.string.eraser), on = eraser) { eraser = !eraser; tapFor = null }
             Box(
                 Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(if (sheet == "color") Raised else Color.Transparent)
-                    .clickable { sheet = if (sheet == "color") null else "color" }.semantics { contentDescription = "Colour and size" },
+                    .clickable { sheet = if (sheet == "color") null else "color" }.describe(stringResource(R.string.colour_and_size)),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(Modifier.size((10 + 4 * size).dp + 8.dp).clip(CircleShape).background(Color(color)).border(1.5.dp, Line, CircleShape))
             }
-            Tool(SHAPES_ICON, "Shapes", on = sheet == "shape") { sheet = if (sheet == "shape") null else "shape" }
-            Tool(TEXT, "Text", on = tapFor == "text") { writing = true }
-            Tool(UNDO, "Undo") { board("undo"); ink.removeLastOrNull() }
-            Tool(REDO, "Redo") { board("redo") }
-            Tool(Icons.MORE, "More", on = sheet == "more") { sheet = if (sheet == "more") null else "more" }
+            Tool(SHAPES_ICON, stringResource(R.string.shapes), on = sheet == "shape") { sheet = if (sheet == "shape") null else "shape" }
+            Tool(TEXT, stringResource(R.string.text), on = tapFor == "text") { writing = true }
+            Tool(UNDO, stringResource(R.string.undo)) { board("undo"); ink.removeLastOrNull() }
+            Tool(REDO, stringResource(R.string.redo)) { board("redo") }
+            Tool(Icons.MORE, stringResource(R.string.more), on = sheet == "more") { sheet = if (sheet == "more") null else "more" }
         }
         if (vertical) Column(Modifier.width(64.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) { items() }
@@ -403,9 +405,9 @@ internal fun DrawScreen(id: String, onBack: () -> Unit) {
             }
         }
         val hint = when {
-            tapFor == "text" -> "Tap where the text goes"
-            tapFor == "pick" -> "Tap a colour on the computer's screen"
-            !touched -> if (pen) "The pen draws · fingers move the pointer" else "One finger draws · two fingers zoom"
+            tapFor == "text" -> stringResource(R.string.tap_for_text)
+            tapFor == "pick" -> stringResource(R.string.tap_for_colour)
+            !touched -> if (pen) stringResource(R.string.hint_pen) else stringResource(R.string.hint_finger)
             else -> null
         }
         if (hint != null) Chip(hint, Modifier.align(Alignment.TopCenter).padding(top = 14.dp))
@@ -414,7 +416,7 @@ internal fun DrawScreen(id: String, onBack: () -> Unit) {
 
     @Composable
     fun Choice(title: String, labels: List<String>, chosen: Int, onPick: (Int) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 10.sp, letterSpacing = 1.2.sp)
+        Text(title, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 10.sp, letterSpacing = spacing(1.2.sp))
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface).border(1.dp, Line, RoundedCornerShape(14.dp)).padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             labels.forEachIndexed { i, l ->
@@ -451,8 +453,8 @@ internal fun DrawScreen(id: String, onBack: () -> Unit) {
                             .semantics { contentDescription = hex(c) })
                     }
                 }
-                Choice("SIZE", SIZES.map { it.second }, size) { size = it; save("size", it); style() }
-                Action(PIPETTE, "From the computer's screen", Modifier.fillMaxWidth()) { tapFor = "pick"; sheet = null }
+                Choice(stringResource(R.string.size_heading), SIZES.map { it.second }, size) { size = it; save("size", it); style() }
+                Action(PIPETTE, stringResource(R.string.from_computer_screen), Modifier.fillMaxWidth()) { tapFor = "pick"; sheet = null }
             }
             "shape" -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((key, label) in SHAPES) {
@@ -464,36 +466,36 @@ internal fun DrawScreen(id: String, onBack: () -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
                     ) {
                         Glyph(SHAPE_ICONS.getValue(key), if (on) Bg else Fg, 20.dp)
-                        Text(label, color = if (on) Bg else Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(label), color = if (on) Bg else Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
             "more" -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Action(SAVE, "Save", Modifier.weight(1f)) { board("save") }
-                    Action(TRASH, "Clear", Modifier.weight(1f)) { board("clear"); ink.clear() }
-                    Action(MONITOR, if (projected) "Hide screen" else "Show screen", Modifier.weight(1f)) { projected = !projected }
-                    Action(Icons.FULLSCREEN, "Full screen", Modifier.weight(1f)) { full = !full; sheet = null }
+                    Action(SAVE, stringResource(R.string.save), Modifier.weight(1f)) { board("save") }
+                    Action(TRASH, stringResource(R.string.clear), Modifier.weight(1f)) { board("clear"); ink.clear() }
+                    Action(MONITOR, if (projected) stringResource(R.string.hide_screen) else stringResource(R.string.show_screen), Modifier.weight(1f)) { projected = !projected }
+                    Action(Icons.FULLSCREEN, stringResource(R.string.full_screen), Modifier.weight(1f)) { full = !full; sheet = null }
                 }
-                Choice("BACKGROUND", BACKGROUNDS.map { it.second }, BACKGROUNDS.indexOfFirst { it.first == background }) {
+                Choice(stringResource(R.string.background_heading), BACKGROUNDS.map { stringResource(it.second) }, BACKGROUNDS.indexOfFirst { it.first == background }) {
                     background = BACKGROUNDS[it].first
                     board("background $background")
                     // A snapshot is drawn on; show it here too.
                     if (background == "screen") projected = true
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("PAGE ${page.first} OF ${page.second}", color = Muted, fontFamily = FontFamily.Monospace, fontSize = 10.sp, letterSpacing = 1.2.sp)
+                    Text(stringResource(R.string.page_heading, page.first, page.second), color = Muted, fontFamily = FontFamily.Monospace, fontSize = 10.sp, letterSpacing = spacing(1.2.sp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Action(Icons.PREVIOUS, "Previous", Modifier.weight(1f)) { board("page previous"); ink.clear() }
-                        Action(Icons.NEXT, "Next", Modifier.weight(1f)) { board("page next"); ink.clear() }
-                        Action(PAGES, "New page", Modifier.weight(1f)) { board("page new"); ink.clear() }
-                        Action(TRASH, "Delete page", Modifier.weight(1f)) { board("page delete"); ink.clear() }
+                        Action(Icons.PREVIOUS, stringResource(R.string.previous), Modifier.weight(1f)) { board("page previous"); ink.clear() }
+                        Action(Icons.NEXT, stringResource(R.string.next), Modifier.weight(1f)) { board("page next"); ink.clear() }
+                        Action(PAGES, stringResource(R.string.new_page), Modifier.weight(1f)) { board("page new"); ink.clear() }
+                        Action(TRASH, stringResource(R.string.delete_page), Modifier.weight(1f)) { board("page delete"); ink.clear() }
                     }
                 }
-                Choice("DRAW WITH", listOf("Finger", "Pen"), if (pen) 1 else 0) { pen = it == 1; save("pen", pen) }
-                Choice("INK ON THIS PHONE", INK, inkMode) { inkMode = it; save("ink", it) }
-                if (inkMode == 0) Choice("FADES AFTER", FADE_MS.map { it.second }, fadeAfter) { fadeAfter = it; save("fade_after", it) }
-                if (pen) Choice("FINGERS IN PEN MODE", listOf("Move pointer", "Ignored"), if (fingersMove) 0 else 1) {
+                Choice(stringResource(R.string.draw_with_heading), listOf(stringResource(R.string.finger), stringResource(R.string.pen)), if (pen) 1 else 0) { pen = it == 1; save("pen", pen) }
+                Choice(stringResource(R.string.ink_heading), INK.map { stringResource(it) }, inkMode) { inkMode = it; save("ink", it) }
+                if (inkMode == 0) Choice(stringResource(R.string.fades_after_heading), FADE_MS.map { stringResource(it.second) }, fadeAfter) { fadeAfter = it; save("fade_after", it) }
+                if (pen) Choice(stringResource(R.string.pen_fingers_heading), listOf(stringResource(R.string.move_pointer), stringResource(R.string.ignored)), if (fingersMove) 0 else 1) {
                     fingersMove = it == 0; save("pen_fingers", fingersMove)
                 }
             }
@@ -519,13 +521,13 @@ internal fun DrawScreen(id: String, onBack: () -> Unit) {
         containerColor = Raised,
         text = {
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface).border(1.dp, Line, RoundedCornerShape(14.dp)).padding(16.dp)) {
-                if (text.isEmpty()) Text("Text", color = Muted, fontSize = 16.sp)
+                if (text.isEmpty()) Text(stringResource(R.string.text), color = Muted, fontSize = 16.sp)
                 BasicTextField(text, { text = it }, textStyle = TextStyle(color = Fg, fontSize = 16.sp), cursorBrush = SolidColor(Accent),
-                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Text" })
+                    modifier = Modifier.fillMaxWidth().describe(stringResource(R.string.text)))
             }
         },
-        confirmButton = { TextButton({ writing = false; if (text.isNotBlank()) { tapFor = "text"; sheet = null } }) { Text("Place", color = Accent) } },
-        dismissButton = { TextButton({ writing = false }) { Text("Cancel", color = Fg) } },
+        confirmButton = { TextButton({ writing = false; if (text.isNotBlank()) { tapFor = "text"; sheet = null } }) { Text(stringResource(R.string.place), color = Accent) } },
+        dismissButton = { TextButton({ writing = false }) { Text(stringResource(R.string.cancel), color = Fg) } },
     )
 }
 

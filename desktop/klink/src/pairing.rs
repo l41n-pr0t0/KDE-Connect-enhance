@@ -1,6 +1,7 @@
 //! Port of `PairingHandler.kt`: the pairing state machine, with the device, the timer and the
 //! callbacks behind [`PairingHost`] so it can be driven by the client and by tests alike.
 
+use crate::failure::Failure;
 use klink_protocol::NetworkPacket;
 use klink_protocol::identity::{PACKET_TYPE_PAIR, timestamp_accepted, verification_key_bytes};
 
@@ -13,12 +14,12 @@ pub enum PairState {
 }
 
 // The English texts of the R.string resources the original reports.
-pub const ERROR_CLOCKS_NOT_MATCH: &str = "Device clocks are out of sync";
-pub const ERROR_TIMED_OUT: &str = "Timed out";
-pub const ERROR_CANCELED_BY_OTHER_PEER: &str = "Canceled by other peer";
-pub const ERROR_NOT_REACHABLE: &str = "Device not reachable";
-pub const RUNCOMMAND_NOTREACHABLE: &str = "Device is not reachable";
-pub const ERROR_CANCELED_BY_USER: &str = "Canceled by user";
+pub const ERROR_CLOCKS_NOT_MATCH: Failure = Failure::fixed("clocks-differ", "Device clocks are out of sync");
+pub const ERROR_TIMED_OUT: Failure = Failure::fixed("timed-out", "Timed out");
+pub const ERROR_CANCELED_BY_OTHER_PEER: Failure = Failure::fixed("canceled-by-peer", "Canceled by other peer");
+pub const ERROR_NOT_REACHABLE: Failure = Failure::fixed("not-reachable", "Device not reachable");
+pub const RUNCOMMAND_NOTREACHABLE: Failure = Failure::fixed("not-reachable", "Device is not reachable");
+pub const ERROR_CANCELED_BY_USER: Failure = Failure::fixed("canceled", "Canceled by user");
 
 /// Seconds the peer has to answer our request (`delay(30.seconds)`).
 pub const REQUEST_TIMEOUT_SECS: u64 = 30;
@@ -38,7 +39,7 @@ pub trait PairingHost {
     /// `System.currentTimeMillis() / 1000L`.
     fn now_secs(&self) -> i64;
     fn incoming_pair_request(&mut self);
-    fn pairing_failed(&mut self, error: &str);
+    fn pairing_failed(&mut self, error: Failure);
     /// `callback.pairingSuccessful()`; an error makes the handler fall back to NotPaired.
     fn pairing_successful(&mut self) -> Result<(), String>;
     fn unpaired(&mut self);
@@ -236,8 +237,8 @@ mod tests {
         fn incoming_pair_request(&mut self) {
             self.log.push("incoming".into());
         }
-        fn pairing_failed(&mut self, error: &str) {
-            self.log.push(format!("failed: {error}"));
+        fn pairing_failed(&mut self, error: Failure) {
+            self.log.push(format!("failed: {}", error.detail));
         }
         fn pairing_successful(&mut self) -> Result<(), String> {
             self.log.push("successful".into());

@@ -1,0 +1,352 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arabic -->
+<resources>
+
+    <!-- Shared -->
+    <string name="back">رجوع</string>
+    <string name="more">المزيد</string>
+    <string name="settings">الإعدادات</string>
+    <string name="close">إغلاق</string>
+    <string name="cancel">إلغاء</string>
+    <string name="delete">حذف</string>
+    <string name="done">تم</string>
+    <string name="save">حفظ</string>
+    <string name="undo">تراجع</string>
+    <string name="icon">الأيقونة</string>
+    <string name="colour">اللون</string>
+    <string name="found_it">وجدته</string>
+    <string name="previous">السابق</string>
+    <string name="next">التالي</string>
+    <string name="fast">سريع</string>
+    <string name="normal">عادي</string>
+    <string name="slow">بطيء</string>
+    <string name="finger">الإصبع</string>
+    <string name="pen">القلم</string>
+    <string name="half_second">0.5 ث</string>
+    <string name="one_second">1 ث</string>
+    <string name="two_seconds">2 ث</string>
+
+    <!-- Home and pairing -->
+    <string name="nearby_heading">أجهزة قريبة</string>
+    <string name="pair">اقتران</string>
+    <string name="same_wifi">أبقِ الجهازين على شبكة Wi-Fi نفسها</string>
+    <string name="unpair">إلغاء الاقتران</string>
+    <string name="plain">بلا لون</string>
+    <string name="connected">متصل</string>
+    <string name="not_reachable">غير متاح</string>
+    <string name="searching">جارٍ البحث</string>
+    <string name="reject">رفض</string>
+    <string name="accept">قبول</string>
+    <string name="device_computer">كمبيوتر</string>
+    <string name="device_laptop">كمبيوتر محمول</string>
+    <string name="device_tablet">جهاز لوحي</string>
+    <string name="device_phone">هاتف</string>
+    <string name="device_tv">تلفزيون</string>
+
+    <!-- Features -->
+    <string name="remote_input">التحكم عن بُعد</string>
+    <string name="tv_remote">ريموت التلفزيون</string>
+    <string name="presentation">العرض التقديمي</string>
+    <string name="drawing_tablet">لوح الرسم</string>
+    <string name="gamepad">يد التحكم</string>
+    <string name="run_command">تشغيل أمر</string>
+    <string name="media">الوسائط</string>
+    <string name="sound">الصوت</string>
+    <string name="mirror">عكس الشاشة</string>
+    <string name="share">مشاركة</string>
+    <string name="files">الملفات</string>
+    <string name="clipboard">الحافظة</string>
+    <string name="calls">المكالمات</string>
+    <string name="contacts">جهات الاتصال</string>
+    <string name="find_my_phone">العثور على هاتفي</string>
+    <string name="phone_status">حالة الهاتف</string>
+    <string name="plugins">الإضافات</string>
+    <string name="show_as_grid">عرض كشبكة</string>
+    <string name="show_as_list">عرض كقائمة</string>
+    <string name="feature_settings">إعدادات %1$s</string>
+
+    <!-- Device page -->
+    <string name="clipboard_empty">الحافظة فارغة</string>
+    <string name="stop_mirroring">إيقاف عكس الشاشة</string>
+    <string name="over_wifi">عبر Wi-Fi</string>
+    <string name="camera">الكاميرا</string>
+    <string name="sound_on_computer">على الكمبيوتر</string>
+    <string name="sound_both">كلاهما</string>
+    <string name="sound_on_phone">على الهاتف</string>
+    <string name="off">متوقف</string>
+    <string name="ring_computer">رنين الكمبيوتر</string>
+    <string name="nothing_playing">لا شيء قيد التشغيل</string>
+    <string name="needs_android_10">يتطلب Android 10</string>
+    <string name="all_devices">كل الأجهزة</string>
+    <string name="send_files">إرسال ملفات</string>
+    <string name="all">الكل</string>
+    <string name="review">مراجعة</string>
+    <string name="computer_to_phone">الكمبيوتر ← الهاتف</string>
+    <string name="phone_to_computer">الهاتف ← الكمبيوتر</string>
+    <string name="both_in_sync">كلاهما بالتزامن</string>
+    <string name="computer_delay">تأخير الكمبيوتر  %1$d م.ث</string>
+
+    <!-- Send -->
+    <string name="send">إرسال</string>
+    <string name="selection">التحديد</string>
+    <string name="file">ملف</string>
+    <string name="folder">مجلد</string>
+    <string name="clear_selection">مسح التحديد</string>
+    <string name="nearby">أجهزة قريبة</string>
+    <string name="look_again">البحث مجددًا</string>
+    <string name="pair_first">اقرن جهاز كمبيوتر أولًا</string>
+    <string name="sending_to">جارٍ الإرسال إلى %1$s</string>
+
+    <!-- Run command -->
+    <string name="add_command">إضافة أمر</string>
+    <string name="restore_commands">استعادة Lock وUnlock وPing</string>
+    <string name="move_command">نقل %1$s</string>
+
+    <!-- Touchpad, typing, presentation, TV -->
+    <string name="left_click">نقرة يسرى</string>
+    <string name="middle_click">نقرة وسطى</string>
+    <string name="right_click">نقرة يمنى</string>
+    <string name="keyboard">لوحة المفاتيح</string>
+    <string name="type_and_send">اكتب وأرسل</string>
+    <string name="send_to_computer">إرسال إلى الكمبيوتر</string>
+    <string name="enter_after_sending">الضغط على Enter بعد الإرسال</string>
+    <string name="pause">إيقاف مؤقت</string>
+    <string name="start">بدء</string>
+    <string name="resume">استئناف</string>
+    <string name="reset">إعادة ضبط</string>
+    <string name="next_slide">الشريحة التالية</string>
+    <string name="previous_slide">الشريحة السابقة</string>
+    <string name="hold_to_point">اضغط مطولًا للإشارة</string>
+    <string name="tilt_to_aim">أمِل الهاتف للتوجيه</string>
+    <string name="full_screen_on_computer">ملء الشاشة على الكمبيوتر</string>
+    <string name="end_slideshow">إنهاء عرض الشرائح</string>
+    <string name="up">أعلى</string>
+    <string name="down">أسفل</string>
+    <string name="left">يسار</string>
+    <string name="right">يمين</string>
+    <string name="ok">موافق</string>
+    <string name="home">الرئيسية</string>
+    <string name="speak">تحدث</string>
+
+    <!-- Gamepad -->
+    <string name="controller_layout">تخطيط يد التحكم</string>
+    <string name="controller_layout_heading">تخطيط يد التحكم</string>
+    <string name="exit">خروج</string>
+    <string name="swap_ab">تبديل A وB (Nintendo)</string>
+    <string name="swap_xy">تبديل X وY</string>
+    <string name="dpad">أزرار الاتجاهات</string>
+    <string name="right_stick">العصا اليمنى</string>
+    <string name="vibrate_on_press">الاهتزاز عند الضغط</string>
+    <string name="size">الحجم</string>
+
+    <!-- Drawing -->
+    <string name="drawing_saved">تم الحفظ في Pictures/Knit على الكمبيوتر</string>
+    <string name="drawing_failed">فشل الرسم: %1$s</string>
+    <string name="fades">يتلاشى</string>
+    <string name="stays">يبقى</string>
+    <string name="hidden">مخفي</string>
+    <string name="shape_free">حر</string>
+    <string name="shape_line">خط</string>
+    <string name="shape_box">مربع</string>
+    <string name="shape_circle">دائرة</string>
+    <string name="shape_arrow">سهم</string>
+    <string name="background_screen">الشاشة</string>
+    <string name="background_white">أبيض</string>
+    <string name="background_black">أسود</string>
+    <string name="background_grid">شبكة</string>
+    <string name="background_snapshot">لقطة</string>
+    <string name="eraser">ممحاة</string>
+    <string name="colour_and_size">اللون والحجم</string>
+    <string name="shapes">الأشكال</string>
+    <string name="text">نص</string>
+    <string name="redo">إعادة</string>
+    <string name="tap_for_text">انقر حيث تريد وضع النص</string>
+    <string name="tap_for_colour">انقر على لون في شاشة الكمبيوتر</string>
+    <string name="hint_pen">القلم يرسم · الأصابع تحرّك المؤشر</string>
+    <string name="hint_finger">إصبع واحد يرسم · إصبعان للتكبير</string>
+    <string name="size_heading">الحجم</string>
+    <string name="from_computer_screen">من شاشة الكمبيوتر</string>
+    <string name="clear">مسح</string>
+    <string name="hide_screen">إخفاء الشاشة</string>
+    <string name="show_screen">إظهار الشاشة</string>
+    <string name="full_screen">ملء الشاشة</string>
+    <string name="background_heading">الخلفية</string>
+    <string name="page_heading">الصفحة %1$d من %2$d</string>
+    <string name="new_page">صفحة جديدة</string>
+    <string name="delete_page">حذف الصفحة</string>
+    <string name="draw_with_heading">الرسم باستخدام</string>
+    <string name="ink_heading">الحبر على هذا الهاتف</string>
+    <string name="fades_after_heading">يتلاشى بعد</string>
+    <string name="pen_fingers_heading">الأصابع في وضع القلم</string>
+    <string name="move_pointer">تحريك المؤشر</string>
+    <string name="ignored">بلا تأثير</string>
+    <string name="place">إدراج</string>
+
+    <!-- Notifications -->
+    <string name="channel_running">قيد التشغيل</string>
+    <string name="channel_ping">Ping</string>
+    <string name="channel_received">تم الاستلام</string>
+    <string name="channel_received_quiet">تم الاستلام بصمت</string>
+    <string name="text_copied">تم نسخ النص</string>
+    <string name="link_received">تم استلام رابط</string>
+    <string name="file_received">تم استلام %1$s</string>
+    <string name="phone_sound_playing">صوت الهاتف على الكمبيوتر</string>
+    <string name="your_computer">الكمبيوتر</string>
+    <string name="looking_for_phone">يبحث %1$s عن هذا الهاتف</string>
+
+    <!-- Look -->
+    <string name="theme_system">النظام</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="theme_black">أسود</string>
+    <string name="colour_pink">وردي باربي</string>
+    <string name="colour_moss">أخضر طحلبي</string>
+    <string name="colour_rose">وردي</string>
+    <string name="colour_blue">أزرق</string>
+    <string name="colour_lavender">لافندر</string>
+    <string name="icon_k_pink">K · وردي باربي</string>
+    <string name="icon_k_moss">K · أخضر طحلبي</string>
+    <string name="icon_k_rose">K · وردي</string>
+    <string name="icon_k_blue">K · أزرق</string>
+    <string name="icon_k_lavender">K · لافندر</string>
+    <string name="icon_c_grey">حرف C مفتوح · رمادي</string>
+    <string name="icon_c_moss">حرف C مفتوح · أخضر طحلبي</string>
+    <string name="icon_c_rose">حرف C مفتوح · وردي</string>
+    <string name="icon_c_blue">حرف C مفتوح · أزرق</string>
+
+    <!-- Media -->
+    <string name="layout_cover">الغلاف</string>
+    <string name="layout_lyrics">الكلمات</string>
+    <string name="layout_sing">غنِّ معها</string>
+    <string name="nothing_is_playing">لا شيء قيد التشغيل</string>
+    <string name="looking_for_lyrics">جارٍ البحث عن الكلمات…</string>
+    <string name="no_lyrics">لم يُعثر على كلمات</string>
+    <string name="shuffle">ترتيب عشوائي</string>
+    <string name="play">تشغيل</string>
+    <string name="repeat_off">التكرار: متوقف</string>
+    <string name="repeat_track">التكرار: الأغنية</string>
+    <string name="repeat_playlist">التكرار: قائمة التشغيل</string>
+    <string name="position">الموضع</string>
+    <string name="muted">الصوت مكتوم</string>
+    <string name="volume">مستوى الصوت</string>
+
+    <!-- Plugin settings -->
+    <string name="about_remote_input">يصبح هاتفك لوحة لمس ولوحة مفاتيح للكمبيوتر.</string>
+    <string name="how_remote_input">إصبع واحد يحرّك المؤشر، والنقر للضغط، وإصبعان للتمرير. لوحة المفاتيح تكتب مباشرة؛ أما «اكتب وأرسل» فيرسل النص كاملًا.</string>
+    <string name="about_presentation">بدّل الشرائح وأشر إلى الشاشة.</string>
+    <string name="how_presentation">افتح الشرائح على الكمبيوتر، ثم افتح «العرض التقديمي» هنا. انقر على «التالي» أو استخدم زري الصوت؛ واضغط مطولًا على زر المؤشر وأمِل الهاتف للتوجيه.</string>
+    <string name="about_drawing">ارسم على شاشة الكمبيوتر بإصبعك أو بقلم.</string>
+    <string name="how_drawing">الأشكال والنص والألوان في شريط الأدوات. إصبعان للتكبير. يعرض ⋮ شاشة الكمبيوتر هنا ويغيّر الخلفية ويحفظ الرسم في Pictures/Knit.</string>
+    <string name="about_clipboard">انسخ على جهاز والصق على الآخر.</string>
+    <string name="how_clipboard">ما تنسخه على الكمبيوتر يكون جاهزًا للصق هنا. لا يسمح Android لتطبيق Knit بقراءة حافظة هذا الهاتف إلا وهو مفتوح: انقر على «الحافظة» في صفحة الكمبيوتر لإرسالها.</string>
+    <string name="about_find">يجعل هذا الهاتف يرن من الكمبيوتر، حتى في الوضع الصامت.</string>
+    <string name="how_find">انقر على Ring في نافذة Knit على الكمبيوتر؛ وانقر على «وجدته» للإيقاف. «رنين الكمبيوتر» في صفحة الجهاز يجعل الكمبيوتر يرن.</string>
+    <string name="touchpad_heading">لوحة اللمس</string>
+    <string name="speed">السرعة</string>
+    <string name="reverse_scrolling">عكس اتجاه التمرير</string>
+    <string name="scroll_speed">سرعة التمرير</string>
+    <string name="mouse_buttons">أزرار الماوس</string>
+    <string name="drag_and_drop">السحب والإفلات</string>
+    <string name="drag_detail">ثبّت إصبعك للإمساك، ثم حرّكه</string>
+    <string name="volume_changes_slides">زرا الصوت يبدّلان الشرائح</string>
+    <string name="pointer_speed">سرعة المؤشر</string>
+    <string name="draw_with">الرسم باستخدام</string>
+    <string name="ink_on_phone">الحبر على هذا الهاتف</string>
+    <string name="fades_after">يتلاشى بعد</string>
+    <string name="fingers_in_pen_mode">الأصابع في وضع القلم</string>
+    <string name="volume_keys">زرا مستوى الصوت</string>
+    <string name="volume_keys_detail">يغيّران مستوى صوت الكمبيوتر أثناء فتح «الوسائط»</string>
+    <string name="sound_on_file">صوت عند وصول ملف</string>
+    <string name="skip_sensitive">تخطي كلمات المرور والرموز</string>
+    <string name="default_ringtone">الافتراضية</string>
+    <string name="ringtone">نغمة الرنين</string>
+    <string name="flash_flashlight">وميض المصباح</string>
+
+    <!-- Settings -->
+    <string name="appearance_heading">المظهر</string>
+    <string name="theme">السمة</string>
+    <string name="app_icon">أيقونة التطبيق</string>
+    <string name="accent_colour">لون التمييز</string>
+    <string name="any_colour">أي لون</string>
+    <string name="this_phone_heading">هذا الهاتف</string>
+    <string name="language">اللغة</string>
+    <string name="system_default">الإعداد التلقائي للنظام</string>
+    <string name="name">الاسم</string>
+    <string name="connections_heading">الاتصالات</string>
+    <string name="add_by_ip">إضافة جهاز بعنوان IP</string>
+    <string name="plugins_heading">الإضافات</string>
+    <string name="plugins_on">%1$d مفعّلة</string>
+    <string name="help_heading">المساعدة</string>
+    <string name="export_logs">تصدير السجلات</string>
+    <string name="about">حول التطبيق</string>
+    <string name="use_icon">استخدام %1$s؟</string>
+    <string name="icon_restart">سيُغلق Knit لتغيير أيقونته. افتحه مجددًا من الأيقونة الجديدة.</string>
+    <string name="close_now">إغلاق الآن</string>
+    <string name="hue">درجة اللون</string>
+    <string name="saturation">التشبع</string>
+    <string name="brightness">السطوع</string>
+    <string name="hex_colour">لون بنظام Hex</string>
+    <string name="use">استخدام</string>
+    <string name="shown_on_computer">يظهر على الكمبيوتر</string>
+    <string name="deleted">تم حذف %1$s</string>
+    <string name="ip_hint">عنوان IP أو اسم المضيف</string>
+    <string name="add">إضافة</string>
+    <string name="saved_heading">المحفوظة</string>
+    <string name="credits_heading">شكر وتقدير</string>
+    <string name="maintainer">الصيانة والتطوير</string>
+    <string name="app_logo">شعار التطبيق</string>
+    <string name="project_heading">المشروع</string>
+    <string name="source_code">الشفرة المصدرية</string>
+    <string name="report_bug">الإبلاغ عن خطأ</string>
+
+    <!-- What went wrong (Failures.kt) -->
+    <string name="pairing_failed">تعذّر الاقتران. %1$s</string>
+    <string name="send_failed">تعذّر إرسال %1$s</string>
+    <string name="receive_failed">تعذّر استلام %1$s</string>
+    <string name="connect_failed">تعذّر الوصول إلى %1$s</string>
+    <string name="core_failed">تعذّر بدء Knit: %1$s</string>
+    <string name="failure_clocks_differ">الساعة غير متطابقة بين الجهازين.</string>
+    <string name="failure_timed_out">لم يصل رد في الوقت المحدد.</string>
+    <string name="failure_canceled_by_peer">ألغى الجهاز الآخر العملية.</string>
+    <string name="failure_canceled">تم الإلغاء.</string>
+    <string name="failure_not_reachable">الجهاز غير متاح.</string>
+    <string name="failure_connection_lost">انقطع الاتصال.</string>
+    <string name="failure_unreadable">تعذّرت قراءة الملف.</string>
+    <string name="failure_incomplete">وصل جزء فقط.</string>
+    <string name="failure_no_space">لا توجد مساحة كافية.</string>
+    <string name="failure_cannot_save">تعذّر الحفظ.</string>
+    <string name="failure_unknown">حدث خطأ ما.</string>
+
+    <plurals name="file_count">
+        <item quantity="zero">%1$d ملف</item>
+        <item quantity="one">ملف واحد (%1$d)</item>
+        <item quantity="two">ملفان (%1$d)</item>
+        <item quantity="few">%1$d ملفات</item>
+        <item quantity="many">%1$d ملفًا</item>
+        <item quantity="other">%1$d ملف</item>
+    </plurals>
+    <plurals name="media_count">
+        <item quantity="zero">%1$d صورة وفيديو</item>
+        <item quantity="one">صورة أو فيديو (%1$d)</item>
+        <item quantity="two">عنصران من الصور والفيديو (%1$d)</item>
+        <item quantity="few">%1$d صور وفيديوهات</item>
+        <item quantity="many">%1$d صورة وفيديو</item>
+        <item quantity="other">%1$d صورة وفيديو</item>
+    </plurals>
+    <plurals name="need_permission">
+        <item quantity="zero">%1$d ميزة أخرى تحتاج إلى إذن</item>
+        <item quantity="one">ميزة أخرى (%1$d) تحتاج إلى إذن</item>
+        <item quantity="two">ميزتان أخريان (%1$d) تحتاجان إلى إذن</item>
+        <item quantity="few">%1$d ميزات أخرى تحتاج إلى إذن</item>
+        <item quantity="many">%1$d ميزة أخرى تحتاج إلى إذن</item>
+        <item quantity="other">%1$d ميزة أخرى تحتاج إلى إذن</item>
+    </plurals>
+    <plurals name="files_unreadable">
+        <item quantity="zero">تعذّرت قراءة %1$d ملف ولم تُرسل</item>
+        <item quantity="one">تعذّرت قراءة ملف واحد (%1$d) ولم يُرسل</item>
+        <item quantity="two">تعذّرت قراءة ملفين (%1$d) ولم يُرسلا</item>
+        <item quantity="few">تعذّرت قراءة %1$d ملفات ولم تُرسل</item>
+        <item quantity="many">تعذّرت قراءة %1$d ملفًا ولم تُرسل</item>
+        <item quantity="other">تعذّرت قراءة %1$d ملف ولم تُرسل</item>
+    </plurals>
+</resources>

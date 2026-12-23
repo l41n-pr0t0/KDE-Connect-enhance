@@ -274,7 +274,17 @@ impl State {
             }
             // The phone asks, or this computer asked: the same key to compare.
             "pair-request" | "pair-requested" => self.pair_request = Some((arg, field(&ws, "key").unwrap_or_default())),
-            "pair-failed" => self.end_pairing(&arg),
+            "pair-failed" => {
+                self.end_pairing(&arg);
+                // Cancelled here: nothing to tell.
+                if ws.get(2).is_some_and(|code| code != "canceled") {
+                    self.notice = ws.get(3).map(|m| unquote(m));
+                }
+            }
+            // `<event> <device> <code> "<file>" "<detail>"`
+            "send-failed" | "file-failed" if ws.len() >= 5 => {
+                self.notice = Some(format!("{}: {}", unquote(&ws[3]), unquote(&ws[4])));
+            }
             "usb" if ws.len() >= 4 => {
                 let device = field(&ws, "device").filter(|d| d != "-");
                 let mirroring = ws[3] == "Mirroring";
@@ -396,6 +406,13 @@ mod tests {
         assert_eq!(s.apply("unpaired 77aa"), ["devices"]);
         s.apply(r#"mirror-failed RZCX "scrcpy not found""#);
         assert_eq!(s.notice.as_deref(), Some("scrcpy not found"));
+        s.apply(r#"send-failed ba1c connection-lost "a b.jpg" "link closed""#);
+        assert_eq!(s.notice.as_deref(), Some("a b.jpg: link closed"));
+        s.apply(r#"pair-failed 77aa timed-out "Timed out""#);
+        assert_eq!(s.notice.as_deref(), Some("Timed out"));
+        s.notice = None;
+        s.apply(r#"pair-failed 77aa canceled "Canceled by user""#);
+        assert_eq!(s.notice, None);
 
         assert_eq!(s.first_device().as_deref(), Some("ba1c"));
         s.apply(r#"usb RZCX device Idle device=ba1c model="SM S928B""#);

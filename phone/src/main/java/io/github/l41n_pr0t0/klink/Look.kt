@@ -1,8 +1,13 @@
 package io.github.l41n_pr0t0.klink
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.TextUnit
+import android.view.View
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
+import androidx.annotation.StringRes
 import android.content.pm.PackageManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -21,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -39,6 +45,10 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.draw.scale
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -53,7 +63,9 @@ import androidx.core.view.WindowCompat
  * below are read while drawing, so a change in Settings redraws every open screen.
  */
 object Look {
-    enum class Theme { System, Light, Dark, Black }
+    enum class Theme(@param:StringRes val label: Int) {
+        System(R.string.theme_system), Light(R.string.theme_light), Dark(R.string.theme_dark), Black(R.string.theme_black)
+    }
 
     /** Name, light shade (dark screens), mid shade (light screens): the K colours of the logo sheet. */
     val presets = listOf(
@@ -63,6 +75,17 @@ object Look {
         Triple("Blue", 0xFF7DB8E8, 0xFF4A86C0),
         Triple("Lavender", 0xFFC4B5F5, 0xFF8E78D9),
     )
+
+    /** What a preset is called on screen; its name above is the saved key. */
+    @Composable
+    fun presetLabel(name: String): String = when (name) {
+        "Barbie Pink" -> stringResource(R.string.colour_pink)
+        "Moss" -> stringResource(R.string.colour_moss)
+        "Rose" -> stringResource(R.string.colour_rose)
+        "Blue" -> stringResource(R.string.colour_blue)
+        "Lavender" -> stringResource(R.string.colour_lavender)
+        else -> name
+    }
 
     var theme by mutableStateOf(Theme.Black)
 
@@ -98,16 +121,16 @@ object Look {
 }
 
 /** One launcher entry per icon (activity-alias in the manifest); the chosen one is the only one enabled. */
-enum class AppIcon(val label: String, val icon: Int, val foreground: Int, val color: Long) {
-    K("K · Barbie Pink", R.drawable.rc_icon_k, R.drawable.rc_fg_k, 0xFFE0218A),
-    K_MOSS("K · Moss", R.drawable.rc_icon_k_moss, R.drawable.rc_fg_k_moss, 0xFF4E9A5C),
-    K_ROSE("K · Rose", R.drawable.rc_icon_k_rose, R.drawable.rc_fg_k_rose, 0xFFC2526B),
-    K_BLUE("K · Blue", R.drawable.rc_icon_k_blue, R.drawable.rc_fg_k_blue, 0xFF4A86C0),
-    K_LAVENDER("K · Lavender", R.drawable.rc_icon_k_lavender, R.drawable.rc_fg_k_lavender, 0xFF8E78D9),
-    C("Open C · Grey", R.drawable.rc_icon_c, R.drawable.rc_fg_c, 0xFFB8B8BD),
-    C_MOSS("Open C · Moss", R.drawable.rc_icon_c_moss, R.drawable.rc_fg_c_moss, 0xFF4E9A5C),
-    C_ROSE("Open C · Rose", R.drawable.rc_icon_c_rose, R.drawable.rc_fg_c_rose, 0xFFC2526B),
-    C_BLUE("Open C · Blue", R.drawable.rc_icon_c_blue, R.drawable.rc_fg_c_blue, 0xFF4A86C0);
+enum class AppIcon(@param:StringRes val label: Int, val icon: Int, val foreground: Int, val color: Long) {
+    K(R.string.icon_k_pink, R.drawable.rc_icon_k, R.drawable.rc_fg_k, 0xFFE0218A),
+    K_MOSS(R.string.icon_k_moss, R.drawable.rc_icon_k_moss, R.drawable.rc_fg_k_moss, 0xFF4E9A5C),
+    K_ROSE(R.string.icon_k_rose, R.drawable.rc_icon_k_rose, R.drawable.rc_fg_k_rose, 0xFFC2526B),
+    K_BLUE(R.string.icon_k_blue, R.drawable.rc_icon_k_blue, R.drawable.rc_fg_k_blue, 0xFF4A86C0),
+    K_LAVENDER(R.string.icon_k_lavender, R.drawable.rc_icon_k_lavender, R.drawable.rc_fg_k_lavender, 0xFF8E78D9),
+    C(R.string.icon_c_grey, R.drawable.rc_icon_c, R.drawable.rc_fg_c, 0xFFB8B8BD),
+    C_MOSS(R.string.icon_c_moss, R.drawable.rc_icon_c_moss, R.drawable.rc_fg_c_moss, 0xFF4E9A5C),
+    C_ROSE(R.string.icon_c_rose, R.drawable.rc_icon_c_rose, R.drawable.rc_fg_c_rose, 0xFFC2526B),
+    C_BLUE(R.string.icon_c_blue, R.drawable.rc_icon_c_blue, R.drawable.rc_fg_c_blue, 0xFF4A86C0);
 
     fun select(context: Context) {
         val pm = context.packageManager
@@ -147,7 +170,7 @@ internal val Accent: Color get() = Look.accentColor()
 
 /** Every screen's root: the theme's background, system bar icons to match, inside the safe area. */
 @Composable
-fun Themed(content: @Composable BoxScope.() -> Unit) {
+fun Themed(controls: Boolean = false, content: @Composable BoxScope.() -> Unit) {
     val system = isSystemInDarkTheme()
     val view = LocalView.current
     val dark = Look.dark
@@ -162,7 +185,10 @@ fun Themed(content: @Composable BoxScope.() -> Unit) {
             if (android.os.Build.VERSION.SDK_INT >= 29) it.isNavigationBarContrastEnforced = false
         }
     }
-    Box(Modifier.fillMaxSize().background(Bg).safeDrawingPadding(), content = content)
+    // [controls]: a mouse, gamepad or player keeps its left and right in Hebrew and Urdu too.
+    CompositionLocalProvider(LocalLayoutDirection provides if (controls) LayoutDirection.Ltr else LocalLayoutDirection.current) {
+        Box(Modifier.fillMaxSize().background(Bg).safeDrawingPadding(), content = content)
+    }
 }
 
 // ---- shared parts ------------------------------------------------------------------------------
@@ -172,7 +198,9 @@ fun Themed(content: @Composable BoxScope.() -> Unit) {
 fun Glyph(path: String, color: Color = Fg, size: Dp = 22.dp, modifier: Modifier = Modifier, fill: String? = null, fillColor: Color = color) {
     val parsed = PathParser().parsePathString(path).toPath()
     val filled = fill?.let { PathParser().parsePathString(it).toPath() }
-    Canvas(modifier.size(size)) {
+    // Back and forward arrows follow the reading direction.
+    val flip = LocalLayoutDirection.current == LayoutDirection.Rtl && (path == Icons.BACK || path == Icons.CHEVRON)
+    Canvas(modifier.size(size).scale(if (flip) -1f else 1f, 1f)) {
         scale(this.size.width / 24f, pivot = androidx.compose.ui.geometry.Offset.Zero) {
             filled?.let { drawPath(it, fillColor) }
             drawPath(parsed, color, style = Stroke(width = 1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round))
@@ -182,12 +210,13 @@ fun Glyph(path: String, color: Color = Fg, size: Dp = 22.dp, modifier: Modifier 
 
 /** Each paired device's icon and colour, picked from its ⋮ menu on home. */
 object DeviceLook {
+    /** Saved key, shape, name on screen. */
     val icons = listOf(
-        "Computer" to Icons.COMPUTER,
-        "Laptop" to "M4 5h16v10H4zM2 19h20",
-        "Tablet" to "M5 3h14v18H5zM11 18h2",
-        "Phone" to Icons.PHONE_SOUND,
-        "TV" to Icons.TV,
+        Triple("Computer", Icons.COMPUTER, R.string.device_computer),
+        Triple("Laptop", "M4 5h16v10H4zM2 19h20", R.string.device_laptop),
+        Triple("Tablet", "M5 3h14v18H5zM11 18h2", R.string.device_tablet),
+        Triple("Phone", Icons.PHONE_SOUND, R.string.device_phone),
+        Triple("TV", Icons.TV, R.string.device_tv),
     )
     /** id → "icon name|colour", colour is a preset name or "" for the text colour. */
     private val looks = mutableStateMapOf<String, String>()
@@ -261,11 +290,14 @@ object Icons {
     const val SLIDERS = "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"
 }
 
+/** What a screen reader says for this. */
+fun Modifier.describe(text: String) = semantics { contentDescription = text }
+
 /** The top bar of a feature screen: back, a small title, then [actions]. */
 @Composable
 fun TopBar(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(Icons.BACK, "Back", onBack)
+        IconButton(Icons.BACK, stringResource(R.string.back), onBack)
         Text(title, color = Fg, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         actions()
     }
@@ -274,7 +306,7 @@ fun TopBar(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -
 @Composable
 fun IconButton(path: String, label: String, onClick: () -> Unit, color: Color = Fg) {
     Box(
-        Modifier.size(48.dp).clip(RoundedCornerShape(24.dp)).clickable(onClick = onClick).semantics { contentDescription = label },
+        Modifier.size(48.dp).clip(RoundedCornerShape(24.dp)).clickable(onClick = onClick).describe(label),
         contentAlignment = Alignment.Center,
     ) { Glyph(path, color) }
 }
@@ -288,9 +320,12 @@ fun Primary(text: String, modifier: Modifier = Modifier, icon: String? = null, h
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
     ) {
         icon?.let { Glyph(it, Bg) }
-        Text(text, color = Bg, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = Bg, fontWeight = FontWeight.Bold, maxLines = lines(text), autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 16.sp))
     }
 }
+
+/** Two lines for a label of several words; one word shrinks instead of breaking in the middle. */
+internal fun lines(label: String) = if (' ' in label) 2 else 1
 
 /** A bordered button on the surface colour. */
 @Composable
@@ -302,7 +337,7 @@ fun Secondary(text: String, modifier: Modifier = Modifier, icon: String? = null,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
         icon?.let { Glyph(it, Fg, 20.dp) }
-        Text(text, color = Fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, color = Fg, fontWeight = FontWeight.SemiBold, maxLines = lines(text), autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp))
     }
 }
 
@@ -315,3 +350,7 @@ fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
         horizontalArrangement = if (on) Arrangement.End else Arrangement.Start,
     ) { Box(Modifier.size(24.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Color.White else Muted)) }
 }
+
+/** Letter spacing for translated text; none in right-to-left languages, as it pulls joined Arabic letters apart. */
+@Composable
+internal fun spacing(size: TextUnit): TextUnit = if (LocalConfiguration.current.layoutDirection == View.LAYOUT_DIRECTION_RTL) 0.sp else size

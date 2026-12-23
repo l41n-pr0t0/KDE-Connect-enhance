@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telugu -->
+<resources>
+
+    <!-- Shared -->
+    <string name="back">వెనుకకు</string>
+    <string name="more">మరిన్ని</string>
+    <string name="settings">సెట్టింగ్‌లు</string>
+    <string name="close">మూసివేయండి</string>
+    <string name="cancel">రద్దు చేయండి</string>
+    <string name="delete">తొలగించండి</string>
+    <string name="done">పూర్తయింది</string>
+    <string name="save">సేవ్ చేయండి</string>
+    <string name="undo">చర్య రద్దు</string>
+    <string name="icon">చిహ్నం</string>
+    <string name="colour">రంగు</string>
+    <string name="found_it">దొరికింది</string>
+    <string name="previous">మునుపటిది</string>
+    <string name="next">తర్వాతది</string>
+    <string name="fast">వేగం</string>
+    <string name="normal">సాధారణం</string>
+    <string name="slow">నెమ్మది</string>
+    <string name="finger">వేలు</string>
+    <string name="pen">పెన్</string>
+    <string name="half_second">0.5 సె.</string>
+    <string name="one_second">1 సె.</string>
+    <string name="two_seconds">2 సె.</string>
+
+    <!-- Home and pairing -->
+    <string name="nearby_heading">సమీపంలో</string>
+    <string name="pair">జత చేయండి</string>
+    <string name="same_wifi">రెండింటినీ ఒకే Wi-Fiలో ఉంచండి</string>
+    <string name="unpair">జత తీసివేయండి</string>
+    <string name="plain">రంగు లేదు</string>
+    <string name="connected">కనెక్ట్ అయింది</string>
+    <string name="not_reachable">అందుబాటులో లేదు</string>
+    <string name="searching">వెతుకుతోంది</string>
+    <string name="reject">తిరస్కరించండి</string>
+    <string name="accept">అంగీకరించండి</string>
+    <string name="device_computer">కంప్యూటర్</string>
+    <string name="device_laptop">ల్యాప్‌టాప్</string>
+    <string name="device_tablet">టాబ్లెట్</string>
+    <string name="device_phone">ఫోన్</string>
+    <string name="device_tv">టీవీ</string>
+
+    <!-- Features -->
+    <string name="remote_input">రిమోట్ కంట్రోల్</string>
+    <string name="tv_remote">టీవీ రిమోట్</string>
+    <string name="presentation">ప్రెజెంటేషన్</string>
+    <string name="drawing_tablet">డ్రాయింగ్ టాబ్లెట్</string>
+    <string name="gamepad">గేమ్‌ప్యాడ్</string>
+    <string name="run_command">కమాండ్ అమలు చేయండి</string>
+    <string name="media">మీడియా</string>
+    <string name="sound">ధ్వని</string>
+    <string name="mirror">స్క్రీన్‌ను మిర్రర్ చేయండి</string>
+    <string name="share">షేర్ చేయండి</string>
+    <string name="files">ఫైళ్లు</string>
+    <string name="clipboard">క్లిప్‌బోర్డ్</string>
+    <string name="calls">కాల్స్</string>
+    <string name="contacts">కాంటాక్ట్‌లు</string>
+    <string name="find_my_phone">నా ఫోన్‌ను కనుగొనండి</string>
+    <string name="phone_status">ఫోన్ స్థితి</string>
+    <string name="plugins">ప్లగిన్‌లు</string>
+    <string name="show_as_grid">గ్రిడ్‌గా చూపండి</string>
+    <string name="show_as_list">జాబితాగా చూపండి</string>
+    <string name="feature_settings">%1$s సెట్టింగ్‌లు</string>
+
+    <!-- Device page -->
+    <string name="clipboard_empty">క్లిప్‌బోర్డ్ ఖాళీగా ఉంది</string>
+    <string name="stop_mirroring">మిర్రరింగ్ ఆపండి</string>
+    <string name="over_wifi">Wi-Fi ద్వారా</string>
+    <string name="camera">కెమెరా</string>
+    <string name="sound_on_computer">కంప్యూటర్‌లో</string>
+    <string name="sound_both">రెండింటిలో</string>
+    <string name="sound_on_phone">ఫోన్‌లో</string>
+    <string name="off">ఆఫ్</string>
+    <string name="ring_computer">కంప్యూటర్‌ను రింగ్ చేయండి</string>
+    <string name="nothing_playing">ఏదీ ప్లే కావడం లేదు</string>
+    <string name="needs_android_10">Android 10 అవసరం</string>
+    <string name="all_devices">అన్ని పరికరాలు</string>
+    <string name="send_files">ఫైళ్లను పంపండి</string>
+    <string name="all">అన్నీ</string>
+    <string name="review">చూడండి</string>
+    <string name="computer_to_phone">కంప్యూటర్ → ఫోన్</string>
+    <string name="phone_to_computer">ఫోన్ → కంప్యూటర్</string>
+    <string name="both_in_sync">రెండూ, ఒకేసారి</string>
+    <string name="computer_delay">కంప్యూటర్ ఆలస్యం  %1$d మి.సె.</string>
+
+    <!-- Send -->
+    <string name="send">పంపండి</string>
+    <string name="selection">ఎంపిక</string>
+    <string name="file">ఫైల్</string>
+    <string name="folder">ఫోల్డర్</string>
+    <string name="clear_selection">ఎంపికను తీసివేయండి</string>
+    <string name="nearby">సమీపంలో</string>
+    <string name="look_again">మళ్లీ వెతకండి</string>
+    <string name="pair_first">ముందుగా కంప్యూటర్‌ను జత చేయండి</string>
+    <string name="sending_to">%1$sకు పంపుతోంది</string>
+
+    <!-- Run command -->
+    <string name="add_command">కమాండ్‌ను జోడించండి</string>
+    <string name="restore_commands">Lock, Unlock, Pingను పునరుద్ధరించండి</string>
+    <string name="move_command">%1$sను తరలించండి</string>
+
+    <!-- Touchpad, typing, presentation, TV -->
+    <string name="left_click">ఎడమ క్లిక్</string>
+    <string name="middle_click">మధ్య క్లిక్</string>
+    <string name="right_click">కుడి క్లిక్</string>
+    <string name="keyboard">కీబోర్డ్</string>
+    <string name="type_and_send">టైప్ చేసి పంపండి</string>
+    <string name="send_to_computer">కంప్యూటర్‌కు పంపండి</string>
+    <string name="enter_after_sending">పంపిన తర్వాత Enter నొక్కండి</string>
+    <string name="pause">పాజ్ చేయండి</string>
+    <string name="start">ప్రారంభించండి</string>
+    <string name="resume">కొనసాగించండి</string>
+    <string name="reset">రీసెట్ చేయండి</string>
+    <string name="next_slide">తర్వాతి స్లయిడ్</string>
+    <string name="previous_slide">మునుపటి స్లయిడ్</string>
+    <string name="hold_to_point">చూపడానికి నొక్కి ఉంచండి</string>
+    <string name="tilt_to_aim">గురి పెట్టడానికి ఫోన్‌ను పక్కకు వంచండి</string>
+    <string name="full_screen_on_computer">కంప్యూటర్‌లో ఫుల్ స్క్రీన్</string>
+    <string name="end_slideshow">స్లయిడ్ షోను ముగించండి</string>
+    <string name="up">పైకి</string>
+    <string name="down">కిందికి</string>
+    <string name="left">ఎడమ</string>
+    <string name="right">కుడి</string>
+    <string name="ok">సరే</string>
+    <string name="home">హోమ్</string>
+    <string name="speak">మాట్లాడండి</string>
+
+    <!-- Gamepad -->
+    <string name="controller_layout">కంట్రోలర్ లేఅవుట్</string>
+    <string name="controller_layout_heading">కంట్రోలర్ లేఅవుట్</string>
+    <string name="exit">నిష్క్రమించండి</string>
+    <string name="swap_ab">A, Bలను మార్చండి (Nintendo)</string>
+    <string name="swap_xy">X, Yలను మార్చండి</string>
+    <string name="dpad">డి-ప్యాడ్</string>
+    <string name="right_stick">కుడి స్టిక్</string>
+    <string name="vibrate_on_press">నొక్కినప్పుడు వైబ్రేషన్</string>
+    <string name="size">పరిమాణం</string>
+
+    <!-- Drawing -->
+    <string name="drawing_saved">కంప్యూటర్‌లో Pictures/Knitలో సేవ్ అయింది</string>
+    <string name="drawing_failed">డ్రాయింగ్ విఫలమైంది: %1$s</string>
+    <string name="fades">మసకబారుతుంది</string>
+    <string name="stays">ఉంటుంది</string>
+    <string name="hidden">దాచబడింది</string>
+    <string name="shape_free">స్వేచ్ఛగా</string>
+    <string name="shape_line">గీత</string>
+    <string name="shape_box">పెట్టె</string>
+    <string name="shape_circle">వృత్తం</string>
+    <string name="shape_arrow">బాణం</string>
+    <string name="background_screen">స్క్రీన్</string>
+    <string name="background_white">తెలుపు</string>
+    <string name="background_black">నలుపు</string>
+    <string name="background_grid">గ్రిడ్</string>
+    <string name="background_snapshot">స్నాప్‌షాట్</string>
+    <string name="eraser">ఎరేజర్</string>
+    <string name="colour_and_size">రంగు, పరిమాణం</string>
+    <string name="shapes">ఆకారాలు</string>
+    <string name="text">వచనం</string>
+    <string name="redo">మళ్లీ చేయండి</string>
+    <string name="tap_for_text">వచనం కావలసిన చోట నొక్కండి</string>
+    <string name="tap_for_colour">కంప్యూటర్ స్క్రీన్‌పై ఒక రంగును నొక్కండి</string>
+    <string name="hint_pen">పెన్ గీస్తుంది · వేళ్లు పాయింటర్‌ను కదిలిస్తాయి</string>
+    <string name="hint_finger">ఒక వేలు గీస్తుంది · రెండు వేళ్లు జూమ్ చేస్తాయి</string>
+    <string name="size_heading">పరిమాణం</string>
+    <string name="from_computer_screen">కంప్యూటర్ స్క్రీన్ నుండి</string>
+    <string name="clear">క్లియర్ చేయండి</string>
+    <string name="hide_screen">స్క్రీన్‌ను దాచండి</string>
+    <string name="show_screen">స్క్రీన్‌ను చూపండి</string>
+    <string name="full_screen">ఫుల్ స్క్రీన్</string>
+    <string name="background_heading">నేపథ్యం</string>
+    <string name="page_heading">పేజీ %1$d / %2$d</string>
+    <string name="new_page">కొత్త పేజీ</string>
+    <string name="delete_page">పేజీని తొలగించండి</string>
+    <string name="draw_with_heading">దేనితో గీయాలి</string>
+    <string name="ink_heading">ఈ ఫోన్‌లో ఇంక్</string>
+    <string name="fades_after_heading">మసకబారే సమయం</string>
+    <string name="pen_fingers_heading">పెన్ మోడ్‌లో వేళ్లు</string>
+    <string name="move_pointer">పాయింటర్‌ను కదిలించు</string>
+    <string name="ignored">విస్మరించు</string>
+    <string name="place">ఉంచండి</string>
+
+    <!-- Notifications -->
+    <string name="channel_running">అమలవుతోంది</string>
+    <string name="channel_ping">Ping</string>
+    <string name="channel_received">అందినవి</string>
+    <string name="channel_received_quiet">నిశ్శబ్దంగా అందినవి</string>
+    <string name="text_copied">వచనం కాపీ అయింది</string>
+    <string name="link_received">లింక్ అందింది</string>
+    <string name="file_received">అందింది: %1$s</string>
+    <string name="phone_sound_playing">ఫోన్ ధ్వని కంప్యూటర్‌లో</string>
+    <string name="your_computer">మీ కంప్యూటర్</string>
+    <string name="looking_for_phone">%1$s ఈ ఫోన్ కోసం వెతుకుతోంది</string>
+
+    <!-- Look -->
+    <string name="theme_system">సిస్టమ్</string>
+    <string name="theme_light">లేత</string>
+    <string name="theme_dark">ముదురు</string>
+    <string name="theme_black">నలుపు</string>
+    <string name="colour_pink">బార్బీ పింక్</string>
+    <string name="colour_moss">నాచు ఆకుపచ్చ</string>
+    <string name="colour_rose">గులాబీ</string>
+    <string name="colour_blue">నీలం</string>
+    <string name="colour_lavender">లావెండర్</string>
+    <string name="icon_k_pink">K · బార్బీ పింక్</string>
+    <string name="icon_k_moss">K · నాచు ఆకుపచ్చ</string>
+    <string name="icon_k_rose">K · గులాబీ</string>
+    <string name="icon_k_blue">K · నీలం</string>
+    <string name="icon_k_lavender">K · లావెండర్</string>
+    <string name="icon_c_grey">తెరిచిన C · బూడిద</string>
+    <string name="icon_c_moss">తెరిచిన C · నాచు ఆకుపచ్చ</string>
+    <string name="icon_c_rose">తెరిచిన C · గులాబీ</string>
+    <string name="icon_c_blue">తెరిచిన C · నీలం</string>
+
+    <!-- Media -->
+    <string name="layout_cover">కవర్</string>
+    <string name="layout_lyrics">సాహిత్యం</string>
+    <string name="layout_sing">కలిసి పాడండి</string>
+    <string name="nothing_is_playing">ఏదీ ప్లే కావడం లేదు</string>
+    <string name="looking_for_lyrics">సాహిత్యం కోసం వెతుకుతోంది…</string>
+    <string name="no_lyrics">సాహిత్యం దొరకలేదు</string>
+    <string name="shuffle">షఫుల్</string>
+    <string name="play">ప్లే చేయండి</string>
+    <string name="repeat_off">పునరావృతం: ఆఫ్</string>
+    <string name="repeat_track">పునరావృతం: పాట</string>
+    <string name="repeat_playlist">పునరావృతం: ప్లేలిస్ట్</string>
+    <string name="position">స్థానం</string>
+    <string name="muted">మ్యూట్ అయింది</string>
+    <string name="volume">వాల్యూమ్</string>
+
+    <!-- Plugin settings -->
+    <string name="about_remote_input">మీ ఫోన్ కంప్యూటర్‌కు టచ్‌ప్యాడ్, కీబోర్డ్‌గా మారుతుంది.</string>
+    <string name="how_remote_input">ఒక వేలు పాయింటర్‌ను కదిలిస్తుంది, నొక్కితే క్లిక్ అవుతుంది, రెండు వేళ్లు స్క్రోల్ చేస్తాయి. కీబోర్డ్ వెంటనే టైప్ చేస్తుంది; టైప్ చేసి పంపండి మొత్తం వచనాన్ని పంపుతుంది.</string>
+    <string name="about_presentation">స్లయిడ్‌లను మార్చండి, స్క్రీన్‌పై చూపండి.</string>
+    <string name="how_presentation">కంప్యూటర్‌లో స్లయిడ్‌లను తెరిచి, ఇక్కడ ప్రెజెంటేషన్‌ను తెరవండి. తర్వాతది నొక్కండి లేదా వాల్యూమ్ బటన్‌లను వాడండి; గురి పెట్టడానికి పాయింటర్ బటన్‌ను నొక్కి ఉంచి ఫోన్‌ను పక్కకు వంచండి.</string>
+    <string name="about_drawing">వేలితో లేదా స్టైలస్‌తో కంప్యూటర్ స్క్రీన్‌పై గీయండి.</string>
+    <string name="how_drawing">ఆకారాలు, వచనం, రంగులు టూల్‌బార్‌లో ఉన్నాయి. రెండు వేళ్లతో జూమ్ అవుతుంది. ⋮ కంప్యూటర్ స్క్రీన్‌ను ఇక్కడ చూపుతుంది, నేపథ్యాన్ని మారుస్తుంది, డ్రాయింగ్‌ను Pictures/Knitలో సేవ్ చేస్తుంది.</string>
+    <string name="about_clipboard">ఒకదానిలో కాపీ చేసి, మరొకదానిలో పేస్ట్ చేయండి.</string>
+    <string name="how_clipboard">కంప్యూటర్‌లో కాపీ చేసినది ఇక్కడ పేస్ట్ చేయడానికి సిద్ధంగా ఉంటుంది. యాప్ తెరిచి ఉన్నప్పుడు మాత్రమే ఈ ఫోన్ క్లిప్‌బోర్డ్‌ను చదవడానికి Knitను Android అనుమతిస్తుంది: దాన్ని పంపడానికి కంప్యూటర్ పేజీలో క్లిప్‌బోర్డ్‌ను నొక్కండి.</string>
+    <string name="about_find">ఫోన్ సైలెంట్‌లో ఉన్నా కంప్యూటర్ నుండి దాన్ని రింగ్ చేస్తుంది.</string>
+    <string name="how_find">కంప్యూటర్‌లోని Knit విండోలో Ringను క్లిక్ చేయండి; ఆపడానికి దొరికింది నొక్కండి. పరికర పేజీలోని కంప్యూటర్‌ను రింగ్ చేయండి కంప్యూటర్‌ను రింగ్ చేస్తుంది.</string>
+    <string name="touchpad_heading">టచ్‌ప్యాడ్</string>
+    <string name="speed">వేగం</string>
+    <string name="reverse_scrolling">వ్యతిరేక దిశలో స్క్రోల్</string>
+    <string name="scroll_speed">స్క్రోల్ వేగం</string>
+    <string name="mouse_buttons">మౌస్ బటన్‌లు</string>
+    <string name="drag_and_drop">లాగి వదలండి</string>
+    <string name="drag_detail">పట్టుకోవడానికి వేలిని కదలకుండా ఉంచి, తర్వాత కదపండి</string>
+    <string name="volume_changes_slides">వాల్యూమ్ బటన్‌లు స్లయిడ్‌లను మారుస్తాయి</string>
+    <string name="pointer_speed">పాయింటర్ వేగం</string>
+    <string name="draw_with">దేనితో గీయాలి</string>
+    <string name="ink_on_phone">ఈ ఫోన్‌లో ఇంక్</string>
+    <string name="fades_after">మసకబారే సమయం</string>
+    <string name="fingers_in_pen_mode">పెన్ మోడ్‌లో వేళ్లు</string>
+    <string name="volume_keys">వాల్యూమ్ బటన్‌లు</string>
+    <string name="volume_keys_detail">మీడియా తెరిచి ఉన్నప్పుడు కంప్యూటర్ వాల్యూమ్‌ను మారుస్తాయి</string>
+    <string name="sound_on_file">ఫైల్ వచ్చినప్పుడు ధ్వని</string>
+    <string name="skip_sensitive">పాస్‌వర్డ్‌లు, కోడ్‌లను వదిలేయండి</string>
+    <string name="default_ringtone">డిఫాల్ట్</string>
+    <string name="ringtone">రింగ్‌టోన్</string>
+    <string name="flash_flashlight">ఫ్లాష్‌లైట్‌ను మెరిపించండి</string>
+
+    <!-- Settings -->
+    <string name="appearance_heading">రూపం</string>
+    <string name="theme">థీమ్</string>
+    <string name="app_icon">యాప్ చిహ్నం</string>
+    <string name="accent_colour">ప్రధాన రంగు</string>
+    <string name="any_colour">ఏదైనా రంగు</string>
+    <string name="this_phone_heading">ఈ ఫోన్</string>
+    <string name="language">భాష</string>
+    <string name="system_default">సిస్టమ్ డిఫాల్ట్</string>
+    <string name="name">పేరు</string>
+    <string name="connections_heading">కనెక్షన్‌లు</string>
+    <string name="add_by_ip">IP ద్వారా పరికరాన్ని జోడించండి</string>
+    <string name="plugins_heading">ప్లగిన్‌లు</string>
+    <string name="plugins_on">%1$d ఆన్</string>
+    <string name="help_heading">సహాయం</string>
+    <string name="export_logs">లాగ్‌లను ఎగుమతి చేయండి</string>
+    <string name="about">పరిచయం</string>
+    <string name="use_icon">%1$s వాడాలా?</string>
+    <string name="icon_restart">చిహ్నాన్ని మార్చడానికి Knit మూసుకుంటుంది. కొత్త చిహ్నం నుండి మళ్లీ తెరవండి.</string>
+    <string name="close_now">ఇప్పుడే మూసివేయండి</string>
+    <string name="hue">వర్ణం</string>
+    <string name="saturation">సంతృప్తత</string>
+    <string name="brightness">ప్రకాశం</string>
+    <string name="hex_colour">హెక్స్ రంగు</string>
+    <string name="use">వాడండి</string>
+    <string name="shown_on_computer">మీ కంప్యూటర్‌లో కనిపిస్తుంది</string>
+    <string name="deleted">%1$s తొలగించబడింది</string>
+    <string name="ip_hint">IP చిరునామా లేదా హోస్ట్ పేరు</string>
+    <string name="add">జోడించండి</string>
+    <string name="saved_heading">సేవ్ చేసినవి</string>
+    <string name="credits_heading">క్రెడిట్‌లు</string>
+    <string name="maintainer">నిర్వహణ, అభివృద్ధి</string>
+    <string name="app_logo">యాప్ లోగో</string>
+    <string name="project_heading">ప్రాజెక్ట్</string>
+    <string name="source_code">సోర్స్ కోడ్</string>
+    <string name="report_bug">బగ్‌ను నివేదించండి</string>
+
+    <!-- What went wrong (Failures.kt) -->
+    <string name="pairing_failed">జత చేయడం కుదరలేదు. %1$s</string>
+    <string name="send_failed">%1$sను పంపడం కుదరలేదు</string>
+    <string name="receive_failed">%1$sను స్వీకరించడం కుదరలేదు</string>
+    <string name="connect_failed">%1$sకు కనెక్ట్ కావడం కుదరలేదు</string>
+    <string name="core_failed">Knit ప్రారంభం కాలేదు: %1$s</string>
+    <string name="failure_clocks_differ">రెండు పరికరాల గడియారాలు సరిపోలడం లేదు.</string>
+    <string name="failure_timed_out">సమయానికి సమాధానం రాలేదు.</string>
+    <string name="failure_canceled_by_peer">మరో పరికరం రద్దు చేసింది.</string>
+    <string name="failure_canceled">రద్దు చేయబడింది.</string>
+    <string name="failure_not_reachable">పరికరం అందుబాటులో లేదు.</string>
+    <string name="failure_connection_lost">కనెక్షన్ తెగిపోయింది.</string>
+    <string name="failure_unreadable">ఫైల్‌ను చదవడం కుదరలేదు.</string>
+    <string name="failure_incomplete">కొంత భాగం మాత్రమే వచ్చింది.</string>
+    <string name="failure_no_space">తగినంత స్థలం లేదు.</string>
+    <string name="failure_cannot_save">సేవ్ చేయడం కుదరలేదు.</string>
+    <string name="failure_unknown">ఏదో తప్పు జరిగింది.</string>
+
+    <plurals name="file_count">
+        <item quantity="one">%1$d ఫైల్</item>
+        <item quantity="other">%1$d ఫైళ్లు</item>
+    </plurals>
+    <plurals name="media_count">
+        <item quantity="one">%1$d ఫోటో లేదా వీడియో</item>
+        <item quantity="other">%1$d ఫోటోలు, వీడియోలు</item>
+    </plurals>
+    <plurals name="need_permission">
+        <item quantity="one">మరో %1$d ఫీచర్‌కు అనుమతి అవసరం</item>
+        <item quantity="other">మరో %1$d ఫీచర్‌లకు అనుమతి అవసరం</item>
+    </plurals>
+    <plurals name="files_unreadable">
+        <item quantity="one">%1$d ఫైల్‌ను చదవడం కుదరలేదు, పంపలేదు</item>
+        <item quantity="other">%1$d ఫైళ్లను చదవడం కుదరలేదు, పంపలేదు</item>
+    </plurals>
+</resources>

@@ -1,5 +1,6 @@
 package io.github.l41n_pr0t0.klink
 
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -85,7 +86,7 @@ import org.json.JSONObject
 private const val REPO = "https://github.com/l41n-pr0t0/Knit"
 
 /**
- * Settings and its pages ("", "name", "ip", "about", "plugins"): one screen from home and from a
+ * Settings and its pages ("", "language", "name", "ip", "about", "plugins"): one screen from home and from a
  * device. Opened from a device ([device]), its Plugins are open; from home they are greyed.
  * [go] moves between pages (null for the main one); [exit] goes back where Settings came from.
  */
@@ -96,6 +97,7 @@ fun SettingsScreen(page: String, device: Device?, go: (String?) -> Unit, exit: (
     when (page) {
         "name" -> NamePage(back)
         "ip" -> AddressPage(back)
+        "language" -> Page(stringResource(R.string.language), back) { LanguageRows() }
         "about" -> AboutPage(back)
         "plugins" -> device?.let { FeaturesPage(it, back) } ?: back()
         else -> MainSettings(back, device, open = { go(it) })
@@ -111,14 +113,14 @@ private fun exportLogs(context: Context) {
     }
     val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", file)
     context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri)
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Export logs"))
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), context.getString(R.string.export_logs)))
 }
 
 @Composable
 private fun Page(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Row(Modifier.padding(start = 8.dp, top = 8.dp)) { IconButton(Icons.BACK, "Back", onBack) }
-        Text(title, color = Fg, fontSize = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp, lineHeight = 42.sp,
+        Row(Modifier.padding(start = 8.dp, top = 8.dp)) { IconButton(Icons.BACK, stringResource(R.string.back), onBack) }
+        Text(title, color = Fg, fontSize = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = spacing((-0.8).sp), lineHeight = 42.sp,
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp))
         content()
         Spacer(Modifier.height(32.dp))
@@ -126,7 +128,7 @@ private fun Page(title: String, onBack: () -> Unit, content: @Composable () -> U
 }
 
 @Composable
-private fun Section(text: String) = Text(text, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 1.3.sp,
+private fun Section(text: String) = Text(text, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = spacing(1.3.sp),
     modifier = Modifier.padding(start = 20.dp, top = 28.dp, bottom = 10.dp))
 
 /** A flat row: name on the left, value on the right. */
@@ -149,11 +151,11 @@ private fun MainSettings(onBack: () -> Unit, device: Device?, open: (String) -> 
     val context = LocalContext.current
     var confirm by remember { mutableStateOf<AppIcon?>(null) }
     var picker by remember { mutableStateOf(false) }
-    Page("Settings", onBack) {
-        Section("APPEARANCE")
+    Page(stringResource(R.string.settings), onBack) {
+        Section(stringResource(R.string.appearance_heading))
         HorizontalDivider(color = Line, thickness = 1.dp)
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Theme", color = Fg, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.theme), color = Fg, fontSize = 16.sp, fontWeight = FontWeight.Medium)
             Row(Modifier.fillMaxWidth().border(1.dp, Line, RoundedCornerShape(14.dp)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (t in Look.Theme.entries) {
                     val on = Look.theme == t
@@ -161,15 +163,15 @@ private fun MainSettings(onBack: () -> Unit, device: Device?, open: (String) -> 
                         Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(10.dp)).background(if (on) Fg else Color.Transparent)
                             .semantics { selected = on }.clickable { Look.theme = t; Look.save(context) },
                         contentAlignment = Alignment.Center,
-                    ) { Text(t.name, color = if (on) Bg else Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+                    ) { Text(stringResource(t.label), color = if (on) Bg else Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
                 }
             }
         }
         HorizontalDivider(color = Line, thickness = 1.dp)
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row {
-                Text("App icon", color = Fg, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                Text(Look.icon.label, color = Muted, fontSize = 14.sp)
+                Text(stringResource(R.string.app_icon), color = Fg, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                Text(stringResource(Look.icon.label), color = Muted, fontSize = 14.sp)
             }
             for (row in AppIcon.entries.chunked(5)) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (i in row) {
@@ -177,7 +179,7 @@ private fun MainSettings(onBack: () -> Unit, device: Device?, open: (String) -> 
                     Box(
                         Modifier.weight(1f).aspectRatio(1f).border(2.dp, if (on) Accent else Color.Transparent, RoundedCornerShape(16.dp)).padding(4.dp)
                             .clip(RoundedCornerShape(12.dp)).background(Color.Black).border(1.dp, Line, RoundedCornerShape(12.dp))
-                            .semantics { contentDescription = i.label; selected = on }.clickable { if (!on) confirm = i },
+                            .describe(stringResource(i.label)).semantics { selected = on }.clickable { if (!on) confirm = i },
                     ) { Image(painterResource(i.foreground), null, Modifier.fillMaxSize()) }
                 }
                 repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -186,34 +188,35 @@ private fun MainSettings(onBack: () -> Unit, device: Device?, open: (String) -> 
         HorizontalDivider(color = Line, thickness = 1.dp)
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row {
-                Text("Accent colour", color = Fg, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                Text(if (Look.accent.startsWith("#")) Look.accent.uppercase() else Look.accent, color = Muted, fontSize = 14.sp)
+                Text(stringResource(R.string.accent_colour), color = Fg, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                Text(if (Look.accent.startsWith("#")) Look.accent.uppercase() else Look.presetLabel(Look.accent), color = Muted, fontSize = 14.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                for ((name, light, _) in Look.presets) Swatch(Brush.linearGradient(listOf(Color(light), Look.accentColor(name, onDark = false))), name, Look.accent == name) {
+                for ((name, light, _) in Look.presets) Swatch(Brush.linearGradient(listOf(Color(light), Look.accentColor(name, onDark = false))), Look.presetLabel(name), Look.accent == name) {
                     Look.accent = name; Look.save(context)
                 }
                 Swatch(Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)),
-                    "Any colour", Look.accent.startsWith("#")) { picker = true }
+                    stringResource(R.string.any_colour), Look.accent.startsWith("#")) { picker = true }
             }
         }
 
-        Section("THIS PHONE")
-        SettingRow("Name", phoneName(context)) { open("name") }
+        Section(stringResource(R.string.this_phone_heading))
+        SettingRow(stringResource(R.string.language), Languages.chosen()?.let(Languages::name) ?: stringResource(R.string.system_default)) { open("language") }
+        SettingRow(stringResource(R.string.name), phoneName(context)) { open("name") }
 
-        Section("CONNECTIONS")
-        SettingRow("Add device by IP") { open("ip") }
+        Section(stringResource(R.string.connections_heading))
+        SettingRow(stringResource(R.string.add_by_ip)) { open("ip") }
 
-        Section("PLUGINS")
+        Section(stringResource(R.string.plugins_heading))
         val offAll by Features.off.collectAsState()
         val missingAll by Features.missing.collectAsState()
         val on = device?.let { d -> Features.all.count { it.first !in offAll[d.id].orEmpty() && it.first !in missingAll[d.id].orEmpty() } }
         // Plugins belong to one computer: open a device for them.
-        SettingRow("Plugins", on?.let { "$it on" }, enabled = device != null) { open("plugins") }
+        SettingRow(stringResource(R.string.plugins), on?.let { stringResource(R.string.plugins_on, it) }, enabled = device != null) { open("plugins") }
 
-        Section("HELP")
-        SettingRow("Export logs") { exportLogs(context) }
-        SettingRow("About", "0.2.0", mono = true) { open("about") }
+        Section(stringResource(R.string.help_heading))
+        SettingRow(stringResource(R.string.export_logs)) { exportLogs(context) }
+        SettingRow(stringResource(R.string.about), "0.2.0", mono = true) { open("about") }
         HorizontalDivider(color = Line, thickness = 1.dp)
     }
 
@@ -221,10 +224,10 @@ private fun MainSettings(onBack: () -> Unit, device: Device?, open: (String) -> 
         AlertDialog(
             onDismissRequest = { confirm = null },
             containerColor = Raised,
-            title = { Text("Use ${icon.label}?", color = Fg) },
-            text = { Text("Knit closes to change its icon. Open it again from the new one.", color = Muted) },
-            confirmButton = { TextButton({ confirm = null; icon.select(context) }) { Text("Close now", color = Accent) } },
-            dismissButton = { TextButton({ confirm = null }) { Text("Cancel", color = Fg) } },
+            title = { Text(stringResource(R.string.use_icon, stringResource(icon.label)), color = Fg) },
+            text = { Text(stringResource(R.string.icon_restart), color = Muted) },
+            confirmButton = { TextButton({ confirm = null; icon.select(context) }) { Text(stringResource(R.string.close_now), color = Accent) } },
+            dismissButton = { TextButton({ confirm = null }) { Text(stringResource(R.string.cancel), color = Fg) } },
         )
     }
     if (picker) AccentPicker(onDone = { picker = false })
@@ -253,15 +256,15 @@ private fun AccentPicker(onDone: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDone,
         containerColor = Raised,
-        title = { Text("Accent colour", color = Fg) },
+        title = { Text(stringResource(R.string.accent_colour), color = Fg) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp)).background(color))
-                Text("Hue", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+                Text(stringResource(R.string.hue), color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
                 Slider(h, { h = it; fromSliders() }, valueRange = 0f..360f, colors = sliderColors)
-                Text("Saturation", color = Muted, fontSize = 13.sp)
+                Text(stringResource(R.string.saturation), color = Muted, fontSize = 13.sp)
                 Slider(s, { s = it; fromSliders() }, colors = sliderColors)
-                Text("Brightness", color = Muted, fontSize = 13.sp)
+                Text(stringResource(R.string.brightness), color = Muted, fontSize = 13.sp)
                 Slider(v, { v = it; fromSliders() }, colors = sliderColors)
                 BasicTextField(
                     hex,
@@ -274,14 +277,14 @@ private fun AccentPicker(onDone: () -> Unit) {
                     },
                     textStyle = TextStyle(color = Fg, fontSize = 16.sp, fontFamily = FontFamily.Monospace),
                     cursorBrush = SolidColor(Accent), singleLine = true,
-                    modifier = Modifier.fillMaxWidth().border(1.dp, Line, RoundedCornerShape(12.dp)).padding(14.dp).semantics { contentDescription = "Hex colour" },
+                    modifier = Modifier.fillMaxWidth().border(1.dp, Line, RoundedCornerShape(12.dp)).padding(14.dp).describe(stringResource(R.string.hex_colour)),
                 )
             }
         },
         confirmButton = {
-            TextButton({ Look.accent = String.format("#%06X", color.toArgb() and 0xFFFFFF); Look.save(context); onDone() }) { Text("Use", color = Accent) }
+            TextButton({ Look.accent = String.format("#%06X", color.toArgb() and 0xFFFFFF); Look.save(context); onDone() }) { Text(stringResource(R.string.use), color = Accent) }
         },
-        dismissButton = { TextButton(onDone) { Text("Cancel", color = Fg) } },
+        dismissButton = { TextButton(onDone) { Text(stringResource(R.string.cancel), color = Fg) } },
     )
 }
 
@@ -299,10 +302,10 @@ private fun cleanName(s: String) = s.filterNot { it in "\"',;:.!?()[]<>" }.trim(
 private fun NamePage(onBack: () -> Unit) {
     val context = LocalContext.current
     var name by remember { mutableStateOf(phoneName(context)) }
-    Page("Name", onBack) {
+    Page(stringResource(R.string.name), onBack) {
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Field(name, { name = it }, "Shown on your computer")
-            Primary("Save", Modifier.fillMaxWidth()) {
+            Field(name, { name = it }, stringResource(R.string.shown_on_computer))
+            Primary(stringResource(R.string.save), Modifier.fillMaxWidth()) {
                 val clean = cleanName(name)
                 if (clean.isEmpty() || clean == phoneName(context)) return@Primary onBack()
                 val f = deviceFile(context)
@@ -354,18 +357,23 @@ private fun AddressPage(onBack: () -> Unit) {
     }
     val snack = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        Link.events.collect { line ->
+            (parseEvent(line) as? Event.ConnectFailed)?.let { snack.showSnackbar(context.getString(R.string.connect_failed, it.address)) }
+        }
+    }
     // Deleted, with Undo for a few seconds.
     fun remove(a: String) {
         saved = saved - a; Addresses.save(context, saved)
         scope.launch {
             snack.currentSnackbarData?.dismiss()
-            if (snack.showSnackbar("Deleted $a", "Undo", duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) {
+            if (snack.showSnackbar(context.getString(R.string.deleted, a), context.getString(R.string.undo), duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) {
                 saved = saved + a; Addresses.save(context, saved); Link.send("connect $a")
             }
         }
     }
     Box(Modifier.fillMaxSize()) {
-    Page("Add device by IP", onBack) {
+    Page(stringResource(R.string.add_by_ip), onBack) {
         // One slim field; the arrow (or the keyboard's Go) adds it.
         Row(
             Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface).border(1.dp, Line, RoundedCornerShape(14.dp))
@@ -373,16 +381,16 @@ private fun AddressPage(onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f).padding(vertical = 16.dp)) {
-                if (host.isEmpty()) Text("IP address or host name", color = Muted, fontSize = 16.sp)
+                if (host.isEmpty()) Text(stringResource(R.string.ip_hint), color = Muted, fontSize = 16.sp)
                 BasicTextField(host, { host = it.trim() }, textStyle = TextStyle(color = Fg, fontSize = 16.sp), cursorBrush = SolidColor(Accent),
                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
                     keyboardActions = KeyboardActions(onGo = { add() }),
-                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "IP address or host name" })
+                    modifier = Modifier.fillMaxWidth().describe(stringResource(R.string.ip_hint)))
             }
-            if (host.isNotEmpty()) IconButton(Icons.UP_ARROW, "Add", { add() }, Accent)
+            if (host.isNotEmpty()) IconButton(Icons.UP_ARROW, stringResource(R.string.add), { add() }, Accent)
         }
         if (saved.isNotEmpty()) {
-            Section("SAVED")
+            Section(stringResource(R.string.saved_heading))
             for (a in saved.sorted()) key(a) { SavedAddress(a) { remove(a) } }
             HorizontalDivider(color = Line, thickness = 1.dp)
         }
@@ -405,7 +413,7 @@ private fun SavedAddress(address: String, onDelete: () -> Unit) {
         backgroundContent = {
             Box(Modifier.fillMaxSize().background(Color(0xFFB3261E)).padding(horizontal = 20.dp),
                 contentAlignment = if (swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart) Alignment.CenterEnd else Alignment.CenterStart) {
-                Text("Delete", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.delete), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
         },
     ) {
@@ -417,7 +425,7 @@ private fun SavedAddress(address: String, onDelete: () -> Unit) {
             Text(address, color = Fg, fontSize = 15.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
             Box {
                 DropdownMenu(menu, { menu = false }, containerColor = Raised) {
-                    DropdownMenuItem({ Text("Delete", color = Fg) }, { menu = false; onDelete() })
+                    DropdownMenuItem({ Text(stringResource(R.string.delete), color = Fg) }, { menu = false; onDelete() })
                 }
             }
         }
@@ -430,7 +438,7 @@ private fun SavedAddress(address: String, onDelete: () -> Unit) {
 private fun AboutPage(onBack: () -> Unit) {
     val context = LocalContext.current
     fun open(url: String) = context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-    Page("About", onBack) {
+    Page(stringResource(R.string.about), onBack) {
         Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(96.dp).clip(RoundedCornerShape(24.dp)).background(Color.Black).border(1.dp, Line, RoundedCornerShape(24.dp))) {
                 Image(painterResource(Look.icon.foreground), null, Modifier.fillMaxSize())
@@ -439,12 +447,12 @@ private fun AboutPage(onBack: () -> Unit) {
             Text("Knit", color = Fg, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Text("0.2.0", color = Muted, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
         }
-        Section("CREDITS")
-        SettingRow("Harshul Kala", "Maintainer and developer", onClick = null)
-        SettingRow("Navya TS", "App logo", onClick = null)
-        Section("PROJECT")
-        SettingRow("Source code") { open(REPO) }
-        SettingRow("Report a bug") { open("$REPO/issues") }
+        Section(stringResource(R.string.credits_heading))
+        SettingRow("Harshul Kala", stringResource(R.string.maintainer), onClick = null)
+        SettingRow("Navya TS", stringResource(R.string.app_logo), onClick = null)
+        Section(stringResource(R.string.project_heading))
+        SettingRow(stringResource(R.string.source_code)) { open(REPO) }
+        SettingRow(stringResource(R.string.report_bug)) { open("$REPO/issues") }
         HorizontalDivider(color = Line, thickness = 1.dp)
     }
 }

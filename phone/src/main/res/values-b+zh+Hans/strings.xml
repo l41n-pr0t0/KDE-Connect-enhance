@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chinese (Simplified) -->
+<resources>
+
+    <!-- Shared -->
+    <string name="back">返回</string>
+    <string name="more">更多</string>
+    <string name="settings">设置</string>
+    <string name="close">关闭</string>
+    <string name="cancel">取消</string>
+    <string name="delete">删除</string>
+    <string name="done">完成</string>
+    <string name="save">保存</string>
+    <string name="undo">撤销</string>
+    <string name="icon">图标</string>
+    <string name="colour">颜色</string>
+    <string name="found_it">找到了</string>
+    <string name="previous">上一个</string>
+    <string name="next">下一个</string>
+    <string name="fast">快</string>
+    <string name="normal">正常</string>
+    <string name="slow">慢</string>
+    <string name="finger">手指</string>
+    <string name="pen">触控笔</string>
+    <string name="half_second">0.5 秒</string>
+    <string name="one_second">1 秒</string>
+    <string name="two_seconds">2 秒</string>
+
+    <!-- Home and pairing -->
+    <string name="nearby_heading">附近设备</string>
+    <string name="pair">配对</string>
+    <string name="same_wifi">请让两台设备连接同一 Wi-Fi</string>
+    <string name="unpair">取消配对</string>
+    <string name="plain">无颜色</string>
+    <string name="connected">已连接</string>
+    <string name="not_reachable">无法连接</string>
+    <string name="searching">正在搜索</string>
+    <string name="reject">拒绝</string>
+    <string name="accept">接受</string>
+    <string name="device_computer">电脑</string>
+    <string name="device_laptop">笔记本电脑</string>
+    <string name="device_tablet">平板电脑</string>
+    <string name="device_phone">手机</string>
+    <string name="device_tv">电视</string>
+
+    <!-- Features -->
+    <string name="remote_input">远程控制</string>
+    <string name="tv_remote">电视遥控器</string>
+    <string name="presentation">演示</string>
+    <string name="drawing_tablet">手绘板</string>
+    <string name="gamepad">游戏手柄</string>
+    <string name="run_command">运行命令</string>
+    <string name="media">媒体</string>
+    <string name="sound">声音</string>
+    <string name="mirror">屏幕镜像</string>
+    <string name="share">分享</string>
+    <string name="files">文件</string>
+    <string name="clipboard">剪贴板</string>
+    <string name="calls">通话</string>
+    <string name="contacts">通讯录</string>
+    <string name="find_my_phone">查找我的手机</string>
+    <string name="phone_status">手机状态</string>
+    <string name="plugins">插件</string>
+    <string name="show_as_grid">以网格显示</string>
+    <string name="show_as_list">以列表显示</string>
+    <string name="feature_settings">%1$s设置</string>
+
+    <!-- Device page -->
+    <string name="clipboard_empty">剪贴板为空</string>
+    <string name="stop_mirroring">停止镜像</string>
+    <string name="over_wifi">通过 Wi-Fi</string>
+    <string name="camera">摄像头</string>
+    <string name="sound_on_computer">在电脑上</string>
+    <string name="sound_both">两者</string>
+    <string name="sound_on_phone">在手机上</string>
+    <string name="off">关闭</string>
+    <string name="ring_computer">让电脑响铃</string>
+    <string name="nothing_playing">未在播放</string>
+    <string name="needs_android_10">需要 Android 10</string>
+    <string name="all_devices">所有设备</string>
+    <string name="send_files">发送文件</string>
+    <string name="all">全部</string>
+    <string name="review">查看</string>
+    <string name="computer_to_phone">电脑 → 手机</string>
+    <string name="phone_to_computer">手机 → 电脑</string>
+    <string name="both_in_sync">两者同步播放</string>
+    <string name="computer_delay">电脑延迟  %1$d 毫秒</string>
+
+    <!-- Send -->
+    <string name="send">发送</string>
+    <string name="selection">已选内容</string>
+    <string name="file">文件</string>
+    <string name="folder">文件夹</string>
+    <string name="clear_selection">清除选择</string>
+    <string name="nearby">附近设备</string>
+    <string name="look_again">重新搜索</string>
+    <string name="pair_first">请先配对一台电脑</string>
+    <string name="sending_to">正在发送到 %1$s</string>
+
+    <!-- Run command -->
+    <string name="add_command">添加命令</string>
+    <string name="restore_commands">恢复 Lock、Unlock、Ping</string>
+    <string name="move_command">移动 %1$s</string>
+
+    <!-- Touchpad, typing, presentation, TV -->
+    <string name="left_click">左键单击</string>
+    <string name="middle_click">中键单击</string>
+    <string name="right_click">右键单击</string>
+    <string name="keyboard">键盘</string>
+    <string name="type_and_send">输入并发送</string>
+    <string name="send_to_computer">发送到电脑</string>
+    <string name="enter_after_sending">发送后按 Enter 键</string>
+    <string name="pause">暂停</string>
+    <string name="start">开始</string>
+    <string name="resume">继续</string>
+    <string name="reset">重置</string>
+    <string name="next_slide">下一张幻灯片</string>
+    <string name="previous_slide">上一张幻灯片</string>
+    <string name="hold_to_point">按住以指示</string>
+    <string name="tilt_to_aim">倾斜手机来瞄准</string>
+    <string name="full_screen_on_computer">在电脑上全屏</string>
+    <string name="end_slideshow">结束放映</string>
+    <string name="up">上</string>
+    <string name="down">下</string>
+    <string name="left">左</string>
+    <string name="right">右</string>
+    <string name="ok">确定</string>
+    <string name="home">主页</string>
+    <string name="speak">说话</string>
+
+    <!-- Gamepad -->
+    <string name="controller_layout">手柄布局</string>
+    <string name="controller_layout_heading">手柄布局</string>
+    <string name="exit">退出</string>
+    <string name="swap_ab">交换 A 和 B（Nintendo）</string>
+    <string name="swap_xy">交换 X 和 Y</string>
+    <string name="dpad">方向键</string>
+    <string name="right_stick">右摇杆</string>
+    <string name="vibrate_on_press">按下时振动</string>
+    <string name="size">大小</string>
+
+    <!-- Drawing -->
+    <string name="drawing_saved">已保存到电脑的 Pictures/Knit</string>
+    <string name="drawing_failed">绘图失败：%1$s</string>
+    <string name="fades">淡出</string>
+    <string name="stays">保留</string>
+    <string name="hidden">隐藏</string>
+    <string name="shape_free">自由</string>
+    <string name="shape_line">直线</string>
+    <string name="shape_box">方框</string>
+    <string name="shape_circle">圆形</string>
+    <string name="shape_arrow">箭头</string>
+    <string name="background_screen">屏幕</string>
+    <string name="background_white">白色</string>
+    <string name="background_black">黑色</string>
+    <string name="background_grid">网格</string>
+    <string name="background_snapshot">快照</string>
+    <string name="eraser">橡皮擦</string>
+    <string name="colour_and_size">颜色和大小</string>
+    <string name="shapes">形状</string>
+    <string name="text">文字</string>
+    <string name="redo">重做</string>
+    <string name="tap_for_text">点按要放置文字的位置</string>
+    <string name="tap_for_colour">点按电脑屏幕上的颜色</string>
+    <string name="hint_pen">触控笔绘图 · 手指移动指针</string>
+    <string name="hint_finger">单指绘图 · 双指缩放</string>
+    <string name="size_heading">大小</string>
+    <string name="from_computer_screen">从电脑屏幕取色</string>
+    <string name="clear">清除</string>
+    <string name="hide_screen">隐藏屏幕</string>
+    <string name="show_screen">显示屏幕</string>
+    <string name="full_screen">全屏</string>
+    <string name="background_heading">背景</string>
+    <string name="page_heading">第 %1$d 页，共 %2$d 页</string>
+    <string name="new_page">新建页面</string>
+    <string name="delete_page">删除页面</string>
+    <string name="draw_with_heading">绘图工具</string>
+    <string name="ink_heading">这部手机上的笔迹</string>
+    <string name="fades_after_heading">淡出时间</string>
+    <string name="pen_fingers_heading">触控笔模式下的手指</string>
+    <string name="move_pointer">移动指针</string>
+    <string name="ignored">忽略</string>
+    <string name="place">放置</string>
+
+    <!-- Notifications -->
+    <string name="channel_running">正在运行</string>
+    <string name="channel_ping">Ping</string>
+    <string name="channel_received">已接收</string>
+    <string name="channel_received_quiet">静音接收</string>
+    <string name="text_copied">文字已复制</string>
+    <string name="link_received">已收到链接</string>
+    <string name="file_received">已收到 %1$s</string>
+    <string name="phone_sound_playing">正在电脑上播放手机声音</string>
+    <string name="your_computer">您的电脑</string>
+    <string name="looking_for_phone">%1$s 正在查找这部手机</string>
+
+    <!-- Look -->
+    <string name="theme_system">系统</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+    <string name="theme_black">黑色</string>
+    <string name="colour_pink">芭比粉</string>
+    <string name="colour_moss">苔藓绿</string>
+    <string name="colour_rose">玫瑰色</string>
+    <string name="colour_blue">蓝色</string>
+    <string name="colour_lavender">薰衣草紫</string>
+    <string name="icon_k_pink">K · 芭比粉</string>
+    <string name="icon_k_moss">K · 苔藓绿</string>
+    <string name="icon_k_rose">K · 玫瑰色</string>
+    <string name="icon_k_blue">K · 蓝色</string>
+    <string name="icon_k_lavender">K · 薰衣草紫</string>
+    <string name="icon_c_grey">开口 C · 灰色</string>
+    <string name="icon_c_moss">开口 C · 苔藓绿</string>
+    <string name="icon_c_rose">开口 C · 玫瑰色</string>
+    <string name="icon_c_blue">开口 C · 蓝色</string>
+
+    <!-- Media -->
+    <string name="layout_cover">封面</string>
+    <string name="layout_lyrics">歌词</string>
+    <string name="layout_sing">跟唱</string>
+    <string name="nothing_is_playing">未在播放</string>
+    <string name="looking_for_lyrics">正在查找歌词…</string>
+    <string name="no_lyrics">未找到歌词</string>
+    <string name="shuffle">随机播放</string>
+    <string name="play">播放</string>
+    <string name="repeat_off">循环：关闭</string>
+    <string name="repeat_track">循环：单曲</string>
+    <string name="repeat_playlist">循环：播放列表</string>
+    <string name="position">播放位置</string>
+    <string name="muted">已静音</string>
+    <string name="volume">音量</string>
+
+    <!-- Plugin settings -->
+    <string name="about_remote_input">将手机变成电脑的触控板和键盘。</string>
+    <string name="how_remote_input">单指移动指针，点按即单击，双指滚动。键盘会边输入边发送；输入并发送则一次发送整段文字。</string>
+    <string name="about_presentation">切换幻灯片并在屏幕上指示。</string>
+    <string name="how_presentation">在电脑上打开幻灯片，然后在这里打开演示。点按下一个或使用音量键；按住指针按钮并倾斜手机来瞄准。</string>
+    <string name="about_drawing">用手指或触控笔在电脑屏幕上绘图。</string>
+    <string name="how_drawing">形状、文字和颜色都在工具栏中。双指缩放。⋮ 可在此显示电脑屏幕、更换背景，并将画板保存到 Pictures › Knit。</string>
+    <string name="about_clipboard">在一台设备上复制，在另一台上粘贴。</string>
+    <string name="how_clipboard">在电脑上复制的内容可以直接在这里粘贴。Android 只允许 Knit 在打开时读取这部手机的剪贴板：在电脑页面点按剪贴板即可发送。</string>
+    <string name="about_find">从电脑让这部手机响铃，静音时也有效。</string>
+    <string name="how_find">在电脑的 Knit 窗口中点击 Ring；点按找到了即可停止。设备页面上的让电脑响铃会让电脑发出铃声。</string>
+    <string name="touchpad_heading">触控板</string>
+    <string name="speed">速度</string>
+    <string name="reverse_scrolling">反向滚动</string>
+    <string name="scroll_speed">滚动速度</string>
+    <string name="mouse_buttons">鼠标按键</string>
+    <string name="drag_and_drop">拖放</string>
+    <string name="drag_detail">按住不动以抓取，然后移动</string>
+    <string name="volume_changes_slides">用音量键切换幻灯片</string>
+    <string name="pointer_speed">指针速度</string>
+    <string name="draw_with">绘图工具</string>
+    <string name="ink_on_phone">这部手机上的笔迹</string>
+    <string name="fades_after">淡出时间</string>
+    <string name="fingers_in_pen_mode">触控笔模式下的手指</string>
+    <string name="volume_keys">音量键</string>
+    <string name="volume_keys_detail">打开媒体时调节电脑音量</string>
+    <string name="sound_on_file">收到文件时播放提示音</string>
+    <string name="skip_sensitive">跳过密码和验证码</string>
+    <string name="default_ringtone">默认</string>
+    <string name="ringtone">铃声</string>
+    <string name="flash_flashlight">闪烁手电筒</string>
+
+    <!-- Settings -->
+    <string name="appearance_heading">外观</string>
+    <string name="theme">主题</string>
+    <string name="app_icon">应用图标</string>
+    <string name="accent_colour">强调色</string>
+    <string name="any_colour">任意颜色</string>
+    <string name="this_phone_heading">这部手机</string>
+    <string name="language">语言</string>
+    <string name="system_default">跟随系统</string>
+    <string name="name">名称</string>
+    <string name="connections_heading">连接</string>
+    <string name="add_by_ip">通过 IP 添加设备</string>
+    <string name="plugins_heading">插件</string>
+    <string name="plugins_on">%1$d 个已开启</string>
+    <string name="help_heading">帮助</string>
+    <string name="export_logs">导出日志</string>
+    <string name="about">关于</string>
+    <string name="use_icon">使用 %1$s？</string>
+    <string name="icon_restart">Knit 将关闭以更换图标。请从新图标重新打开。</string>
+    <string name="close_now">立即关闭</string>
+    <string name="hue">色相</string>
+    <string name="saturation">饱和度</string>
+    <string name="brightness">亮度</string>
+    <string name="hex_colour">十六进制颜色</string>
+    <string name="use">使用</string>
+    <string name="shown_on_computer">显示在您的电脑上</string>
+    <string name="deleted">已删除 %1$s</string>
+    <string name="ip_hint">IP 地址或主机名</string>
+    <string name="add">添加</string>
+    <string name="saved_heading">已保存</string>
+    <string name="credits_heading">致谢</string>
+    <string name="maintainer">维护者和开发者</string>
+    <string name="app_logo">应用徽标</string>
+    <string name="project_heading">项目</string>
+    <string name="source_code">源代码</string>
+    <string name="report_bug">报告错误</string>
+
+    <!-- What went wrong (Failures.kt) -->
+    <string name="pairing_failed">无法配对。%1$s</string>
+    <string name="send_failed">无法发送 %1$s</string>
+    <string name="receive_failed">无法接收 %1$s</string>
+    <string name="connect_failed">无法连接到 %1$s</string>
+    <string name="core_failed">Knit 无法启动：%1$s</string>
+    <string name="failure_clocks_differ">两台设备的时钟不一致。</string>
+    <string name="failure_timed_out">未及时收到回应。</string>
+    <string name="failure_canceled_by_peer">对方设备已取消。</string>
+    <string name="failure_canceled">已取消。</string>
+    <string name="failure_not_reachable">无法连接该设备。</string>
+    <string name="failure_connection_lost">连接已断开。</string>
+    <string name="failure_unreadable">无法读取该文件。</string>
+    <string name="failure_incomplete">只收到了一部分。</string>
+    <string name="failure_no_space">空间不足。</string>
+    <string name="failure_cannot_save">无法保存。</string>
+    <string name="failure_unknown">出了点问题。</string>
+
+    <plurals name="file_count">
+        <item quantity="other">%1$d 个文件</item>
+    </plurals>
+    <plurals name="media_count">
+        <item quantity="other">%1$d 个照片和视频</item>
+    </plurals>
+    <plurals name="need_permission">
+        <item quantity="other">还有 %1$d 项功能需要权限</item>
+    </plurals>
+    <plurals name="files_unreadable">
+        <item quantity="other">%1$d 个文件无法读取，未发送</item>
+    </plurals>
+</resources>

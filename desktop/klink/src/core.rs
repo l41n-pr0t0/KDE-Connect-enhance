@@ -10,6 +10,7 @@ use klink_protocol::NetworkPacket;
 use klink_protocol::identity::{DeviceIdentity, PACKET_TYPE_PAIR};
 use tokio::sync::mpsc;
 
+use crate::failure::Failure;
 use crate::config::{self, Config, TrustedDevice};
 use crate::lan::{IncomingPayload, LanLinkProvider, Link, LinkEvent};
 use crate::more::{self, Out, Target};
@@ -275,8 +276,8 @@ impl PairingHost for Host<'_> {
     fn incoming_pair_request(&mut self) {
         self.incoming_request = true;
     }
-    fn pairing_failed(&mut self, error: &str) {
-        emit(format!("pair-failed {} {error}", self.device.identity.id));
+    fn pairing_failed(&mut self, error: Failure) {
+        emit(format!("pair-failed {} {} {}", self.device.identity.id, error.code, json(&error.detail)));
     }
     fn pairing_successful(&mut self) -> Result<(), String> {
         let d = &self.device;
@@ -682,12 +683,13 @@ impl Core {
             }
             Received::File => {
                 let (id, dir) = (id.to_string(), self.downloads.clone());
+                let name = np.get_string("filename", "");
                 tokio::spawn(async move {
                     match share::receive_file(np, payload, &dir).await {
                         Ok((path, n)) => {
                             emit(format!("file-received {id} {n} {}", json(&path.to_string_lossy())))
                         }
-                        Err(e) => emit(format!("file-failed {id} {}", json(&e))),
+                        Err(e) => emit(e.file_event("file-failed", &id, &name)),
                     }
                 });
             }
@@ -797,11 +799,8 @@ impl Core {
                     What::File(path) => {
                         if let Err(e) = std::fs::File::open(path) {
                             lock(&queue).remove(item.id);
-                            emit(format!(
-                                "error queue-dropped {id} {} {}: {e}",
-                                item.id,
-                                json(&item.what.value())
-                            ));
+                            let name = path.file_name().unwrap_or(path.as_os_str()).to_string_lossy();
+                            emit(Failure::new("unreadable", e).file_event("send-failed", &id, &name));
                             continue;
                         }
                         let ok = std::sync::atomic::AtomicBool::new(false);
@@ -812,7 +811,7 @@ impl Core {
                                     ok.store(true, std::sync::atomic::Ordering::Relaxed);
                                     emit(format!("sent file {id} {}", json(&name)));
                                 }
-                                Err(e) => emit(format!("send-failed {id} {}", json(&e))),
+                                Err((name, e)) => emit(e.file_event("send-failed", &id, &name)),
                             })
                             .await;
                         ok.load(std::sync::atomic::Ordering::Relaxed)
@@ -1099,7 +1098,7 @@ impl Core {
                     self.uploads.insert(id.clone(), tx);
                     tokio::spawn(share::UploadJob::new().run(link, paths, rx, move |r| match r {
                         Ok(name) => emit(format!("sent file {id} {}", json(&name))),
-                        Err(e) => emit(format!("send-failed {id} {}", json(&e))),
+                        Err((name, e)) => emit(e.file_event("send-failed", &id, &name)),
                     }));
                 }
             }

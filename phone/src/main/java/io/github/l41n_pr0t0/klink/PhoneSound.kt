@@ -43,7 +43,7 @@ class PhoneSoundService : Service() {
         if (device == null || data == null) { stop(); return START_NOT_STICKY }
         val n = Notification.Builder(this, KlinkService.CHANNEL_RUNNING)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Phone sound on the computer")
+            .setContentTitle(localized().getString(R.string.phone_sound_playing))
             .build()
         startForeground(NOTIFY, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
         val mp = getSystemService(MediaProjectionManager::class.java).getMediaProjection(intent.getIntExtra("code", 0), data)

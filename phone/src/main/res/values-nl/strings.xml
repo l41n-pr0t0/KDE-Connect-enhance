@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dutch -->
+<resources>
+
+    <!-- Shared -->
+    <string name="back">Terug</string>
+    <string name="more">Meer</string>
+    <string name="settings">Instellingen</string>
+    <string name="close">Sluiten</string>
+    <string name="cancel">Annuleren</string>
+    <string name="delete">Verwijderen</string>
+    <string name="done">Klaar</string>
+    <string name="save">Opslaan</string>
+    <string name="undo">Ongedaan maken</string>
+    <string name="icon">Pictogram</string>
+    <string name="colour">Kleur</string>
+    <string name="found_it">Gevonden</string>
+    <string name="previous">Vorige</string>
+    <string name="next">Volgende</string>
+    <string name="fast">Snel</string>
+    <string name="normal">Normaal</string>
+    <string name="slow">Langzaam</string>
+    <string name="finger">Vinger</string>
+    <string name="pen">Pen</string>
+    <string name="half_second">0,5 s</string>
+    <string name="one_second">1 s</string>
+    <string name="two_seconds">2 s</string>
+
+    <!-- Home and pairing -->
+    <string name="nearby_heading">IN DE BUURT</string>
+    <string name="pair">Koppelen</string>
+    <string name="same_wifi">Houd beide op hetzelfde wifi-netwerk</string>
+    <string name="unpair">Ontkoppelen</string>
+    <string name="plain">Zonder kleur</string>
+    <string name="connected">Verbonden</string>
+    <string name="not_reachable">Niet bereikbaar</string>
+    <string name="searching">Zoeken</string>
+    <string name="reject">Weigeren</string>
+    <string name="accept">Accepteren</string>
+    <string name="device_computer">Computer</string>
+    <string name="device_laptop">Laptop</string>
+    <string name="device_tablet">Tablet</string>
+    <string name="device_phone">Telefoon</string>
+    <string name="device_tv">TV</string>
+
+    <!-- Features -->
+    <string name="remote_input">Bediening op afstand</string>
+    <string name="tv_remote">Tv-afstandsbediening</string>
+    <string name="presentation">Presentatie</string>
+    <string name="drawing_tablet">Tekentablet</string>
+    <string name="gamepad">Gamepad</string>
+    <string name="run_command">Opdracht uitvoeren</string>
+    <string name="media">Media</string>
+    <string name="sound">Geluid</string>
+    <string name="mirror">Scherm spiegelen</string>
+    <string name="share">Delen</string>
+    <string name="files">Bestanden</string>
+    <string name="clipboard">Klembord</string>
+    <string name="calls">Oproepen</string>
+    <string name="contacts">Contacten</string>
+    <string name="find_my_phone">Mijn telefoon zoeken</string>
+    <string name="phone_status">Telefoonstatus</string>
+    <string name="plugins">Plug-ins</string>
+    <string name="show_as_grid">Als raster weergeven</string>
+    <string name="show_as_list">Als lijst weergeven</string>
+    <string name="feature_settings">Instellingen voor %1$s</string>
+
+    <!-- Device page -->
+    <string name="clipboard_empty">Het klembord is leeg</string>
+    <string name="stop_mirroring">Spiegelen stoppen</string>
+    <string name="over_wifi">Via wifi</string>
+    <string name="camera">Camera</string>
+    <string name="sound_on_computer">Op computer</string>
+    <string name="sound_both">Beide</string>
+    <string name="sound_on_phone">Op telefoon</string>
+    <string name="off">Uit</string>
+    <string name="ring_computer">Computer laten rinkelen</string>
+    <string name="nothing_playing">Er speelt niets</string>
+    <string name="needs_android_10">Vereist Android 10</string>
+    <string name="all_devices">Alle apparaten</string>
+    <string name="send_files">Bestanden verzenden</string>
+    <string name="all">Alle</string>
+    <string name="review">Bekijken</string>
+    <string name="computer_to_phone">Computer → telefoon</string>
+    <string name="phone_to_computer">Telefoon → computer</string>
+    <string name="both_in_sync">Beide, synchroon</string>
+    <string name="computer_delay">Vertraging van computer  %1$d ms</string>
+
+    <!-- Send -->
+    <string name="send">Verzenden</string>
+    <string name="selection">Selectie</string>
+    <string name="file">Bestand</string>
+    <string name="folder">Map</string>
+    <string name="clear_selection">Selectie wissen</string>
+    <string name="nearby">In de buurt</string>
+    <string name="look_again">Opnieuw zoeken</string>
+    <string name="pair_first">Koppel eerst een computer</string>
+    <string name="sending_to">Verzenden naar %1$s</string>
+
+    <!-- Run command -->
+    <string name="add_command">Opdracht toevoegen</string>
+    <string name="restore_commands">Lock, Unlock, Ping herstellen</string>
+    <string name="move_command">%1$s verplaatsen</string>
+
+    <!-- Touchpad, typing, presentation, TV -->
+    <string name="left_click">Linkermuisklik</string>
+    <string name="middle_click">Middelste muisklik</string>
+    <string name="right_click">Rechtermuisklik</string>
+    <string name="keyboard">Toetsenbord</string>
+    <string name="type_and_send">Typen en verzenden</string>
+    <string name="send_to_computer">Naar computer verzenden</string>
+    <string name="enter_after_sending">Op Enter drukken na verzenden</string>
+    <string name="pause">Pauzeren</string>
+    <string name="start">Starten</string>
+    <string name="resume">Hervatten</string>
+    <string name="reset">Opnieuw instellen</string>
+    <string name="next_slide">Volgende dia</string>
+    <string name="previous_slide">Vorige dia</string>
+    <string name="hold_to_point">Vasthouden om aan te wijzen</string>
+    <string name="tilt_to_aim">Kantel de telefoon om te richten</string>
+    <string name="full_screen_on_computer">Volledig scherm op de computer</string>
+    <string name="end_slideshow">Diavoorstelling beëindigen</string>
+    <string name="up">Omhoog</string>
+    <string name="down">Omlaag</string>
+    <string name="left">Links</string>
+    <string name="right">Rechts</string>
+    <string name="ok">OK</string>
+    <string name="home">Startscherm</string>
+    <string name="speak">Spreken</string>
+
+    <!-- Gamepad -->
+    <string name="controller_layout">Controllerindeling</string>
+    <string name="controller_layout_heading">CONTROLLERINDELING</string>
+    <string name="exit">Afsluiten</string>
+    <string name="swap_ab">A en B omwisselen (Nintendo)</string>
+    <string name="swap_xy">X en Y omwisselen</string>
+    <string name="dpad">D-pad</string>
+    <string name="right_stick">Rechterstick</string>
+    <string name="vibrate_on_press">Trillen bij indrukken</string>
+    <string name="size">Grootte</string>
+
+    <!-- Drawing -->
+    <string name="drawing_saved">Opgeslagen in Afbeeldingen/Knit op de computer</string>
+    <string name="drawing_failed">Tekenen mislukt: %1$s</string>
+    <string name="fades">Vervaagt</string>
+    <string name="stays">Blijft</string>
+    <string name="hidden">Verborgen</string>
+    <string name="shape_free">Vrij</string>
+    <string name="shape_line">Lijn</string>
+    <string name="shape_box">Kader</string>
+    <string name="shape_circle">Cirkel</string>
+    <string name="shape_arrow">Pijl</string>
+    <string name="background_screen">Scherm</string>
+    <string name="background_white">Wit</string>
+    <string name="background_black">Zwart</string>
+    <string name="background_grid">Raster</string>
+    <string name="background_snapshot">Opname</string>
+    <string name="eraser">Gum</string>
+    <string name="colour_and_size">Kleur en grootte</string>
+    <string name="shapes">Vormen</string>
+    <string name="text">Tekst</string>
+    <string name="redo">Opnieuw</string>
+    <string name="tap_for_text">Tik waar de tekst moet komen</string>
+    <string name="tap_for_colour">Tik op een kleur op het computerscherm</string>
+    <string name="hint_pen">De pen tekent · vingers bewegen de aanwijzer</string>
+    <string name="hint_finger">Eén vinger tekent · twee vingers zoomen</string>
+    <string name="size_heading">GROOTTE</string>
+    <string name="from_computer_screen">Van het computerscherm</string>
+    <string name="clear">Wissen</string>
+    <string name="hide_screen">Verbergen</string>
+    <string name="show_screen">Toon scherm</string>
+    <string name="full_screen">Volledig</string>
+    <string name="background_heading">ACHTERGROND</string>
+    <string name="page_heading">PAGINA %1$d VAN %2$d</string>
+    <string name="new_page">Nieuw</string>
+    <string name="delete_page">Verwijderen</string>
+    <string name="draw_with_heading">TEKENEN MET</string>
+    <string name="ink_heading">INKT OP DEZE TELEFOON</string>
+    <string name="fades_after_heading">VERVAAGT NA</string>
+    <string name="pen_fingers_heading">VINGERS IN PENMODUS</string>
+    <string name="move_pointer">Aanwijzer</string>
+    <string name="ignored">Genegeerd</string>
+    <string name="place">Plaatsen</string>
+
+    <!-- Notifications -->
+    <string name="channel_running">Actief</string>
+    <string name="channel_ping">Ping</string>
+    <string name="channel_received">Ontvangen</string>
+    <string name="channel_received_quiet">Stil ontvangen</string>
+    <string name="text_copied">Tekst gekopieerd</string>
+    <string name="link_received">Link ontvangen</string>
+    <string name="file_received">%1$s ontvangen</string>
+    <string name="phone_sound_playing">Telefoongeluid op de computer</string>
+    <string name="your_computer">Je computer</string>
+    <string name="looking_for_phone">%1$s zoekt deze telefoon</string>
+
+    <!-- Look -->
+    <string name="theme_system">Systeem</string>
+    <string name="theme_light">Licht</string>
+    <string name="theme_dark">Donker</string>
+    <string name="theme_black">Zwart</string>
+    <string name="colour_pink">Barbieroze</string>
+    <string name="colour_moss">Mos</string>
+    <string name="colour_rose">Oudroze</string>
+    <string name="colour_blue">Blauw</string>
+    <string name="colour_lavender">Lavendel</string>
+    <string name="icon_k_pink">K · Barbieroze</string>
+    <string name="icon_k_moss">K · Mos</string>
+    <string name="icon_k_rose">K · Oudroze</string>
+    <string name="icon_k_blue">K · Blauw</string>
+    <string name="icon_k_lavender">K · Lavendel</string>
+    <string name="icon_c_grey">Open C · Grijs</string>
+    <string name="icon_c_moss">Open C · Mos</string>
+    <string name="icon_c_rose">Open C · Oudroze</string>
+    <string name="icon_c_blue">Open C · Blauw</string>
+
+    <!-- Media -->
+    <string name="layout_cover">Hoes</string>
+    <string name="layout_lyrics">Songtekst</string>
+    <string name="layout_sing">Meezingen</string>
+    <string name="nothing_is_playing">Er wordt niets afgespeeld</string>
+    <string name="looking_for_lyrics">Songtekst zoeken…</string>
+    <string name="no_lyrics">Geen songtekst gevonden</string>
+    <string name="shuffle">Willekeurig</string>
+    <string name="play">Afspelen</string>
+    <string name="repeat_off">Herhalen: uit</string>
+    <string name="repeat_track">Herhalen: nummer</string>
+    <string name="repeat_playlist">Herhalen: afspeellijst</string>
+    <string name="position">Positie</string>
+    <string name="muted">Gedempt</string>
+    <string name="volume">Volume</string>
+
+    <!-- Plugin settings -->
+    <string name="about_remote_input">Je telefoon wordt het touchpad en toetsenbord van de computer.</string>
+    <string name="how_remote_input">Eén vinger beweegt de aanwijzer, een tik klikt, twee vingers scrollen. Toetsenbord typt direct mee; Typen en verzenden stuurt een hele tekst.</string>
+    <string name="about_presentation">Wissel van dia en wijs op het scherm.</string>
+    <string name="how_presentation">Open de dia\'s op de computer en daarna hier Presentatie. Tik op Volgende of gebruik de volumetoetsen; houd de aanwijzerknop vast en kantel de telefoon om te richten.</string>
+    <string name="about_drawing">Teken op het computerscherm met een vinger of stylus.</string>
+    <string name="how_drawing">Vormen, tekst en kleuren staan in de werkbalk. Twee vingers zoomen. ⋮ toont hier het computerscherm, wijzigt de achtergrond en slaat de tekening op in Afbeeldingen › Knit.</string>
+    <string name="about_clipboard">Kopieer op de een, plak op de ander.</string>
+    <string name="how_clipboard">Wat je op de computer kopieert, kun je hier meteen plakken. Android laat Knit het klembord van deze telefoon alleen lezen als de app open is: tik op Klembord op de pagina van de computer om het te verzenden.</string>
+    <string name="about_find">Laat deze telefoon rinkelen vanaf de computer, ook in stille modus.</string>
+    <string name="how_find">Klik op Ring in het Knit-venster op de computer; tik op Gevonden om te stoppen. Computer laten rinkelen op de apparaatpagina laat de computer rinkelen.</string>
+    <string name="touchpad_heading">TOUCHPAD</string>
+    <string name="speed">Snelheid</string>
+    <string name="reverse_scrolling">Scrollrichting omkeren</string>
+    <string name="scroll_speed">Scrollsnelheid</string>
+    <string name="mouse_buttons">Muisknoppen</string>
+    <string name="drag_and_drop">Slepen en neerzetten</string>
+    <string name="drag_detail">Houd stil om te pakken en beweeg dan</string>
+    <string name="volume_changes_slides">Volumetoetsen wisselen van dia</string>
+    <string name="pointer_speed">Aanwijzersnelheid</string>
+    <string name="draw_with">Tekenen met</string>
+    <string name="ink_on_phone">Inkt op deze telefoon</string>
+    <string name="fades_after">Vervaagt na</string>
+    <string name="fingers_in_pen_mode">Vingers in penmodus</string>
+    <string name="volume_keys">Volumetoetsen</string>
+    <string name="volume_keys_detail">Wijzigen het volume van de computer terwijl Media open is</string>
+    <string name="sound_on_file">Geluid als een bestand binnenkomt</string>
+    <string name="skip_sensitive">Wachtwoorden en codes overslaan</string>
+    <string name="default_ringtone">Standaard</string>
+    <string name="ringtone">Beltoon</string>
+    <string name="flash_flashlight">Zaklamp laten knipperen</string>
+
+    <!-- Settings -->
+    <string name="appearance_heading">UITERLIJK</string>
+    <string name="theme">Thema</string>
+    <string name="app_icon">App-pictogram</string>
+    <string name="accent_colour">Accentkleur</string>
+    <string name="any_colour">Elke kleur</string>
+    <string name="this_phone_heading">DEZE TELEFOON</string>
+    <string name="language">Taal</string>
+    <string name="system_default">Systeemstandaard</string>
+    <string name="name">Naam</string>
+    <string name="connections_heading">VERBINDINGEN</string>
+    <string name="add_by_ip">Apparaat toevoegen via IP</string>
+    <string name="plugins_heading">PLUG-INS</string>
+    <string name="plugins_on">%1$d aan</string>
+    <string name="help_heading">HULP</string>
+    <string name="export_logs">Logboeken exporteren</string>
+    <string name="about">Over</string>
+    <string name="use_icon">%1$s gebruiken?</string>
+    <string name="icon_restart">Knit sluit om het pictogram te wijzigen. Open de app opnieuw met het nieuwe pictogram.</string>
+    <string name="close_now">Nu sluiten</string>
+    <string name="hue">Tint</string>
+    <string name="saturation">Verzadiging</string>
+    <string name="brightness">Helderheid</string>
+    <string name="hex_colour">Hex-kleur</string>
+    <string name="use">Gebruiken</string>
+    <string name="shown_on_computer">Wordt op je computer getoond</string>
+    <string name="deleted">%1$s verwijderd</string>
+    <string name="ip_hint">IP-adres of hostnaam</string>
+    <string name="add">Toevoegen</string>
+    <string name="saved_heading">OPGESLAGEN</string>
+    <string name="credits_heading">MET DANK AAN</string>
+    <string name="maintainer">Beheer en ontwikkeling</string>
+    <string name="app_logo">App-logo</string>
+    <string name="project_heading">PROJECT</string>
+    <string name="source_code">Broncode</string>
+    <string name="report_bug">Een bug melden</string>
+
+    <!-- What went wrong (Failures.kt) -->
+    <string name="pairing_failed">Koppelen mislukt. %1$s</string>
+    <string name="send_failed">Kan %1$s niet verzenden</string>
+    <string name="receive_failed">Kan %1$s niet ontvangen</string>
+    <string name="connect_failed">Kan %1$s niet bereiken</string>
+    <string name="core_failed">Knit kan niet starten: %1$s</string>
+    <string name="failure_clocks_differ">De klokken van de twee apparaten komen niet overeen.</string>
+    <string name="failure_timed_out">Geen antwoord op tijd.</string>
+    <string name="failure_canceled_by_peer">Het andere apparaat heeft geannuleerd.</string>
+    <string name="failure_canceled">Geannuleerd.</string>
+    <string name="failure_not_reachable">Het apparaat is niet bereikbaar.</string>
+    <string name="failure_connection_lost">De verbinding is verbroken.</string>
+    <string name="failure_unreadable">Het bestand kon niet worden gelezen.</string>
+    <string name="failure_incomplete">Er is maar een deel aangekomen.</string>
+    <string name="failure_no_space">Er is niet genoeg ruimte.</string>
+    <string name="failure_cannot_save">Opslaan is niet gelukt.</string>
+    <string name="failure_unknown">Er is iets misgegaan.</string>
+
+    <plurals name="file_count">
+        <item quantity="one">%1$d bestand</item>
+        <item quantity="other">%1$d bestanden</item>
+    </plurals>
+    <plurals name="media_count">
+        <item quantity="one">%1$d foto of video</item>
+        <item quantity="other">%1$d foto\'s en video\'s</item>
+    </plurals>
+    <plurals name="need_permission">
+        <item quantity="one">Nog %1$d functie heeft toestemming nodig</item>
+        <item quantity="other">Nog %1$d functies hebben toestemming nodig</item>
+    </plurals>
+    <plurals name="files_unreadable">
+        <item quantity="one">%1$d bestand kon niet worden gelezen en is niet verzonden</item>
+        <item quantity="other">%1$d bestanden konden niet worden gelezen en zijn niet verzonden</item>
+    </plurals>
+</resources>

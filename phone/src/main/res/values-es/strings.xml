@@ -1,0 +1,340 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spanish -->
+<resources>
+
+    <!-- Shared -->
+    <string name="back">Atrás</string>
+    <string name="more">Más</string>
+    <string name="settings">Ajustes</string>
+    <string name="close">Cerrar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="delete">Eliminar</string>
+    <string name="done">Listo</string>
+    <string name="save">Guardar</string>
+    <string name="undo">Deshacer</string>
+    <string name="icon">Icono</string>
+    <string name="colour">Color</string>
+    <string name="found_it">Encontrado</string>
+    <string name="previous">Anterior</string>
+    <string name="next">Siguiente</string>
+    <string name="fast">Rápida</string>
+    <string name="normal">Normal</string>
+    <string name="slow">Lenta</string>
+    <string name="finger">Dedo</string>
+    <string name="pen">Lápiz</string>
+    <string name="half_second">0,5 s</string>
+    <string name="one_second">1 s</string>
+    <string name="two_seconds">2 s</string>
+
+    <!-- Home and pairing -->
+    <string name="nearby_heading">CERCA</string>
+    <string name="pair">Vincular</string>
+    <string name="same_wifi">Usa la misma red Wi-Fi en ambos</string>
+    <string name="unpair">Desvincular</string>
+    <string name="plain">Sin color</string>
+    <string name="connected">Conectado</string>
+    <string name="not_reachable">Sin conexión</string>
+    <string name="searching">Buscando</string>
+    <string name="reject">Rechazar</string>
+    <string name="accept">Aceptar</string>
+    <string name="device_computer">Ordenador</string>
+    <string name="device_laptop">Portátil</string>
+    <string name="device_tablet">Tableta</string>
+    <string name="device_phone">Teléfono</string>
+    <string name="device_tv">Televisor</string>
+
+    <!-- Features -->
+    <string name="remote_input">Control remoto</string>
+    <string name="tv_remote">Mando de TV</string>
+    <string name="presentation">Presentación</string>
+    <string name="drawing_tablet">Tableta de dibujo</string>
+    <string name="gamepad">Mando de juego</string>
+    <string name="run_command">Ejecutar comando</string>
+    <string name="media">Multimedia</string>
+    <string name="sound">Sonido</string>
+    <string name="mirror">Duplicar pantalla</string>
+    <string name="share">Compartir</string>
+    <string name="files">Archivos</string>
+    <string name="clipboard">Portapapeles</string>
+    <string name="calls">Llamadas</string>
+    <string name="contacts">Contactos</string>
+    <string name="find_my_phone">Encontrar mi teléfono</string>
+    <string name="phone_status">Estado del teléfono</string>
+    <string name="plugins">Complementos</string>
+    <string name="show_as_grid">Ver en cuadrícula</string>
+    <string name="show_as_list">Ver en lista</string>
+    <string name="feature_settings">Ajustes de %1$s</string>
+
+    <!-- Device page -->
+    <string name="clipboard_empty">El portapapeles está vacío</string>
+    <string name="stop_mirroring">Dejar de duplicar</string>
+    <string name="over_wifi">Por Wi-Fi</string>
+    <string name="camera">Cámara</string>
+    <string name="sound_on_computer">En el ordenador</string>
+    <string name="sound_both">Ambos</string>
+    <string name="sound_on_phone">En el teléfono</string>
+    <string name="off">Desactivado</string>
+    <string name="ring_computer">Hacer sonar el ordenador</string>
+    <string name="nothing_playing">Nada en reproducción</string>
+    <string name="needs_android_10">Requiere Android 10</string>
+    <string name="all_devices">Todos los dispositivos</string>
+    <string name="send_files">Enviar archivos</string>
+    <string name="all">Todos</string>
+    <string name="review">Revisar</string>
+    <string name="computer_to_phone">Ordenador → teléfono</string>
+    <string name="phone_to_computer">Teléfono → ordenador</string>
+    <string name="both_in_sync">Ambos, sincronizados</string>
+    <string name="computer_delay">Retardo del ordenador  %1$d ms</string>
+
+    <!-- Send -->
+    <string name="send">Enviar</string>
+    <string name="selection">Selección</string>
+    <string name="file">Archivo</string>
+    <string name="folder">Carpeta</string>
+    <string name="clear_selection">Quitar selección</string>
+    <string name="nearby">Cerca</string>
+    <string name="look_again">Buscar de nuevo</string>
+    <string name="pair_first">Primero vincula un ordenador</string>
+    <string name="sending_to">Enviando a %1$s</string>
+
+    <!-- Run command -->
+    <string name="add_command">Añadir comando</string>
+    <string name="restore_commands">Restaurar Lock, Unlock y Ping</string>
+    <string name="move_command">Mover %1$s</string>
+
+    <!-- Touchpad, typing, presentation, TV -->
+    <string name="left_click">Clic izquierdo</string>
+    <string name="middle_click">Clic central</string>
+    <string name="right_click">Clic derecho</string>
+    <string name="keyboard">Teclado</string>
+    <string name="type_and_send">Escribir y enviar</string>
+    <string name="send_to_computer">Enviar al ordenador</string>
+    <string name="enter_after_sending">Pulsar Intro tras enviar</string>
+    <string name="pause">Pausar</string>
+    <string name="start">Iniciar</string>
+    <string name="resume">Reanudar</string>
+    <string name="reset">Restablecer</string>
+    <string name="next_slide">Diapositiva siguiente</string>
+    <string name="previous_slide">Diapositiva anterior</string>
+    <string name="hold_to_point">Mantén pulsado para señalar</string>
+    <string name="tilt_to_aim">Inclina el teléfono para apuntar</string>
+    <string name="full_screen_on_computer">Pantalla completa en el ordenador</string>
+    <string name="end_slideshow">Terminar la presentación</string>
+    <string name="up">Arriba</string>
+    <string name="down">Abajo</string>
+    <string name="left">Izquierda</string>
+    <string name="right">Derecha</string>
+    <string name="ok">OK</string>
+    <string name="home">Inicio</string>
+    <string name="speak">Hablar</string>
+
+    <!-- Gamepad -->
+    <string name="controller_layout">Diseño del mando</string>
+    <string name="controller_layout_heading">DISEÑO DEL MANDO</string>
+    <string name="exit">Salir</string>
+    <string name="swap_ab">Intercambiar A y B (Nintendo)</string>
+    <string name="swap_xy">Intercambiar X e Y</string>
+    <string name="dpad">Cruceta</string>
+    <string name="right_stick">Palanca derecha</string>
+    <string name="vibrate_on_press">Vibrar al pulsar</string>
+    <string name="size">Tamaño</string>
+
+    <!-- Drawing -->
+    <string name="drawing_saved">Guardado en Imágenes/Knit en el ordenador</string>
+    <string name="drawing_failed">Error al dibujar: %1$s</string>
+    <string name="fades">Se borra</string>
+    <string name="stays">Se queda</string>
+    <string name="hidden">Oculta</string>
+    <string name="shape_free">Libre</string>
+    <string name="shape_line">Línea</string>
+    <string name="shape_box">Cuadro</string>
+    <string name="shape_circle">Círculo</string>
+    <string name="shape_arrow">Flecha</string>
+    <string name="background_screen">Pantalla</string>
+    <string name="background_white">Blanco</string>
+    <string name="background_black">Negro</string>
+    <string name="background_grid">Rejilla</string>
+    <string name="background_snapshot">Captura</string>
+    <string name="eraser">Borrador</string>
+    <string name="colour_and_size">Color y tamaño</string>
+    <string name="shapes">Formas</string>
+    <string name="text">Texto</string>
+    <string name="redo">Rehacer</string>
+    <string name="tap_for_text">Toca donde va el texto</string>
+    <string name="tap_for_colour">Toca un color en la pantalla del ordenador</string>
+    <string name="hint_pen">El lápiz dibuja · los dedos mueven el puntero</string>
+    <string name="hint_finger">Un dedo dibuja · dos dedos amplían</string>
+    <string name="size_heading">TAMAÑO</string>
+    <string name="from_computer_screen">De la pantalla del ordenador</string>
+    <string name="clear">Borrar</string>
+    <string name="hide_screen">Ocultar</string>
+    <string name="show_screen">Ver pantalla</string>
+    <string name="full_screen">Completa</string>
+    <string name="background_heading">FONDO</string>
+    <string name="page_heading">PÁGINA %1$d DE %2$d</string>
+    <string name="new_page">Nueva</string>
+    <string name="delete_page">Eliminar</string>
+    <string name="draw_with_heading">DIBUJAR CON</string>
+    <string name="ink_heading">TINTA EN ESTE TELÉFONO</string>
+    <string name="fades_after_heading">SE BORRA TRAS</string>
+    <string name="pen_fingers_heading">DEDOS EN MODO LÁPIZ</string>
+    <string name="move_pointer">Mover puntero</string>
+    <string name="ignored">Se ignoran</string>
+    <string name="place">Colocar</string>
+
+    <!-- Notifications -->
+    <string name="channel_running">En ejecución</string>
+    <string name="channel_ping">Ping</string>
+    <string name="channel_received">Recibido</string>
+    <string name="channel_received_quiet">Recibido en silencio</string>
+    <string name="text_copied">Texto copiado</string>
+    <string name="link_received">Enlace recibido</string>
+    <string name="file_received">Recibido: %1$s</string>
+    <string name="phone_sound_playing">Sonido del teléfono en el ordenador</string>
+    <string name="your_computer">Tu ordenador</string>
+    <string name="looking_for_phone">%1$s está buscando este teléfono</string>
+
+    <!-- Look -->
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="theme_black">Negro</string>
+    <string name="colour_pink">Rosa Barbie</string>
+    <string name="colour_moss">Musgo</string>
+    <string name="colour_rose">Rosa</string>
+    <string name="colour_blue">Azul</string>
+    <string name="colour_lavender">Lavanda</string>
+    <string name="icon_k_pink">K · Rosa Barbie</string>
+    <string name="icon_k_moss">K · Musgo</string>
+    <string name="icon_k_rose">K · Rosa</string>
+    <string name="icon_k_blue">K · Azul</string>
+    <string name="icon_k_lavender">K · Lavanda</string>
+    <string name="icon_c_grey">C abierta · Gris</string>
+    <string name="icon_c_moss">C abierta · Musgo</string>
+    <string name="icon_c_rose">C abierta · Rosa</string>
+    <string name="icon_c_blue">C abierta · Azul</string>
+
+    <!-- Media -->
+    <string name="layout_cover">Carátula</string>
+    <string name="layout_lyrics">Letra</string>
+    <string name="layout_sing">Karaoke</string>
+    <string name="nothing_is_playing">No se está reproduciendo nada</string>
+    <string name="looking_for_lyrics">Buscando la letra…</string>
+    <string name="no_lyrics">No se encontró la letra</string>
+    <string name="shuffle">Aleatorio</string>
+    <string name="play">Reproducir</string>
+    <string name="repeat_off">Repetir: no</string>
+    <string name="repeat_track">Repetir: pista</string>
+    <string name="repeat_playlist">Repetir: lista</string>
+    <string name="position">Posición</string>
+    <string name="muted">Silenciado</string>
+    <string name="volume">Volumen</string>
+
+    <!-- Plugin settings -->
+    <string name="about_remote_input">Tu teléfono se convierte en el panel táctil y el teclado del ordenador.</string>
+    <string name="how_remote_input">Un dedo mueve el puntero, un toque hace clic y dos dedos desplazan. Teclado escribe al momento; Escribir y enviar manda un texto completo.</string>
+    <string name="about_presentation">Cambia de diapositiva y señala en la pantalla.</string>
+    <string name="how_presentation">Abre las diapositivas en el ordenador y luego Presentación aquí. Toca Siguiente o usa las teclas de volumen; mantén pulsado el botón del puntero e inclina el teléfono para apuntar.</string>
+    <string name="about_drawing">Dibuja en la pantalla del ordenador con el dedo o un lápiz óptico.</string>
+    <string name="how_drawing">Las formas, el texto y los colores están en la barra. Dos dedos amplían. ⋮ muestra aquí la pantalla del ordenador, cambia el fondo y guarda el dibujo en Imágenes › Knit.</string>
+    <string name="about_clipboard">Copia en uno y pega en el otro.</string>
+    <string name="how_clipboard">Lo que copias en el ordenador queda listo para pegar aquí. Android solo deja a Knit leer el portapapeles del teléfono cuando está abierto: toca Portapapeles en la página del ordenador para enviarlo.</string>
+    <string name="about_find">Hace sonar este teléfono desde el ordenador, incluso en silencio.</string>
+    <string name="how_find">Haz clic en Ring en la ventana de Knit del ordenador; toca Encontrado para parar. Hacer sonar el ordenador, en la página del dispositivo, hace sonar el ordenador.</string>
+    <string name="touchpad_heading">PANEL TÁCTIL</string>
+    <string name="speed">Velocidad</string>
+    <string name="reverse_scrolling">Invertir desplazamiento</string>
+    <string name="scroll_speed">Velocidad de desplazamiento</string>
+    <string name="mouse_buttons">Botones del ratón</string>
+    <string name="drag_and_drop">Arrastrar y soltar</string>
+    <string name="drag_detail">Mantén el dedo quieto para agarrar y luego mueve</string>
+    <string name="volume_changes_slides">Las teclas de volumen cambian de diapositiva</string>
+    <string name="pointer_speed">Velocidad del puntero</string>
+    <string name="draw_with">Dibujar con</string>
+    <string name="ink_on_phone">Tinta en este teléfono</string>
+    <string name="fades_after">Se borra tras</string>
+    <string name="fingers_in_pen_mode">Dedos en modo lápiz</string>
+    <string name="volume_keys">Teclas de volumen</string>
+    <string name="volume_keys_detail">Cambian el volumen del ordenador mientras Multimedia está abierto</string>
+    <string name="sound_on_file">Sonido al recibir un archivo</string>
+    <string name="skip_sensitive">Omitir contraseñas y códigos</string>
+    <string name="default_ringtone">Predeterminado</string>
+    <string name="ringtone">Tono</string>
+    <string name="flash_flashlight">Parpadear con la linterna</string>
+
+    <!-- Settings -->
+    <string name="appearance_heading">APARIENCIA</string>
+    <string name="theme">Tema</string>
+    <string name="app_icon">Icono de la app</string>
+    <string name="accent_colour">Color de acento</string>
+    <string name="any_colour">Cualquier color</string>
+    <string name="this_phone_heading">ESTE TELÉFONO</string>
+    <string name="language">Idioma</string>
+    <string name="system_default">Predeterminado del sistema</string>
+    <string name="name">Nombre</string>
+    <string name="connections_heading">CONEXIONES</string>
+    <string name="add_by_ip">Añadir dispositivo por IP</string>
+    <string name="plugins_heading">COMPLEMENTOS</string>
+    <string name="plugins_on">%1$d activados</string>
+    <string name="help_heading">AYUDA</string>
+    <string name="export_logs">Exportar registros</string>
+    <string name="about">Acerca de</string>
+    <string name="use_icon">¿Usar %1$s?</string>
+    <string name="icon_restart">Knit se cierra para cambiar de icono. Vuelve a abrirlo desde el nuevo.</string>
+    <string name="close_now">Cerrar ahora</string>
+    <string name="hue">Tono</string>
+    <string name="saturation">Saturación</string>
+    <string name="brightness">Brillo</string>
+    <string name="hex_colour">Color hexadecimal</string>
+    <string name="use">Usar</string>
+    <string name="shown_on_computer">Se muestra en tu ordenador</string>
+    <string name="deleted">%1$s eliminado</string>
+    <string name="ip_hint">Dirección IP o nombre de host</string>
+    <string name="add">Añadir</string>
+    <string name="saved_heading">GUARDADOS</string>
+    <string name="credits_heading">CRÉDITOS</string>
+    <string name="maintainer">Mantenimiento y desarrollo</string>
+    <string name="app_logo">Logotipo de la app</string>
+    <string name="project_heading">PROYECTO</string>
+    <string name="source_code">Código fuente</string>
+    <string name="report_bug">Informar de un error</string>
+
+    <!-- What went wrong (Failures.kt) -->
+    <string name="pairing_failed">No se pudo vincular. %1$s</string>
+    <string name="send_failed">No se pudo enviar %1$s</string>
+    <string name="receive_failed">No se pudo recibir %1$s</string>
+    <string name="connect_failed">No se pudo conectar con %1$s</string>
+    <string name="core_failed">Knit no pudo iniciarse: %1$s</string>
+    <string name="failure_clocks_differ">Los relojes de los dos dispositivos no coinciden.</string>
+    <string name="failure_timed_out">No hubo respuesta a tiempo.</string>
+    <string name="failure_canceled_by_peer">El otro dispositivo lo canceló.</string>
+    <string name="failure_canceled">Cancelado.</string>
+    <string name="failure_not_reachable">No hay conexión con el dispositivo.</string>
+    <string name="failure_connection_lost">Se perdió la conexión.</string>
+    <string name="failure_unreadable">No se pudo leer el archivo.</string>
+    <string name="failure_incomplete">Solo llegó una parte.</string>
+    <string name="failure_no_space">No hay espacio suficiente.</string>
+    <string name="failure_cannot_save">No se pudo guardar.</string>
+    <string name="failure_unknown">Algo salió mal.</string>
+
+    <plurals name="file_count">
+        <item quantity="one">%1$d archivo</item>
+        <item quantity="many">%1$d archivos</item>
+        <item quantity="other">%1$d archivos</item>
+    </plurals>
+    <plurals name="media_count">
+        <item quantity="one">%1$d foto o vídeo</item>
+        <item quantity="many">%1$d fotos y vídeos</item>
+        <item quantity="other">%1$d fotos y vídeos</item>
+    </plurals>
+    <plurals name="need_permission">
+        <item quantity="one">%1$d función más necesita un permiso</item>
+        <item quantity="many">%1$d funciones más necesitan un permiso</item>
+        <item quantity="other">%1$d funciones más necesitan un permiso</item>
+    </plurals>
+    <plurals name="files_unreadable">
+        <item quantity="one">%1$d archivo no se pudo leer y no se envió</item>
+        <item quantity="many">%1$d archivos no se pudieron leer y no se enviaron</item>
+        <item quantity="other">%1$d archivos no se pudieron leer y no se enviaron</item>
+    </plurals>
+</resources>

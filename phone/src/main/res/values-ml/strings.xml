@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Malayalam -->
+<resources>
+
+    <!-- Shared -->
+    <string name="back">മടങ്ങുക</string>
+    <string name="more">കൂടുതൽ</string>
+    <string name="settings">ക്രമീകരണം</string>
+    <string name="close">അടയ്ക്കുക</string>
+    <string name="cancel">റദ്ദാക്കുക</string>
+    <string name="delete">ഇല്ലാതാക്കുക</string>
+    <string name="done">പൂർത്തിയായി</string>
+    <string name="save">സംരക്ഷിക്കുക</string>
+    <string name="undo">പഴയപടിയാക്കുക</string>
+    <string name="icon">ഐക്കൺ</string>
+    <string name="colour">നിറം</string>
+    <string name="found_it">കണ്ടെത്തി</string>
+    <string name="previous">മുമ്പത്തേത്</string>
+    <string name="next">അടുത്തത്</string>
+    <string name="fast">വേഗത്തിൽ</string>
+    <string name="normal">സാധാരണം</string>
+    <string name="slow">പതുക്കെ</string>
+    <string name="finger">വിരൽ</string>
+    <string name="pen">പേന</string>
+    <string name="half_second">0.5 സെ.</string>
+    <string name="one_second">1 സെ.</string>
+    <string name="two_seconds">2 സെ.</string>
+
+    <!-- Home and pairing -->
+    <string name="nearby_heading">സമീപത്ത്</string>
+    <string name="pair">ജോടിയാക്കുക</string>
+    <string name="same_wifi">രണ്ടും ഒരേ വൈഫൈയിൽ നിലനിർത്തുക</string>
+    <string name="unpair">ജോടി മാറ്റുക</string>
+    <string name="plain">നിറമില്ല</string>
+    <string name="connected">കണക്റ്റ് ചെയ്തു</string>
+    <string name="not_reachable">ലഭ്യമല്ല</string>
+    <string name="searching">തിരയുന്നു</string>
+    <string name="reject">നിരസിക്കുക</string>
+    <string name="accept">സ്വീകരിക്കുക</string>
+    <string name="device_computer">കമ്പ്യൂട്ടർ</string>
+    <string name="device_laptop">ലാപ്ടോപ്പ്</string>
+    <string name="device_tablet">ടാബ്‌ലെറ്റ്</string>
+    <string name="device_phone">ഫോൺ</string>
+    <string name="device_tv">ടിവി</string>
+
+    <!-- Features -->
+    <string name="remote_input">റിമോട്ട് നിയന്ത്രണം</string>
+    <string name="tv_remote">ടിവി റിമോട്ട്</string>
+    <string name="presentation">അവതരണം</string>
+    <string name="drawing_tablet">ഡ്രോയിംഗ് ടാബ്‌ലെറ്റ്</string>
+    <string name="gamepad">ഗെയിംപാഡ്</string>
+    <string name="run_command">കമാൻഡ് പ്രവർത്തിപ്പിക്കുക</string>
+    <string name="media">മീഡിയ</string>
+    <string name="sound">ശബ്ദം</string>
+    <string name="mirror">സ്ക്രീൻ മിറർ ചെയ്യുക</string>
+    <string name="share">പങ്കിടുക</string>
+    <string name="files">ഫയലുകൾ</string>
+    <string name="clipboard">ക്ലിപ്പ്ബോർഡ്</string>
+    <string name="calls">കോളുകൾ</string>
+    <string name="contacts">കോൺടാക്റ്റുകൾ</string>
+    <string name="find_my_phone">എന്റെ ഫോൺ കണ്ടെത്തുക</string>
+    <string name="phone_status">ഫോണിന്റെ നില</string>
+    <string name="plugins">പ്ലഗിനുകൾ</string>
+    <string name="show_as_grid">ഗ്രിഡായി കാണിക്കുക</string>
+    <string name="show_as_list">ലിസ്റ്റായി കാണിക്കുക</string>
+    <string name="feature_settings">%1$s ക്രമീകരണം</string>
+
+    <!-- Device page -->
+    <string name="clipboard_empty">ക്ലിപ്പ്ബോർഡ് ശൂന്യമാണ്</string>
+    <string name="stop_mirroring">മിററിംഗ് നിർത്തുക</string>
+    <string name="over_wifi">വൈഫൈ വഴി</string>
+    <string name="camera">ക്യാമറ</string>
+    <string name="sound_on_computer">കമ്പ്യൂട്ടറിൽ</string>
+    <string name="sound_both">രണ്ടിലും</string>
+    <string name="sound_on_phone">ഫോണിൽ</string>
+    <string name="off">ഓഫ്</string>
+    <string name="ring_computer">കമ്പ്യൂട്ടർ റിംഗ് ചെയ്യിക്കുക</string>
+    <string name="nothing_playing">ഒന്നും പ്ലേ ചെയ്യുന്നില്ല</string>
+    <string name="needs_android_10">Android 10 ആവശ്യമാണ്</string>
+    <string name="all_devices">എല്ലാ ഉപകരണങ്ങളും</string>
+    <string name="send_files">ഫയലുകൾ അയയ്ക്കുക</string>
+    <string name="all">എല്ലാം</string>
+    <string name="review">പരിശോധിക്കുക</string>
+    <string name="computer_to_phone">കമ്പ്യൂട്ടർ → ഫോൺ</string>
+    <string name="phone_to_computer">ഫോൺ → കമ്പ്യൂട്ടർ</string>
+    <string name="both_in_sync">രണ്ടിലും, ഒരേസമയം</string>
+    <string name="computer_delay">കമ്പ്യൂട്ടറിന്റെ കാലതാമസം  %1$d മി.സെ.</string>
+
+    <!-- Send -->
+    <string name="send">അയയ്ക്കുക</string>
+    <string name="selection">തിരഞ്ഞെടുത്തത്</string>
+    <string name="file">ഫയൽ</string>
+    <string name="folder">ഫോൾഡർ</string>
+    <string name="clear_selection">തിരഞ്ഞെടുത്തത് മായ്ക്കുക</string>
+    <string name="nearby">സമീപത്ത്</string>
+    <string name="look_again">വീണ്ടും തിരയുക</string>
+    <string name="pair_first">ആദ്യം ഒരു കമ്പ്യൂട്ടർ ജോടിയാക്കുക</string>
+    <string name="sending_to">%1$s എന്നതിലേക്ക് അയയ്ക്കുന്നു</string>
+
+    <!-- Run command -->
+    <string name="add_command">കമാൻഡ് ചേർക്കുക</string>
+    <string name="restore_commands">Lock, Unlock, Ping തിരികെ കൊണ്ടുവരിക</string>
+    <string name="move_command">%1$s നീക്കുക</string>
+
+    <!-- Touchpad, typing, presentation, TV -->
+    <string name="left_click">ഇടത് ക്ലിക്ക്</string>
+    <string name="middle_click">നടുവിലെ ക്ലിക്ക്</string>
+    <string name="right_click">വലത് ക്ലിക്ക്</string>
+    <string name="keyboard">കീബോർഡ്</string>
+    <string name="type_and_send">ടൈപ്പ് ചെയ്ത് അയയ്ക്കുക</string>
+    <string name="send_to_computer">കമ്പ്യൂട്ടറിലേക്ക് അയയ്ക്കുക</string>
+    <string name="enter_after_sending">അയച്ചശേഷം Enter അമർത്തുക</string>
+    <string name="pause">താൽക്കാലികമായി നിർത്തുക</string>
+    <string name="start">ആരംഭിക്കുക</string>
+    <string name="resume">തുടരുക</string>
+    <string name="reset">റീസെറ്റ് ചെയ്യുക</string>
+    <string name="next_slide">അടുത്ത സ്ലൈഡ്</string>
+    <string name="previous_slide">മുമ്പത്തെ സ്ലൈഡ്</string>
+    <string name="hold_to_point">ചൂണ്ടിക്കാണിക്കാൻ അമർത്തിപ്പിടിക്കുക</string>
+    <string name="tilt_to_aim">ലക്ഷ്യം വയ്ക്കാൻ ഫോൺ ചരിക്കുക</string>
+    <string name="full_screen_on_computer">കമ്പ്യൂട്ടറിൽ പൂർണ്ണ സ്ക്രീൻ</string>
+    <string name="end_slideshow">സ്ലൈഡ് ഷോ അവസാനിപ്പിക്കുക</string>
+    <string name="up">മുകളിലേക്ക്</string>
+    <string name="down">താഴേക്ക്</string>
+    <string name="left">ഇടത്തേക്ക്</string>
+    <string name="right">വലത്തേക്ക്</string>
+    <string name="ok">ശരി</string>
+    <string name="home">ഹോം</string>
+    <string name="speak">സംസാരിക്കുക</string>
+
+    <!-- Gamepad -->
+    <string name="controller_layout">കൺട്രോളർ ലേഔട്ട്</string>
+    <string name="controller_layout_heading">കൺട്രോളർ ലേഔട്ട്</string>
+    <string name="exit">പുറത്തുകടക്കുക</string>
+    <string name="swap_ab">A, B പരസ്പരം മാറ്റുക (Nintendo)</string>
+    <string name="swap_xy">X, Y പരസ്പരം മാറ്റുക</string>
+    <string name="dpad">ഡി-പാഡ്</string>
+    <string name="right_stick">വലത് സ്റ്റിക്ക്</string>
+    <string name="vibrate_on_press">അമർത്തുമ്പോൾ വൈബ്രേഷൻ</string>
+    <string name="size">വലുപ്പം</string>
+
+    <!-- Drawing -->
+    <string name="drawing_saved">കമ്പ്യൂട്ടറിൽ Pictures/Knit എന്നതിൽ സംരക്ഷിച്ചു</string>
+    <string name="drawing_failed">വരയ്ക്കാനായില്ല: %1$s</string>
+    <string name="fades">മായും</string>
+    <string name="stays">നിലനിൽക്കും</string>
+    <string name="hidden">മറച്ചത്</string>
+    <string name="shape_free">സ്വതന്ത്രം</string>
+    <string name="shape_line">വര</string>
+    <string name="shape_box">ചതുരം</string>
+    <string name="shape_circle">വൃത്തം</string>
+    <string name="shape_arrow">അമ്പ്</string>
+    <string name="background_screen">സ്ക്രീൻ</string>
+    <string name="background_white">വെള്ള</string>
+    <string name="background_black">കറുപ്പ്</string>
+    <string name="background_grid">ഗ്രിഡ്</string>
+    <string name="background_snapshot">സ്നാപ്പ്ഷോട്ട്</string>
+    <string name="eraser">ഇറേസർ</string>
+    <string name="colour_and_size">നിറവും വലുപ്പവും</string>
+    <string name="shapes">ആകൃതികൾ</string>
+    <string name="text">ടെക്സ്റ്റ്</string>
+    <string name="redo">വീണ്ടും ചെയ്യുക</string>
+    <string name="tap_for_text">ടെക്സ്റ്റ് വേണ്ടിടത്ത് ടാപ്പ് ചെയ്യുക</string>
+    <string name="tap_for_colour">കമ്പ്യൂട്ടർ സ്ക്രീനിലെ ഒരു നിറത്തിൽ ടാപ്പ് ചെയ്യുക</string>
+    <string name="hint_pen">പേന വരയ്ക്കും · വിരലുകൾ പോയിന്റർ നീക്കും</string>
+    <string name="hint_finger">ഒരു വിരൽ വരയ്ക്കും · രണ്ട് വിരൽ സൂം ചെയ്യും</string>
+    <string name="size_heading">വലുപ്പം</string>
+    <string name="from_computer_screen">കമ്പ്യൂട്ടർ സ്ക്രീനിൽ നിന്ന്</string>
+    <string name="clear">മായ്ക്കുക</string>
+    <string name="hide_screen">സ്ക്രീൻ മറയ്ക്കുക</string>
+    <string name="show_screen">സ്ക്രീൻ കാണിക്കുക</string>
+    <string name="full_screen">പൂർണ്ണ സ്ക്രീൻ</string>
+    <string name="background_heading">പശ്ചാത്തലം</string>
+    <string name="page_heading">പേജ് %1$d / %2$d</string>
+    <string name="new_page">പുതിയ പേജ്</string>
+    <string name="delete_page">പേജ് ഇല്ലാതാക്കുക</string>
+    <string name="draw_with_heading">വരയ്ക്കാൻ ഉപയോഗിക്കുന്നത്</string>
+    <string name="ink_heading">ഈ ഫോണിലെ മഷി</string>
+    <string name="fades_after_heading">മായാനുള്ള സമയം</string>
+    <string name="pen_fingers_heading">പേന മോഡിൽ വിരലുകൾ</string>
+    <string name="move_pointer">പോയിന്റർ നീക്കുക</string>
+    <string name="ignored">അവഗണിക്കുക</string>
+    <string name="place">സ്ഥാപിക്കുക</string>
+
+    <!-- Notifications -->
+    <string name="channel_running">പ്രവർത്തിക്കുന്നു</string>
+    <string name="channel_ping">Ping</string>
+    <string name="channel_received">ലഭിച്ചവ</string>
+    <string name="channel_received_quiet">നിശബ്ദമായി ലഭിച്ചവ</string>
+    <string name="text_copied">ടെക്സ്റ്റ് പകർത്തി</string>
+    <string name="link_received">ലിങ്ക് ലഭിച്ചു</string>
+    <string name="file_received">ലഭിച്ചു: %1$s</string>
+    <string name="phone_sound_playing">ഫോണിന്റെ ശബ്ദം കമ്പ്യൂട്ടറിൽ</string>
+    <string name="your_computer">നിങ്ങളുടെ കമ്പ്യൂട്ടർ</string>
+    <string name="looking_for_phone">%1$s ഈ ഫോൺ തിരയുന്നു</string>
+
+    <!-- Look -->
+    <string name="theme_system">സിസ്റ്റം</string>
+    <string name="theme_light">ഇളം</string>
+    <string name="theme_dark">ഇരുണ്ട</string>
+    <string name="theme_black">കറുപ്പ്</string>
+    <string name="colour_pink">ബാർബി പിങ്ക്</string>
+    <string name="colour_moss">പായൽ പച്ച</string>
+    <string name="colour_rose">റോസ്</string>
+    <string name="colour_blue">നീല</string>
+    <string name="colour_lavender">ലാവെൻഡർ</string>
+    <string name="icon_k_pink">K · ബാർബി പിങ്ക്</string>
+    <string name="icon_k_moss">K · പായൽ പച്ച</string>
+    <string name="icon_k_rose">K · റോസ്</string>
+    <string name="icon_k_blue">K · നീല</string>
+    <string name="icon_k_lavender">K · ലാവെൻഡർ</string>
+    <string name="icon_c_grey">തുറന്ന C · ചാരനിറം</string>
+    <string name="icon_c_moss">തുറന്ന C · പായൽ പച്ച</string>
+    <string name="icon_c_rose">തുറന്ന C · റോസ്</string>
+    <string name="icon_c_blue">തുറന്ന C · നീല</string>
+
+    <!-- Media -->
+    <string name="layout_cover">കവർ</string>
+    <string name="layout_lyrics">വരികൾ</string>
+    <string name="layout_sing">കൂടെ പാടുക</string>
+    <string name="nothing_is_playing">ഒന്നും പ്ലേ ചെയ്യുന്നില്ല</string>
+    <string name="looking_for_lyrics">വരികൾ തിരയുന്നു…</string>
+    <string name="no_lyrics">വരികൾ കണ്ടെത്തിയില്ല</string>
+    <string name="shuffle">ഷഫിൾ</string>
+    <string name="play">പ്ലേ ചെയ്യുക</string>
+    <string name="repeat_off">ആവർത്തനം: ഓഫ്</string>
+    <string name="repeat_track">ആവർത്തനം: പാട്ട്</string>
+    <string name="repeat_playlist">ആവർത്തനം: പ്ലേലിസ്റ്റ്</string>
+    <string name="position">സ്ഥാനം</string>
+    <string name="muted">മ്യൂട്ട് ചെയ്തു</string>
+    <string name="volume">വോളിയം</string>
+
+    <!-- Plugin settings -->
+    <string name="about_remote_input">നിങ്ങളുടെ ഫോൺ കമ്പ്യൂട്ടറിന്റെ ടച്ച്പാഡും കീബോർഡുമായി മാറുന്നു.</string>
+    <string name="how_remote_input">ഒരു വിരൽ പോയിന്റർ നീക്കും, ടാപ്പ് ചെയ്താൽ ക്ലിക്ക് ആകും, രണ്ട് വിരലുകൾ സ്ക്രോൾ ചെയ്യും. കീബോർഡ് അപ്പപ്പോൾ ടൈപ്പ് ചെയ്യും; ടൈപ്പ് ചെയ്ത് അയയ്ക്കുക മുഴുവൻ ടെക്സ്റ്റും അയയ്ക്കും.</string>
+    <string name="about_presentation">സ്ലൈഡുകൾ മാറ്റുക, സ്ക്രീനിൽ ചൂണ്ടിക്കാണിക്കുക.</string>
+    <string name="how_presentation">കമ്പ്യൂട്ടറിൽ സ്ലൈഡുകൾ തുറന്ന് ഇവിടെ അവതരണം തുറക്കുക. അടുത്തത് ടാപ്പ് ചെയ്യുക അല്ലെങ്കിൽ വോളിയം ബട്ടണുകൾ ഉപയോഗിക്കുക; ലക്ഷ്യം വയ്ക്കാൻ പോയിന്റർ ബട്ടൺ അമർത്തിപ്പിടിച്ച് ഫോൺ ചരിക്കുക.</string>
+    <string name="about_drawing">വിരലോ സ്റ്റൈലസോ ഉപയോഗിച്ച് കമ്പ്യൂട്ടർ സ്ക്രീനിൽ വരയ്ക്കുക.</string>
+    <string name="how_drawing">ആകൃതികളും ടെക്സ്റ്റും നിറങ്ങളും ടൂൾബാറിലുണ്ട്. രണ്ട് വിരലുകൾ കൊണ്ട് സൂം ചെയ്യാം. ⋮ കമ്പ്യൂട്ടർ സ്ക്രീൻ ഇവിടെ കാണിക്കും, പശ്ചാത്തലം മാറ്റും, ചിത്രം Pictures/Knit എന്നതിൽ സംരക്ഷിക്കും.</string>
+    <string name="about_clipboard">ഒന്നിൽ പകർത്തുക, മറ്റേതിൽ ഒട്ടിക്കുക.</string>
+    <string name="how_clipboard">കമ്പ്യൂട്ടറിൽ പകർത്തുന്നത് ഇവിടെ ഒട്ടിക്കാൻ തയ്യാറായിരിക്കും. ആപ്പ് തുറന്നിരിക്കുമ്പോൾ മാത്രമേ ഈ ഫോണിന്റെ ക്ലിപ്പ്ബോർഡ് വായിക്കാൻ Android Knit-നെ അനുവദിക്കൂ: അത് അയയ്ക്കാൻ കമ്പ്യൂട്ടറിന്റെ പേജിൽ ക്ലിപ്പ്ബോർഡ് ടാപ്പ് ചെയ്യുക.</string>
+    <string name="about_find">ഫോൺ സൈലന്റിലാണെങ്കിലും കമ്പ്യൂട്ടറിൽ നിന്ന് അത് റിംഗ് ചെയ്യിക്കും.</string>
+    <string name="how_find">കമ്പ്യൂട്ടറിലെ Knit വിൻഡോയിൽ Ring ക്ലിക്ക് ചെയ്യുക; നിർത്താൻ കണ്ടെത്തി ടാപ്പ് ചെയ്യുക. ഉപകരണ പേജിലെ കമ്പ്യൂട്ടർ റിംഗ് ചെയ്യിക്കുക കമ്പ്യൂട്ടറിനെ റിംഗ് ചെയ്യിക്കും.</string>
+    <string name="touchpad_heading">ടച്ച്പാഡ്</string>
+    <string name="speed">വേഗത</string>
+    <string name="reverse_scrolling">വിപരീത സ്ക്രോളിംഗ്</string>
+    <string name="scroll_speed">സ്ക്രോൾ വേഗത</string>
+    <string name="mouse_buttons">മൗസ് ബട്ടണുകൾ</string>
+    <string name="drag_and_drop">വലിച്ചിടുക</string>
+    <string name="drag_detail">പിടിക്കാൻ വിരൽ അനക്കാതെ വയ്ക്കുക, പിന്നെ നീക്കുക</string>
+    <string name="volume_changes_slides">വോളിയം ബട്ടണുകൾ സ്ലൈഡുകൾ മാറ്റും</string>
+    <string name="pointer_speed">പോയിന്റർ വേഗത</string>
+    <string name="draw_with">വരയ്ക്കാൻ ഉപയോഗിക്കുന്നത്</string>
+    <string name="ink_on_phone">ഈ ഫോണിലെ മഷി</string>
+    <string name="fades_after">മായാനുള്ള സമയം</string>
+    <string name="fingers_in_pen_mode">പേന മോഡിൽ വിരലുകൾ</string>
+    <string name="volume_keys">വോളിയം ബട്ടണുകൾ</string>
+    <string name="volume_keys_detail">മീഡിയ തുറന്നിരിക്കുമ്പോൾ കമ്പ്യൂട്ടറിന്റെ വോളിയം മാറ്റും</string>
+    <string name="sound_on_file">ഫയൽ വരുമ്പോൾ ശബ്ദം</string>
+    <string name="skip_sensitive">പാസ്‌വേഡുകളും കോഡുകളും ഒഴിവാക്കുക</string>
+    <string name="default_ringtone">ഡിഫോൾട്ട്</string>
+    <string name="ringtone">റിംഗ്ടോൺ</string>
+    <string name="flash_flashlight">ഫ്ലാഷ്‌ലൈറ്റ് മിന്നിക്കുക</string>
+
+    <!-- Settings -->
+    <string name="appearance_heading">രൂപം</string>
+    <string name="theme">തീം</string>
+    <string name="app_icon">ആപ്പ് ഐക്കൺ</string>
+    <string name="accent_colour">പ്രധാന നിറം</string>
+    <string name="any_colour">ഏത് നിറവും</string>
+    <string name="this_phone_heading">ഈ ഫോൺ</string>
+    <string name="language">ഭാഷ</string>
+    <string name="system_default">സിസ്റ്റം ഡിഫോൾട്ട്</string>
+    <string name="name">പേര്</string>
+    <string name="connections_heading">കണക്ഷനുകൾ</string>
+    <string name="add_by_ip">IP വഴി ഉപകരണം ചേർക്കുക</string>
+    <string name="plugins_heading">പ്ലഗിനുകൾ</string>
+    <string name="plugins_on">%1$d ഓൺ</string>
+    <string name="help_heading">സഹായം</string>
+    <string name="export_logs">ലോഗുകൾ എക്സ്പോർട്ട് ചെയ്യുക</string>
+    <string name="about">ആമുഖം</string>
+    <string name="use_icon">%1$s ഉപയോഗിക്കണോ?</string>
+    <string name="icon_restart">ഐക്കൺ മാറ്റാൻ Knit അടയും. പുതിയ ഐക്കണിൽ നിന്ന് വീണ്ടും തുറക്കുക.</string>
+    <string name="close_now">ഇപ്പോൾ അടയ്ക്കുക</string>
+    <string name="hue">വർണ്ണം</string>
+    <string name="saturation">സാച്ചുറേഷൻ</string>
+    <string name="brightness">തെളിച്ചം</string>
+    <string name="hex_colour">ഹെക്സ് നിറം</string>
+    <string name="use">ഉപയോഗിക്കുക</string>
+    <string name="shown_on_computer">നിങ്ങളുടെ കമ്പ്യൂട്ടറിൽ കാണിക്കും</string>
+    <string name="deleted">%1$s ഇല്ലാതാക്കി</string>
+    <string name="ip_hint">IP വിലാസം അല്ലെങ്കിൽ ഹോസ്റ്റ് പേര്</string>
+    <string name="add">ചേർക്കുക</string>
+    <string name="saved_heading">സംരക്ഷിച്ചവ</string>
+    <string name="credits_heading">കടപ്പാട്</string>
+    <string name="maintainer">പരിപാലനവും വികസനവും</string>
+    <string name="app_logo">ആപ്പ് ലോഗോ</string>
+    <string name="project_heading">പ്രോജക്റ്റ്</string>
+    <string name="source_code">സോഴ്സ് കോഡ്</string>
+    <string name="report_bug">ബഗ് റിപ്പോർട്ട് ചെയ്യുക</string>
+
+    <!-- What went wrong (Failures.kt) -->
+    <string name="pairing_failed">ജോടിയാക്കാനായില്ല. %1$s</string>
+    <string name="send_failed">%1$s അയയ്ക്കാനായില്ല</string>
+    <string name="receive_failed">%1$s സ്വീകരിക്കാനായില്ല</string>
+    <string name="connect_failed">%1$s എന്നതിലേക്ക് കണക്റ്റ് ചെയ്യാനായില്ല</string>
+    <string name="core_failed">Knit ആരംഭിക്കാനായില്ല: %1$s</string>
+    <string name="failure_clocks_differ">രണ്ട് ഉപകരണങ്ങളിലെയും ക്ലോക്കുകൾ പൊരുത്തപ്പെടുന്നില്ല.</string>
+    <string name="failure_timed_out">സമയത്ത് മറുപടി ലഭിച്ചില്ല.</string>
+    <string name="failure_canceled_by_peer">മറ്റേ ഉപകരണം റദ്ദാക്കി.</string>
+    <string name="failure_canceled">റദ്ദാക്കി.</string>
+    <string name="failure_not_reachable">ഉപകരണം ലഭ്യമല്ല.</string>
+    <string name="failure_connection_lost">കണക്ഷൻ നഷ്ടപ്പെട്ടു.</string>
+    <string name="failure_unreadable">ഫയൽ വായിക്കാനായില്ല.</string>
+    <string name="failure_incomplete">ഒരു ഭാഗം മാത്രമേ എത്തിയുള്ളൂ.</string>
+    <string name="failure_no_space">മതിയായ ഇടമില്ല.</string>
+    <string name="failure_cannot_save">സംരക്ഷിക്കാനായില്ല.</string>
+    <string name="failure_unknown">എന്തോ കുഴപ്പം സംഭവിച്ചു.</string>
+
+    <plurals name="file_count">
+        <item quantity="one">%1$d ഫയൽ</item>
+        <item quantity="other">%1$d ഫയലുകൾ</item>
+    </plurals>
+    <plurals name="media_count">
+        <item quantity="one">%1$d ഫോട്ടോ അല്ലെങ്കിൽ വീഡിയോ</item>
+        <item quantity="other">%1$d ഫോട്ടോകളും വീഡിയോകളും</item>
+    </plurals>
+    <plurals name="need_permission">
+        <item quantity="one">%1$d ഫീച്ചറിന് കൂടി അനുമതി വേണം</item>
+        <item quantity="other">%1$d ഫീച്ചറുകൾക്ക് കൂടി അനുമതി വേണം</item>
+    </plurals>
+    <plurals name="files_unreadable">
+        <item quantity="one">%1$d ഫയൽ വായിക്കാനായില്ല, അയച്ചില്ല</item>
+        <item quantity="other">%1$d ഫയലുകൾ വായിക്കാനായില്ല, അയച്ചില്ല</item>
+    </plurals>
+</resources>

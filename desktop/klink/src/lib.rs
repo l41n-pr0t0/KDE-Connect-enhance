@@ -11,6 +11,7 @@ pub mod control;
 pub mod core;
 pub mod deskphone;
 pub mod discovery;
+pub mod failure;
 pub mod features;
 pub mod display;
 #[cfg(unix)]

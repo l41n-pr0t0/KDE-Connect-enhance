@@ -1,5 +1,6 @@
 package io.github.l41n_pr0t0.klink
 
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -9,7 +10,8 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Bundle
 import android.speech.RecognizerIntent
-import androidx.activity.ComponentActivity
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -37,6 +39,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -84,7 +87,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 /** The full screens of [Control], one per mode. */
-class ControlActivity : ComponentActivity() {
+class ControlActivity : AppCompatActivity() {
     private var mode = ""
     private var device = ""
 
@@ -103,7 +106,7 @@ class ControlActivity : ComponentActivity() {
         val id = intent.getStringExtra("device") ?: return finish()
         val first = intent.getStringExtra("mode") ?: "touchpad"
         setContent {
-            Themed {
+            Themed(controls = true) {
                 var mode by rememberSaveable { mutableStateOf(first) }
                 this@ControlActivity.mode = mode
                 this@ControlActivity.device = id
@@ -131,17 +134,17 @@ private const val MOUSE = "M6 9a6 6 0 0 1 12 0v6a6 6 0 0 1-12 0zM6 9.5h12M12 3v6
 private fun TouchpadScreen(id: String, onBack: () -> Unit, onType: () -> Unit) {
     var keyboard by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-        TopBar("Remote input", onBack)
+        TopBar(stringResource(R.string.remote_input), onBack)
         Box(
             Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Surface)
                 .border(1.dp, Line, RoundedCornerShape(28.dp)).pointerInput(id) { touchpad(id) },
         )
         if (Opt.bool(id, "mouse_buttons", true)) Row(Modifier.padding(top = 10.dp).height(if (keyboard) 56.dp else 84.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MouseButton("Left click", RoundedCornerShape(26.dp, 10.dp, 10.dp, 26.dp), Modifier.weight(1f), Raised,
+            MouseButton(stringResource(R.string.left_click), RoundedCornerShape(26.dp, 10.dp, 10.dp, 26.dp), Modifier.weight(1f), Raised,
                 fill = "M6 9.5V9a6 6 0 0 1 6-6v6.5z") { Link.send("mouse $id click") }
-            MouseButton("Middle click", RoundedCornerShape(10.dp), Modifier.width(76.dp), Surface,
+            MouseButton(stringResource(R.string.middle_click), RoundedCornerShape(10.dp), Modifier.width(76.dp), Surface,
                 fill = "M10.6 6a1.4 1.4 0 0 1 2.8 0v1.6a1.4 1.4 0 0 1-2.8 0z", fillColor = Accent) { Link.send("mouse $id middle-click") }
-            MouseButton("Right click", RoundedCornerShape(10.dp, 26.dp, 26.dp, 10.dp), Modifier.weight(1f), Raised,
+            MouseButton(stringResource(R.string.right_click), RoundedCornerShape(10.dp, 26.dp, 26.dp, 10.dp), Modifier.weight(1f), Raised,
                 fill = "M18 9.5V9a6 6 0 0 0-6-6v6.5z") { Link.send("mouse $id right-click") }
         }
         if (keyboard) {
@@ -150,9 +153,9 @@ private fun TouchpadScreen(id: String, onBack: () -> Unit, onType: () -> Unit) {
             KeyRow(id, listOf("esc" to "Esc", "tab" to "Tab", "left" to "←", "up" to "↑", "down" to "↓", "right" to "→", "backspace" to "⌫", "enter" to "⏎"))
         }
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (keyboard) Secondary("Keyboard", Modifier.weight(1f), Icons.KEYBOARD) { keyboard = false }
-            else Primary("Keyboard", Modifier.weight(1f), Icons.KEYBOARD, height = 52.dp) { keyboard = true }
-            Secondary("Type and send", Modifier.weight(1f), Icons.TYPE_SEND, onClick = onType)
+            if (keyboard) Secondary(stringResource(R.string.keyboard), Modifier.weight(1f), Icons.KEYBOARD) { keyboard = false }
+            else Primary(stringResource(R.string.keyboard), Modifier.weight(1f), Icons.KEYBOARD, height = 52.dp) { keyboard = true }
+            Secondary(stringResource(R.string.type_and_send), Modifier.weight(1f), Icons.TYPE_SEND, onClick = onType)
         }
     }
 }
@@ -264,23 +267,23 @@ private fun TypeScreen(id: String, onBack: () -> Unit) {
                 BasicTextField(text, { text = it }, textStyle = style, cursorBrush = SolidColor(Accent), singleLine = true,
                     modifier = Modifier.weight(1f).height(52.dp).border(1.dp, Line, RoundedCornerShape(26.dp)).padding(horizontal = 18.dp, vertical = 14.dp))
                 Spacer(Modifier.size(8.dp))
-                Box(Modifier.size(52.dp).clip(CircleShape).background(Fg).clickable(onClickLabel = "Send to computer") { send() }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(52.dp).clip(CircleShape).background(Fg).clickable(onClickLabel = stringResource(R.string.send_to_computer)) { send() }, contentAlignment = Alignment.Center) {
                     Glyph(Icons.UP_ARROW, Bg)
                 }
             }
             return@BoxWithConstraints
         }
         Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TopBar("Type and send", onBack)
+            TopBar(stringResource(R.string.type_and_send), onBack)
             BasicTextField(text, { text = it }, textStyle = style, cursorBrush = SolidColor(Accent),
                 modifier = Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Surface)
                     .border(1.dp, Line, RoundedCornerShape(22.dp)).padding(18.dp))
             Row(Modifier.fillMaxWidth().clickable { enter = !enter; prefs.edit().putBoolean("enter", enter).apply() }.padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text("Press Enter after sending", color = Fg, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.enter_after_sending), color = Fg, fontSize = 15.sp, modifier = Modifier.weight(1f))
                 Toggle(enter) { enter = it; prefs.edit().putBoolean("enter", it).apply() }
             }
-            Primary("Send to computer", Modifier.fillMaxWidth(), onClick = ::send)
+            Primary(stringResource(R.string.send_to_computer), Modifier.fillMaxWidth(), onClick = ::send)
         }
     }
 }
@@ -302,15 +305,15 @@ private fun PresentScreen(id: String, onBack: () -> Unit) {
         Text(String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60), color = Fg, fontFamily = FontFamily.Monospace,
             fontSize = 40.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1).sp)
         Spacer(Modifier.size(12.dp))
-        Text(if (running) "Pause" else if (seconds == 0L) "Start" else "Resume", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+        Text(if (running) stringResource(R.string.pause) else if (seconds == 0L) stringResource(R.string.start) else stringResource(R.string.resume), color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { running = !running }.padding(8.dp))
-        Text("Reset", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+        Text(stringResource(R.string.reset), color = Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { seconds = 0; running = false }.padding(8.dp))
     }
 
     @Composable
     fun Next(modifier: Modifier) = Box(
-        modifier.clip(RoundedCornerShape(28.dp)).background(Fg).semantics { contentDescription = "Next slide" }.clickable { Link.send("present $id next") },
+        modifier.clip(RoundedCornerShape(28.dp)).background(Fg).describe(stringResource(R.string.next_slide)).clickable { Link.send("present $id next") },
         contentAlignment = Alignment.Center,
     ) { Glyph(Icons.NEXT, Bg, 56.dp) }
 
@@ -318,28 +321,28 @@ private fun PresentScreen(id: String, onBack: () -> Unit) {
     fun Small(modifier: Modifier) = Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(
             Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(24.dp)).background(Surface).border(1.dp, Line, RoundedCornerShape(24.dp))
-                .semantics { contentDescription = "Previous slide" }.clickable { Link.send("present $id previous") },
+                .describe(stringResource(R.string.previous_slide)).clickable { Link.send("present $id previous") },
             contentAlignment = Alignment.Center,
         ) { Glyph(Icons.PREVIOUS, Fg, 32.dp) }
         Column(
             Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(24.dp)).background(Accent.copy(alpha = 0.08f))
-                .border(1.5.dp, Accent, RoundedCornerShape(24.dp)).semantics { contentDescription = "Hold to point" }
+                .border(1.5.dp, Accent, RoundedCornerShape(24.dp)).describe(stringResource(R.string.hold_to_point))
                 // finally: a cancelled gesture (finger slid off, screen left) still stops the laser.
                 .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(); laser.start(); try { waitForUp() } finally { laser.stop() } } },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
         ) {
             Glyph(Icons.POINTER, Accent, 26.dp)
-            Text("Tilt the phone to aim", color = Muted, fontSize = 12.sp)
+            Text(stringResource(R.string.tilt_to_aim), color = Muted, fontSize = 12.sp)
         }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
         Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = 20.dp)) {
-            TopBar("Presentation", onBack) {
-                IconButton(Icons.FULLSCREEN, "Full screen on the computer", { Link.send("present $id start") })
-                IconButton(Icons.STOP, "End the slideshow", { Link.send("present $id stop") })
+            TopBar(stringResource(R.string.presentation), onBack) {
+                IconButton(Icons.FULLSCREEN, stringResource(R.string.full_screen_on_computer), { Link.send("present $id start") })
+                IconButton(Icons.STOP, stringResource(R.string.end_slideshow), { Link.send("present $id stop") })
             }
             if (wide) Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f)) { Timer(); Small(Modifier.weight(1f)) }
@@ -392,6 +395,7 @@ private class Laser(context: Context, private val id: String) : SensorEventListe
 
 @Composable
 private fun TvScreen(id: String, onBack: () -> Unit) {
+    val context = LocalContext.current
     fun tv(key: String) = Link.send("tv $id $key")
     // Speak: Android's speech recognition, typed on the computer.
     val speak = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -411,27 +415,32 @@ private fun TvScreen(id: String, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
         Glyph(path, if (accent) Accent else Fg, 20.dp)
-        Text(label, color = Fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, color = Fg, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp),
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 13.sp))
     }
 
     @Composable
     fun DPad() = Box(Modifier.size(300.dp).clip(CircleShape).background(Surface).border(1.dp, Line, CircleShape)) {
-        Arrow(Icons.UP, "Up", Alignment.TopCenter, "up")
-        Arrow(Icons.DOWN, "Down", Alignment.BottomCenter, "down")
-        Arrow(Icons.LEFT, "Left", Alignment.CenterStart, "left")
-        Arrow(Icons.RIGHT, "Right", Alignment.CenterEnd, "right")
+        Arrow(Icons.UP, stringResource(R.string.up), Alignment.TopCenter, "up")
+        Arrow(Icons.DOWN, stringResource(R.string.down), Alignment.BottomCenter, "down")
+        Arrow(Icons.LEFT, stringResource(R.string.left), Alignment.CenterStart, "left")
+        Arrow(Icons.RIGHT, stringResource(R.string.right), Alignment.CenterEnd, "right")
         Box(Modifier.align(Alignment.Center).size(110.dp).clip(CircleShape).background(Fg).clickable { tv("select") }, contentAlignment = Alignment.Center) {
-            Text("OK", color = Bg, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.ok), color = Bg, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
     }
 
     @Composable
     fun Keys(modifier: Modifier, vertical: Boolean) {
         val keys: List<@Composable (Modifier) -> Unit> = listOf(
-            { m -> Key("Back", Icons.TV_BACK, false, m) { tv("back") } },
-            { m -> Key("Home", Icons.HOME, false, m) { tv("home") } },
-            { m -> Key("Speak", Icons.MIC, true, m) { speak.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)) } },
-            { m -> Key("Close", Icons.CLOSE, false, m) { tv("close") } },
+            { m -> Key(stringResource(R.string.back), Icons.TV_BACK, false, m) { tv("back") } },
+            { m -> Key(stringResource(R.string.home), Icons.HOME, false, m) { tv("home") } },
+            { m -> Key(stringResource(R.string.speak), Icons.MIC, true, m) {
+                // Phones without a speech recognizer have nothing to open.
+                runCatching { speak.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)) }
+                    .onFailure { Toast.makeText(context, R.string.failure_unknown, Toast.LENGTH_SHORT).show() }
+            } },
+            { m -> Key(stringResource(R.string.close), Icons.CLOSE, false, m) { tv("close") } },
         )
         if (vertical) Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) { for (k in keys) k(Modifier.fillMaxWidth().weight(1f)) }
         else Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) { for (k in keys) k(Modifier.weight(1f)) }
@@ -440,7 +449,7 @@ private fun TvScreen(id: String, onBack: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
         Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
-            TopBar("TV remote", onBack)
+            TopBar(stringResource(R.string.tv_remote), onBack)
             if (wide) Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { DPad() }
                 Keys(Modifier.width(140.dp).fillMaxHeight(), vertical = true)

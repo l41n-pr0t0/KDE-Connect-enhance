@@ -1,5 +1,6 @@
 package io.github.l41n_pr0t0.klink
 
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -62,7 +63,7 @@ object Opt {
     fun putApp(key: String, v: Int) = prefs?.edit()?.putInt(key, v)?.apply()
 
     /** Slow, Normal, Fast. */
-    val SPEEDS = listOf("Slow", "Normal", "Fast")
+    val SPEEDS = listOf(R.string.slow, R.string.normal, R.string.fast)
     fun pointerFactor(d: String) = listOf(1.0f, 1.6f, 2.4f)[int(d, "touch_speed", 1).coerceIn(0, 2)]
     fun scrollDivisor(d: String) = listOf(12f, 8f, 5f)[int(d, "scroll_speed", 1).coerceIn(0, 2)]
     fun laserFactor(d: String) = listOf(0.6f, 1f, 1.6f)[int(d, "laser_speed", 1).coerceIn(0, 2)]
@@ -73,56 +74,51 @@ val FEATURE_PAGES = setOf("remote-input", "presentation", "drawing", "media", "s
 
 /** What a plugin does and how to use it, where that is not plain from its name: (what, how). */
 private val ABOUT = mapOf(
-    "remote-input" to ("Your phone becomes the computer's touchpad and keyboard." to
-        "One finger moves the pointer, a tap clicks, two fingers scroll. Keyboard types as you go; Type and send sends a whole text."),
-    "presentation" to ("Change slides and point at the screen." to
-        "Open the slides on the computer, then Presentation here. Tap Next or use the volume keys; hold the pointer button and tilt the phone to aim."),
-    "drawing" to ("Draw on the computer's screen with a finger or a stylus." to
-        "Shapes, text and colours are in the toolbar. Two fingers zoom. ⋮ shows the computer's screen here, changes the background and saves the board to Pictures › Knit."),
-    "clipboard" to ("Copy on one, paste on the other." to
-        "What you copy on the computer is ready to paste here. Android lets Knit read this phone's clipboard only when it is open: tap Clipboard on the computer's page to send it."),
-    "find" to ("Rings this phone from the computer, even on silent." to
-        "Click Ring in the Knit window on the computer; tap Found it to stop. Ring computer on the device page rings the computer."),
+    "remote-input" to (R.string.about_remote_input to R.string.how_remote_input),
+    "presentation" to (R.string.about_presentation to R.string.how_presentation),
+    "drawing" to (R.string.about_drawing to R.string.how_drawing),
+    "clipboard" to (R.string.about_clipboard to R.string.how_clipboard),
+    "find" to (R.string.about_find to R.string.how_find),
 )
 
 @Composable
 fun FeatureSettingsPage(device: String, key: String, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
-    val title = Features.all.firstOrNull { it.first == key }?.second ?: return onBack()
+    val title = stringResource(Features.all.firstOrNull { it.first == key }?.second ?: return onBack())
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Box(Modifier.padding(start = 8.dp, top = 20.dp, bottom = 8.dp)) { IconButton(Icons.BACK, "Back", onBack) }
-        Text(title, color = Fg, fontSize = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp,
+        Box(Modifier.padding(start = 8.dp, top = 20.dp, bottom = 8.dp)) { IconButton(Icons.BACK, stringResource(R.string.back), onBack) }
+        Text(title, color = Fg, fontSize = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = spacing((-0.8).sp),
             modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 12.dp))
         ABOUT[key]?.let { (what, how) ->
-            Text(what, color = Fg, fontSize = 16.sp, lineHeight = 22.sp, modifier = Modifier.padding(horizontal = 20.dp))
-            Text(how, color = Muted, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp))
+            Text(stringResource(what), color = Fg, fontSize = 16.sp, lineHeight = 22.sp, modifier = Modifier.padding(horizontal = 20.dp))
+            Text(stringResource(how), color = Muted, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp))
         }
         when (key) {
             "remote-input" -> {
-                Heading("TOUCHPAD")
-                Choice(device, "Speed", "touch_speed", Opt.SPEEDS, 1)
-                Switch(device, "Reverse scrolling", "scroll_reverse", false)
-                Choice(device, "Scroll speed", "scroll_speed", Opt.SPEEDS, 1)
-                Switch(device, "Mouse buttons", "mouse_buttons", true)
-                Switch(device, "Drag and drop", "drag", true, "Hold still to grab, then move")
+                Heading(stringResource(R.string.touchpad_heading))
+                Choice(device, stringResource(R.string.speed), "touch_speed", Opt.SPEEDS.map { stringResource(it) }, 1)
+                Switch(device, stringResource(R.string.reverse_scrolling), "scroll_reverse", false)
+                Choice(device, stringResource(R.string.scroll_speed), "scroll_speed", Opt.SPEEDS.map { stringResource(it) }, 1)
+                Switch(device, stringResource(R.string.mouse_buttons), "mouse_buttons", true)
+                Switch(device, stringResource(R.string.drag_and_drop), "drag", true, stringResource(R.string.drag_detail))
             }
             "presentation" -> {
-                Switch(device, "Volume keys change slides", "present_volume_keys", true)
-                Choice(device, "Pointer speed", "laser_speed", Opt.SPEEDS, 1)
+                Switch(device, stringResource(R.string.volume_changes_slides), "present_volume_keys", true)
+                Choice(device, stringResource(R.string.pointer_speed), "laser_speed", Opt.SPEEDS.map { stringResource(it) }, 1)
             }
             "drawing" -> {
                 val draw = remember { context.getSharedPreferences("draw-$device", Context.MODE_PRIVATE) }
-                Choice("Draw with", listOf("Finger", "Pen"), if (draw.getBoolean("pen", false)) 1 else 0) { draw.edit().putBoolean("pen", it == 1).apply() }
-                Choice("Ink on this phone", listOf("Fades", "Stays", "Hidden"), draw.getInt("ink", 0)) { draw.edit().putInt("ink", it).apply() }
-                Choice("Fades after", listOf("0.5 s", "1 s", "2 s"), draw.getInt("fade_after", 1)) { draw.edit().putInt("fade_after", it).apply() }
-                Choice("Fingers in pen mode", listOf("Move pointer", "Ignored"), if (draw.getBoolean("pen_fingers", true)) 0 else 1) {
+                Choice(stringResource(R.string.draw_with), listOf(stringResource(R.string.finger), stringResource(R.string.pen)), if (draw.getBoolean("pen", false)) 1 else 0) { draw.edit().putBoolean("pen", it == 1).apply() }
+                Choice(stringResource(R.string.ink_on_phone), INK.map { stringResource(it) }, draw.getInt("ink", 0)) { draw.edit().putInt("ink", it).apply() }
+                Choice(stringResource(R.string.fades_after), FADE_MS.map { stringResource(it.second) }, draw.getInt("fade_after", 1)) { draw.edit().putInt("fade_after", it).apply() }
+                Choice(stringResource(R.string.fingers_in_pen_mode), listOf(stringResource(R.string.move_pointer), stringResource(R.string.ignored)), if (draw.getBoolean("pen_fingers", true)) 0 else 1) {
                     draw.edit().putBoolean("pen_fingers", it == 0).apply()
                 }
             }
-            "media" -> Switch(device, "Volume keys", "media_volume_keys", true, "Change the computer's volume while Media is open")
-            "share" -> Switch(device, "Sound when a file arrives", "share_sound", true)
-            "clipboard" -> Switch(device, "Skip passwords and codes", "clip_skip_sensitive", true)
+            "media" -> Switch(device, stringResource(R.string.volume_keys), "media_volume_keys", true, stringResource(R.string.volume_keys_detail))
+            "share" -> Switch(device, stringResource(R.string.sound_on_file), "share_sound", true)
+            "clipboard" -> Switch(device, stringResource(R.string.skip_sensitive), "clip_skip_sensitive", true)
             "find" -> {
                 var tone by remember { mutableStateOf(Opt.string(device, "find_ringtone")) }
                 val pick = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -133,15 +129,15 @@ fun FeatureSettingsPage(device: String, key: String, onBack: () -> Unit) {
                     }
                 }
                 val name = remember(tone) {
-                    tone?.let { runCatching { RingtoneManager.getRingtone(context, Uri.parse(it))?.getTitle(context) }.getOrNull() } ?: "Default"
+                    tone?.let { runCatching { RingtoneManager.getRingtone(context, Uri.parse(it))?.getTitle(context) }.getOrNull() } ?: context.getString(R.string.default_ringtone)
                 }
-                Line("Ringtone", name) {
+                Line(stringResource(R.string.ringtone), name) {
                     pick.launch(Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
                         .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE or RingtoneManager.TYPE_ALARM)
                         .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
                         .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, tone?.let(Uri::parse)))
                 }
-                Switch(device, "Flash the flashlight", "find_flash", false)
+                Switch(device, stringResource(R.string.flash_flashlight), "find_flash", false)
             }
         }
         HorizontalDivider(color = Line, thickness = 1.dp)
@@ -150,7 +146,7 @@ fun FeatureSettingsPage(device: String, key: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun Heading(text: String) = Text(text, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 1.3.sp,
+private fun Heading(text: String) = Text(text, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = spacing(1.3.sp),
     modifier = Modifier.padding(start = 20.dp, top = 24.dp, bottom = 10.dp))
 
 @Composable

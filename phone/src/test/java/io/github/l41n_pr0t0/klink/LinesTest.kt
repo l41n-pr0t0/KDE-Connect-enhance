@@ -21,6 +21,24 @@ class LinesTest {
     }
 
     @Test
+    fun failures() {
+        assertEquals(Event.PairFailed("a78b", "timed-out"), parseEvent("""pair-failed a78b timed-out "Timed out""""))
+        assertEquals(
+            Event.FileFailed("a78b", true, "connection-lost", "a \"b\".jpg"),
+            parseEvent("""send-failed a78b connection-lost "a \"b\".jpg" "link closed""""),
+        )
+        assertEquals(Event.FileFailed("a78b", false, "no-space", "c.txt"), parseEvent("""file-failed a78b no-space "c.txt" "full""""))
+        assertEquals(Event.ConnectFailed("10.0.0.9:1716"), parseEvent("error connect 10.0.0.9:1716: Connection refused"))
+        assertEquals(Event.Other("error no device x"), parseEvent("error no device x"))
+    }
+
+    @Test
+    fun queuedBatchesAreKept() {
+        val queue = """[{"id":1,"device":"a","what":{"file":"/data/user/0/x/cache/outgoing/170/a.jpg"}}]"""
+        assertEquals(listOf(true, false, false), listOf("170", "17", "171").map { isQueued(queue, it) })
+    }
+
+    @Test
     fun everydayEvents() {
         assertEquals(Event.Clipboard("a78b", "two\nlines"), parseEvent("""clipboard a78b "two\nlines""""))
         assertEquals(Event.FileReceived("a78b", "/dl/Trip/a b.jpg"), parseEvent("""file-received a78b 1 "/dl/Trip/a b.jpg""""))

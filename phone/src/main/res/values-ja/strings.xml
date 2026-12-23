@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Japanese -->
+<resources>
+
+    <!-- Shared -->
+    <string name="back">戻る</string>
+    <string name="more">その他</string>
+    <string name="settings">設定</string>
+    <string name="close">閉じる</string>
+    <string name="cancel">キャンセル</string>
+    <string name="delete">削除</string>
+    <string name="done">完了</string>
+    <string name="save">保存</string>
+    <string name="undo">元に戻す</string>
+    <string name="icon">アイコン</string>
+    <string name="colour">色</string>
+    <string name="found_it">見つけた</string>
+    <string name="previous">前へ</string>
+    <string name="next">次へ</string>
+    <string name="fast">速い</string>
+    <string name="normal">標準</string>
+    <string name="slow">遅い</string>
+    <string name="finger">指</string>
+    <string name="pen">ペン</string>
+    <string name="half_second">0.5 秒</string>
+    <string name="one_second">1 秒</string>
+    <string name="two_seconds">2 秒</string>
+
+    <!-- Home and pairing -->
+    <string name="nearby_heading">付近のデバイス</string>
+    <string name="pair">ペア設定</string>
+    <string name="same_wifi">両方を同じ Wi-Fi に接続してください</string>
+    <string name="unpair">ペア設定を解除</string>
+    <string name="plain">色なし</string>
+    <string name="connected">接続済み</string>
+    <string name="not_reachable">接続できません</string>
+    <string name="searching">検索中</string>
+    <string name="reject">拒否</string>
+    <string name="accept">承認</string>
+    <string name="device_computer">パソコン</string>
+    <string name="device_laptop">ノートパソコン</string>
+    <string name="device_tablet">タブレット</string>
+    <string name="device_phone">スマートフォン</string>
+    <string name="device_tv">テレビ</string>
+
+    <!-- Features -->
+    <string name="remote_input">リモート操作</string>
+    <string name="tv_remote">テレビリモコン</string>
+    <string name="presentation">プレゼンテーション</string>
+    <string name="drawing_tablet">ペンタブレット</string>
+    <string name="gamepad">ゲームパッド</string>
+    <string name="run_command">コマンドを実行</string>
+    <string name="media">メディア</string>
+    <string name="sound">音声</string>
+    <string name="mirror">画面をミラーリング</string>
+    <string name="share">共有</string>
+    <string name="files">ファイル</string>
+    <string name="clipboard">クリップボード</string>
+    <string name="calls">通話</string>
+    <string name="contacts">連絡先</string>
+    <string name="find_my_phone">スマートフォンを探す</string>
+    <string name="phone_status">スマートフォンの状態</string>
+    <string name="plugins">プラグイン</string>
+    <string name="show_as_grid">グリッド表示</string>
+    <string name="show_as_list">リスト表示</string>
+    <string name="feature_settings">%1$sの設定</string>
+
+    <!-- Device page -->
+    <string name="clipboard_empty">クリップボードは空です</string>
+    <string name="stop_mirroring">ミラーリングを停止</string>
+    <string name="over_wifi">Wi-Fi 経由</string>
+    <string name="camera">カメラ</string>
+    <string name="sound_on_computer">パソコン</string>
+    <string name="sound_both">両方</string>
+    <string name="sound_on_phone">スマートフォン</string>
+    <string name="off">オフ</string>
+    <string name="ring_computer">パソコンを鳴らす</string>
+    <string name="nothing_playing">再生していません</string>
+    <string name="needs_android_10">Android 10 が必要です</string>
+    <string name="all_devices">すべてのデバイス</string>
+    <string name="send_files">ファイルを送信</string>
+    <string name="all">すべて</string>
+    <string name="review">確認</string>
+    <string name="computer_to_phone">パソコン → スマートフォン</string>
+    <string name="phone_to_computer">スマートフォン → パソコン</string>
+    <string name="both_in_sync">両方で同期再生</string>
+    <string name="computer_delay">パソコンの遅延  %1$d ミリ秒</string>
+
+    <!-- Send -->
+    <string name="send">送信</string>
+    <string name="selection">選択項目</string>
+    <string name="file">ファイル</string>
+    <string name="folder">フォルダ</string>
+    <string name="clear_selection">選択を解除</string>
+    <string name="nearby">付近のデバイス</string>
+    <string name="look_again">もう一度探す</string>
+    <string name="pair_first">先にパソコンとペア設定してください</string>
+    <string name="sending_to">%1$s に送信しています</string>
+
+    <!-- Run command -->
+    <string name="add_command">コマンドを追加</string>
+    <string name="restore_commands">Lock、Unlock、Ping を復元</string>
+    <string name="move_command">%1$s を移動</string>
+
+    <!-- Touchpad, typing, presentation, TV -->
+    <string name="left_click">左クリック</string>
+    <string name="middle_click">中央クリック</string>
+    <string name="right_click">右クリック</string>
+    <string name="keyboard">キーボード</string>
+    <string name="type_and_send">入力して送信</string>
+    <string name="send_to_computer">パソコンに送信</string>
+    <string name="enter_after_sending">送信後に Enter キーを押す</string>
+    <string name="pause">一時停止</string>
+    <string name="start">開始</string>
+    <string name="resume">再開</string>
+    <string name="reset">リセット</string>
+    <string name="next_slide">次のスライド</string>
+    <string name="previous_slide">前のスライド</string>
+    <string name="hold_to_point">長押しでポインター</string>
+    <string name="tilt_to_aim">スマートフォンを傾けて位置を合わせます</string>
+    <string name="full_screen_on_computer">パソコンで全画面表示</string>
+    <string name="end_slideshow">スライドショーを終了</string>
+    <string name="up">上</string>
+    <string name="down">下</string>
+    <string name="left">左</string>
+    <string name="right">右</string>
+    <string name="ok">OK</string>
+    <string name="home">ホーム</string>
+    <string name="speak">話す</string>
+
+    <!-- Gamepad -->
+    <string name="controller_layout">コントローラーの配置</string>
+    <string name="controller_layout_heading">コントローラーの配置</string>
+    <string name="exit">終了</string>
+    <string name="swap_ab">A と B を入れ替える（Nintendo）</string>
+    <string name="swap_xy">X と Y を入れ替える</string>
+    <string name="dpad">十字キー</string>
+    <string name="right_stick">右スティック</string>
+    <string name="vibrate_on_press">押したときに振動</string>
+    <string name="size">サイズ</string>
+
+    <!-- Drawing -->
+    <string name="drawing_saved">パソコンの Pictures/Knit に保存しました</string>
+    <string name="drawing_failed">描画に失敗しました: %1$s</string>
+    <string name="fades">消える</string>
+    <string name="stays">残る</string>
+    <string name="hidden">非表示</string>
+    <string name="shape_free">フリー</string>
+    <string name="shape_line">直線</string>
+    <string name="shape_box">四角</string>
+    <string name="shape_circle">円</string>
+    <string name="shape_arrow">矢印</string>
+    <string name="background_screen">画面</string>
+    <string name="background_white">白</string>
+    <string name="background_black">黒</string>
+    <string name="background_grid">方眼</string>
+    <string name="background_snapshot">スナップショット</string>
+    <string name="eraser">消しゴム</string>
+    <string name="colour_and_size">色とサイズ</string>
+    <string name="shapes">図形</string>
+    <string name="text">テキスト</string>
+    <string name="redo">やり直す</string>
+    <string name="tap_for_text">テキストを置く場所をタップ</string>
+    <string name="tap_for_colour">パソコンの画面上の色をタップ</string>
+    <string name="hint_pen">ペンで描画 · 指でポインターを移動</string>
+    <string name="hint_finger">1 本指で描画 · 2 本指でズーム</string>
+    <string name="size_heading">サイズ</string>
+    <string name="from_computer_screen">パソコンの画面から</string>
+    <string name="clear">消去</string>
+    <string name="hide_screen">画面を隠す</string>
+    <string name="show_screen">画面を表示</string>
+    <string name="full_screen">全画面</string>
+    <string name="background_heading">背景</string>
+    <string name="page_heading">ページ %1$d / %2$d</string>
+    <string name="new_page">新しいページ</string>
+    <string name="delete_page">ページを削除</string>
+    <string name="draw_with_heading">描画に使うもの</string>
+    <string name="ink_heading">このスマートフォンのインク</string>
+    <string name="fades_after_heading">消えるまでの時間</string>
+    <string name="pen_fingers_heading">ペンモードでの指の動作</string>
+    <string name="move_pointer">ポインターを移動</string>
+    <string name="ignored">無視</string>
+    <string name="place">配置</string>
+
+    <!-- Notifications -->
+    <string name="channel_running">実行中</string>
+    <string name="channel_ping">Ping</string>
+    <string name="channel_received">受信</string>
+    <string name="channel_received_quiet">受信（通知音なし）</string>
+    <string name="text_copied">テキストをコピーしました</string>
+    <string name="link_received">リンクを受信しました</string>
+    <string name="file_received">%1$s を受信しました</string>
+    <string name="phone_sound_playing">スマートフォンの音声をパソコンで再生中</string>
+    <string name="your_computer">パソコン</string>
+    <string name="looking_for_phone">%1$s がこのスマートフォンを探しています</string>
+
+    <!-- Look -->
+    <string name="theme_system">自動</string>
+    <string name="theme_light">ライト</string>
+    <string name="theme_dark">ダーク</string>
+    <string name="theme_black">ブラック</string>
+    <string name="colour_pink">バービーピンク</string>
+    <string name="colour_moss">モスグリーン</string>
+    <string name="colour_rose">ローズ</string>
+    <string name="colour_blue">ブルー</string>
+    <string name="colour_lavender">ラベンダー</string>
+    <string name="icon_k_pink">K · バービーピンク</string>
+    <string name="icon_k_moss">K · モスグリーン</string>
+    <string name="icon_k_rose">K · ローズ</string>
+    <string name="icon_k_blue">K · ブルー</string>
+    <string name="icon_k_lavender">K · ラベンダー</string>
+    <string name="icon_c_grey">オープン C · グレー</string>
+    <string name="icon_c_moss">オープン C · モスグリーン</string>
+    <string name="icon_c_rose">オープン C · ローズ</string>
+    <string name="icon_c_blue">オープン C · ブルー</string>
+
+    <!-- Media -->
+    <string name="layout_cover">ジャケット</string>
+    <string name="layout_lyrics">歌詞</string>
+    <string name="layout_sing">一緒に歌う</string>
+    <string name="nothing_is_playing">再生していません</string>
+    <string name="looking_for_lyrics">歌詞を探しています…</string>
+    <string name="no_lyrics">歌詞が見つかりません</string>
+    <string name="shuffle">シャッフル</string>
+    <string name="play">再生</string>
+    <string name="repeat_off">リピート: オフ</string>
+    <string name="repeat_track">リピート: 1 曲</string>
+    <string name="repeat_playlist">リピート: プレイリスト</string>
+    <string name="position">再生位置</string>
+    <string name="muted">ミュート中</string>
+    <string name="volume">音量</string>
+
+    <!-- Plugin settings -->
+    <string name="about_remote_input">スマートフォンがパソコンのタッチパッドとキーボードになります。</string>
+    <string name="how_remote_input">1 本指でポインターを移動、タップでクリック、2 本指でスクロールします。キーボードは入力した文字をその場で送り、入力して送信は文章をまとめて送ります。</string>
+    <string name="about_presentation">スライドを切り替え、画面を指し示します。</string>
+    <string name="how_presentation">パソコンでスライドを開き、ここでプレゼンテーションを開きます。次へをタップするか音量ボタンを使います。ポインターボタンを押したままスマートフォンを傾けると位置を合わせられます。</string>
+    <string name="about_drawing">指やスタイラスでパソコンの画面に描きます。</string>
+    <string name="how_drawing">図形、テキスト、色はツールバーにあります。2 本指でズームします。⋮ ではパソコンの画面をここに表示、背景の変更、Pictures › Knit への保存ができます。</string>
+    <string name="about_clipboard">片方でコピーして、もう片方で貼り付けます。</string>
+    <string name="how_clipboard">パソコンでコピーした内容は、ここですぐ貼り付けられます。Android の制限により、Knit がこのスマートフォンのクリップボードを読み取れるのはアプリを開いている間だけです。送るには、パソコンのページでクリップボードをタップします。</string>
+    <string name="about_find">マナーモード中でも、パソコンからこのスマートフォンを鳴らします。</string>
+    <string name="how_find">パソコンの Knit ウィンドウで Ring をクリックします。止めるには見つけたをタップします。デバイスのページのパソコンを鳴らすで、パソコンを鳴らせます。</string>
+    <string name="touchpad_heading">タッチパッド</string>
+    <string name="speed">速度</string>
+    <string name="reverse_scrolling">スクロール方向を反転</string>
+    <string name="scroll_speed">スクロール速度</string>
+    <string name="mouse_buttons">マウスボタン</string>
+    <string name="drag_and_drop">ドラッグ＆ドロップ</string>
+    <string name="drag_detail">指を止めてつかみ、そのまま動かします</string>
+    <string name="volume_changes_slides">音量ボタンでスライドを切り替える</string>
+    <string name="pointer_speed">ポインターの速度</string>
+    <string name="draw_with">描画に使うもの</string>
+    <string name="ink_on_phone">このスマートフォンのインク</string>
+    <string name="fades_after">消えるまでの時間</string>
+    <string name="fingers_in_pen_mode">ペンモードでの指の動作</string>
+    <string name="volume_keys">音量ボタン</string>
+    <string name="volume_keys_detail">メディアを開いている間、パソコンの音量を変えます</string>
+    <string name="sound_on_file">ファイル受信時に音を鳴らす</string>
+    <string name="skip_sensitive">パスワードとコードを除外</string>
+    <string name="default_ringtone">デフォルト</string>
+    <string name="ringtone">着信音</string>
+    <string name="flash_flashlight">ライトを点滅</string>
+
+    <!-- Settings -->
+    <string name="appearance_heading">外観</string>
+    <string name="theme">テーマ</string>
+    <string name="app_icon">アプリアイコン</string>
+    <string name="accent_colour">アクセントカラー</string>
+    <string name="any_colour">好きな色</string>
+    <string name="this_phone_heading">このスマートフォン</string>
+    <string name="language">言語</string>
+    <string name="system_default">システムのデフォルト</string>
+    <string name="name">名前</string>
+    <string name="connections_heading">接続</string>
+    <string name="add_by_ip">IP アドレスでデバイスを追加</string>
+    <string name="plugins_heading">プラグイン</string>
+    <string name="plugins_on">%1$d 個オン</string>
+    <string name="help_heading">ヘルプ</string>
+    <string name="export_logs">ログを書き出す</string>
+    <string name="about">このアプリについて</string>
+    <string name="use_icon">%1$s を使いますか？</string>
+    <string name="icon_restart">アイコンを変更するため Knit を終了します。新しいアイコンからもう一度開いてください。</string>
+    <string name="close_now">今すぐ終了</string>
+    <string name="hue">色相</string>
+    <string name="saturation">彩度</string>
+    <string name="brightness">明るさ</string>
+    <string name="hex_colour">16 進カラーコード</string>
+    <string name="use">使用</string>
+    <string name="shown_on_computer">パソコンに表示されます</string>
+    <string name="deleted">%1$s を削除しました</string>
+    <string name="ip_hint">IP アドレスまたはホスト名</string>
+    <string name="add">追加</string>
+    <string name="saved_heading">保存済み</string>
+    <string name="credits_heading">クレジット</string>
+    <string name="maintainer">メンテナー、開発者</string>
+    <string name="app_logo">アプリのロゴ</string>
+    <string name="project_heading">プロジェクト</string>
+    <string name="source_code">ソースコード</string>
+    <string name="report_bug">バグを報告</string>
+
+    <!-- What went wrong (Failures.kt) -->
+    <string name="pairing_failed">ペア設定できませんでした。%1$s</string>
+    <string name="send_failed">%1$s を送信できませんでした</string>
+    <string name="receive_failed">%1$s を受信できませんでした</string>
+    <string name="connect_failed">%1$s に接続できませんでした</string>
+    <string name="core_failed">Knit を起動できませんでした: %1$s</string>
+    <string name="failure_clocks_differ">2 台のデバイスの時計が合っていません。</string>
+    <string name="failure_timed_out">時間内に応答がありませんでした。</string>
+    <string name="failure_canceled_by_peer">相手のデバイスがキャンセルしました。</string>
+    <string name="failure_canceled">キャンセルしました。</string>
+    <string name="failure_not_reachable">デバイスに接続できません。</string>
+    <string name="failure_connection_lost">接続が切れました。</string>
+    <string name="failure_unreadable">ファイルを読み取れませんでした。</string>
+    <string name="failure_incomplete">一部しか届きませんでした。</string>
+    <string name="failure_no_space">空き容量が足りません。</string>
+    <string name="failure_cannot_save">保存できませんでした。</string>
+    <string name="failure_unknown">問題が発生しました。</string>
+
+    <plurals name="file_count">
+        <item quantity="other">%1$d 個のファイル</item>
+    </plurals>
+    <plurals name="media_count">
+        <item quantity="other">%1$d 件の写真と動画</item>
+    </plurals>
+    <plurals name="need_permission">
+        <item quantity="other">あと %1$d 個の機能に権限が必要です</item>
+    </plurals>
+    <plurals name="files_unreadable">
+        <item quantity="other">%1$d 個のファイルを読み取れず、送信しませんでした</item>
+    </plurals>
+</resources>

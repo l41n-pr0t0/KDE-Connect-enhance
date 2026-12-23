@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every text of the app. A new language is a copy of this file in values-<code>. -->
+<resources>
+
+    <!-- Shared -->
+    <string name="back">Back</string>
+    <string name="more">More</string>
+    <string name="settings">Settings</string>
+    <string name="close">Close</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="done">Done</string>
+    <string name="save">Save</string>
+    <string name="undo">Undo</string>
+    <string name="icon">Icon</string>
+    <string name="colour">Colour</string>
+    <string name="found_it">Found it</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="fast">Fast</string>
+    <string name="normal">Normal</string>
+    <string name="slow">Slow</string>
+    <string name="finger">Finger</string>
+    <string name="pen">Pen</string>
+    <string name="half_second">0.5 s</string>
+    <string name="one_second">1 s</string>
+    <string name="two_seconds">2 s</string>
+
+    <!-- Home and pairing -->
+    <string name="nearby_heading">NEARBY</string>
+    <string name="pair">Pair</string>
+    <string name="same_wifi">Keep both on the same Wi-Fi</string>
+    <string name="unpair">Unpair</string>
+    <string name="plain">Plain</string>
+    <string name="connected">Connected</string>
+    <string name="not_reachable">Not reachable</string>
+    <string name="searching">Searching</string>
+    <string name="reject">Reject</string>
+    <string name="accept">Accept</string>
+    <string name="device_computer">Computer</string>
+    <string name="device_laptop">Laptop</string>
+    <string name="device_tablet">Tablet</string>
+    <string name="device_phone">Phone</string>
+    <string name="device_tv">TV</string>
+
+    <!-- Features -->
+    <string name="remote_input">Remote input</string>
+    <string name="tv_remote">TV remote</string>
+    <string name="presentation">Presentation</string>
+    <string name="drawing_tablet">Drawing tablet</string>
+    <string name="gamepad">Gamepad</string>
+    <string name="run_command">Run command</string>
+    <string name="media">Media</string>
+    <string name="sound">Sound</string>
+    <string name="mirror">Mirror</string>
+    <string name="share">Share</string>
+    <string name="files">Files</string>
+    <string name="clipboard">Clipboard</string>
+    <string name="calls">Calls</string>
+    <string name="contacts">Contacts</string>
+    <string name="find_my_phone">Find my phone</string>
+    <string name="phone_status">Phone status</string>
+    <string name="plugins">Plugins</string>
+    <string name="show_as_grid">Show as grid</string>
+    <string name="show_as_list">Show as list</string>
+    <string name="feature_settings">%1$s settings</string>
+
+    <!-- Device page -->
+    <string name="clipboard_empty">Clipboard is empty</string>
+    <string name="stop_mirroring">Stop mirroring</string>
+    <string name="over_wifi">Over Wi-Fi</string>
+    <string name="camera">Camera</string>
+    <string name="sound_on_computer">On computer</string>
+    <string name="sound_both">Both</string>
+    <string name="sound_on_phone">On phone</string>
+    <string name="off">Off</string>
+    <string name="ring_computer">Ring computer</string>
+    <string name="nothing_playing">Nothing playing</string>
+    <string name="needs_android_10">Needs Android 10</string>
+    <string name="all_devices">All devices</string>
+    <string name="send_files">Send files</string>
+    <string name="all">All</string>
+    <string name="review">Review</string>
+    <string name="computer_to_phone">Computer → phone</string>
+    <string name="phone_to_computer">Phone → computer</string>
+    <string name="both_in_sync">Both, in sync</string>
+    <string name="computer_delay">Computer delay  %1$d ms</string>
+
+    <!-- Send -->
+    <string name="send">Send</string>
+    <string name="selection">Selection</string>
+    <string name="file">File</string>
+    <string name="folder">Folder</string>
+    <string name="clear_selection">Clear selection</string>
+    <string name="nearby">Nearby</string>
+    <string name="look_again">Look again</string>
+    <string name="pair_first">Pair a computer first</string>
+    <string name="sending_to">Sending to %1$s</string>
+
+    <!-- Run command -->
+    <string name="add_command">Add command</string>
+    <string name="restore_commands">Restore Lock, Unlock, Ping</string>
+    <string name="move_command">Move %1$s</string>
+
+    <!-- Touchpad, typing, presentation, TV -->
+    <string name="left_click">Left click</string>
+    <string name="middle_click">Middle click</string>
+    <string name="right_click">Right click</string>
+    <string name="keyboard">Keyboard</string>
+    <string name="type_and_send">Type and send</string>
+    <string name="send_to_computer">Send to computer</string>
+    <string name="enter_after_sending">Press Enter after sending</string>
+    <string name="pause">Pause</string>
+    <string name="start">Start</string>
+    <string name="resume">Resume</string>
+    <string name="reset">Reset</string>
+    <string name="next_slide">Next slide</string>
+    <string name="previous_slide">Previous slide</string>
+    <string name="hold_to_point">Hold to point</string>
+    <string name="tilt_to_aim">Tilt the phone to aim</string>
+    <string name="full_screen_on_computer">Full screen on the computer</string>
+    <string name="end_slideshow">End the slideshow</string>
+    <string name="up">Up</string>
+    <string name="down">Down</string>
+    <string name="left">Left</string>
+    <string name="right">Right</string>
+    <string name="ok">OK</string>
+    <string name="home">Home</string>
+    <string name="speak">Speak</string>
+
+    <!-- Gamepad -->
+    <string name="controller_layout">Controller layout</string>
+    <string name="controller_layout_heading">CONTROLLER LAYOUT</string>
+    <string name="exit">Exit</string>
+    <string name="swap_ab">Swap A and B (Nintendo)</string>
+    <string name="swap_xy">Swap X and Y</string>
+    <string name="dpad">D-pad</string>
+    <string name="right_stick">Right stick</string>
+    <string name="vibrate_on_press">Vibrate on press</string>
+    <string name="size">Size</string>
+
+    <!-- Drawing -->
+    <string name="drawing_saved">Saved in Pictures/Knit on the computer</string>
+    <string name="drawing_failed">Drawing failed: %1$s</string>
+    <string name="fades">Fades</string>
+    <string name="stays">Stays</string>
+    <string name="hidden">Hidden</string>
+    <string name="shape_free">Free</string>
+    <string name="shape_line">Line</string>
+    <string name="shape_box">Box</string>
+    <string name="shape_circle">Circle</string>
+    <string name="shape_arrow">Arrow</string>
+    <string name="background_screen">Screen</string>
+    <string name="background_white">White</string>
+    <string name="background_black">Black</string>
+    <string name="background_grid">Grid</string>
+    <string name="background_snapshot">Snapshot</string>
+    <string name="eraser">Eraser</string>
+    <string name="colour_and_size">Colour and size</string>
+    <string name="shapes">Shapes</string>
+    <string name="text">Text</string>
+    <string name="redo">Redo</string>
+    <string name="tap_for_text">Tap where the text goes</string>
+    <string name="tap_for_colour">Tap a colour on the computer\'s screen</string>
+    <string name="hint_pen">The pen draws · fingers move the pointer</string>
+    <string name="hint_finger">One finger draws · two fingers zoom</string>
+    <string name="size_heading">SIZE</string>
+    <string name="from_computer_screen">From the computer\'s screen</string>
+    <string name="clear">Clear</string>
+    <string name="hide_screen">Hide screen</string>
+    <string name="show_screen">Show screen</string>
+    <string name="full_screen">Full screen</string>
+    <string name="background_heading">BACKGROUND</string>
+    <string name="page_heading">PAGE %1$d OF %2$d</string>
+    <string name="new_page">New page</string>
+    <string name="delete_page">Delete page</string>
+    <string name="draw_with_heading">DRAW WITH</string>
+    <string name="ink_heading">INK ON THIS PHONE</string>
+    <string name="fades_after_heading">FADES AFTER</string>
+    <string name="pen_fingers_heading">FINGERS IN PEN MODE</string>
+    <string name="move_pointer">Move pointer</string>
+    <string name="ignored">Ignored</string>
+    <string name="place">Place</string>
+
+    <!-- Notifications -->
+    <string name="channel_running">Running</string>
+    <string name="channel_ping">Ping</string>
+    <string name="channel_received">Received</string>
+    <string name="channel_received_quiet">Received quietly</string>
+    <string name="text_copied">Text copied</string>
+    <string name="link_received">Link received</string>
+    <string name="file_received">Received %1$s</string>
+    <string name="phone_sound_playing">Phone sound on the computer</string>
+    <string name="your_computer">Your computer</string>
+    <string name="looking_for_phone">%1$s is looking for this phone</string>
+
+    <!-- Look -->
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_black">Black</string>
+    <string name="colour_pink">Barbie Pink</string>
+    <string name="colour_moss">Moss</string>
+    <string name="colour_rose">Rose</string>
+    <string name="colour_blue">Blue</string>
+    <string name="colour_lavender">Lavender</string>
+    <string name="icon_k_pink">K · Barbie Pink</string>
+    <string name="icon_k_moss">K · Moss</string>
+    <string name="icon_k_rose">K · Rose</string>
+    <string name="icon_k_blue">K · Blue</string>
+    <string name="icon_k_lavender">K · Lavender</string>
+    <string name="icon_c_grey">Open C · Grey</string>
+    <string name="icon_c_moss">Open C · Moss</string>
+    <string name="icon_c_rose">Open C · Rose</string>
+    <string name="icon_c_blue">Open C · Blue</string>
+
+    <!-- Media -->
+    <string name="layout_cover">Cover</string>
+    <string name="layout_lyrics">Lyrics</string>
+    <string name="layout_sing">Sing along</string>
+    <string name="nothing_is_playing">Nothing is playing</string>
+    <string name="looking_for_lyrics">Looking for lyrics…</string>
+    <string name="no_lyrics">No lyrics found</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="play">Play</string>
+    <string name="repeat_off">Repeat: off</string>
+    <string name="repeat_track">Repeat: track</string>
+    <string name="repeat_playlist">Repeat: playlist</string>
+    <string name="position">Position</string>
+    <string name="muted">Muted</string>
+    <string name="volume">Volume</string>
+
+    <!-- Plugin settings -->
+    <string name="about_remote_input">Your phone becomes the computer\'s touchpad and keyboard.</string>
+    <string name="how_remote_input">One finger moves the pointer, a tap clicks, two fingers scroll. Keyboard types as you go; Type and send sends a whole text.</string>
+    <string name="about_presentation">Change slides and point at the screen.</string>
+    <string name="how_presentation">Open the slides on the computer, then Presentation here. Tap Next or use the volume keys; hold the pointer button and tilt the phone to aim.</string>
+    <string name="about_drawing">Draw on the computer\'s screen with a finger or a stylus.</string>
+    <string name="how_drawing">Shapes, text and colours are in the toolbar. Two fingers zoom. ⋮ shows the computer\'s screen here, changes the background and saves the board to Pictures › Knit.</string>
+    <string name="about_clipboard">Copy on one, paste on the other.</string>
+    <string name="how_clipboard">What you copy on the computer is ready to paste here. Android lets Knit read this phone\'s clipboard only when it is open: tap Clipboard on the computer\'s page to send it.</string>
+    <string name="about_find">Rings this phone from the computer, even on silent.</string>
+    <string name="how_find">Click Ring in the Knit window on the computer; tap Found it to stop. Ring computer on the device page rings the computer.</string>
+    <string name="touchpad_heading">TOUCHPAD</string>
+    <string name="speed">Speed</string>
+    <string name="reverse_scrolling">Reverse scrolling</string>
+    <string name="scroll_speed">Scroll speed</string>
+    <string name="mouse_buttons">Mouse buttons</string>
+    <string name="drag_and_drop">Drag and drop</string>
+    <string name="drag_detail">Hold still to grab, then move</string>
+    <string name="volume_changes_slides">Volume keys change slides</string>
+    <string name="pointer_speed">Pointer speed</string>
+    <string name="draw_with">Draw with</string>
+    <string name="ink_on_phone">Ink on this phone</string>
+    <string name="fades_after">Fades after</string>
+    <string name="fingers_in_pen_mode">Fingers in pen mode</string>
+    <string name="volume_keys">Volume keys</string>
+    <string name="volume_keys_detail">Change the computer\'s volume while Media is open</string>
+    <string name="sound_on_file">Sound when a file arrives</string>
+    <string name="skip_sensitive">Skip passwords and codes</string>
+    <string name="default_ringtone">Default</string>
+    <string name="ringtone">Ringtone</string>
+    <string name="flash_flashlight">Flash the flashlight</string>
+
+    <!-- Settings -->
+    <string name="appearance_heading">APPEARANCE</string>
+    <string name="theme">Theme</string>
+    <string name="app_icon">App icon</string>
+    <string name="accent_colour">Accent colour</string>
+    <string name="any_colour">Any colour</string>
+    <string name="this_phone_heading">THIS PHONE</string>
+    <string name="language">Language</string>
+    <string name="system_default">System default</string>
+    <string name="name">Name</string>
+    <string name="connections_heading">CONNECTIONS</string>
+    <string name="add_by_ip">Add device by IP</string>
+    <string name="plugins_heading">PLUGINS</string>
+    <string name="plugins_on">%1$d on</string>
+    <string name="help_heading">HELP</string>
+    <string name="export_logs">Export logs</string>
+    <string name="about">About</string>
+    <string name="use_icon">Use %1$s?</string>
+    <string name="icon_restart">Knit closes to change its icon. Open it again from the new one.</string>
+    <string name="close_now">Close now</string>
+    <string name="hue">Hue</string>
+    <string name="saturation">Saturation</string>
+    <string name="brightness">Brightness</string>
+    <string name="hex_colour">Hex colour</string>
+    <string name="use">Use</string>
+    <string name="shown_on_computer">Shown on your computer</string>
+    <string name="deleted">Deleted %1$s</string>
+    <string name="ip_hint">IP address or host name</string>
+    <string name="add">Add</string>
+    <string name="saved_heading">SAVED</string>
+    <string name="credits_heading">CREDITS</string>
+    <string name="maintainer">Maintainer and developer</string>
+    <string name="app_logo">App logo</string>
+    <string name="project_heading">PROJECT</string>
+    <string name="source_code">Source code</string>
+    <string name="report_bug">Report a bug</string>
+
+    <!-- What went wrong (Failures.kt) -->
+    <string name="pairing_failed">Couldn\'t pair. %1$s</string>
+    <string name="send_failed">Couldn\'t send %1$s</string>
+    <string name="receive_failed">Couldn\'t receive %1$s</string>
+    <string name="connect_failed">Couldn\'t reach %1$s</string>
+    <string name="core_failed">Knit couldn\'t start: %1$s</string>
+    <string name="failure_clocks_differ">The two devices\' clocks don\'t match.</string>
+    <string name="failure_timed_out">No answer in time.</string>
+    <string name="failure_canceled_by_peer">The other device canceled.</string>
+    <string name="failure_canceled">Canceled.</string>
+    <string name="failure_not_reachable">The device isn\'t reachable.</string>
+    <string name="failure_connection_lost">The connection was lost.</string>
+    <string name="failure_unreadable">The file couldn\'t be read.</string>
+    <string name="failure_incomplete">Only part of it arrived.</string>
+    <string name="failure_no_space">There isn\'t enough space.</string>
+    <string name="failure_cannot_save">It couldn\'t be saved.</string>
+    <string name="failure_unknown">Something went wrong.</string>
+
+    <plurals name="file_count">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+    <plurals name="media_count">
+        <item quantity="one">%1$d photo or video</item>
+        <item quantity="other">%1$d photos and videos</item>
+    </plurals>
+    <plurals name="need_permission">
+        <item quantity="one">%1$d more feature needs a permission</item>
+        <item quantity="other">%1$d more features need a permission</item>
+    </plurals>
+    <plurals name="files_unreadable">
+        <item quantity="one">%1$d file couldn\'t be read and wasn\'t sent</item>
+        <item quantity="other">%1$d files couldn\'t be read and weren\'t sent</item>
+    </plurals>
+</resources>

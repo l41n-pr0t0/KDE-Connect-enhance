@@ -405,11 +405,18 @@ PlasmoidItem {
         ctl("mpris " + phone.id + " " + verbAndArg + suffix)
     }
 
+    // "pair-failed <id> <code> "<detail>"" and "send|file-failed <id> <code> "<file>" "<detail>"" show their quoted parts.
+    function errorText(line) {
+        const parts = /^(pair|send|file)-failed /.test(line) && line.match(/"(?:[^"\\]|\\.)*"/g)
+        if (parts) return parts.map(p => JSON.parse(p)).join(": ")
+        return line.replace(/^error /, "").replace(/^\S+-failed \S+ /, "")
+    }
+
     function ctl(args, after, successMsg) {
         exec.run("klink ctl " + args, out => {
             const err = out.split("\n").find(l => l.startsWith("error ") || /^\S+-failed /.test(l))
             if (err) {
-                showNotice(err.replace(/^error /, "").replace(/^\S+-failed \S+ /, ""), true)
+                showNotice(errorText(err), true)
             } else if (successMsg) {
                 showNotice(successMsg, false)
             }

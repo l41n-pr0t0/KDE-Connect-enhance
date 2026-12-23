@@ -25,6 +25,11 @@ sealed interface Event {
     data class FindMyPhone(val id: String) : Event
     data class NotificationAction(val id: String, val key: String, val action: String) : Event
     data class NotificationReply(val id: String, val key: String, val message: String) : Event
+    data class PairFailed(val id: String, val code: String) : Event
+    /** A file that was not sent ([sending]) or not received; [code] is one of FAILURES. */
+    data class FileFailed(val id: String, val sending: Boolean, val code: String, val name: String) : Event
+    /** `connect` (Add device by IP) did not get through to [address]. */
+    data class ConnectFailed(val address: String) : Event
     data class Other(val line: String) : Event
 }
 
@@ -65,6 +70,9 @@ fun parseEvent(line: String): Event {
         "find-my-phone" -> Event.FindMyPhone(id)
         "notification-action" -> Event.NotificationAction(id, q(0), q(1))
         "notification-reply" -> Event.NotificationReply(id, q(0), q(1))
+        "pair-failed" -> Event.PairFailed(id, w.getOrElse(2) { "" })
+        "send-failed", "file-failed" -> Event.FileFailed(id, w[0] == "send-failed", w.getOrElse(2) { "" }, q(0))
+        "error" -> if (id == "connect" && w.size > 2) Event.ConnectFailed(w[2].removeSuffix(":")) else Event.Other(line)
         else -> Event.Other(line)
     }
 }

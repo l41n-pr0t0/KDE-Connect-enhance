@@ -1,5 +1,6 @@
 package io.github.l41n_pr0t0.klink
 
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.app.KeyguardManager
 import android.hardware.biometrics.BiometricManager.Authenticators
@@ -99,13 +100,13 @@ fun CommandsScreen(id: String, activity: ComponentActivity) {
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        TopBar("Run command", activity::finish) {
-            IconButton(Icons.PLUS, "Add command", { Link.send("run-setup $id") })
+        TopBar(stringResource(R.string.run_command), activity::finish) {
+            IconButton(Icons.PLUS, stringResource(R.string.add_command), { Link.send("run-setup $id") })
             Box {
-                IconButton(Icons.MORE, "More", { more = true })
+                IconButton(Icons.MORE, stringResource(R.string.more), { more = true })
                 DropdownMenu(more, { more = false }, containerColor = Raised) {
                     // Lock, Unlock and Ping, back on the computer if they were deleted.
-                    DropdownMenuItem({ Text("Restore Lock, Unlock, Ping", color = Fg) }, {
+                    DropdownMenuItem({ Text(stringResource(R.string.restore_commands), color = Fg) }, {
                         more = false; Link.send("run-restore $id"); Link.send("commands $id")
                     })
                 }
@@ -114,6 +115,7 @@ fun CommandsScreen(id: String, activity: ComponentActivity) {
         Column(Modifier.padding(top = 8.dp).verticalScroll(rememberScrollState())) {
             for (c in list) key(c.key) {
                 val lifted = dragging == c.key
+                val move = stringResource(R.string.move_command, c.name)
                 Column(Modifier.zIndex(if (lifted) 1f else 0f).graphicsLayer { translationY = if (lifted) dragY else 0f }
                     .background(if (lifted) Raised else Color.Transparent)) {
                 Row(
@@ -130,12 +132,12 @@ fun CommandsScreen(id: String, activity: ComponentActivity) {
                     // Long press: delete it on the computer.
                     Box {
                         DropdownMenu(expanded = menu == c.key, onDismissRequest = { menu = null }, containerColor = Raised) {
-                            DropdownMenuItem(text = { Text("Delete", color = Fg) }, onClick = { Link.send("run-remove $id ${c.key}"); menu = null })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.delete), color = Fg) }, onClick = { Link.send("run-remove $id ${c.key}"); menu = null })
                         }
                     }
                     // Drag the handle to move the command; the order is kept on this phone.
                     Box(
-                        Modifier.size(44.dp).semantics { contentDescription = "Move ${c.name}" }.pointerInput(c.key) {
+                        Modifier.size(44.dp).semantics { contentDescription = move }.pointerInput(c.key) {
                             detectDragGestures(
                                 onDragStart = { dragging = c.key; dragY = 0f },
                                 onDragEnd = { dragging = null; dragY = 0f; Link.send("run-order $id ${list.joinToString(" ") { it.key }}") },

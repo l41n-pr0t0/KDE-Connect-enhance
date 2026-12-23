@@ -1,0 +1,340 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hebrew -->
+<resources>
+
+    <!-- Shared -->
+    <string name="back">חזרה</string>
+    <string name="more">עוד</string>
+    <string name="settings">הגדרות</string>
+    <string name="close">סגירה</string>
+    <string name="cancel">ביטול</string>
+    <string name="delete">מחיקה</string>
+    <string name="done">סיום</string>
+    <string name="save">שמירה</string>
+    <string name="undo">ביטול פעולה</string>
+    <string name="icon">סמל</string>
+    <string name="colour">צבע</string>
+    <string name="found_it">מצאתי</string>
+    <string name="previous">הקודם</string>
+    <string name="next">הבא</string>
+    <string name="fast">מהירה</string>
+    <string name="normal">רגילה</string>
+    <string name="slow">איטית</string>
+    <string name="finger">אצבע</string>
+    <string name="pen">עט</string>
+    <string name="half_second">0.5 שנ׳</string>
+    <string name="one_second">1 שנ׳</string>
+    <string name="two_seconds">2 שנ׳</string>
+
+    <!-- Home and pairing -->
+    <string name="nearby_heading">בסביבה</string>
+    <string name="pair">התאמה</string>
+    <string name="same_wifi">יש להשאיר את שניהם באותה רשת Wi-Fi</string>
+    <string name="unpair">ביטול התאמה</string>
+    <string name="plain">ללא צבע</string>
+    <string name="connected">מחובר</string>
+    <string name="not_reachable">לא זמין</string>
+    <string name="searching">מתבצע חיפוש</string>
+    <string name="reject">דחייה</string>
+    <string name="accept">אישור</string>
+    <string name="device_computer">מחשב</string>
+    <string name="device_laptop">מחשב נייד</string>
+    <string name="device_tablet">טאבלט</string>
+    <string name="device_phone">טלפון</string>
+    <string name="device_tv">טלוויזיה</string>
+
+    <!-- Features -->
+    <string name="remote_input">שליטה מרחוק</string>
+    <string name="tv_remote">שלט לטלוויזיה</string>
+    <string name="presentation">מצגת</string>
+    <string name="drawing_tablet">לוח ציור</string>
+    <string name="gamepad">בקר משחק</string>
+    <string name="run_command">הפעלת פקודה</string>
+    <string name="media">מדיה</string>
+    <string name="sound">צליל</string>
+    <string name="mirror">שיקוף מסך</string>
+    <string name="share">שיתוף</string>
+    <string name="files">קבצים</string>
+    <string name="clipboard">לוח העתקה</string>
+    <string name="calls">שיחות</string>
+    <string name="contacts">אנשי קשר</string>
+    <string name="find_my_phone">איתור הטלפון שלי</string>
+    <string name="phone_status">מצב הטלפון</string>
+    <string name="plugins">תוספים</string>
+    <string name="show_as_grid">הצגה כרשת</string>
+    <string name="show_as_list">הצגה כרשימה</string>
+    <string name="feature_settings">הגדרות של %1$s</string>
+
+    <!-- Device page -->
+    <string name="clipboard_empty">לוח ההעתקה ריק</string>
+    <string name="stop_mirroring">הפסקת השיקוף</string>
+    <string name="over_wifi">דרך Wi-Fi</string>
+    <string name="camera">מצלמה</string>
+    <string name="sound_on_computer">במחשב</string>
+    <string name="sound_both">בשניהם</string>
+    <string name="sound_on_phone">בטלפון</string>
+    <string name="off">כבוי</string>
+    <string name="ring_computer">צלצול במחשב</string>
+    <string name="nothing_playing">לא מתנגן דבר</string>
+    <string name="needs_android_10">נדרש Android 10</string>
+    <string name="all_devices">כל המכשירים</string>
+    <string name="send_files">שליחת קבצים</string>
+    <string name="all">הכול</string>
+    <string name="review">בדיקה</string>
+    <string name="computer_to_phone">מהמחשב לטלפון</string>
+    <string name="phone_to_computer">מהטלפון למחשב</string>
+    <string name="both_in_sync">שניהם, מסונכרנים</string>
+    <string name="computer_delay">השהיית המחשב  %1$d מילישניות</string>
+
+    <!-- Send -->
+    <string name="send">שליחה</string>
+    <string name="selection">בחירה</string>
+    <string name="file">קובץ</string>
+    <string name="folder">תיקייה</string>
+    <string name="clear_selection">ניקוי הבחירה</string>
+    <string name="nearby">בסביבה</string>
+    <string name="look_again">חיפוש מחדש</string>
+    <string name="pair_first">יש להתאים קודם מחשב</string>
+    <string name="sending_to">נשלח אל %1$s</string>
+
+    <!-- Run command -->
+    <string name="add_command">הוספת פקודה</string>
+    <string name="restore_commands">שחזור Lock, Unlock, Ping</string>
+    <string name="move_command">הזזת %1$s</string>
+
+    <!-- Touchpad, typing, presentation, TV -->
+    <string name="left_click">לחיצה שמאלית</string>
+    <string name="middle_click">לחיצה אמצעית</string>
+    <string name="right_click">לחיצה ימנית</string>
+    <string name="keyboard">מקלדת</string>
+    <string name="type_and_send">הקלדה ושליחה</string>
+    <string name="send_to_computer">שליחה למחשב</string>
+    <string name="enter_after_sending">הקשה על Enter אחרי השליחה</string>
+    <string name="pause">השהיה</string>
+    <string name="start">התחלה</string>
+    <string name="resume">המשך</string>
+    <string name="reset">איפוס</string>
+    <string name="next_slide">השקופית הבאה</string>
+    <string name="previous_slide">השקופית הקודמת</string>
+    <string name="hold_to_point">יש להחזיק כדי להצביע</string>
+    <string name="tilt_to_aim">יש להטות את הטלפון כדי לכוון</string>
+    <string name="full_screen_on_computer">מסך מלא במחשב</string>
+    <string name="end_slideshow">סיום המצגת</string>
+    <string name="up">למעלה</string>
+    <string name="down">למטה</string>
+    <string name="left">שמאלה</string>
+    <string name="right">ימינה</string>
+    <string name="ok">אישור</string>
+    <string name="home">בית</string>
+    <string name="speak">דיבור</string>
+
+    <!-- Gamepad -->
+    <string name="controller_layout">פריסת הבקר</string>
+    <string name="controller_layout_heading">פריסת הבקר</string>
+    <string name="exit">יציאה</string>
+    <string name="swap_ab">החלפה בין A ל-B‏ (Nintendo)</string>
+    <string name="swap_xy">החלפה בין X ל-Y</string>
+    <string name="dpad">לחצני כיוון</string>
+    <string name="right_stick">מוט ימני</string>
+    <string name="vibrate_on_press">רטט בלחיצה</string>
+    <string name="size">גודל</string>
+
+    <!-- Drawing -->
+    <string name="drawing_saved">נשמר בתיקייה Pictures/Knit במחשב</string>
+    <string name="drawing_failed">הציור נכשל: %1$s</string>
+    <string name="fades">נמוג</string>
+    <string name="stays">נשאר</string>
+    <string name="hidden">מוסתר</string>
+    <string name="shape_free">חופשי</string>
+    <string name="shape_line">קו</string>
+    <string name="shape_box">מלבן</string>
+    <string name="shape_circle">עיגול</string>
+    <string name="shape_arrow">חץ</string>
+    <string name="background_screen">מסך</string>
+    <string name="background_white">לבן</string>
+    <string name="background_black">שחור</string>
+    <string name="background_grid">רשת</string>
+    <string name="background_snapshot">צילום</string>
+    <string name="eraser">מחק</string>
+    <string name="colour_and_size">צבע וגודל</string>
+    <string name="shapes">צורות</string>
+    <string name="text">טקסט</string>
+    <string name="redo">ביצוע מחדש</string>
+    <string name="tap_for_text">יש להקיש במקום המיועד לטקסט</string>
+    <string name="tap_for_colour">יש להקיש על צבע במסך המחשב</string>
+    <string name="hint_pen">העט מצייר · האצבעות מזיזות את הסמן</string>
+    <string name="hint_finger">אצבע אחת מציירת · שתי אצבעות לזום</string>
+    <string name="size_heading">גודל</string>
+    <string name="from_computer_screen">ממסך המחשב</string>
+    <string name="clear">ניקוי</string>
+    <string name="hide_screen">הסתרת מסך</string>
+    <string name="show_screen">הצגת מסך</string>
+    <string name="full_screen">מסך מלא</string>
+    <string name="background_heading">רקע</string>
+    <string name="page_heading">עמוד %1$d מתוך %2$d</string>
+    <string name="new_page">עמוד חדש</string>
+    <string name="delete_page">מחיקה</string>
+    <string name="draw_with_heading">ציור באמצעות</string>
+    <string name="ink_heading">הדיו בטלפון הזה</string>
+    <string name="fades_after_heading">נמוג אחרי</string>
+    <string name="pen_fingers_heading">אצבעות במצב עט</string>
+    <string name="move_pointer">הזזת הסמן</string>
+    <string name="ignored">ללא פעולה</string>
+    <string name="place">הוספה</string>
+
+    <!-- Notifications -->
+    <string name="channel_running">פועל</string>
+    <string name="channel_ping">Ping</string>
+    <string name="channel_received">התקבל</string>
+    <string name="channel_received_quiet">התקבל בשקט</string>
+    <string name="text_copied">הטקסט הועתק</string>
+    <string name="link_received">התקבל קישור</string>
+    <string name="file_received">התקבל: %1$s</string>
+    <string name="phone_sound_playing">צליל הטלפון במחשב</string>
+    <string name="your_computer">המחשב שלך</string>
+    <string name="looking_for_phone">%1$s מחפש את הטלפון הזה</string>
+
+    <!-- Look -->
+    <string name="theme_system">מערכת</string>
+    <string name="theme_light">בהיר</string>
+    <string name="theme_dark">כהה</string>
+    <string name="theme_black">שחור</string>
+    <string name="colour_pink">ורוד ברבי</string>
+    <string name="colour_moss">ירוק טחב</string>
+    <string name="colour_rose">ורד</string>
+    <string name="colour_blue">כחול</string>
+    <string name="colour_lavender">לבנדר</string>
+    <string name="icon_k_pink">K · ורוד ברבי</string>
+    <string name="icon_k_moss">K · ירוק טחב</string>
+    <string name="icon_k_rose">K · ורד</string>
+    <string name="icon_k_blue">K · כחול</string>
+    <string name="icon_k_lavender">K · לבנדר</string>
+    <string name="icon_c_grey">C פתוחה · אפור</string>
+    <string name="icon_c_moss">C פתוחה · ירוק טחב</string>
+    <string name="icon_c_rose">C פתוחה · ורד</string>
+    <string name="icon_c_blue">C פתוחה · כחול</string>
+
+    <!-- Media -->
+    <string name="layout_cover">עטיפה</string>
+    <string name="layout_lyrics">מילים</string>
+    <string name="layout_sing">קריוקי</string>
+    <string name="nothing_is_playing">לא מתנגן דבר</string>
+    <string name="looking_for_lyrics">מתבצע חיפוש מילים…</string>
+    <string name="no_lyrics">לא נמצאו מילים</string>
+    <string name="shuffle">ערבוב</string>
+    <string name="play">הפעלה</string>
+    <string name="repeat_off">חזרה: כבויה</string>
+    <string name="repeat_track">חזרה: רצועה</string>
+    <string name="repeat_playlist">חזרה: פלייליסט</string>
+    <string name="position">מיקום</string>
+    <string name="muted">מושתק</string>
+    <string name="volume">עוצמת קול</string>
+
+    <!-- Plugin settings -->
+    <string name="about_remote_input">הטלפון הופך למשטח המגע ולמקלדת של המחשב.</string>
+    <string name="how_remote_input">אצבע אחת מזיזה את הסמן, הקשה לוחצת, שתי אצבעות גוללות. מקלדת מקלידה תוך כדי; הקלדה ושליחה שולחת טקסט שלם.</string>
+    <string name="about_presentation">החלפת שקופיות והצבעה על המסך.</string>
+    <string name="how_presentation">יש לפתוח את השקופיות במחשב ואז את מצגת כאן. אפשר להקיש על הבא או להשתמש בלחצני עוצמת הקול; כדי לכוון יש להחזיק את לחצן הסמן ולהטות את הטלפון.</string>
+    <string name="about_drawing">ציור על מסך המחשב באצבע או בעט.</string>
+    <string name="how_drawing">הצורות, הטקסט והצבעים נמצאים בסרגל הכלים. שתי אצבעות לזום. ⋮ מציג כאן את מסך המחשב, משנה את הרקע ושומר את הציור בתיקייה Pictures/Knit.</string>
+    <string name="about_clipboard">מעתיקים באחד, מדביקים בשני.</string>
+    <string name="how_clipboard">מה שמעתיקים במחשב מוכן להדבקה כאן. מערכת Android מאפשרת ל-Knit לקרוא את לוח ההעתקה של הטלפון רק כשהאפליקציה פתוחה: כדי לשלוח אותו יש להקיש על לוח העתקה בדף של המחשב.</string>
+    <string name="about_find">צלצול בטלפון הזה מהמחשב, גם במצב שקט.</string>
+    <string name="how_find">יש ללחוץ על Ring בחלון של Knit במחשב; הקשה על מצאתי עוצרת. צלצול במחשב, בדף המכשיר, מצלצל במחשב.</string>
+    <string name="touchpad_heading">משטח מגע</string>
+    <string name="speed">מהירות</string>
+    <string name="reverse_scrolling">היפוך הגלילה</string>
+    <string name="scroll_speed">מהירות הגלילה</string>
+    <string name="mouse_buttons">לחצני העכבר</string>
+    <string name="drag_and_drop">גרירה ושחרור</string>
+    <string name="drag_detail">יש להחזיק בלי לזוז כדי לתפוס ואז להזיז</string>
+    <string name="volume_changes_slides">לחצני עוצמת הקול מחליפים שקופיות</string>
+    <string name="pointer_speed">מהירות הסמן</string>
+    <string name="draw_with">ציור באמצעות</string>
+    <string name="ink_on_phone">הדיו בטלפון הזה</string>
+    <string name="fades_after">נמוג אחרי</string>
+    <string name="fingers_in_pen_mode">אצבעות במצב עט</string>
+    <string name="volume_keys">לחצני עוצמת הקול</string>
+    <string name="volume_keys_detail">משנים את עוצמת הקול במחשב כשמדיה פתוחה</string>
+    <string name="sound_on_file">צליל כשמגיע קובץ</string>
+    <string name="skip_sensitive">דילוג על סיסמאות וקודים</string>
+    <string name="default_ringtone">ברירת מחדל</string>
+    <string name="ringtone">רינגטון</string>
+    <string name="flash_flashlight">הבהוב הפנס</string>
+
+    <!-- Settings -->
+    <string name="appearance_heading">מראה</string>
+    <string name="theme">ערכת נושא</string>
+    <string name="app_icon">סמל האפליקציה</string>
+    <string name="accent_colour">צבע הדגשה</string>
+    <string name="any_colour">כל צבע</string>
+    <string name="this_phone_heading">הטלפון הזה</string>
+    <string name="language">שפה</string>
+    <string name="system_default">ברירת המחדל של המערכת</string>
+    <string name="name">שם</string>
+    <string name="connections_heading">חיבורים</string>
+    <string name="add_by_ip">הוספת מכשיר לפי IP</string>
+    <string name="plugins_heading">תוספים</string>
+    <string name="plugins_on">%1$d פועלים</string>
+    <string name="help_heading">עזרה</string>
+    <string name="export_logs">ייצוא יומנים</string>
+    <string name="about">מידע</string>
+    <string name="use_icon">להשתמש ב-%1$s?</string>
+    <string name="icon_restart">Knit תיסגר כדי להחליף את הסמל. יש לפתוח אותה שוב מהסמל החדש.</string>
+    <string name="close_now">סגירה עכשיו</string>
+    <string name="hue">גוון</string>
+    <string name="saturation">רוויה</string>
+    <string name="brightness">בהירות</string>
+    <string name="hex_colour">צבע הקסדצימלי</string>
+    <string name="use">שימוש</string>
+    <string name="shown_on_computer">מוצג במחשב שלך</string>
+    <string name="deleted">%1$s נמחק</string>
+    <string name="ip_hint">כתובת IP או שם מארח</string>
+    <string name="add">הוספה</string>
+    <string name="saved_heading">שמורים</string>
+    <string name="credits_heading">קרדיטים</string>
+    <string name="maintainer">תחזוקה ופיתוח</string>
+    <string name="app_logo">לוגו האפליקציה</string>
+    <string name="project_heading">הפרויקט</string>
+    <string name="source_code">קוד מקור</string>
+    <string name="report_bug">דיווח על באג</string>
+
+    <!-- What went wrong (Failures.kt) -->
+    <string name="pairing_failed">ההתאמה נכשלה. %1$s</string>
+    <string name="send_failed">לא ניתן לשלוח את %1$s</string>
+    <string name="receive_failed">לא ניתן לקבל את %1$s</string>
+    <string name="connect_failed">לא ניתן להתחבר אל %1$s</string>
+    <string name="core_failed">לא ניתן להפעיל את Knit: ‏%1$s</string>
+    <string name="failure_clocks_differ">השעונים של שני המכשירים אינם תואמים.</string>
+    <string name="failure_timed_out">לא התקבלה תשובה בזמן.</string>
+    <string name="failure_canceled_by_peer">המכשיר השני ביטל.</string>
+    <string name="failure_canceled">בוטל.</string>
+    <string name="failure_not_reachable">המכשיר אינו זמין.</string>
+    <string name="failure_connection_lost">החיבור נותק.</string>
+    <string name="failure_unreadable">לא ניתן לקרוא את הקובץ.</string>
+    <string name="failure_incomplete">רק חלק הגיע.</string>
+    <string name="failure_no_space">אין מספיק מקום.</string>
+    <string name="failure_cannot_save">השמירה נכשלה.</string>
+    <string name="failure_unknown">משהו השתבש.</string>
+
+    <plurals name="file_count">
+        <item quantity="one">קובץ %1$d</item>
+        <item quantity="two">%1$d קבצים</item>
+        <item quantity="other">%1$d קבצים</item>
+    </plurals>
+    <plurals name="media_count">
+        <item quantity="one">תמונה או סרטון %1$d</item>
+        <item quantity="two">%1$d תמונות וסרטונים</item>
+        <item quantity="other">%1$d תמונות וסרטונים</item>
+    </plurals>
+    <plurals name="need_permission">
+        <item quantity="one">תכונה %1$d נוספת זקוקה להרשאה</item>
+        <item quantity="two">%1$d תכונות נוספות זקוקות להרשאה</item>
+        <item quantity="other">%1$d תכונות נוספות זקוקות להרשאה</item>
+    </plurals>
+    <plurals name="files_unreadable">
+        <item quantity="one">לא ניתן היה לקרוא קובץ %1$d והוא לא נשלח</item>
+        <item quantity="two">לא ניתן היה לקרוא %1$d קבצים והם לא נשלחו</item>
+        <item quantity="other">לא ניתן היה לקרוא %1$d קבצים והם לא נשלחו</item>
+    </plurals>
+</resources>

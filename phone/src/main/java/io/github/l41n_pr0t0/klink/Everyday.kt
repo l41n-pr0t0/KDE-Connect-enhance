@@ -32,11 +32,12 @@ import java.io.File
 class Everyday(private val context: Context, private val downloads: File) {
     private val nm = context.getSystemService(NotificationManager::class.java)
     private var lastBattery = ""
+    private val words get() = context.localized()
 
     init {
-        nm.createNotificationChannel(NotificationChannel(CHANNEL_RECEIVED, "Received", NotificationManager.IMPORTANCE_DEFAULT))
-        nm.createNotificationChannel(NotificationChannel(CHANNEL_QUIET, "Received quietly", NotificationManager.IMPORTANCE_LOW))
-        nm.createNotificationChannel(NotificationChannel(CHANNEL_FIND, "Find my phone", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_RECEIVED, words.getString(R.string.channel_received), NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_QUIET, words.getString(R.string.channel_received_quiet), NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_FIND, words.getString(R.string.find_my_phone), NotificationManager.IMPORTANCE_HIGH))
     }
 
     // ---- battery ---------------------------------------------------------------------------
@@ -69,13 +70,14 @@ class Everyday(private val context: Context, private val downloads: File) {
             is Event.Clipboard -> main { setClipboard(e.text) }
             is Event.SharedText -> main {
                 setClipboard(e.text)
-                notify(e.text.hashCode(), "Text copied", e.text, null)
+                notify(e.text.hashCode(), words.getString(R.string.text_copied), e.text, null)
             }
             is Event.SharedUrl -> {
                 val view = Intent(Intent.ACTION_VIEW, Uri.parse(e.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                notify(e.url.hashCode(), "Link received", e.url, view)
+                notify(e.url.hashCode(), words.getString(R.string.link_received), e.url, view)
             }
             is Event.FileReceived -> received(e.id, File(e.path))
+            is Event.FileFailed -> failed(e)
             is Event.FindMyPhone -> main { ring(e.id, Send.paired.find { it.id == e.id }?.name) }
             else -> {}
         }
@@ -94,7 +96,20 @@ class Everyday(private val context: Context, private val downloads: File) {
         val uri = if (Build.VERSION.SDK_INT >= 29) publish(file, mime) else null
         val view = Intent(Intent.ACTION_VIEW).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
             .also { if (uri != null) it.setDataAndType(uri, mime) }
-        notify(file.path.hashCode(), "Received ${file.name}", null, view.takeIf { uri != null }, device)
+        notify(file.path.hashCode(), words.getString(R.string.file_received, file.name), null, view.takeIf { uri != null }, device)
+    }
+
+    private var failures = 0
+    private var failedAt = 0L
+
+    /** One notification each way: files that fail together (a lost connection) are counted, not listed. */
+    private fun failed(e: Event.FileFailed) {
+        val now = System.currentTimeMillis()
+        failures = if (now - failedAt < 5000) failures + 1 else 1
+        failedAt = now
+        val what = if (failures == 1) e.name else words.resources.getQuantityString(R.plurals.file_count, failures, failures)
+        notify(if (e.sending) NOTIFY_SEND_FAILED else NOTIFY_RECEIVE_FAILED,
+            words.getString(if (e.sending) R.string.send_failed else R.string.receive_failed, what), failureText(words, e.code), null)
     }
 
     private fun publish(file: File, mime: String): Uri? {
@@ -147,7 +162,7 @@ class Everyday(private val context: Context, private val downloads: File) {
             NOTIFY_FIND,
             Notification.Builder(context, CHANNEL_FIND)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle("Found it")
+                .setContentTitle(words.getString(R.string.found_it))
                 // Its own group and an alarm: not bundled with "Received" notifications.
                 .setGroup(CHANNEL_FIND)
                 .setCategory(Notification.CATEGORY_ALARM)
@@ -155,7 +170,7 @@ class Everyday(private val context: Context, private val downloads: File) {
                 .setContentIntent(screen)
                 .setFullScreenIntent(screen, true)
                 .setDeleteIntent(found)
-                .addAction(Notification.Action.Builder(null, "Found it", found).build())
+                .addAction(Notification.Action.Builder(null, words.getString(R.string.found_it), found).build())
                 .build(),
         )
         // With Knit in front Android shows the full-screen intent as a heads-up: open the screen directly.
@@ -210,6 +225,8 @@ class Everyday(private val context: Context, private val downloads: File) {
         const val CHANNEL_QUIET = "received-quiet"
         const val CHANNEL_FIND = "find"
         const val NOTIFY_FIND = 2
+        const val NOTIFY_SEND_FAILED = 3
+        const val NOTIFY_RECEIVE_FAILED = 4
         /** The running instance, for [FoundReceiver]. */
         @Volatile var current: Everyday? = null
         /** True while ringing; the Find my phone screen closes when it goes false. */

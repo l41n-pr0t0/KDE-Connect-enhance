@@ -545,7 +545,7 @@ Decision:
   to `queue.json` (files as absolute paths) and print `queued`. When the device's plugins load,
   one task sends its items in order, one at a time (a file's payload finishes before the next
   item), removing each from the file once sent (`queue-delivered`). A file that cannot be
-  opened is dropped (`error queue-dropped`); if the link fails the rest waits for the next
+  opened is dropped (`send-failed … unreadable`); if the link fails the rest waits for the next
   connection. `queue` lists, `queue-clear [device]` empties. Devices not paired still get an
   error, as before.
 
@@ -987,3 +987,10 @@ Tests: `features::windows` pins the Windows missing list, `control::windows_test
 - `install.ps1` (as the user): `%LOCALAPPDATA%\Programs\Knit` from the release's `knit-x86_64-windows.zip` (cross-built with MinGW by `scripts/build-windows.sh`, checksum checked), scrcpy's own Windows build (pinned, checksum checked) in its `scrcpy` folder, a Start menu entry, a start at sign-in (`knit.exe --start-service`), and inbound rules for `klink.exe` on 1714-1764 TCP and UDP (one administrator prompt). `uninstall.ps1` undoes it and keeps `%APPDATA%\klink`.
 - `knit.exe` is a windowed program (no console) and starts `klink.exe` hidden when the control port does not answer; `klink` uses `scrcpy\scrcpy.exe` and `scrcpy\adb.exe` beside it when they are there.
 - Media on Windows (`winmedia.rs`): one player, "Windows", whose actions press VK_MEDIA_* keys through SendInput. Titles, cover art and volume need GlobalSystemMediaTransportControls and the audio endpoint API (WinRT/COM): left for later.
+
+## ADR-050: Languages and failure codes
+
+- The core reports failures as a stable code plus an English detail (`failure.rs`, `CODES`); the phone turns the code into a sentence in its language (`Failures.kt`). `TextsTest` keeps the two lists the same.
+- Phone text is in Android's own string resources. The language is chosen in Settings, and once on a new install before anything else; System default is first and a language without a translation shows English. The choice is Android's own per-app language on 13 and later (so the two always agree) and AppCompat's stored copy below, which is why the activities are AppCompat ones. Text made outside an activity goes through `localized()`.
+- Arabic, Hebrew and Urdu mirror the lists and settings. The control screens (touchpad, gamepad, TV remote, presentation, drawing, media) stay left to right (`Themed(controls = true)`), as their left and right stand for the computer's.
+- Translations are AI drafts until a native speaker has reviewed them. The desktop window and the panel are still in English.

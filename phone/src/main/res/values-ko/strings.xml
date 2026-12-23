@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Korean -->
+<resources>
+
+    <!-- Shared -->
+    <string name="back">뒤로</string>
+    <string name="more">더보기</string>
+    <string name="settings">설정</string>
+    <string name="close">닫기</string>
+    <string name="cancel">취소</string>
+    <string name="delete">삭제</string>
+    <string name="done">완료</string>
+    <string name="save">저장</string>
+    <string name="undo">실행 취소</string>
+    <string name="icon">아이콘</string>
+    <string name="colour">색상</string>
+    <string name="found_it">찾았어요</string>
+    <string name="previous">이전</string>
+    <string name="next">다음</string>
+    <string name="fast">빠르게</string>
+    <string name="normal">보통</string>
+    <string name="slow">느리게</string>
+    <string name="finger">손가락</string>
+    <string name="pen">펜</string>
+    <string name="half_second">0.5초</string>
+    <string name="one_second">1초</string>
+    <string name="two_seconds">2초</string>
+
+    <!-- Home and pairing -->
+    <string name="nearby_heading">주변 기기</string>
+    <string name="pair">페어링</string>
+    <string name="same_wifi">두 기기를 같은 Wi-Fi에 연결하세요</string>
+    <string name="unpair">페어링 해제</string>
+    <string name="plain">색 없음</string>
+    <string name="connected">연결됨</string>
+    <string name="not_reachable">연결할 수 없음</string>
+    <string name="searching">검색 중</string>
+    <string name="reject">거부</string>
+    <string name="accept">수락</string>
+    <string name="device_computer">컴퓨터</string>
+    <string name="device_laptop">노트북</string>
+    <string name="device_tablet">태블릿</string>
+    <string name="device_phone">휴대전화</string>
+    <string name="device_tv">TV</string>
+
+    <!-- Features -->
+    <string name="remote_input">원격 제어</string>
+    <string name="tv_remote">TV 리모컨</string>
+    <string name="presentation">프레젠테이션</string>
+    <string name="drawing_tablet">그림 태블릿</string>
+    <string name="gamepad">게임패드</string>
+    <string name="run_command">명령 실행</string>
+    <string name="media">미디어</string>
+    <string name="sound">소리</string>
+    <string name="mirror">화면 미러링</string>
+    <string name="share">공유</string>
+    <string name="files">파일</string>
+    <string name="clipboard">클립보드</string>
+    <string name="calls">통화</string>
+    <string name="contacts">연락처</string>
+    <string name="find_my_phone">내 휴대전화 찾기</string>
+    <string name="phone_status">휴대전화 상태</string>
+    <string name="plugins">플러그인</string>
+    <string name="show_as_grid">격자로 보기</string>
+    <string name="show_as_list">목록으로 보기</string>
+    <string name="feature_settings">%1$s 설정</string>
+
+    <!-- Device page -->
+    <string name="clipboard_empty">클립보드가 비어 있습니다</string>
+    <string name="stop_mirroring">미러링 중지</string>
+    <string name="over_wifi">Wi-Fi 사용</string>
+    <string name="camera">카메라</string>
+    <string name="sound_on_computer">컴퓨터에서</string>
+    <string name="sound_both">둘 다</string>
+    <string name="sound_on_phone">휴대전화에서</string>
+    <string name="off">꺼짐</string>
+    <string name="ring_computer">컴퓨터 벨 울리기</string>
+    <string name="nothing_playing">재생 중 아님</string>
+    <string name="needs_android_10">Android 10이 필요합니다</string>
+    <string name="all_devices">모든 기기</string>
+    <string name="send_files">파일 보내기</string>
+    <string name="all">모두</string>
+    <string name="review">확인</string>
+    <string name="computer_to_phone">컴퓨터 → 휴대전화</string>
+    <string name="phone_to_computer">휴대전화 → 컴퓨터</string>
+    <string name="both_in_sync">둘 다 동시에</string>
+    <string name="computer_delay">컴퓨터 지연  %1$dms</string>
+
+    <!-- Send -->
+    <string name="send">보내기</string>
+    <string name="selection">선택 항목</string>
+    <string name="file">파일</string>
+    <string name="folder">폴더</string>
+    <string name="clear_selection">선택 해제</string>
+    <string name="nearby">주변 기기</string>
+    <string name="look_again">다시 찾기</string>
+    <string name="pair_first">먼저 컴퓨터를 페어링하세요</string>
+    <string name="sending_to">%1$s(으)로 보내는 중</string>
+
+    <!-- Run command -->
+    <string name="add_command">명령 추가</string>
+    <string name="restore_commands">Lock, Unlock, Ping 복원</string>
+    <string name="move_command">%1$s 이동</string>
+
+    <!-- Touchpad, typing, presentation, TV -->
+    <string name="left_click">왼쪽 클릭</string>
+    <string name="middle_click">가운데 클릭</string>
+    <string name="right_click">오른쪽 클릭</string>
+    <string name="keyboard">키보드</string>
+    <string name="type_and_send">입력 후 보내기</string>
+    <string name="send_to_computer">컴퓨터로 보내기</string>
+    <string name="enter_after_sending">보낸 후 Enter 누르기</string>
+    <string name="pause">일시중지</string>
+    <string name="start">시작</string>
+    <string name="resume">계속</string>
+    <string name="reset">초기화</string>
+    <string name="next_slide">다음 슬라이드</string>
+    <string name="previous_slide">이전 슬라이드</string>
+    <string name="hold_to_point">길게 눌러 가리키기</string>
+    <string name="tilt_to_aim">휴대전화를 기울여 조준하세요</string>
+    <string name="full_screen_on_computer">컴퓨터에서 전체 화면</string>
+    <string name="end_slideshow">슬라이드쇼 종료</string>
+    <string name="up">위</string>
+    <string name="down">아래</string>
+    <string name="left">왼쪽</string>
+    <string name="right">오른쪽</string>
+    <string name="ok">확인</string>
+    <string name="home">홈</string>
+    <string name="speak">말하기</string>
+
+    <!-- Gamepad -->
+    <string name="controller_layout">컨트롤러 배치</string>
+    <string name="controller_layout_heading">컨트롤러 배치</string>
+    <string name="exit">종료</string>
+    <string name="swap_ab">A와 B 바꾸기(Nintendo)</string>
+    <string name="swap_xy">X와 Y 바꾸기</string>
+    <string name="dpad">방향 패드</string>
+    <string name="right_stick">오른쪽 스틱</string>
+    <string name="vibrate_on_press">누를 때 진동</string>
+    <string name="size">크기</string>
+
+    <!-- Drawing -->
+    <string name="drawing_saved">컴퓨터의 Pictures/Knit에 저장했습니다</string>
+    <string name="drawing_failed">그리기 실패: %1$s</string>
+    <string name="fades">사라짐</string>
+    <string name="stays">유지됨</string>
+    <string name="hidden">숨김</string>
+    <string name="shape_free">자유</string>
+    <string name="shape_line">선</string>
+    <string name="shape_box">사각형</string>
+    <string name="shape_circle">원</string>
+    <string name="shape_arrow">화살표</string>
+    <string name="background_screen">화면</string>
+    <string name="background_white">흰색</string>
+    <string name="background_black">검은색</string>
+    <string name="background_grid">격자</string>
+    <string name="background_snapshot">스냅샷</string>
+    <string name="eraser">지우개</string>
+    <string name="colour_and_size">색상 및 크기</string>
+    <string name="shapes">도형</string>
+    <string name="text">텍스트</string>
+    <string name="redo">다시 실행</string>
+    <string name="tap_for_text">텍스트를 넣을 위치를 탭하세요</string>
+    <string name="tap_for_colour">컴퓨터 화면에서 색상을 탭하세요</string>
+    <string name="hint_pen">펜으로 그리기 · 손가락으로 포인터 이동</string>
+    <string name="hint_finger">한 손가락으로 그리기 · 두 손가락으로 확대/축소</string>
+    <string name="size_heading">크기</string>
+    <string name="from_computer_screen">컴퓨터 화면에서 선택</string>
+    <string name="clear">지우기</string>
+    <string name="hide_screen">화면 숨기기</string>
+    <string name="show_screen">화면 표시</string>
+    <string name="full_screen">전체 화면</string>
+    <string name="background_heading">배경</string>
+    <string name="page_heading">페이지 %1$d / %2$d</string>
+    <string name="new_page">새 페이지</string>
+    <string name="delete_page">페이지 삭제</string>
+    <string name="draw_with_heading">그리기 도구</string>
+    <string name="ink_heading">이 휴대전화의 잉크</string>
+    <string name="fades_after_heading">사라지는 시간</string>
+    <string name="pen_fingers_heading">펜 모드에서 손가락</string>
+    <string name="move_pointer">포인터 이동</string>
+    <string name="ignored">무시</string>
+    <string name="place">배치</string>
+
+    <!-- Notifications -->
+    <string name="channel_running">실행 중</string>
+    <string name="channel_ping">Ping</string>
+    <string name="channel_received">받음</string>
+    <string name="channel_received_quiet">무음으로 받음</string>
+    <string name="text_copied">텍스트를 복사했습니다</string>
+    <string name="link_received">링크를 받았습니다</string>
+    <string name="file_received">%1$s 받음</string>
+    <string name="phone_sound_playing">컴퓨터에서 휴대전화 소리 재생 중</string>
+    <string name="your_computer">내 컴퓨터</string>
+    <string name="looking_for_phone">%1$s에서 이 휴대전화를 찾고 있습니다</string>
+
+    <!-- Look -->
+    <string name="theme_system">시스템</string>
+    <string name="theme_light">밝게</string>
+    <string name="theme_dark">어둡게</string>
+    <string name="theme_black">검정</string>
+    <string name="colour_pink">바비 핑크</string>
+    <string name="colour_moss">이끼색</string>
+    <string name="colour_rose">장미색</string>
+    <string name="colour_blue">파란색</string>
+    <string name="colour_lavender">라벤더</string>
+    <string name="icon_k_pink">K · 바비 핑크</string>
+    <string name="icon_k_moss">K · 이끼색</string>
+    <string name="icon_k_rose">K · 장미색</string>
+    <string name="icon_k_blue">K · 파란색</string>
+    <string name="icon_k_lavender">K · 라벤더</string>
+    <string name="icon_c_grey">열린 C · 회색</string>
+    <string name="icon_c_moss">열린 C · 이끼색</string>
+    <string name="icon_c_rose">열린 C · 장미색</string>
+    <string name="icon_c_blue">열린 C · 파란색</string>
+
+    <!-- Media -->
+    <string name="layout_cover">커버</string>
+    <string name="layout_lyrics">가사</string>
+    <string name="layout_sing">따라 부르기</string>
+    <string name="nothing_is_playing">재생 중인 항목이 없습니다</string>
+    <string name="looking_for_lyrics">가사를 찾는 중…</string>
+    <string name="no_lyrics">가사를 찾을 수 없습니다</string>
+    <string name="shuffle">셔플</string>
+    <string name="play">재생</string>
+    <string name="repeat_off">반복: 끄기</string>
+    <string name="repeat_track">반복: 한 곡</string>
+    <string name="repeat_playlist">반복: 재생목록</string>
+    <string name="position">재생 위치</string>
+    <string name="muted">음소거됨</string>
+    <string name="volume">볼륨</string>
+
+    <!-- Plugin settings -->
+    <string name="about_remote_input">휴대전화가 컴퓨터의 터치패드와 키보드가 됩니다.</string>
+    <string name="how_remote_input">한 손가락으로 포인터를 움직이고, 탭하면 클릭되며, 두 손가락으로 스크롤합니다. 키보드는 입력하는 대로 바로 전송하고, 입력 후 보내기는 전체 텍스트를 한 번에 보냅니다.</string>
+    <string name="about_presentation">슬라이드를 넘기고 화면을 가리킵니다.</string>
+    <string name="how_presentation">컴퓨터에서 슬라이드를 연 다음 여기에서 프레젠테이션을 엽니다. 다음을 탭하거나 볼륨 버튼을 사용하세요. 포인터 버튼을 길게 누른 채 휴대전화를 기울여 조준합니다.</string>
+    <string name="about_drawing">손가락이나 스타일러스로 컴퓨터 화면에 그립니다.</string>
+    <string name="how_drawing">도형, 텍스트, 색상은 도구 모음에 있습니다. 두 손가락으로 확대/축소합니다. ⋮에서 컴퓨터 화면을 여기에 표시하고, 배경을 바꾸고, 그림을 Pictures › Knit에 저장할 수 있습니다.</string>
+    <string name="about_clipboard">한 기기에서 복사하고 다른 기기에 붙여넣습니다.</string>
+    <string name="how_clipboard">컴퓨터에서 복사한 내용을 여기에 바로 붙여넣을 수 있습니다. Android에서는 앱이 열려 있을 때만 Knit이 이 휴대전화의 클립보드를 읽을 수 있습니다. 보내려면 컴퓨터 페이지에서 클립보드를 탭하세요.</string>
+    <string name="about_find">무음 상태에서도 컴퓨터에서 이 휴대전화의 벨을 울립니다.</string>
+    <string name="how_find">컴퓨터의 Knit 창에서 Ring을 클릭하세요. 멈추려면 찾았어요를 탭하세요. 기기 페이지의 컴퓨터 벨 울리기는 컴퓨터의 벨을 울립니다.</string>
+    <string name="touchpad_heading">터치패드</string>
+    <string name="speed">속도</string>
+    <string name="reverse_scrolling">스크롤 방향 반전</string>
+    <string name="scroll_speed">스크롤 속도</string>
+    <string name="mouse_buttons">마우스 버튼</string>
+    <string name="drag_and_drop">드래그 앤 드롭</string>
+    <string name="drag_detail">가만히 눌러 잡은 다음 움직이세요</string>
+    <string name="volume_changes_slides">볼륨 버튼으로 슬라이드 넘기기</string>
+    <string name="pointer_speed">포인터 속도</string>
+    <string name="draw_with">그리기 도구</string>
+    <string name="ink_on_phone">이 휴대전화의 잉크</string>
+    <string name="fades_after">사라지는 시간</string>
+    <string name="fingers_in_pen_mode">펜 모드에서 손가락</string>
+    <string name="volume_keys">볼륨 버튼</string>
+    <string name="volume_keys_detail">미디어가 열려 있는 동안 컴퓨터 볼륨을 조절합니다</string>
+    <string name="sound_on_file">파일을 받으면 소리 내기</string>
+    <string name="skip_sensitive">비밀번호와 코드 건너뛰기</string>
+    <string name="default_ringtone">기본값</string>
+    <string name="ringtone">벨소리</string>
+    <string name="flash_flashlight">손전등 깜박이기</string>
+
+    <!-- Settings -->
+    <string name="appearance_heading">모양</string>
+    <string name="theme">테마</string>
+    <string name="app_icon">앱 아이콘</string>
+    <string name="accent_colour">강조 색상</string>
+    <string name="any_colour">원하는 색상</string>
+    <string name="this_phone_heading">이 휴대전화</string>
+    <string name="language">언어</string>
+    <string name="system_default">시스템 기본값</string>
+    <string name="name">이름</string>
+    <string name="connections_heading">연결</string>
+    <string name="add_by_ip">IP로 기기 추가</string>
+    <string name="plugins_heading">플러그인</string>
+    <string name="plugins_on">%1$d개 켜짐</string>
+    <string name="help_heading">도움말</string>
+    <string name="export_logs">로그 내보내기</string>
+    <string name="about">정보</string>
+    <string name="use_icon">%1$s 아이콘을 사용할까요?</string>
+    <string name="icon_restart">아이콘을 바꾸기 위해 Knit이 닫힙니다. 새 아이콘으로 다시 여세요.</string>
+    <string name="close_now">지금 닫기</string>
+    <string name="hue">색조</string>
+    <string name="saturation">채도</string>
+    <string name="brightness">밝기</string>
+    <string name="hex_colour">16진수 색상</string>
+    <string name="use">사용</string>
+    <string name="shown_on_computer">컴퓨터에 표시됩니다</string>
+    <string name="deleted">%1$s 삭제됨</string>
+    <string name="ip_hint">IP 주소 또는 호스트 이름</string>
+    <string name="add">추가</string>
+    <string name="saved_heading">저장됨</string>
+    <string name="credits_heading">만든 사람들</string>
+    <string name="maintainer">관리자 및 개발자</string>
+    <string name="app_logo">앱 로고</string>
+    <string name="project_heading">프로젝트</string>
+    <string name="source_code">소스 코드</string>
+    <string name="report_bug">버그 신고</string>
+
+    <!-- What went wrong (Failures.kt) -->
+    <string name="pairing_failed">페어링하지 못했습니다. %1$s</string>
+    <string name="send_failed">%1$s 보내기 실패</string>
+    <string name="receive_failed">%1$s 받기 실패</string>
+    <string name="connect_failed">%1$s에 연결할 수 없습니다</string>
+    <string name="core_failed">Knit을 시작할 수 없습니다: %1$s</string>
+    <string name="failure_clocks_differ">두 기기의 시계가 일치하지 않습니다.</string>
+    <string name="failure_timed_out">제시간에 응답이 없습니다.</string>
+    <string name="failure_canceled_by_peer">상대 기기에서 취소했습니다.</string>
+    <string name="failure_canceled">취소되었습니다.</string>
+    <string name="failure_not_reachable">기기에 연결할 수 없습니다.</string>
+    <string name="failure_connection_lost">연결이 끊어졌습니다.</string>
+    <string name="failure_unreadable">파일을 읽을 수 없습니다.</string>
+    <string name="failure_incomplete">일부만 도착했습니다.</string>
+    <string name="failure_no_space">저장 공간이 부족합니다.</string>
+    <string name="failure_cannot_save">저장할 수 없습니다.</string>
+    <string name="failure_unknown">문제가 발생했습니다.</string>
+
+    <plurals name="file_count">
+        <item quantity="other">파일 %1$d개</item>
+    </plurals>
+    <plurals name="media_count">
+        <item quantity="other">사진 및 동영상 %1$d개</item>
+    </plurals>
+    <plurals name="need_permission">
+        <item quantity="other">기능 %1$d개에 권한이 더 필요합니다</item>
+    </plurals>
+    <plurals name="files_unreadable">
+        <item quantity="other">파일 %1$d개를 읽을 수 없어 보내지 않았습니다</item>
+    </plurals>
+</resources>

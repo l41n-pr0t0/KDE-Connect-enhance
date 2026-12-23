@@ -32,6 +32,7 @@
 
     <application
         android:label="Knit"
+        android:supportsRtl="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/Klink">
@@ -182,6 +183,13 @@
             android:name=".PhoneSoundService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
+        <!-- Before Android 13, AppCompat remembers the chosen language. -->
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data android:name="autoStoreLocales" android:value="true" />
+        </service>
         <!-- Export logs shares the log file from the cache. -->
         <provider
             android:name="androidx.core.content.FileProvider"

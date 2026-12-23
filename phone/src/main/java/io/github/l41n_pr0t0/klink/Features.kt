@@ -1,5 +1,6 @@
 package io.github.l41n_pr0t0.klink
 
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,22 +50,22 @@ import org.json.JSONArray
 object Features {
     /** Key (as the core names it), label, icon. SMS and notifications are not in this build. */
     val all = listOf(
-        Triple("remote-input", "Remote input", "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM5 14h14M12 14v7"),
-        Triple("tv", "TV remote", Icons.TV),
-        Triple("presentation", "Presentation", "M3 4h18M5 4v11h14V4M12 15v5M8 20h8"),
-        Triple("drawing", "Drawing tablet", "M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"),
-        Triple("gamepad", "Gamepad", "M6 8h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5 2l-2-2H9l-2 2a3 3 0 0 1-5-2v-1a4 4 0 0 1 4-4zM7 10v4M5 12h4"),
-        Triple("run-command", "Run command", "M4 5h16v14H4zM7 9l3 3-3 3M12 15h5"),
-        Triple("media", "Media", "M8 5v14l11-7z"),
-        Triple("sound", "Sound", Icons.SPEAKER),
-        Triple("mirror", "Mirror", Icons.MIRROR),
-        Triple("share", "Share", "M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"),
-        Triple("files", "Files", "M3 6h6l2 2h10v11H3z"),
-        Triple("clipboard", "Clipboard", "M9 3h6v3H9zM7 4H5v17h14V4h-2"),
-        Triple("calls", "Calls", "M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"),
-        Triple("contacts", "Contacts", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"),
-        Triple("find", "Find my phone", "M8 3h8v18H8zM11 18h2M4 9v6M20 9v6"),
-        Triple("battery", "Phone status", "M3 8h15v8H3zM21 11v2M6 11h6v2H6z"),
+        Triple("remote-input", R.string.remote_input, "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM5 14h14M12 14v7"),
+        Triple("tv", R.string.tv_remote, Icons.TV),
+        Triple("presentation", R.string.presentation, "M3 4h18M5 4v11h14V4M12 15v5M8 20h8"),
+        Triple("drawing", R.string.drawing_tablet, "M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"),
+        Triple("gamepad", R.string.gamepad, "M6 8h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5 2l-2-2H9l-2 2a3 3 0 0 1-5-2v-1a4 4 0 0 1 4-4zM7 10v4M5 12h4"),
+        Triple("run-command", R.string.run_command, "M4 5h16v14H4zM7 9l3 3-3 3M12 15h5"),
+        Triple("media", R.string.media, "M8 5v14l11-7z"),
+        Triple("sound", R.string.sound, Icons.SPEAKER),
+        Triple("mirror", R.string.mirror, Icons.MIRROR),
+        Triple("share", R.string.share, "M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"),
+        Triple("files", R.string.files, "M3 6h6l2 2h10v11H3z"),
+        Triple("clipboard", R.string.clipboard, "M9 3h6v3H9zM7 4H5v17h14V4h-2"),
+        Triple("calls", R.string.calls, "M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"),
+        Triple("contacts", R.string.contacts, "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"),
+        Triple("find", R.string.find_my_phone, "M8 3h8v18H8zM11 18h2M4 9v6M20 9v6"),
+        Triple("battery", R.string.phone_status, "M3 8h15v8H3zM21 11v2M6 11h6v2H6z"),
     )
 
     private val offState = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
@@ -107,16 +108,17 @@ fun FeaturesPage(d: Device, onBack: () -> Unit) {
     var list by remember { mutableStateOf(Opt.app("plugins_view", 0) == 1) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(Icons.BACK, "Back", onBack)
+            IconButton(Icons.BACK, stringResource(R.string.back), onBack)
             Spacer(Modifier.weight(1f))
-            IconButton(if (list) GRID else LIST, if (list) "Show as grid" else "Show as list", {
+            IconButton(if (list) GRID else LIST, if (list) stringResource(R.string.show_as_grid) else stringResource(R.string.show_as_list), {
                 list = !list; Opt.putApp("plugins_view", if (list) 1 else 0)
             })
         }
-        Text("Plugins", color = Fg, fontSize = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp,
+        Text(stringResource(R.string.plugins), color = Fg, fontSize = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = spacing((-0.8).sp),
             modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 20.dp))
         if (list) {
-            for ((key, label, icon) in shown) {
+            for ((key, name, icon) in shown) {
+                val label = stringResource(name)
                 val on = key !in off
                 HorizontalDivider(color = Line, thickness = 1.dp)
                 Row(
@@ -133,7 +135,8 @@ fun FeaturesPage(d: Device, onBack: () -> Unit) {
             HorizontalDivider(color = Line, thickness = 1.dp)
         } else Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (row in shown.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((key, label, icon) in row) {
+                for ((key, name, icon) in row) {
+                    val label = stringResource(name)
                     val on = key !in off
                     val shape = RoundedCornerShape(14.dp)
                     Box(Modifier.weight(1f)) {
@@ -148,7 +151,7 @@ fun FeaturesPage(d: Device, onBack: () -> Unit) {
                         }
                         if (key in FEATURE_PAGES) Box(
                             Modifier.align(Alignment.TopEnd).size(44.dp).clip(RoundedCornerShape(14.dp)).clickable { settings = key }
-                                .semantics { contentDescription = "$label settings" },
+                                .describe(stringResource(R.string.feature_settings, label)),
                             contentAlignment = Alignment.Center,
                         ) { Glyph(Icons.GEAR, if (on) Bg else Muted, 17.dp) }
                     }

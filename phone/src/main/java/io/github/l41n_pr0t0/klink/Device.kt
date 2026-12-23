@@ -1,5 +1,6 @@
 package io.github.l41n_pr0t0.klink
 
+import androidx.compose.ui.res.stringResource
 import android.provider.Settings
 import android.os.Environment
 import android.os.Build
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,6 +50,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -84,29 +87,29 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onSettings: ()
     fun has(key: String) = key !in off && key !in missing
 
     val small = buildList {
-        if (has("clipboard")) add(Small("Clipboard", Icons.CLIPBOARD) {
-            if (!Send.clipboard(context, d.id)) Toast.makeText(context, "Clipboard is empty", Toast.LENGTH_SHORT).show()
+        if (has("clipboard")) add(Small(stringResource(R.string.clipboard), Icons.CLIPBOARD) {
+            if (!Send.clipboard(context, d.id)) Toast.makeText(context, context.getString(R.string.clipboard_empty), Toast.LENGTH_SHORT).show()
         })
         if (!has("mirror")) Unit
-        else if (usb.mirroring) add(Small("Stop mirroring", Icons.STOP) { MediaScreen.usbAction(d.id, "stop") })
+        else if (usb.mirroring) add(Small(stringResource(R.string.stop_mirroring), Icons.STOP) { MediaScreen.usbAction(d.id, "stop") })
         else {
-            if (usb.usb) add(Small("Mirror", Icons.MIRROR) { MediaScreen.usbAction(d.id, "mirror") })
-            if (usb.wifi) add(Small("Mirror", Icons.MIRROR, "Over Wi-Fi") { MediaScreen.usbAction(d.id, "wifi") })
-            if (usb.usb) add(Small("Camera", Icons.CAMERA) { MediaScreen.usbAction(d.id, "camera") })
+            if (usb.usb) add(Small(stringResource(R.string.mirror), Icons.MIRROR) { MediaScreen.usbAction(d.id, "mirror") })
+            if (usb.wifi) add(Small(stringResource(R.string.mirror), Icons.MIRROR, stringResource(R.string.over_wifi)) { MediaScreen.usbAction(d.id, "wifi") })
+            if (usb.usb) add(Small(stringResource(R.string.camera), Icons.CAMERA) { MediaScreen.usbAction(d.id, "camera") })
         }
-        if (has("sound")) add(Small("Sound", Icons.PHONE_SOUND, when {
-            sending == d.id -> "On computer"
-            here && both -> "Both"
-            here -> "On phone"
-            else -> "Off"
+        if (has("sound")) add(Small(stringResource(R.string.sound), Icons.PHONE_SOUND, when {
+            sending == d.id -> stringResource(R.string.sound_on_computer)
+            here && both -> stringResource(R.string.sound_both)
+            here -> stringResource(R.string.sound_on_phone)
+            else -> stringResource(R.string.off)
         }) { soundMenu = true })
-        if (has("find")) add(Small("Ring computer", Icons.BELL) { Link.send("find ${d.id}") })
+        if (has("find")) add(Small(stringResource(R.string.ring_computer), Icons.BELL) { Link.send("find ${d.id}") })
         val playing = players.values.firstOrNull { it.device == d.id && it.playing }
-        if (has("media")) add(Small("Media", Icons.MUSIC, playing?.title?.ifBlank { null } ?: "Nothing playing") {
+        if (has("media")) add(Small(stringResource(R.string.media), Icons.MUSIC, playing?.title?.ifBlank { null } ?: stringResource(R.string.nothing_playing)) {
             context.startActivity(Intent(context, MediaScreenActivity::class.java).putExtra("device", d.id))
         })
-        if (has("gamepad")) add(Small("Gamepad", Icons.GAMEPAD) { open("gamepad") })
-        if (has("tv") && has("remote-input")) add(Small("TV remote", Icons.TV) { open("tv") })
+        if (has("gamepad")) add(Small(stringResource(R.string.gamepad), Icons.GAMEPAD) { open("gamepad") })
+        if (has("tv") && has("remote-input")) add(Small(stringResource(R.string.tv_remote), Icons.TV) { open("tv") })
     }
 
     // This phone's sound needs Android's consent each time; asked from here, which outlives the menu.
@@ -117,16 +120,16 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onSettings: ()
     fun askCapture() = capture.launch(context.getSystemService(android.media.projection.MediaProjectionManager::class.java).createScreenCaptureIntent())
     val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) askCapture() }
     if (soundMenu) SoundMenu(d.id, here, both, sending == d.id, onPhoneSound = {
-        if (android.os.Build.VERSION.SDK_INT < 29) Toast.makeText(context, "Needs Android 10", Toast.LENGTH_SHORT).show()
+        if (android.os.Build.VERSION.SDK_INT < 29) Toast.makeText(context, context.getString(R.string.needs_android_10), Toast.LENGTH_SHORT).show()
         else if (context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) askCapture()
         else mic.launch(android.Manifest.permission.RECORD_AUDIO)
     }) { soundMenu = false }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            IconButton(Icons.BACK, "All devices", onBack)
+            IconButton(Icons.BACK, stringResource(R.string.all_devices), onBack)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(Icons.GEAR, "Settings", onSettings)
+                IconButton(Icons.GEAR, stringResource(R.string.settings), onSettings)
                 DeviceMenu(d, onUnpair = onBack)
             }
         }
@@ -142,7 +145,7 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onSettings: ()
             }
         }
         if (has("share")) {
-            Primary("Send files", Modifier.fillMaxWidth(), icon = Icons.UP_ARROW, height = 72.dp, onClick = onSend)
+            Primary(stringResource(R.string.send_files), Modifier.fillMaxWidth(), icon = Icons.UP_ARROW, height = 72.dp, onClick = onSend)
             Spacer(Modifier.height(10.dp))
         }
         BoxWithConstraints {
@@ -150,9 +153,9 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onSettings: ()
             val on = d.reachable
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val big = listOfNotNull(
-                    Triple("Remote input", Icons.INPUT, "touchpad").takeIf { has("remote-input") },
-                    Triple("Drawing tablet", Icons.PEN, "draw").takeIf { has("drawing") },
-                    Triple("Presentation", Icons.SLIDES, "present").takeIf { has("presentation") },
+                    Triple(stringResource(R.string.remote_input), Icons.INPUT, "touchpad").takeIf { has("remote-input") },
+                    Triple(stringResource(R.string.drawing_tablet), Icons.PEN, "draw").takeIf { has("drawing") },
+                    Triple(stringResource(R.string.presentation), Icons.SLIDES, "present").takeIf { has("presentation") },
                 )
                 if (wide || big.size < 3) {
                     if (big.isNotEmpty()) Row(Modifier.height(if (wide) 140.dp else 104.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -160,10 +163,10 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onSettings: ()
                     }
                 } else {
                     Row(Modifier.height(218.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Big("Remote input", Icons.INPUT, on, Modifier.weight(1f).fillMaxHeight()) { open("touchpad") }
+                        Big(stringResource(R.string.remote_input), Icons.INPUT, on, Modifier.weight(1f).fillMaxHeight()) { open("touchpad") }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Big("Drawing tablet", Icons.PEN, on, Modifier.fillMaxWidth().weight(1f)) { open("draw") }
-                            Big("Presentation", Icons.SLIDES, on, Modifier.fillMaxWidth().weight(1f)) { open("present") }
+                            Big(stringResource(R.string.drawing_tablet), Icons.PEN, on, Modifier.fillMaxWidth().weight(1f)) { open("draw") }
+                            Big(stringResource(R.string.presentation), Icons.SLIDES, on, Modifier.fillMaxWidth().weight(1f)) { open("present") }
                         }
                     }
                 }
@@ -203,7 +206,8 @@ private fun SmallTile(t: Small, enabled: Boolean, modifier: Modifier) {
         Glyph(t.icon)
         Spacer(Modifier.size(12.dp))
         Column {
-            Text(t.label, color = Fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(t.label, color = Fg, fontWeight = FontWeight.SemiBold, maxLines = if (t.sub == null) lines(t.label) else 1, overflow = TextOverflow.Ellipsis,
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp))
             t.sub?.let { Text(it, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
@@ -219,8 +223,8 @@ private fun RunCard(d: Device, list: List<RunCommand>, onAll: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Run command", color = Fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            Text("All", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            Text(stringResource(R.string.run_command), color = Fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.all), color = Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = d.reachable, onClick = onAll).padding(6.dp))
         }
         if (list.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -268,9 +272,9 @@ private fun Permissions() {
         }.padding(horizontal = 8.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(if (features == 1) "1 more feature needs a permission" else "$features more features need a permission",
+        Text(pluralStringResource(R.plurals.need_permission, features, features),
             color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        Text("Review", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.review), color = Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -289,46 +293,55 @@ fun SendScreen(devices: List<Device>, onBack: () -> Unit) {
     var picked by remember { mutableStateOf<Picked?>(null) }
     // Files sent of the batch, per computer: the core says "sent file" for each.
     var progress by remember { mutableStateOf<Map<String, Pair<Int, Int>>>(emptyMap()) }
+    /** [n] of the files for [id] will not go: the bar counts the others. */
+    fun fewer(id: String, n: Int) {
+        val (done, all) = progress[id] ?: return
+        progress = if (all > n) progress + (id to (done to all - n)) else progress - id
+    }
     LaunchedEffect(Unit) {
         Link.events.collect { line ->
+            (parseEvent(line) as? Event.FileFailed)?.let { if (it.sending) fewer(it.id, 1) }
             val w = line.split(' ')
             if (w.size >= 3 && w[0] == "sent" && w[1] == "file") {
                 progress[w[2]]?.let { (done, all) -> progress = progress + (w[2] to ((done + 1).coerceAtMost(all) to all)) }
             }
         }
     }
-    fun names(n: Int, what: String) = if (n == 1) "1 $what" else "$n ${what}s"
+    fun count(plural: Int, n: Int) = context.resources.getQuantityString(plural, n, n)
     val files = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
-        if (uris.isNotEmpty()) picked = Picked.Files(uris, names(uris.size, "file"))
+        if (uris.isNotEmpty()) picked = Picked.Files(uris, count(R.plurals.file_count, uris.size))
     }
     val media = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
-        if (uris.isNotEmpty()) picked = Picked.Files(uris, names(uris.size, "photo or video").replace("photo or videos", "photos and videos"))
+        if (uris.isNotEmpty()) picked = Picked.Files(uris, count(R.plurals.media_count, uris.size))
     }
     val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
-        if (tree != null) picked = Picked.Folder(tree, Uri.decode(tree.lastPathSegment ?: "").substringAfterLast(':').substringAfterLast('/').ifEmpty { "Folder" })
+        if (tree != null) picked = Picked.Folder(tree, Uri.decode(tree.lastPathSegment ?: "").substringAfterLast(':').substringAfterLast('/').ifEmpty { context.getString(R.string.folder) })
     }
 
     fun send(d: Device) {
         when (val p = picked ?: return) {
             is Picked.Files -> {
                 progress = progress + (d.id to (0 to p.uris.size))
-                Thread { Send.files(context, d.id, p.uris) }.start()
+                Thread {
+                    val unread = Send.files(context, d.id, p.uris)
+                    (context as android.app.Activity).runOnUiThread { fewer(d.id, unread) }
+                }.start()
             }
             is Picked.Folder -> Thread { Send.folder(context, d.id, p.tree) }.start()
-            Picked.Clipboard -> if (!Send.clipboard(context)) Toast.makeText(context, "Clipboard is empty", Toast.LENGTH_SHORT).show()
+            Picked.Clipboard -> if (!Send.clipboard(context)) Toast.makeText(context, context.getString(R.string.clipboard_empty), Toast.LENGTH_SHORT).show()
         }
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Box(Modifier.padding(start = 0.dp)) { TopBar("Send", onBack) }
-        Text("Selection", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+        Box(Modifier.padding(start = 0.dp)) { TopBar(stringResource(R.string.send), onBack) }
+        Text(stringResource(R.string.selection), color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
         Row(Modifier.padding(top = 10.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pick("File", Icons.FILE, Modifier.weight(1f)) { files.launch("*/*") }
-            Pick("Folder", Icons.FOLDER, Modifier.weight(1f)) { folder.launch(null) }
-            Pick("Media", Icons.MEDIA, Modifier.weight(1f)) {
+            Pick(stringResource(R.string.file), Icons.FILE, Modifier.weight(1f)) { files.launch("*/*") }
+            Pick(stringResource(R.string.folder), Icons.FOLDER, Modifier.weight(1f)) { folder.launch(null) }
+            Pick(stringResource(R.string.media), Icons.MEDIA, Modifier.weight(1f)) {
                 media.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
             }
-            Pick("Clipboard", Icons.CLIPBOARD, Modifier.weight(1f)) { picked = Picked.Clipboard }
+            Pick(stringResource(R.string.clipboard), Icons.CLIPBOARD, Modifier.weight(1f)) { picked = Picked.Clipboard }
         }
         picked?.let { p ->
             Row(
@@ -338,14 +351,14 @@ fun SendScreen(devices: List<Device>, onBack: () -> Unit) {
             ) {
                 Glyph(when (p) { is Picked.Files -> Icons.FILE; is Picked.Folder -> Icons.FOLDER; Picked.Clipboard -> Icons.CLIPBOARD }, Muted, 20.dp)
                 Spacer(Modifier.size(12.dp))
-                Text(when (p) { is Picked.Files -> p.label; is Picked.Folder -> p.label; Picked.Clipboard -> "Clipboard" },
+                Text(when (p) { is Picked.Files -> p.label; is Picked.Folder -> p.label; Picked.Clipboard -> stringResource(R.string.clipboard) },
                     color = Fg, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                IconButton(Icons.CLOSE, "Clear selection", { picked = null })
+                IconButton(Icons.CLOSE, stringResource(R.string.clear_selection), { picked = null })
             }
         }
         Row(Modifier.padding(top = 24.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Nearby", color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            IconButton(Icons.REFRESH, "Look again", { Link.send("refresh") }, Muted)
+            Text(stringResource(R.string.nearby), color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            IconButton(Icons.REFRESH, stringResource(R.string.look_again), { Link.send("refresh") }, Muted)
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             for (d in devices.filter { it.paired && it.reachable }) {
@@ -383,7 +396,9 @@ private fun Pick(label: String, icon: String, modifier: Modifier, onClick: () ->
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
     ) {
         Glyph(icon)
-        Text(label, color = Fg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        // Some languages need more room than the tile has.
+        Text(label, color = Fg, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp),
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp))
     }
 }
 
@@ -417,18 +432,18 @@ private fun SoundMenu(id: String, here: Boolean, both: Boolean, sending: Boolean
     AlertDialog(
         onDismissRequest = onDone,
         containerColor = Raised,
-        title = { Text("Sound", color = Fg) },
+        title = { Text(stringResource(R.string.sound), color = Fg) },
         text = {
             Column {
-                listOf("Off", "Computer → phone", "Phone → computer", "Both, in sync").forEachIndexed { i, label ->
+                listOf(R.string.off, R.string.computer_to_phone, R.string.phone_to_computer, R.string.both_in_sync).forEachIndexed { i, label ->
                     Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(12.dp)).clickable { pick(i) }.padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        Text(label, color = Fg, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                        Text(stringResource(label), color = Fg, fontSize = 16.sp, modifier = Modifier.weight(1f))
                         if (i == current) Glyph(Icons.CHECK, Accent, 20.dp)
                     }
                 }
                 if (current == 3) {
-                    Text("Computer delay  $delay ms", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp, top = 8.dp))
+                    Text(stringResource(R.string.computer_delay, delay), color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp, top = 8.dp))
                     androidx.compose.material3.Slider(
                         value = delay.toFloat(), onValueChange = { delay = (it / 10).toInt() * 10 }, valueRange = 0f..800f,
                         onValueChangeFinished = { Opt.put(id, "sound_delay", delay); MediaScreen.soundHere(id, true, delay) },
@@ -437,6 +452,6 @@ private fun SoundMenu(id: String, here: Boolean, both: Boolean, sending: Boolean
                 }
             }
         },
-        confirmButton = { TextButton(onDone) { Text("Done", color = Accent) } },
+        confirmButton = { TextButton(onDone) { Text(stringResource(R.string.done), color = Accent) } },
     )
 }

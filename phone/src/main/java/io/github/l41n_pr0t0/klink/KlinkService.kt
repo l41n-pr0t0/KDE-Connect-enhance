@@ -30,8 +30,8 @@ class KlinkService : Service() {
         super.onCreate()
         Opt.load(this)
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL_RUNNING, "Running", NotificationManager.IMPORTANCE_MIN))
-        nm.createNotificationChannel(NotificationChannel(CHANNEL_PING, "Ping", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_RUNNING, localized().getString(R.string.channel_running), NotificationManager.IMPORTANCE_MIN))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_PING, localized().getString(R.string.channel_ping), NotificationManager.IMPORTANCE_HIGH))
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val running = Notification.Builder(this, CHANNEL_RUNNING)
             .setSmallIcon(R.drawable.ic_notification)
@@ -80,7 +80,7 @@ class KlinkService : Service() {
                         e.id.hashCode(),
                         Notification.Builder(this@KlinkService, CHANNEL_PING)
                             .setSmallIcon(R.drawable.ic_notification)
-                            .setContentTitle(e.message.ifEmpty { "Ping" })
+                            .setContentTitle(e.message.ifEmpty { localized().getString(R.string.channel_ping) })
                             .setContentIntent(open)
                             .setAutoCancel(true)
                             .build(),

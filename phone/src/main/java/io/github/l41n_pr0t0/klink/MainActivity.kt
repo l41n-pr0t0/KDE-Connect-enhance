@@ -1,11 +1,13 @@
 package io.github.l41n_pr0t0.klink
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import androidx.activity.ComponentActivity
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -72,14 +74,20 @@ import kotlin.math.pow
 /** Pairing on screen: [incoming] waits for Accept or Reject here; otherwise the other side accepts. */
 private data class Pairing(val id: String, val key: String, val name: String, val incoming: Boolean)
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Look.load(this)
         DeviceLook.load(this)
         startForegroundService(Intent(this, KlinkService::class.java))
         val intro = savedInstanceState == null
-        setContent { Themed { App(); if (intro) Intro() } }
+        setContent {
+            var ask by remember { mutableStateOf(Languages.unasked(this)) }
+            Themed {
+                if (ask) FirstLanguage { Languages.asked(this@MainActivity); ask = false } else App()
+                if (intro) Intro()
+            }
+        }
     }
 }
 
@@ -89,6 +97,8 @@ private fun App() {
     var pairing by remember { mutableStateOf<Pairing?>(null) }
     // "device:<id>", "send:<id>", "settings[/page]" or null for home.
     var screen by rememberSaveable { mutableStateOf<String?>(null) }
+    var coreError by remember { mutableStateOf("") }
+    val context = LocalContext.current
 
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
     LaunchedEffect(Unit) {
@@ -108,9 +118,14 @@ private fun App() {
                 Event.End -> { devices = listing.toList(); listing.clear() }
                 is Event.PairRequest -> pairing = Pairing(e.id, e.key, e.name, incoming = true)
                 is Event.PairRequested -> pairing = Pairing(e.id, e.key, devices.find { it.id == e.id }?.name ?: "", incoming = false)
+                is Event.PairFailed -> {
+                    pairing = null
+                    // Cancelled here: nothing to tell.
+                    if (e.code != "canceled") Toast.makeText(context, context.getString(R.string.pairing_failed, failureText(context, e.code)), Toast.LENGTH_LONG).show()
+                }
                 is Event.Other -> {
                     val word = line.substringBefore(' ')
-                    if (word in setOf("paired", "unpaired", "pair-failed", "pair-rejected")) pairing = null
+                    if (word in setOf("paired", "unpaired")) pairing = null
                     if (word in setOf("link-up", "paired", "unpaired", "connected", "disconnected")) Link.send("devices")
                 }
                 else -> {}
@@ -118,7 +133,7 @@ private fun App() {
         }
     }
     LaunchedEffect(Unit) {
-        while (true) { Link.send("devices"); delay(3000) }
+        while (true) { Link.send("devices"); delay(3000); coreError = Core.lastError() }
     }
 
     val p = pairing
@@ -140,7 +155,7 @@ private fun App() {
         s?.startsWith("device:") == true -> devices.find { it.id == s.substringAfter(':') && it.paired }
             ?.let { DevicePage(it, onBack = home, onSend = { screen = "send:${it.id}" }, onSettings = { screen = "settings@${it.id}" }) }
             ?: run { if (devices.isNotEmpty()) home() }
-        else -> HomeScreen(devices, onOpen = { screen = "device:${it.id}" }, onSettings = { screen = "settings" })
+        else -> HomeScreen(devices, coreError, onOpen = { screen = "device:${it.id}" }, onSettings = { screen = "settings" })
     }
 }
 
@@ -148,21 +163,21 @@ private fun App() {
 
 @Composable
 internal fun Label(text: String) =
-    Text(text, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 1.5.sp,
+    Text(text, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = spacing(1.5.sp),
         modifier = Modifier.padding(start = 20.dp, top = 24.dp, bottom = 10.dp))
 
 @Composable
-private fun HomeScreen(devices: List<Device>, onOpen: (Device) -> Unit, onSettings: () -> Unit) {
+private fun HomeScreen(devices: List<Device>, coreError: String, onOpen: (Device) -> Unit, onSettings: () -> Unit) {
     val paired = devices.filter { it.paired }
     val nearby = devices.filter { !it.paired && it.reachable }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Knit", color = Fg, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
-            IconButton(Icons.GEAR, "Settings", onSettings)
+            IconButton(Icons.GEAR, stringResource(R.string.settings), onSettings)
         }
         LazyColumn(Modifier.weight(1f)) {
             items(paired, key = { it.id }) { DeviceCard(it, onOpen) }
-            if (nearby.isNotEmpty() || paired.isEmpty()) item { Label("NEARBY") }
+            if (nearby.isNotEmpty() || paired.isEmpty()) item { Label(stringResource(R.string.nearby_heading)) }
             items(nearby, key = { "n" + it.id }) { d ->
                 Row(
                     Modifier.fillMaxWidth().clickable { Link.send("pair ${d.id}") }.padding(horizontal = 20.dp, vertical = 16.dp),
@@ -171,14 +186,14 @@ private fun HomeScreen(devices: List<Device>, onOpen: (Device) -> Unit, onSettin
                     Glyph(Icons.COMPUTER, Muted)
                     Spacer(Modifier.size(16.dp))
                     Text(d.name, color = Fg, fontSize = 17.sp, modifier = Modifier.weight(1f))
-                    Text("Pair", color = Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.pair), color = Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
                 HorizontalDivider(color = Line, thickness = 1.dp, modifier = Modifier.padding(start = 20.dp))
             }
             if (nearby.isEmpty() && paired.isEmpty()) item { Searching() }
         }
         if (paired.none { it.reachable }) {
-            Text("Keep both on the same Wi-Fi", color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center,
+            Text(if (coreError.isEmpty()) stringResource(R.string.same_wifi) else stringResource(R.string.core_failed, coreError), color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(20.dp))
         }
     }
@@ -212,24 +227,24 @@ internal fun DeviceMenu(d: Device, onUnpair: () -> Unit = {}) {
     var menu by remember { mutableStateOf(false) }
     var pick by remember { mutableStateOf<String?>(null) }
     Box {
-        IconButton(Icons.MORE, "More", { menu = true })
+        IconButton(Icons.MORE, stringResource(R.string.more), { menu = true })
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Raised) {
-            DropdownMenuItem(text = { Text("Icon", color = Fg) }, onClick = { menu = false; pick = "icon" })
-            DropdownMenuItem(text = { Text("Colour", color = Fg) }, onClick = { menu = false; pick = "colour" })
-            DropdownMenuItem(text = { Text("Unpair", color = Fg) }, onClick = { menu = false; Link.send("unpair ${d.id}"); onUnpair() })
+            DropdownMenuItem(text = { Text(stringResource(R.string.icon), color = Fg) }, onClick = { menu = false; pick = "icon" })
+            DropdownMenuItem(text = { Text(stringResource(R.string.colour), color = Fg) }, onClick = { menu = false; pick = "colour" })
+            DropdownMenuItem(text = { Text(stringResource(R.string.unpair), color = Fg) }, onClick = { menu = false; Link.send("unpair ${d.id}"); onUnpair() })
         }
     }
     if (pick != null) AlertDialog(
         onDismissRequest = { pick = null },
         containerColor = Raised,
-        title = { Text(if (pick == "icon") "Icon" else "Colour", color = Fg) },
+        title = { Text(if (pick == "icon") stringResource(R.string.icon) else stringResource(R.string.colour), color = Fg) },
         text = {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (pick == "icon") for ((name, path) in DeviceLook.icons) {
+                if (pick == "icon") for ((name, path, label) in DeviceLook.icons) {
                     val on = DeviceLook.icon(d.id) == path
                     Box(
                         Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(if (on) Accent else Surface)
-                            .semantics { contentDescription = name; selected = on }
+                            .describe(stringResource(label)).semantics { selected = on }
                             .clickable { DeviceLook.set(context, d.id, icon = name); pick = null },
                         contentAlignment = Alignment.Center,
                     ) { Glyph(path, if (on) Bg else Fg) }
@@ -238,13 +253,13 @@ internal fun DeviceMenu(d: Device, onUnpair: () -> Unit = {}) {
                     Box(
                         Modifier.size(40.dp).border(2.dp, if (on) Fg else Color.Transparent, CircleShape).padding(4.dp).clip(CircleShape)
                             .background(if (name.isEmpty()) Fg else Look.accentColor(name))
-                            .semantics { contentDescription = name.ifEmpty { "Plain" }; selected = on }
+                            .describe(if (name.isEmpty()) stringResource(R.string.plain) else Look.presetLabel(name)).semantics { selected = on }
                             .clickable { DeviceLook.set(context, d.id, color = name); pick = null },
                     )
                 }
             }
         },
-        confirmButton = { TextButton({ pick = null }) { Text("Close", color = Fg) } },
+        confirmButton = { TextButton({ pick = null }) { Text(stringResource(R.string.close), color = Fg) } },
     )
 }
 
@@ -252,7 +267,7 @@ internal fun DeviceMenu(d: Device, onUnpair: () -> Unit = {}) {
 @Composable
 internal fun Status(d: Device) {
     Text(
-        if (d.reachable) listOfNotNull("Connected", d.battery?.let { "$it%" }).joinToString(" · ") else "Not reachable",
+        if (d.reachable) listOfNotNull(stringResource(R.string.connected), d.battery?.let { "$it%" }).joinToString(" · ") else stringResource(R.string.not_reachable),
         color = Muted, fontSize = 14.sp,
     )
 }
@@ -265,7 +280,7 @@ private fun Searching() {
     Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).alpha(pulse).clip(CircleShape).background(Accent))
         Spacer(Modifier.size(12.dp))
-        Text("Searching", color = Muted, fontSize = 15.sp)
+        Text(stringResource(R.string.searching), color = Muted, fontSize = 15.sp)
     }
 }
 
@@ -284,8 +299,8 @@ private fun PairScreen(p: Pairing, onAccept: () -> Unit, onReject: () -> Unit) {
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(56.dp), verticalAlignment = Alignment.CenterVertically) {
-            Round(Icons.CLOSE, if (p.incoming) "Reject" else "Cancel", Surface, Fg, onReject)
-            if (p.incoming) Round(Icons.CHECK, "Accept", Accent, Color.Black, onAccept) else Waiting()
+            Round(Icons.CLOSE, if (p.incoming) stringResource(R.string.reject) else stringResource(R.string.cancel), Surface, Fg, onReject)
+            if (p.incoming) Round(Icons.CHECK, stringResource(R.string.accept), Accent, Color.Black, onAccept) else Waiting()
         }
         Spacer(Modifier.height(32.dp))
     }
