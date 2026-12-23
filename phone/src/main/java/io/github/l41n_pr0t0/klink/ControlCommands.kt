@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,6 +63,7 @@ fun CommandsScreen(id: String, activity: ComponentActivity) {
     val prefs = remember { activity.getSharedPreferences("run-locked", Activity.MODE_PRIVATE) }
     var locked by remember { mutableStateOf(lockedSet(activity, id)) }
     var pending by remember { mutableStateOf<String?>(null) }
+    var menu by remember { mutableStateOf<String?>(null) }
     val confirm = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == Activity.RESULT_OK) pending?.let { Link.send("run $id $it") }
         pending = null
@@ -80,10 +83,7 @@ fun CommandsScreen(id: String, activity: ComponentActivity) {
             items(list, key = { it.key }) { c ->
                 Row(
                     Modifier.fillMaxWidth().height(68.dp)
-                        .combinedClickable(onClick = { run(c) }, onLongClick = {
-                            locked = if (c.key in locked) locked - c.key else locked + c.key
-                            prefs.edit().putStringSet(id, locked).apply()
-                        })
+                        .combinedClickable(onClick = { run(c) }, onLongClick = { menu = c.key })
                         .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -92,6 +92,17 @@ fun CommandsScreen(id: String, activity: ComponentActivity) {
                     }
                     Spacer(Modifier.size(14.dp))
                     Text(c.name, color = Fg, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                    // Long press: lock it behind the phone's lock, or delete it on the computer.
+                    Box {
+                        DropdownMenu(expanded = menu == c.key, onDismissRequest = { menu = null }, containerColor = Raised) {
+                            if (!c.biometric) DropdownMenuItem(text = { Text(if (c.key in locked) "Unlock" else "Lock", color = Fg) }, onClick = {
+                                locked = if (c.key in locked) locked - c.key else locked + c.key
+                                prefs.edit().putStringSet(id, locked).apply()
+                                menu = null
+                            })
+                            DropdownMenuItem(text = { Text("Delete", color = Fg) }, onClick = { Link.send("run-remove $id ${c.key}"); menu = null })
+                        }
+                    }
                 }
                 HorizontalDivider(color = Line, thickness = 1.dp)
             }

@@ -200,17 +200,13 @@ private fun DeviceCard(d: Device, onOpen: (Device) -> Unit) {
     }
 }
 
-/** The dot and "Connected · 82%", or "Not reachable". */
+/** "Connected · 82%", or "Not reachable". */
 @Composable
 internal fun Status(d: Device) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(if (d.reachable) Accent else Line))
-        Spacer(Modifier.size(8.dp))
-        Text(
-            if (d.reachable) listOfNotNull("Connected", d.battery?.let { "$it%" }).joinToString(" · ") else "Not reachable",
-            color = Muted, fontSize = 14.sp,
-        )
-    }
+    Text(
+        if (d.reachable) listOfNotNull("Connected", d.battery?.let { "$it%" }).joinToString(" · ") else "Not reachable",
+        color = Muted, fontSize = 14.sp,
+    )
 }
 
 @Composable

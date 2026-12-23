@@ -172,6 +172,15 @@ impl Plugin for RunCommand {
             }
             "run-setup" => request("setup"),
             "run-stop" => request("stop"),
+            // KLINK's own: the computer deletes the command (`removeCommand`).
+            "run-remove" => {
+                if arg.is_empty() {
+                    return Some(Err("usage: run-remove <device> <command key or name>".into()));
+                }
+                let mut np = NetworkPacket::new(PACKET_TYPE_RUNCOMMAND_REQUEST);
+                np.set_string("removeCommand", &self.key_for(device, arg));
+                np
+            }
             _ => return None,
         };
         if device.is_empty() {
@@ -185,6 +194,7 @@ impl Plugin for RunCommand {
             "run <device> <command key or name>",
             "run-setup <device>   (opens its command settings)",
             "run-stop <device>   (stops its running commands)",
+            "run-remove <device> <command key or name>   (deletes it on that computer)",
         ]
     }
 }
@@ -750,6 +760,9 @@ mod tests {
         assert_eq!(out.send[0].get_string("key", ""), "other");
         let (_, out) = p.command("run-stop", "dev").unwrap().unwrap();
         assert!(out.send[0].get_boolean("stop", false));
+        let (_, out) = p.command("run-remove", "de Lock Screen").unwrap().unwrap();
+        assert_eq!(out.send[0].get_string("removeCommand", ""), "k1");
+        assert!(p.command("run-remove", "dev").unwrap().is_err());
         assert!(p.command("run", "dev").unwrap().is_err());
         assert!(p.command("ping", "dev").is_none());
 
