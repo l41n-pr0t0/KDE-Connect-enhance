@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Your phone and your computer, as one.</b><br>
-  Files, clipboard, calls, media, remote control, screen mirroring and a gamepad,<br>
+  Files, clipboard, calls, media, remote control, screen mirroring and a gamepad,
   over Wi-Fi, USB or Bluetooth. Desktop app written in Rust, for Linux, with Windows on the way.
 </p>
 
@@ -27,44 +27,40 @@ Knit is heavily inspired by [KDE Connect](https://kdeconnect.kde.org/) and speak
 </p>
 
 <p align="center">
-<img src="docs/screenshots/device.jpg" width="200" alt="Device page: Send files, Remote input, Drawing tablet, Presentation, Run command, Wi-Fi mirror">
-<img src="docs/screenshots/send.jpg" width="200" alt="Send: File, Folder, Media, Clipboard, a picked folder and the computer to send to">
-<img src="docs/screenshots/remote-input.jpg" width="200" alt="Remote input: touchpad, mouse buttons, Keyboard and Type and send">
-<img src="docs/screenshots/settings.jpg" width="200" alt="Settings: theme, app icon, accent colour, name">
+<img src="docs/screenshots/device.jpg" width="160" alt="Device page: Send files, Remote input, Drawing tablet, Presentation, Run command, Clipboard, Mirror, Camera">
+<img src="docs/screenshots/send.jpg" width="160" alt="Send: File, Folder, Media, Clipboard and the computer to send to">
+<img src="docs/screenshots/remote-input.jpg" width="160" alt="Remote input: touchpad, mouse buttons, Keyboard and Type and send">
+<img src="docs/screenshots/drawing.jpg" width="160" alt="Drawing board: a portrait drawn in white and green, with the toolbar below">
 </p>
 <p align="center">
-<img src="docs/screenshots/presentation.jpg" width="200" alt="Presentation remote: timer, big Next, Previous and the pointer button">
-<img src="docs/screenshots/run-command.jpg" width="200" alt="Run command: Ping, Lock, Unlock and Add">
-<img src="docs/screenshots/type-and-send.jpg" width="200" alt="Type and send: text, Press Enter after sending, Send to computer">
-<img src="docs/screenshots/find-my-phone.jpg" width="200" alt="Find my phone: a ringing bell and Found it">
-</p>
-<p align="center">
-<img src="docs/screenshots/drawing-landscape.jpg" width="410" alt="Drawing tablet in landscape with the Ink options beside the pad">
-<img src="docs/screenshots/presentation-landscape.jpg" width="410" alt="Presentation remote in landscape: Next on the right half">
+<img src="docs/screenshots/presentation.jpg" width="160" alt="Presentation remote: timer, big Next, Previous and the tilt-to-aim pointer">
+<img src="docs/screenshots/run-command.jpg" width="160" alt="Run command: Lock, Unlock and Ping, with Add, More and drag handles">
+<img src="docs/screenshots/type-and-send.jpg" width="160" alt="Type and send: text, Press Enter after sending, Send to computer">
+<img src="docs/screenshots/settings.jpg" width="160" alt="Settings: theme, app icon, accent colour, name">
 </p>
 
 ## Features
 
-| | Feature | What it does |
-|---|---|---|
-| <img src="docs/icons/send.svg" width="24"> | **Send files and folders** | Files, whole folders, photos or the clipboard, both ways. |
-| <img src="docs/icons/clipboard.svg" width="24"> | **Clipboard** | Copy on one, paste on the other. |
-| <img src="docs/icons/texts.svg" width="24"> | **Calls** | Calls pop up on the computer, and music pauses while you talk. |
-| <img src="docs/icons/media.svg" width="24"> | **Media control** | Lyrics, cover art, controls and volume for what plays on the computer. |
-| <img src="docs/icons/sound.svg" width="24"> | **Sound, either way** | The computer's sound on the phone, the phone's on the computer, or both playing in sync. |
-| <img src="docs/icons/remote.svg" width="24"> | **Remote input** | Touchpad, live keyboard, *Type and send* and a TV remote. |
-| <img src="docs/icons/gamepad.svg" width="24"> | **Game controller** | The phone becomes a Linux gamepad for Steam and any game. |
-| <img src="docs/icons/presentation.svg" width="24"> | **Presentation remote** | Next, previous, a timer and a tilt-to-aim laser pointer. |
-| <img src="docs/icons/drawing.svg" width="24"> | **Drawing board** | Draw on the computer's screen with a finger or stylus: colours, shapes, text, eraser, undo, pages, grid or white backgrounds, and the computer's screen on the phone. Save the board as a picture. |
-| <img src="docs/icons/commands.svg" width="24"> | **Run commands** | Your own commands from the phone, in the order you drag them to. Lock and Unlock ask for your fingerprint. |
-| <img src="docs/icons/mirror.svg" width="24"> | **Screen mirroring** | Show and control the phone on the computer, over USB or Wi-Fi. |
-| <img src="docs/icons/browse.svg" width="24"> | **Browse files** | The phone's storage in your file manager. |
-| <img src="docs/icons/find.svg" width="24"> | **Find my phone** | Ring the phone even on silent, or ring the computer from the phone. |
-| <img src="docs/icons/battery.svg" width="24"> | **Phone status** | The phone's charge and network on the computer and in the tray. |
-| <img src="docs/icons/tray.svg" width="24"> | **Tray** | Phone status, mirroring and the camera from the system tray on any desktop. |
-| <img src="docs/icons/settings.svg" width="24"> | **Settings per device** | Each computer gets its own plugins and settings: pointer speed, volume keys, ink, ringtone and more. |
-| <img src="docs/icons/look.svg" width="24"> | **Your look** | Themes, accent colours, app icons, and an icon per device. |
-| <img src="docs/icons/connection.svg" width="24"> | **Any connection** | Wi-Fi, hotspot, Bluetooth, cable, or a relay. Paired devices only, encrypted, no account. |
+| | Feature |
+|---|---|
+| <img src="docs/icons/send.svg" width="24"> | **Send files and folders**: Files, whole folders, photos or the clipboard, both ways. |
+| <img src="docs/icons/clipboard.svg" width="24"> | **Clipboard**: Copy on one, paste on the other. |
+| <img src="docs/icons/texts.svg" width="24"> | **Calls**: Calls pop up on the computer, and music pauses while you talk. |
+| <img src="docs/icons/media.svg" width="24"> | **Media control**: Lyrics, cover art, controls and volume for what plays on the computer. |
+| <img src="docs/icons/sound.svg" width="24"> | **Sound, either way**: The computer's sound on the phone, the phone's on the computer, or both playing in sync. |
+| <img src="docs/icons/remote.svg" width="24"> | **Remote input**: Touchpad, live keyboard, *Type and send* and a TV remote. |
+| <img src="docs/icons/gamepad.svg" width="24"> | **Game controller**: The phone becomes a Linux gamepad for Steam and any game. |
+| <img src="docs/icons/presentation.svg" width="24"> | **Presentation remote**: Next, previous, a timer and a tilt-to-aim laser pointer. |
+| <img src="docs/icons/drawing.svg" width="24"> | **Drawing board**: Draw on the computer's screen with a finger or stylus: colours, shapes, text, eraser, undo, pages, grid or white backgrounds, and the computer's screen on the phone. Save the board as a picture. |
+| <img src="docs/icons/commands.svg" width="24"> | **Run commands**: Your own commands from the phone, in the order you drag them to. Lock and Unlock ask for your fingerprint. |
+| <img src="docs/icons/mirror.svg" width="24"> | **Screen mirroring**: Show and control the phone on the computer, over USB or Wi-Fi. |
+| <img src="docs/icons/browse.svg" width="24"> | **Browse files**: The phone's storage in your file manager. |
+| <img src="docs/icons/find.svg" width="24"> | **Find my phone**: Ring the phone even on silent, or ring the computer from the phone. |
+| <img src="docs/icons/battery.svg" width="24"> | **Phone status**: The phone's charge and network on the computer and in the tray. |
+| <img src="docs/icons/tray.svg" width="24"> | **Tray**: Phone status, mirroring and the camera from the system tray on any desktop. |
+| <img src="docs/icons/settings.svg" width="24"> | **Settings per device**: Each computer gets its own plugins and settings: pointer speed, volume keys, ink, ringtone and more. |
+| <img src="docs/icons/look.svg" width="24"> | **Your look**: Themes, accent colours, app icons, and an icon per device. |
+| <img src="docs/icons/connection.svg" width="24"> | **Any connection**: Wi-Fi, hotspot, Bluetooth, cable, or a relay. Paired devices only, encrypted, no account. |
 
 ### Coming next
 
