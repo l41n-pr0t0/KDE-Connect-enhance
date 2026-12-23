@@ -100,6 +100,9 @@ fun FeaturesPage(d: Device, onBack: () -> Unit) {
     LaunchedEffect(d.id) { Link.send("features ${d.id}") }
     val all by Features.off.collectAsState()
     val off = all[d.id].orEmpty()
+    // What the computer cannot do at all is not offered.
+    val missingAll by Features.missing.collectAsState()
+    val shown = Features.all.filter { it.first !in missingAll[d.id].orEmpty() }
     var list by remember { mutableStateOf(Opt.app("plugins_view", 0) == 1) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -112,7 +115,7 @@ fun FeaturesPage(d: Device, onBack: () -> Unit) {
         Text("Plugins", color = Fg, fontSize = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp,
             modifier = Modifier.padding(start = 20.dp, top = 4.dp, bottom = 20.dp))
         if (list) {
-            for ((key, label, icon) in Features.all) {
+            for ((key, label, icon) in shown) {
                 val on = key !in off
                 HorizontalDivider(color = Line, thickness = 1.dp)
                 Row(
@@ -128,7 +131,7 @@ fun FeaturesPage(d: Device, onBack: () -> Unit) {
             }
             HorizontalDivider(color = Line, thickness = 1.dp)
         } else Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (row in Features.all.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (row in shown.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((key, label, icon) in row) {
                     val on = key !in off
                     val shape = RoundedCornerShape(14.dp)
