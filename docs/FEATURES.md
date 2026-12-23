@@ -173,7 +173,7 @@ Show and control the phone in a window on the computer, with [scrcpy](https://gi
 
 **On the phone's page**
 - **Mirror:** over the USB cable.
-- **Mirror › Over Wi-Fi:** keep going without the cable. Knit turns on wireless debugging while the phone is plugged in, so after that you can unplug.
+- **Mirror (Over Wi-Fi):** the second Mirror tile keeps going without the cable. Knit turns on adb over Wi-Fi while the phone is plugged in, so after that you can unplug.
 - **Camera:** the phone's camera in a window on the computer.
 - **Stop mirroring.**
 
