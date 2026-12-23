@@ -1,0 +1,12 @@
+[package]
+name = "knit"
+version = "0.1.0"
+edition = "2024"
+description = "Knit's window: the phone's status and the features it lends this computer"
+license = "GPL-2.0-or-later"
+
+[dependencies]
+eframe = { version = "0.37", features = ["glow"] }
+
+[lints.rust]
+unsafe_code = "forbid"

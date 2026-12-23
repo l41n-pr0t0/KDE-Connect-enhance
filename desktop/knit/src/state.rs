@@ -1,0 +1,335 @@
+//! What the window shows, rebuilt from the lines the klink service writes on its control
+//! socket: replies to `devices` and `usb`, and the events it sends every client.
+
+use std::collections::HashMap;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Device {
+    pub id: String,
+    pub name: String,
+    pub paired: bool,
+    pub reachable: bool,
+    pub battery: Option<(u8, bool)>,
+    /// The first SIM's network type and bars (0–4), from the phone's connectivity report.
+    pub signal: Option<(String, u8)>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Feature {
+    Presentation,
+    Mirror,
+    Camera,
+    WifiMirror,
+    Drawing,
+}
+
+impl Feature {
+    pub fn name(self) -> &'static str {
+        match self {
+            Feature::Presentation => "Presentation",
+            Feature::Mirror => "Mirror",
+            Feature::Camera => "Camera",
+            Feature::WifiMirror => "Wi-Fi mirror",
+            Feature::Drawing => "Drawing tablet",
+        }
+    }
+    fn from_name(s: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|f| f.name() == s)
+    }
+    pub const ALL: [Feature; 5] =
+        [Feature::Presentation, Feature::Mirror, Feature::Camera, Feature::WifiMirror, Feature::Drawing];
+}
+
+/// A feature that ran, for the Recent list.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Session {
+    pub feature: Feature,
+    pub started: u64,
+    pub secs: u64,
+}
+
+#[derive(Default)]
+pub struct State {
+    pub devices: Vec<Device>,
+    /// A USB (or adb over Wi-Fi) phone: serial → (the paired device it is, mirroring now).
+    pub usb: HashMap<String, (Option<String>, bool)>,
+    /// What runs now, by device, and since when (unix seconds).
+    pub live: HashMap<(String, Feature), u64>,
+    /// What the window last asked scrcpy for on a device, so a mirror reads as the camera.
+    pub mirror_kind: HashMap<String, Feature>,
+    pub laser: HashMap<String, bool>,
+    pub pair_request: Option<(String, String)>,
+    pub recent: Vec<Session>,
+    pub notice: Option<String>,
+}
+
+pub fn now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or(Duration::ZERO).as_secs()
+}
+
+/// Splits a line into words, keeping a JSON string (`name="Galaxy S24"`) in one word.
+fn words(line: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let (mut quoted, mut escaped) = (false, false);
+    for c in line.chars() {
+        if quoted {
+            cur.push(c);
+            if escaped {
+                escaped = false;
+            } else if c == '\\' {
+                escaped = true;
+            } else if c == '"' {
+                quoted = false;
+            }
+        } else if c == ' ' {
+            if !cur.is_empty() {
+                out.push(std::mem::take(&mut cur));
+            }
+        } else {
+            quoted = c == '"';
+            cur.push(c);
+        }
+    }
+    if !cur.is_empty() {
+        out.push(cur);
+    }
+    out
+}
+
+/// Decodes a JSON string the service wrote (only the escapes it writes for names).
+fn unquote(s: &str) -> String {
+    let Some(inner) = s.strip_prefix('"').and_then(|s| s.strip_suffix('"')) else { return s.to_string() };
+    let mut out = String::new();
+    let mut it = inner.chars();
+    while let Some(c) = it.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match it.next() {
+            Some('n') => out.push(' '),
+            Some('u') => {
+                let hex: String = it.by_ref().take(4).collect();
+                out.extend(u32::from_str_radix(&hex, 16).ok().and_then(char::from_u32));
+            }
+            Some(c) => out.push(c),
+            None => {}
+        }
+    }
+    out
+}
+
+fn field(ws: &[String], key: &str) -> Option<String> {
+    ws.iter().find_map(|w| w.strip_prefix(key).and_then(|v| v.strip_prefix('=')).map(unquote))
+}
+
+impl State {
+    pub fn device(&self, id: &str) -> Option<&Device> {
+        self.devices.iter().find(|d| d.id == id)
+    }
+    fn device_mut(&mut self, id: &str) -> Option<&mut Device> {
+        self.devices.iter_mut().find(|d| d.id == id)
+    }
+    /// The USB serial (or adb Wi-Fi address) of a paired device, wired ones first.
+    pub fn serial_of(&self, id: &str) -> Option<&str> {
+        let mut s: Vec<&str> =
+            self.usb.iter().filter(|(_, (d, _))| d.as_deref() == Some(id)).map(|(s, _)| s.as_str()).collect();
+        s.sort_by_key(|s| s.contains(':'));
+        s.first().copied()
+    }
+    pub fn has_cable(&self, id: &str) -> bool {
+        self.usb.iter().any(|(s, (d, _))| d.as_deref() == Some(id) && !s.contains(':'))
+    }
+    pub fn is_live(&self, id: &str, f: Feature) -> bool {
+        self.live.contains_key(&(id.to_string(), f))
+    }
+
+    pub fn start(&mut self, id: &str, f: Feature) {
+        self.live.entry((id.to_string(), f)).or_insert_with(now);
+    }
+    pub fn stop(&mut self, id: &str, f: Feature) {
+        if let Some(started) = self.live.remove(&(id.to_string(), f)) {
+            self.recent.insert(0, Session { feature: f, started, secs: now().saturating_sub(started) });
+            self.recent.truncate(20);
+        }
+    }
+
+    fn mirror_feature(&self, serial: &str, device: &str) -> Feature {
+        if serial.contains(':') {
+            Feature::WifiMirror
+        } else {
+            self.mirror_kind.get(device).copied().filter(|f| *f == Feature::Camera).unwrap_or(Feature::Mirror)
+        }
+    }
+
+    /// Takes one line in. Returns the commands to send in answer (a refresh after a change).
+    pub fn apply(&mut self, line: &str) -> Vec<String> {
+        let ws = words(line);
+        let Some(head) = ws.first().map(String::as_str) else { return vec![] };
+        let arg = ws.get(1).cloned().unwrap_or_default();
+        match head {
+            "device" if ws.len() >= 4 => {
+                let d = Device {
+                    id: arg.clone(),
+                    name: field(&ws, "name").unwrap_or_default(),
+                    paired: ws[2] == "Paired",
+                    reachable: ws[3] == "reachable",
+                    battery: field(&ws, "battery")
+                        .and_then(|b| b.parse().ok())
+                        .map(|b| (b, field(&ws, "charging").as_deref() == Some("true"))),
+                    signal: self.device(&arg).and_then(|d| d.signal.clone()),
+                };
+                match self.device_mut(&arg) {
+                    Some(old) => *old = d,
+                    None => self.devices.push(d),
+                }
+            }
+            "battery" => {
+                let charge = field(&ws, "charge").and_then(|c| c.parse().ok());
+                let charging = field(&ws, "charging").as_deref() == Some("true");
+                if let (Some(d), Some(c)) = (self.device_mut(&arg), charge) {
+                    d.battery = Some((c, charging));
+                }
+            }
+            "connectivity" => {
+                // `connectivity <device> <sub>="LTE"/3 ...`: the first SIM is enough here.
+                let first = ws.get(2).and_then(|w| w.split_once('=')).and_then(|(_, v)| v.rsplit_once('/'));
+                if let (Some(d), Some((t, s))) = (self.device_mut(&arg), first) {
+                    d.signal = Some((unquote(t), s.parse().unwrap_or(0)));
+                }
+            }
+            "link" => {
+                if let Some(d) = self.device_mut(&arg) {
+                    d.reachable = true;
+                }
+                return vec!["devices".into()];
+            }
+            "disconnected" => {
+                if let Some(d) = self.device_mut(&arg) {
+                    d.reachable = false;
+                }
+                let gone: Vec<_> = self.live.keys().filter(|(d, _)| *d == arg).cloned().collect();
+                for (d, f) in gone {
+                    self.stop(&d, f);
+                }
+            }
+            "paired" => return vec!["devices".into()],
+            "unpaired" => self.devices.retain(|d| d.id != arg),
+            "pair-requested" => self.pair_request = Some((arg, field(&ws, "key").unwrap_or_default())),
+            "pair-failed" => self.pair_request = None,
+            "usb" if ws.len() >= 4 => {
+                let device = field(&ws, "device").filter(|d| d != "-");
+                let mirroring = ws[3] == "Mirroring";
+                if let Some(d) = &device {
+                    let f = self.mirror_feature(&arg, d);
+                    if mirroring { self.start(d, f) } else { self.stop(d, f) }
+                }
+                self.usb.insert(arg, (device, mirroring));
+            }
+            "usb-connected" | "usb-unpaired" | "usb-linked" => return vec!["usb".into()],
+            "usb-unplugged" => {
+                if let Some((Some(d), _)) = self.usb.remove(&arg) {
+                    let f = self.mirror_feature(&arg, &d);
+                    self.stop(&d, f);
+                }
+            }
+            "mirror-started" => {
+                if let Some(d) = field(&ws, "device") {
+                    let f = self.mirror_feature(&arg, &d);
+                    self.start(&d, f);
+                }
+                return vec!["usb".into()];
+            }
+            "mirror-stopped" => {
+                if let Some((Some(d), _)) = self.usb.get(&arg).cloned() {
+                    let f = self.mirror_feature(&arg, &d);
+                    self.stop(&d, f);
+                }
+                return vec!["usb".into()];
+            }
+            "pointer-shown" => {
+                self.laser.insert(arg.clone(), true);
+                self.start(&arg, Feature::Presentation);
+            }
+            "pointer-hidden" => {
+                self.laser.insert(arg, false);
+            }
+            "draw-started" => self.start(&arg, Feature::Drawing),
+            "draw-ended" => self.stop(&arg, Feature::Drawing),
+            "mirror-failed" | "mirror-wifi-failed" | "input-failed" | "error" => {
+                let msg = if head == "error" { ws[1..].join(" ") } else { ws.get(2).map(|m| unquote(m)).unwrap_or_default() };
+                self.notice = Some(msg);
+            }
+            _ => {}
+        }
+        vec![]
+    }
+
+    pub fn recent_to_text(&self) -> String {
+        self.recent.iter().map(|s| format!("{}\t{}\t{}\n", s.feature.name(), s.started, s.secs)).collect()
+    }
+    pub fn recent_from_text(text: &str) -> Vec<Session> {
+        text.lines()
+            .filter_map(|l| {
+                let mut it = l.split('\t');
+                Some(Session {
+                    feature: Feature::from_name(it.next()?)?,
+                    started: it.next()?.parse().ok()?,
+                    secs: it.next()?.parse().ok()?,
+                })
+            })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn devices_usb_and_sessions() {
+        let mut s = State::default();
+        s.apply(r#"device ba1c Paired reachable v8 name="Galaxy \"S24\" Ultra" battery=80 charging=true"#);
+        s.apply(r#"device 77aa NotPaired reachable v8 name="Pixel 8""#);
+        assert_eq!(s.devices.len(), 2);
+        let d = s.device("ba1c").unwrap();
+        assert_eq!((d.name.as_str(), d.paired, d.reachable, d.battery), ("Galaxy \"S24\" Ultra", true, true, Some((80, true))));
+        assert!(!s.device("77aa").unwrap().paired);
+
+        s.apply(r#"connectivity ba1c 6="LTE"/3"#);
+        s.apply("battery ba1c charge=79 charging=false threshold=0");
+        let d = s.device("ba1c").unwrap();
+        assert_eq!((d.signal.clone(), d.battery), (Some(("LTE".into(), 3)), Some((79, false))));
+
+        s.apply(r#"usb RZCX device Idle device=ba1c model="SM S928B""#);
+        assert!(s.has_cable("ba1c"));
+        assert_eq!(s.serial_of("ba1c"), Some("RZCX"));
+
+        s.mirror_kind.insert("ba1c".into(), Feature::Camera);
+        assert_eq!(s.apply(r#"mirror-started RZCX device=ba1c name="SM S928B""#), ["usb"]);
+        assert!(s.is_live("ba1c", Feature::Camera));
+        s.apply("mirror-stopped RZCX closed");
+        s.apply(r#"usb RZCX device Idle device=ba1c model="SM S928B""#);
+        assert!(!s.is_live("ba1c", Feature::Camera));
+        assert_eq!(s.recent[0].feature, Feature::Camera);
+
+        s.apply(r#"usb 10.0.0.2:5555 device Mirroring device=ba1c model="SM S928B""#);
+        assert!(s.is_live("ba1c", Feature::WifiMirror));
+        assert_eq!(s.serial_of("ba1c"), Some("RZCX"));
+
+        s.apply("pointer-shown ba1c overlay=layer-shell");
+        assert!(s.is_live("ba1c", Feature::Presentation) && s.laser["ba1c"]);
+        s.apply("disconnected ba1c");
+        assert!(s.live.is_empty() && !s.device("ba1c").unwrap().reachable);
+
+        s.apply("pair-requested 77aa key=482913");
+        assert_eq!(s.pair_request, Some(("77aa".into(), "482913".into())));
+        s.apply(r#"mirror-failed RZCX "scrcpy not found""#);
+        assert_eq!(s.notice.as_deref(), Some("scrcpy not found"));
+
+        let text = s.recent_to_text();
+        assert_eq!(State::recent_from_text(&text), s.recent);
+    }
+}
