@@ -48,7 +48,7 @@ import org.json.JSONObject
  */
 object PhoneData {
     val PERMISSIONS = arrayOf(
-        permission.READ_SMS, permission.SEND_SMS, permission.READ_CONTACTS,
+        permission.READ_CONTACTS,
         permission.READ_PHONE_STATE, permission.READ_CALL_LOG,
     )
 

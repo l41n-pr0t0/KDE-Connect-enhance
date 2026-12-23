@@ -202,23 +202,20 @@ private fun Permissions() {
     val context = LocalContext.current
     fun missingData() = PhoneData.PERMISSIONS.filter { !PhoneData.allowed(context, it) }
     var data by remember { mutableStateOf(missingData()) }
-    var notifications by remember { mutableStateOf(!Notifications.allowed(context)) }
     // Browsing this phone from the computer needs All files access (Android 11+).
     fun noFiles() = Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager()
     var files by remember { mutableStateOf(noFiles()) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.currentStateFlow.collect {
-            if (it == Lifecycle.State.RESUMED) { data = missingData(); notifications = !Notifications.allowed(context); files = noFiles() }
+            if (it == Lifecycle.State.RESUMED) { data = missingData(); files = noFiles() }
         }
     }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { data = missingData(); PhoneData.watch() }
-    // Messages, contacts, calls (phone state and call log count as one).
+    // Contacts, calls (phone state and call log count as one), browsing files.
     val features = listOf(
-        permission.READ_SMS in data || permission.SEND_SMS in data,
         permission.READ_CONTACTS in data,
         permission.READ_PHONE_STATE in data || permission.READ_CALL_LOG in data,
-        notifications,
         files,
     ).count { it }
     if (features == 0) return
@@ -226,7 +223,6 @@ private fun Permissions() {
         Modifier.fillMaxWidth().padding(top = 16.dp).clip(RoundedCornerShape(16.dp)).clickable {
             when {
                 data.isNotEmpty() -> ask.launch(PhoneData.PERMISSIONS)
-                notifications -> context.startActivity(Notifications.askIntent())
                 else -> context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}")))
             }
         }.padding(horizontal = 8.dp, vertical = 14.dp),
