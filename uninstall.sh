@@ -43,8 +43,8 @@ if [ -f "$UNIT_DIR/$UNIT" ]; then
     fi
 fi
 
-rm -f "$BIN/klink" "$BIN/klink-relay"
-say "removed $BIN/klink and $BIN/klink-relay"
+rm -f "$BIN/klink" "$BIN/klink-relay" "$BIN/knit"
+say "removed $BIN/klink, $BIN/klink-relay and $BIN/knit"
 
 SHARE=${XDG_DATA_HOME:-$HOME/.local/share}
 if have kpackagetool6; then

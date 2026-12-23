@@ -67,7 +67,7 @@ Knit is heavily inspired by [KDE Connect](https://kdeconnect.kde.org/) and speak
 
 ## Install
 
-**Computer** (Fedora, Debian, Ubuntu or Arch, Plasma 6), as your own user:
+**Computer** (Fedora, Debian, Ubuntu or Arch; any desktop: GNOME, KDE Plasma, Hyprland, Sway, XFCE...), as your own user:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/install.sh | sh
@@ -75,13 +75,24 @@ curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/install.sh | s
 
 Run it again to update. To remove: `curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/uninstall.sh | sh`
 
+**NixOS:** add the flake to your system flake and turn it on:
+
+```nix
+inputs.knit.url = "github:l41n-pr0t0/Knit";
+# in your nixosSystem modules:
+knit.nixosModules.default
+{ programs.knit.enable = true; }
+```
+
+Elsewhere with Nix: `nix run github:l41n-pr0t0/Knit#knit` (start the service with `nix run github:l41n-pr0t0/Knit#klink`).
+
 **Phone** (Android 8 or later): download the APK from [Releases](https://github.com/l41n-pr0t0/Knit/releases) and open it. If Android warns about an unknown app, choose to install anyway.
 
 **Pair:** open Knit on the phone, tap your computer, and accept on the computer. Both show the same six-digit key.
 
 ## Use it
 
-The **Knit** panel widget covers everyday use. From a terminal:
+Open **Knit** from your app menu for presentation, mirroring, camera and the drawing tablet. On Plasma there is also a panel widget. From a terminal:
 
 ```sh
 klink ctl devices       # paired and nearby devices
@@ -108,7 +119,8 @@ klink --relay relay.example.org --relay-group "our phrase" --relay-key SECRET
 ## Build from source
 
 ```sh
-cd desktop/klink && cargo build --release    # computer
+cd desktop/klink && cargo build --release    # computer: service and CLI
+cd desktop/knit && cargo build --release     # computer: the window
 phone/build.sh                               # phone
 ```
 

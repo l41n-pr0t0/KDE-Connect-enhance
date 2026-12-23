@@ -2,9 +2,10 @@
 Type=Application
 Name=Knit
 GenericName=Phone link
-Comment=Your phone at a glance: battery, files, clipboard, media, mirroring
-Exec=plasmawindowed --statusnotifier io.github.l41n_pr0t0.klink
+Comment=Your phone on this computer: presentation, mirroring, camera, drawing tablet
+Exec=knit
 Icon=klink
 Categories=Network;Utility;
-Keywords=phone;android;klink;mirror;scrcpy;
-StartupNotify=false
+Keywords=phone;android;klink;mirror;scrcpy;camera;presentation;
+StartupNotify=true
+StartupWMClass=io.github.l41n_pr0t0.klink

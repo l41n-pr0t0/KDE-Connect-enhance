@@ -25,6 +25,11 @@ say() { printf '==> %s\n' "$*"; }
 warn() { printf 'warning: %s\n' "$*" >&2; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
+if [ -f /etc/NIXOS ]; then
+    warn "this is NixOS: install Knit with its flake instead (programs.knit.enable = true; see the README)"
+    exit 1
+fi
+
 # Prebuilt release: download, check its checksum, and check it runs on this system's C library.
 fetch_release() {
     have curl && have sha256sum && have tar || return 1
@@ -66,7 +71,14 @@ can_root() {
 
 # Package names: build tools (required), then runtime tools (optional, skipped when the
 # distro does not package them).
-if have dnf; then
+# Fedora Atomic (Silverblue, Kinoite, Bazzite...): packages come from rpm-ostree and a reboot.
+if [ -e /run/ostree-booted ]; then
+    PM=
+    [ "$MODE" = release ] || warn "building from source needs a toolbox here (toolbox enter), then run this again"
+    say "an image-based system: install the tools with"
+    say "  sudo rpm-ostree install android-tools wl-clipboard xclip libnotify pulseaudio-utils wtype fuse-sshfs"
+    say "  and scrcpy from https://copr.fedorainfracloud.org/coprs/zeno/scrcpy/ (then reboot)"
+elif have dnf; then
     PM=dnf
     BUILD="git gcc pkgconf-pkg-config curl ca-certificates"
     RUNTIME="android-tools scrcpy fuse-sshfs wl-clipboard xclip libnotify pulseaudio-utils wtype"
@@ -99,7 +111,14 @@ else
     warn "no dnf, apt-get or pacman: install git, a C compiler, pkg-config and curl yourself"
 fi
 
+
 [ "$MODE" = source ] || BUILD=
+# Fedora does not package scrcpy (mirror, camera): its usual home is the zeno/scrcpy COPR.
+if [ "$PM" = dnf ] && ! installed scrcpy && ! available scrcpy && can_root; then
+    say "enabling the zeno/scrcpy COPR repository for scrcpy"
+    { $SUDO dnf install -y -q dnf-command\(copr\) >/dev/null 2>&1 || true; }
+    $SUDO dnf copr enable -y zeno/scrcpy >/dev/null 2>&1 || warn "could not enable the scrcpy COPR: mirror and camera need scrcpy"
+fi
 if [ -n "$PM" ]; then
     missing_build=
     for p in $BUILD; do installed "$p" || missing_build="$missing_build $p"; done
@@ -172,6 +191,9 @@ if [ "$MODE" = source ]; then
 
     say "building (cargo build --release; the first build takes a few minutes)"
     (cd "$CRATE" && cargo build -q --release --locked)
+    say "building the Knit window"
+    (cd "$SRC/desktop/knit" && cargo build -q --release --locked)
+    cp "$SRC/desktop/knit/target/release/knit" "$CRATE/target/release/knit"
     BUILT=$CRATE/target/release
     FILES=$SRC/desktop
 else
@@ -181,25 +203,37 @@ else
 fi
 
 mkdir -p "$BIN"
-for b in klink klink-relay; do
+for b in klink klink-relay knit; do
+    if [ "$b" = knit ] && [ ! -f "$BUILT/knit" ]; then
+        warn "this release has no Knit window yet: run with KLINK_FROM_SOURCE=1 to build it"
+        continue
+    fi
     # Copy then rename, so a running service keeps its old binary until it restarts.
     cp "$BUILT/$b" "$BIN/.$b.new"
     chmod 755 "$BIN/.$b.new"
     mv -f "$BIN/.$b.new" "$BIN/$b"
 done
-say "installed $BIN/klink and $BIN/klink-relay"
+say "installed $BIN/klink, $BIN/klink-relay and $BIN/knit"
 
-# The desktop panel (ADR-033): a Plasma widget, and the same as an app with a tray icon.
+# The Knit window, in the app menu of any desktop (GNOME, KDE, Hyprland, Sway, XFCE...).
 SHARE=${XDG_DATA_HOME:-$HOME/.local/share}
+APP=$SHARE/applications/io.github.l41n_pr0t0.klink.desktop
 install -Dm644 "$FILES/klink.svg" "$SHARE/icons/hicolor/scalable/apps/klink.svg"
-if have kpackagetool6 && have plasmawindowed; then
+if [ -x "$BIN/knit" ]; then
+    # The full path: some desktops start apps without ~/.local/bin on PATH.
+    sed "s|^Exec=knit$|Exec=$BIN/knit|" "$FILES/io.github.l41n_pr0t0.klink.desktop" >"$APP"
+    say "installed the Knit app: open Knit from your app menu"
+elif have plasmawindowed; then
+    sed "s|^Exec=knit$|Exec=plasmawindowed --statusnotifier io.github.l41n_pr0t0.klink|" \
+        "$FILES/io.github.l41n_pr0t0.klink.desktop" >"$APP"
+    say "installed the Knit app (the Plasma panel in a window)"
+fi
+have update-desktop-database && update-desktop-database -q "$SHARE/applications" 2>/dev/null || true
+# Plasma also gets the panel widget (ADR-033).
+if have kpackagetool6; then
     kpackagetool6 -t Plasma/Applet -u "$FILES/widget" >/dev/null 2>&1 \
         || kpackagetool6 -t Plasma/Applet -i "$FILES/widget" >/dev/null
-    install -Dm644 "$FILES/io.github.l41n_pr0t0.klink.desktop" \
-        "$SHARE/applications/io.github.l41n_pr0t0.klink.desktop"
-    say "installed the Knit panel: add the widget to a panel, or open the Knit app"
-else
-    say "no Plasma 6 here (kpackagetool6, plasmawindowed): skipping the desktop panel"
+    say "installed the Knit panel widget: add it to a panel if you like"
 fi
 case ":$PATH:" in *":$BIN:"*) ;; *) warn "$BIN is not on your PATH; add it in your shell's profile" ;; esac
 

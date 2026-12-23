@@ -10,9 +10,11 @@ NAME=klink-$ARCH-linux
 STAGE=$ROOT/dist/$NAME
 
 (cd "$ROOT/desktop/klink" && cargo build --release --locked)
+(cd "$ROOT/desktop/knit" && cargo build --release --locked)
 rm -rf "$STAGE" && mkdir -p "$STAGE/bin" "$STAGE/share"
 cp "$ROOT/desktop/klink/target/release/klink" "$ROOT/desktop/klink/target/release/klink-relay" "$STAGE/bin/"
-strip "$STAGE/bin/klink" "$STAGE/bin/klink-relay"
+cp "$ROOT/desktop/knit/target/release/knit" "$STAGE/bin/"
+strip "$STAGE/bin/klink" "$STAGE/bin/klink-relay" "$STAGE/bin/knit"
 cp -r "$ROOT/desktop/widget" "$STAGE/share/widget"
 cp "$ROOT/desktop/klink.svg" "$ROOT/desktop/io.github.l41n_pr0t0.klink.desktop" "$STAGE/share/"
 echo "$VERSION" > "$STAGE/VERSION"

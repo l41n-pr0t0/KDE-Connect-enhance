@@ -30,7 +30,7 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Knit")
-            .with_app_id("io.github.l41n_pr0t0.knit")
+            .with_app_id("io.github.l41n_pr0t0.klink") // = the .desktop file name, for its icon in docks and task bars
             .with_inner_size([1180.0, 760.0])
             .with_min_inner_size([560.0, 480.0]),
         ..Default::default()
