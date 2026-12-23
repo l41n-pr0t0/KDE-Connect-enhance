@@ -180,9 +180,6 @@ private fun HomeScreen(devices: List<Device>, onOpen: (Device) -> Unit, onSettin
 /** A paired device: icon and name on one row; ⋮ holds Icon, Colour and Unpair. */
 @Composable
 private fun DeviceCard(d: Device, onOpen: (Device) -> Unit) {
-    val context = LocalContext.current
-    var menu by remember { mutableStateOf(false) }
-    var pick by remember { mutableStateOf<String?>(null) }
     Row(
         Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Surface)
             .border(1.dp, Line, RoundedCornerShape(24.dp)).clickable { onOpen(d) }.padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = 4.dp),
@@ -197,13 +194,22 @@ private fun DeviceCard(d: Device, onOpen: (Device) -> Unit) {
             Spacer(Modifier.height(2.dp))
             Status(d)
         }
-        Box {
-            IconButton(Icons.MORE, "More", { menu = true })
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Raised) {
-                DropdownMenuItem(text = { Text("Icon", color = Fg) }, onClick = { menu = false; pick = "icon" })
-                DropdownMenuItem(text = { Text("Colour", color = Fg) }, onClick = { menu = false; pick = "colour" })
-                DropdownMenuItem(text = { Text("Unpair", color = Fg) }, onClick = { menu = false; Link.send("unpair ${d.id}") })
-            }
+        DeviceMenu(d)
+    }
+}
+
+/** ⋮ for a paired device: Icon, Colour and Unpair. Home and the device page both show it. */
+@Composable
+internal fun DeviceMenu(d: Device, onUnpair: () -> Unit = {}) {
+    val context = LocalContext.current
+    var menu by remember { mutableStateOf(false) }
+    var pick by remember { mutableStateOf<String?>(null) }
+    Box {
+        IconButton(Icons.MORE, "More", { menu = true })
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Raised) {
+            DropdownMenuItem(text = { Text("Icon", color = Fg) }, onClick = { menu = false; pick = "icon" })
+            DropdownMenuItem(text = { Text("Colour", color = Fg) }, onClick = { menu = false; pick = "colour" })
+            DropdownMenuItem(text = { Text("Unpair", color = Fg) }, onClick = { menu = false; Link.send("unpair ${d.id}"); onUnpair() })
         }
     }
     if (pick != null) AlertDialog(

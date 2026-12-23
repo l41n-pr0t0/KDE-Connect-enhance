@@ -366,7 +366,7 @@ pub fn request_player_status(player: &str) -> NetworkPacket {
 
 fn status_line(device: &str, p: &MprisPlayer) -> String {
     format!(
-        "mpris {device} {} playing={} title={} artist={} album={} pos={} length={} volume={} loop={} shuffle={} art={}",
+        "mpris {device} {} playing={} title={} artist={} album={} pos={} length={} volume={} loop={} shuffle={} can-loop={} can-shuffle={} art={}",
         json(&p.player_name),
         p.is_playing,
         json(&p.title),
@@ -377,6 +377,8 @@ fn status_line(device: &str, p: &MprisPlayer) -> String {
         p.volume,
         json(&p.loop_status),
         p.shuffle,
+        p.is_loop_status_allowed,
+        p.is_shuffle_allowed,
         json(&p.album_art_url),
     )
 }

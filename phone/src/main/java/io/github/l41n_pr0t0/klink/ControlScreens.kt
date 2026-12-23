@@ -99,7 +99,7 @@ class ControlActivity : ComponentActivity() {
                     "type" -> TypeScreen(id, back)
                     "present" -> PresentScreen(id, back)
                     "draw" -> DrawScreen(id, back)
-                    "gamepad" -> GamepadScreen(id)
+                    "gamepad" -> GamepadScreen(id, back)
                     "tv" -> TvScreen(id, back)
                     "commands" -> CommandsScreen(id, this@ControlActivity)
                     else -> TouchpadScreen(id, back, onType = { mode = "type" })
@@ -372,8 +372,9 @@ private class Laser(context: Context, private val id: String) : SensorEventListe
 
 // ---- drawing tablet --------------------------------------------------------------------------
 
-/** How long ink stays on the phone; the computer keeps the drawing. */
-private val FADES = listOf(500L to "Ink fades", 1000L to "Ink fades 1 s", 2000L to "Ink fades 2 s", Long.MAX_VALUE to "Ink stays", 0L to "No ink")
+/** Ink on the phone (the computer keeps the drawing): fades, stays or is hidden. */
+private val INK = listOf("Fades", "Stays", "Hidden")
+private val FADE_MS = listOf(500L to "0.5 s", 1000L to "1 s", 2000L to "2 s")
 
 private class Ink(val points: SnapshotStateList<Offset>, var end: Long = Long.MAX_VALUE)
 
@@ -383,7 +384,12 @@ private fun DrawScreen(id: String, onBack: () -> Unit) {
     val view = LocalView.current
     val prefs = remember { context.getSharedPreferences("draw", Context.MODE_PRIVATE) }
     var pen by remember { mutableStateOf(prefs.getBoolean("pen", false)) }
-    var fade by remember { mutableIntStateOf(prefs.getInt("fade", 0).coerceIn(0, FADES.lastIndex)) }
+    var inkMode by remember { mutableIntStateOf(prefs.getInt("ink", 0).coerceIn(0, INK.lastIndex)) }
+    var fadeAfter by remember { mutableIntStateOf(prefs.getInt("fade_after", 1).coerceIn(0, FADE_MS.lastIndex)) }
+    var fingersMove by remember { mutableStateOf(prefs.getBoolean("pen_fingers", true)) }
+    var options by remember { mutableStateOf(false) }
+    // How long a finished stroke stays: 0 = never drawn, MAX = stays.
+    val keep = when (inkMode) { 0 -> FADE_MS[fadeAfter].first; 1 -> Long.MAX_VALUE; else -> 0L }
     var full by remember { mutableStateOf(false) }
     var touched by remember { mutableStateOf(false) }
     val ink = remember { mutableStateListOf<Ink>() }
@@ -398,10 +404,9 @@ private fun DrawScreen(id: String, onBack: () -> Unit) {
         onDispose { WindowCompat.getInsetsController(window, view).show(WindowInsetsCompat.Type.systemBars()) }
     }
     // Fading: redraw every frame while some ink is left, dropping strokes that have gone.
-    LaunchedEffect(ink.size, fade) {
+    LaunchedEffect(ink.size, keep) {
         while (ink.isNotEmpty()) {
             withFrameMillis { now = System.currentTimeMillis() }
-            val keep = FADES[fade].first
             ink.removeAll { it.end != Long.MAX_VALUE && now - it.end > keep }
         }
     }
@@ -414,12 +419,12 @@ private fun DrawScreen(id: String, onBack: () -> Unit) {
                 pen = it == 1; prefs.edit().putBoolean("pen", pen).apply()
             }
             Column(
-                Modifier.clip(RoundedCornerShape(12.dp)).clickable { fade = (fade + 1) % FADES.size; prefs.edit().putInt("fade", fade).apply() }
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                Modifier.width(64.dp).clip(RoundedCornerShape(14.dp)).background(if (options) Raised else Color.Transparent)
+                    .clickable { options = !options }.padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Glyph(Icons.DROP, Muted, 20.dp)
-                Text(FADES[fade].second, color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                Glyph(Icons.DROP, Accent, 20.dp)
+                Text("Ink ${INK[inkMode].lowercase()}", color = if (options) Fg else Muted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
             }
         }
         if (vertical) Column(Modifier.width(88.dp).fillMaxHeight().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
@@ -440,6 +445,7 @@ private fun DrawScreen(id: String, onBack: () -> Unit) {
         val dpi = (density.density * 160).roundToInt()
         DisposableEffect(w, h) { Link.send("draw-start $id $w $h $dpi $dpi"); onDispose {} }
         val accent = Accent
+        val dots = Line
         Canvas(Modifier.fillMaxSize().pointerInput(id) {
             var drawing = false
             var lifted = false
@@ -455,7 +461,7 @@ private fun DrawScreen(id: String, onBack: () -> Unit) {
                     val hover: PointerInputChange?
                     if (pen) {
                         drawer = stylus?.takeIf { it.pressed }
-                        hover = if (drawer == null) stylus ?: fingers.firstOrNull() else null
+                        hover = if (drawer == null) stylus ?: fingers.firstOrNull()?.takeIf { fingersMove } else null
                     } else {
                         // One finger draws; a second finger lifts the pen and moves the pointer.
                         if (fingers.size >= 2) lifted = true
@@ -468,7 +474,7 @@ private fun DrawScreen(id: String, onBack: () -> Unit) {
                         val tool = if (drawer.type == PointerType.Eraser) "draw-erase" else "draw-pen"
                         val pressure = if (drawer.type == PointerType.Touch) 1f else drawer.pressure
                         Link.send("$tool $id ${p.x.roundToInt()} ${p.y.roundToInt()} ${num(pressure)}")
-                        if (FADES[fade].first != 0L) {
+                        if (keep != 0L) {
                             if (!drawing) ink += Ink(mutableStateListOf())
                             ink.lastOrNull()?.points?.add(p)
                         }
@@ -482,7 +488,10 @@ private fun DrawScreen(id: String, onBack: () -> Unit) {
                 }
             }
         }) {
-            val keep = FADES[fade].first
+            // The mock-up's dot grid.
+            val step = 22.dp.toPx()
+            var gx = step / 2
+            while (gx < size.width) { var gy = step / 2; while (gy < size.height) { drawCircle(dots, 1.dp.toPx(), Offset(gx, gy)); gy += step }; gx += step }
             for (s in ink) {
                 val alpha = if (s.end == Long.MAX_VALUE || keep == Long.MAX_VALUE) 1f else (1f - (now - s.end).toFloat() / keep).coerceIn(0f, 1f)
                 if (s.points.size < 2) continue
@@ -501,9 +510,46 @@ private fun DrawScreen(id: String, onBack: () -> Unit) {
         )
     }
 
+    @Composable
+    fun Choice(title: String, labels: List<String>, chosen: Int, onPick: (Int) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, color = Muted, fontFamily = FontFamily.Monospace, fontSize = 10.sp, letterSpacing = 1.2.sp)
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface).border(1.dp, Line, RoundedCornerShape(14.dp)).padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            labels.forEachIndexed { i, l ->
+                val on = i == chosen
+                Box(Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(10.dp)).background(if (on) Fg else Color.Transparent).clickable { onPick(i) },
+                    contentAlignment = Alignment.Center) {
+                    Text(l, color = if (on) Bg else Muted, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
+                }
+            }
+        }
+    }
+
+    @Composable
+    fun Sheet(modifier: Modifier) = Column(
+        modifier.background(Surface).border(1.dp, Line).padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Drawing options", color = Fg, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            IconButton(Icons.CLOSE, "Close", { options = false }, Muted)
+        }
+        Choice("INK ON THIS PHONE", INK, inkMode) { inkMode = it; prefs.edit().putInt("ink", it).apply() }
+        if (inkMode == 0) Choice("FADES AFTER", FADE_MS.map { it.second }, fadeAfter) { fadeAfter = it; prefs.edit().putInt("fade_after", it).apply() }
+        Choice("FINGERS IN PEN MODE", listOf("Move pointer", "Ignored"), if (fingersMove) 0 else 1) {
+            fingersMove = it == 0; prefs.edit().putBoolean("pen_fingers", fingersMove).apply()
+        }
+    }
+
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) { Options(vertical = true); Tablet(Modifier.weight(1f).fillMaxHeight()) }
-        else Column(Modifier.fillMaxSize()) { Options(vertical = false); Tablet(Modifier.weight(1f).fillMaxWidth()) }
+        if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
+            Options(vertical = true); Tablet(Modifier.weight(1f).fillMaxHeight())
+            if (options) Sheet(Modifier.width(320.dp).fillMaxHeight())
+        }
+        else Column(Modifier.fillMaxSize()) {
+            Options(vertical = false); Tablet(Modifier.weight(1f).fillMaxWidth())
+            if (options) Sheet(Modifier.fillMaxWidth())
+        }
     }
 }
 
@@ -526,103 +572,6 @@ private fun Segment(vertical: Boolean, options: List<Pair<String, String>>, chos
     val m = Modifier.clip(RoundedCornerShape(18.dp)).background(Surface).border(1.dp, Line, RoundedCornerShape(18.dp)).padding(4.dp)
     if (vertical) Column(m, verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
     else Row(m, horizontalArrangement = Arrangement.spacedBy(4.dp)) { content() }
-}
-
-// ---- game controller -------------------------------------------------------------------------
-
-@Composable
-private fun GamepadScreen(id: String) {
-    DisposableEffect(Unit) { onDispose { Link.send("gamepad $id close") } }
-    fun send(vararg fields: Pair<String, Float>) { gamepadLine(id, mapOf(*fields))?.let(Link::send) }
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            for (b in listOf("lt", "lb")) Hold(b.uppercase(), Modifier.weight(1f).height(52.dp)) { send(b to it) }
-            Spacer(Modifier.weight(0.6f))
-            for (b in listOf("rb", "rt")) Hold(b.uppercase(), Modifier.weight(1f).height(52.dp)) { send(b to it) }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            for ((b, label) in listOf("select" to "Select", "guide" to "◉", "start" to "Start")) Hold(label, Modifier.size(86.dp, 44.dp)) { send(b to it) }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Cross { dx, dy -> send("dx" to dx, "dy" to dy) }
-            Diamond(listOf("y", "x", "b", "a")) { b, v -> send(b to v) }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Stick { x, y -> send("lx" to x, "ly" to y) }
-            Stick { x, y -> send("rx" to x, "ry" to y) }
-        }
-    }
-}
-
-/** A button that reports 1 while pressed and 0 on release. */
-@Composable
-private fun Hold(label: String, modifier: Modifier, onChange: (Float) -> Unit) {
-    var down by remember { mutableStateOf(false) }
-    Box(
-        modifier.clip(RoundedCornerShape(14.dp)).background(if (down) Accent else Bg).border(1.dp, Line, RoundedCornerShape(14.dp))
-            .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(); down = true; onChange(1f); waitForUp(); down = false; onChange(0f) } },
-        contentAlignment = Alignment.Center,
-    ) { Text(label, color = Fg, fontSize = 15.sp, fontWeight = FontWeight.Medium) }
-}
-
-@Composable
-private fun Cross(onChange: (Float, Float) -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Hold("▲", Modifier.size(56.dp)) { onChange(0f, -it) }
-        Row {
-            Hold("◀", Modifier.size(56.dp)) { onChange(-it, 0f) }
-            Spacer(Modifier.size(56.dp))
-            Hold("▶", Modifier.size(56.dp)) { onChange(it, 0f) }
-        }
-        Hold("▼", Modifier.size(56.dp)) { onChange(0f, it) }
-    }
-}
-
-/** Face buttons: top, left, right, bottom. */
-@Composable
-private fun Diamond(buttons: List<String>, onChange: (String, Float) -> Unit) {
-    val (top, left, right, bottom) = buttons
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Hold(top.uppercase(), Modifier.size(56.dp).clip(CircleShape)) { onChange(top, it) }
-        Row {
-            Hold(left.uppercase(), Modifier.size(56.dp).clip(CircleShape)) { onChange(left, it) }
-            Spacer(Modifier.size(56.dp))
-            Hold(right.uppercase(), Modifier.size(56.dp).clip(CircleShape)) { onChange(right, it) }
-        }
-        Hold(bottom.uppercase(), Modifier.size(56.dp).clip(CircleShape)) { onChange(bottom, it) }
-    }
-}
-
-/** A thumb stick: -1..1 on each axis while dragged, back to 0 on release. */
-@Composable
-private fun Stick(onChange: (Float, Float) -> Unit) {
-    var knob by remember { mutableStateOf(Offset.Zero) }
-    val radius = with(LocalDensity.current) { 64.dp.toPx() }
-    Box(
-        Modifier.size(150.dp).clip(CircleShape).border(1.dp, Line, CircleShape).pointerInput(Unit) {
-            awaitEachGesture {
-                val down = awaitFirstDown()
-                val center = Offset(size.width / 2f, size.height / 2f)
-                var p = down.position
-                while (true) {
-                    var v = p - center
-                    val len = hypot(v.x, v.y)
-                    if (len > radius) v *= radius / len
-                    if (v != knob) { knob = v; onChange(v.x / radius, v.y / radius) }
-                    val e = awaitPointerEvent()
-                    val c = e.changes.firstOrNull { it.id == down.id } ?: break
-                    if (!c.pressed) break
-                    p = c.position
-                    c.consume()
-                }
-                knob = Offset.Zero
-                onChange(0f, 0f)
-            }
-        },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.offset { IntOffset(knob.x.roundToInt(), knob.y.roundToInt()) }.size(56.dp).clip(CircleShape).background(Accent))
-    }
 }
 
 // ---- TV remote -------------------------------------------------------------------------------

@@ -168,6 +168,7 @@ data class Usb(val usb: Boolean = false, val mirroring: Boolean = false, val wif
 data class Player(
     val device: String, val name: String, val playing: Boolean, val title: String, val artist: String, val album: String,
     val positionMs: Long, val lengthMs: Long, val volume: Int, val artUrl: String, val at: Long, val artFile: String? = null,
+    val loop: String = "None", val shuffle: Boolean = false, val canLoop: Boolean = false, val canShuffle: Boolean = false,
 ) {
     /** Where playback is now, counting time since the line came. */
     fun positionNow(now: Long): Long = if (playing) (positionMs + now - at).coerceAtMost(if (lengthMs > 0) lengthMs else Long.MAX_VALUE) else positionMs
@@ -193,6 +194,8 @@ fun parsePlayer(rest: String, now: Long = System.currentTimeMillis()): Player? {
     return Player(
         device, name, f["playing"] == "true", f["title"].orEmpty(), f["artist"].orEmpty(), f["album"].orEmpty(),
         f["pos"]?.toLongOrNull() ?: 0, f["length"]?.toLongOrNull() ?: 0, f["volume"]?.toIntOrNull() ?: 0, f["art"].orEmpty(), now,
+        loop = f["loop"].orEmpty().ifEmpty { "None" }, shuffle = f["shuffle"] == "true",
+        canLoop = f["can-loop"] == "true", canShuffle = f["can-shuffle"] == "true",
     )
 }
 
