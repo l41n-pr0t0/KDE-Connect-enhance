@@ -72,18 +72,18 @@ Knit is heavily inspired by [KDE Connect](https://kdeconnect.kde.org/) and speak
 ## Works on
 
 <p>
-<img src="docs/icons/os/fedora.svg" width="28" alt="Fedora" title="Fedora, including Silverblue, Kinoite and Bazzite">&nbsp;
-<img src="docs/icons/os/debian.svg" width="28" alt="Debian" title="Debian">&nbsp;
-<img src="docs/icons/os/ubuntu.svg" width="28" alt="Ubuntu" title="Ubuntu">&nbsp;
-<img src="docs/icons/os/kali.svg" width="28" alt="Kali" title="Kali">&nbsp;
-<img src="docs/icons/os/arch.svg" width="28" alt="Arch" title="Arch">&nbsp;
-<img src="docs/icons/os/cachyos.svg" width="28" alt="CachyOS" title="CachyOS">&nbsp;
-<img src="docs/icons/os/nixos.svg" width="28" alt="NixOS" title="NixOS">&nbsp;
-<img src="docs/icons/os/android.svg" width="28" alt="Android" title="Android 8 or later">&nbsp;
-<img src="docs/icons/os/windows.svg" width="28" alt="Windows" title="Windows: in progress">
+<img src="docs/icons/os/fedora.svg" width="36" alt="Fedora" title="Fedora, including Silverblue, Kinoite and Bazzite">&nbsp;
+<img src="docs/icons/os/debian.svg" width="36" alt="Debian" title="Debian">&nbsp;
+<img src="docs/icons/os/ubuntu.svg" width="36" alt="Ubuntu" title="Ubuntu">&nbsp;
+<img src="docs/icons/os/kali.svg" width="36" alt="Kali" title="Kali">&nbsp;
+<img src="docs/icons/os/arch.svg" width="36" alt="Arch" title="Arch">&nbsp;
+<img src="docs/icons/os/cachyos.svg" width="36" alt="CachyOS" title="CachyOS">&nbsp;
+<img src="docs/icons/os/nixos.svg" width="36" alt="NixOS" title="NixOS">&nbsp;
+<img src="docs/icons/os/android.svg" width="36" alt="Android" title="Android 8 or later">&nbsp;
+<img src="docs/icons/os/windows.svg" width="36" alt="Windows" title="Windows: in progress">
 </p>
 
-| | |
+| Platform | Supported |
 |---|---|
 | **Linux** | Fedora (also Atomic: Silverblue, Kinoite, Bazzite), Debian, Ubuntu, Kali, Arch, CachyOS, NixOS. Other distros: build from source. |
 | **Desktops** | KDE Plasma, GNOME, XFCE, Cinnamon, Hyprland, Sway and others, on Wayland or X11. |
