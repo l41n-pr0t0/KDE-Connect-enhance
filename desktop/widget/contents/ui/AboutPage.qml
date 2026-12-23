@@ -141,7 +141,7 @@ Rectangle {
                 }
                 PC3.Label {
                     Layout.alignment: Qt.AlignHCenter
-                    text: "0.1.0"
+                    text: "0.2.0"
                     color: app.textMuted
                     font.family: app.monoFamily
                     font.pixelSize: 12

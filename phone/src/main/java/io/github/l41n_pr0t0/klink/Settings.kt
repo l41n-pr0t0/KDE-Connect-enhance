@@ -213,7 +213,7 @@ private fun MainSettings(onBack: () -> Unit, device: Device?, open: (String) -> 
 
         Section("HELP")
         SettingRow("Export logs") { exportLogs(context) }
-        SettingRow("About", "0.1.0", mono = true) { open("about") }
+        SettingRow("About", "0.2.0", mono = true) { open("about") }
         HorizontalDivider(color = Line, thickness = 1.dp)
     }
 
@@ -437,7 +437,7 @@ private fun AboutPage(onBack: () -> Unit) {
             }
             Spacer(Modifier.height(16.dp))
             Text("Knit", color = Fg, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            Text("0.1.0", color = Muted, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
+            Text("0.2.0", color = Muted, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
         }
         Section("CREDITS")
         SettingRow("Harshul Kala", "Maintainer and developer", onClick = null)
