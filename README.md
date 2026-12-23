@@ -52,7 +52,8 @@ Knit is heavily inspired by [KDE Connect](https://kdeconnect.kde.org/) and speak
 - <img src="docs/icons/presentation.svg" width="18" align="top"> **Presentation remote**: Next, previous, a timer and a tilt-to-aim laser pointer.
 - <img src="docs/icons/drawing.svg" width="18" align="top"> **Drawing board**: Draw on the computer's screen with a finger or stylus: colours, shapes, text, eraser, undo, pages, grid or white backgrounds, and the computer's screen on the phone. Save the board as a picture.
 - <img src="docs/icons/commands.svg" width="18" align="top"> **Run commands**: Your own commands from the phone, in the order you drag them to. Lock and Unlock ask for your fingerprint.
-- <img src="docs/icons/mirror.svg" width="18" align="top"> **Screen mirroring**: Show and control the phone on the computer, over USB or Wi-Fi.
+- <img src="docs/icons/mirror.svg" width="18" align="top"> **Screen mirroring**: Show and control the phone on the computer, over a cable or wirelessly over Wi-Fi, with one tap.
+- <img src="docs/icons/mirror.svg" width="18" align="top"> **Phone camera**: The phone's camera in a window on the computer.
 - <img src="docs/icons/browse.svg" width="18" align="top"> **Browse files**: The phone's storage in your file manager.
 - <img src="docs/icons/find.svg" width="18" align="top"> **Find my phone**: Ring the phone even on silent, or ring the computer from the phone.
 - <img src="docs/icons/battery.svg" width="18" align="top"> **Phone status**: The phone's charge and network on the computer and in the tray.
@@ -76,8 +77,12 @@ KDE Connect is the mature choice, on more platforms and in the app stores. Knit 
 |---|---|---|
 | Drawing | **Full board** | Tablet |
 | Gamepad | **Yes** | No |
-| Sound | **Either way, in sync** | No |
-| Mirroring, webcam | **Yes (scrcpy)** | No |
+| Computer sound on the phone | **Yes, or both in sync** | No |
+| Screen mirroring | **Yes, with control** | No |
+| Wireless mirroring | **Yes, over Wi-Fi** | No |
+| Phone camera on the computer | **Yes** | No |
+| Phone sound on the computer | **Yes** | No |
+| Lyrics for what plays | **Yes** | No |
 | Run commands | **Fingerprint, reorder** | Yes |
 | No shared Wi-Fi | **Own relay** | VPN |
 | Look | **Themes, app icons** | Light, dark |
