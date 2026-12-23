@@ -47,6 +47,7 @@ pub async fn serve(o: Options, read_stdin: bool) -> Result<(), String> {
             return Err(format!("cannot load {}: {e}", o.config.display()));
         }
     };
+    crate::monitor::configure(&o.config);
     crate::sync::configure(&o.config, &config.device_id, &o.sync_dir);
     let (link_tx, link_rx) = mpsc::unbounded_channel();
     // Peers given as addresses may connect from public addresses; host names are added

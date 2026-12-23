@@ -89,7 +89,28 @@ rmdir "$X"; mv "$X.away" "$X"
 echo back > "$X/back.txt"; old 5 "$X/back.txt"
 until_ok "goes on when it is back" test -e "$Y/back.txt"
 
-echo "--- 5. stopping keeps the files"
+echo "--- 5. a folder of its own on the other side, and a backup"
+FOLDER=$(grep -o '"id":"[0-9a-f]*"' "$WORK/b.out" | tail -1 | cut -d'"' -f4)
+OLD=$Y; Y="$WORK/picked by b"; mkdir "$Y"
+echo "only at b" > "$Y/mine.txt"; echo "b's own n6" > "$Y/new.txt"
+find "$Y" -type f -exec touch -d "300 seconds ago" {} +
+send 4 sync-place "$FOLDER" "$Y"
+placed() { [ -e "$X/mine.txt" ] && same; }
+until_ok "merged into the picked folder" placed
+[ "$(cat "$X/new.txt")" = "from b" ] && grep -rqs "b's own n6" "$X" && echo "ok: the other file of that name is kept" || fail "merge lost a file"
+[ -e "$OLD/sub/n5.txt" ] && [ ! -e "$OLD/.knit-sync/id" ] && echo "ok: the old place keeps its files" || fail "old place"
+send 4 sync-place "$FOLDER" "$WORK/nowhere"
+expect b "^error sync-place: "
+send 4 sync-mode "$FOLDER" backup
+rm "$X/mine.txt"; echo "for the backup" > "$X/later.txt"; old 5 "$X/later.txt"
+until_ok "a backup gets new files" test -e "$Y/later.txt"
+rm "$Y/sub/n7.txt"; sleep 6
+[ -e "$Y/mine.txt" ] && [ -e "$X/sub/n7.txt" ] && echo "ok: and deletes nothing, either way" || fail "backup deleted"
+send 4 sync-mode "$FOLDER" both
+back() { [ -e "$X/mine.txt" ] && [ -e "$Y/sub/n7.txt" ] && same; }
+until_ok "both ways again: everything is back" back
+
+echo "--- 6. stopping keeps the files"
 FOLDER=$(grep -o '"id":"[0-9a-f]*"' "$WORK/a.out" | tail -1 | cut -d'"' -f4)
 send 3 sync-add "$B" "$X/sub"
 expect a "^error sync-add: .*pick a folder of its own"

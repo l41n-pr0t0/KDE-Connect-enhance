@@ -199,6 +199,20 @@ struct Folder {
     name: String,
     path: PathBuf,
     devices: BTreeSet<String>,
+    #[serde(default)]
+    mode: Mode,
+}
+
+/// What this device does with a folder; each side has its own.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Mode {
+    #[default]
+    Both,
+    /// Changes here go out; nothing comes in.
+    Send,
+    /// New and changed files come in; nothing goes out and deletions elsewhere delete nothing here.
+    Backup,
 }
 
 /// `sync.json`.
@@ -255,6 +269,38 @@ impl Live {
             Ok(_) => Err(Failure::fixed("unreadable", "another folder is in its place")),
             Err(e) => Err(Failure::new("unreadable", e)),
         }
+    }
+
+    /// [decide], but a backup takes every change: one of its own is kept beside it.
+    fn todo(&self, path: &str, theirs: &Entry) -> Todo {
+        let ours = self.index.get(path);
+        match decide(ours, theirs) {
+            Todo::Nothing
+                if self.f.mode == Mode::Backup
+                    && !theirs.gone
+                    && ours.is_some_and(|o| compare(&o.ver, &theirs.ver).is_none()) =>
+            {
+                Todo::TakeAndKeepOurs
+            }
+            todo => todo,
+        }
+    }
+
+    fn set_mode(&mut self, mode: Mode, me: &str) {
+        if self.f.mode == Mode::Backup && mode != Mode::Backup {
+            // What was deleted elsewhere meanwhile comes back there, and what was deleted here comes
+            // back here: ending a backup deletes nothing.
+            self.index.retain(|_, e| !e.gone);
+            for path in self.index.keys().cloned().collect::<Vec<_>>() {
+                let ver = self.bump(me, self.index.get(&path));
+                if let Some(e) = self.index.get_mut(&path) {
+                    e.ver = ver;
+                }
+            }
+            self.dirty = true;
+        }
+        self.f.mode = mode;
+        self.wanted.clear();
     }
 
     fn bump(&self, me: &str, old: Option<&Entry>) -> Version {
@@ -364,7 +410,7 @@ impl Live {
     fn install(&mut self, path: &str, tmp: &Path, theirs: &Entry, me: &str) -> io::Result<bool> {
         let rel = safe_path(path).ok_or(io::Error::other("bad path"))?;
         let ours = self.index.get(path).cloned();
-        let todo = decide(ours.as_ref(), theirs);
+        let todo = self.todo(path, theirs);
         if matches!(todo, Todo::Nothing | Todo::Join) {
             return Ok(true);
         }
@@ -421,6 +467,16 @@ impl Live {
         Ok(true)
     }
 
+    /// Takes Knit's own things out of the folder; the user's files and the trash stay.
+    fn leave_disk(&self) {
+        if self.check().is_ok() {
+            let _ = std::fs::remove_file(self.own().join("id"));
+            let _ = std::fs::remove_dir_all(self.own().join("in"));
+            // Only when there is no trash in it.
+            let _ = std::fs::remove_dir(self.own());
+        }
+    }
+
     fn empty_trash(&self) {
         let oldest = (time::OffsetDateTime::now_utc() - time::Duration::days(TRASH_DAYS)).date().to_string();
         let Ok(days) = std::fs::read_dir(self.own().join("trash")) else { return };
@@ -458,6 +514,11 @@ fn walk(dir: &Path, prefix: &str, out: &mut Vec<(String, u64, i64)>) -> io::Resu
     Ok(())
 }
 
+fn plain_folder(path: &Path) -> Result<PathBuf, String> {
+    let path = path.canonicalize().map_err(|e| format!("{}: {e}", path.display()))?;
+    if path.is_dir() { Ok(path) } else { Err(format!("{} is not a folder", path.display())) }
+}
+
 enum Msg {
     Up(String),
     Down(String),
@@ -467,6 +528,9 @@ enum Msg {
     Got { device: String, folder: String, path: String, file: Result<(PathBuf, String), String> },
     Add { device: String, path: PathBuf },
     Remove(String),
+    /// Keep the folder at another place on this device.
+    Place { id: String, path: PathBuf },
+    SetMode { id: String, mode: Mode },
     Scan,
 }
 
@@ -584,10 +648,13 @@ impl Worker {
     /// Sends a folder's entries (all, or these) to one device.
     fn tell(&self, l: &Live, device: &str, paths: Option<&[String]>) {
         let entries: Vec<(&String, &Entry)> = match paths {
+            _ if l.f.mode == Mode::Backup => vec![],
             None => l.index.iter().collect(),
             Some(paths) => paths.iter().filter_map(|p| l.index.get_key_value(p)).collect(),
         };
-        for chunk in entries.chunks(CHUNK) {
+        // The whole index goes out even when empty: it says that the folder is there.
+        let nothing = (entries.is_empty() && paths.is_none()).then_some(&entries[..]);
+        for chunk in entries.chunks(CHUNK).chain(nothing) {
             let mut np = packet("index", &l.f.id);
             let map: BTreeMap<_, _> = chunk.iter().copied().collect();
             np.set_json("entries", serde_json::to_value(map).ok());
@@ -632,7 +699,7 @@ impl Worker {
             .iter()
             .map(|l| {
                 serde_json::json!({
-                    "id": l.f.id, "name": l.f.name, "path": l.f.path, "devices": l.f.devices,
+                    "id": l.f.id, "name": l.f.name, "path": l.f.path, "devices": l.f.devices, "mode": l.f.mode,
                     "files": l.index.values().filter(|e| !e.gone).count(),
                     "pending": l.wanted.len(),
                     "error": l.error.or((!l.refused.is_empty()).then_some("cannot-save")),
@@ -680,7 +747,7 @@ impl Worker {
     fn open(&mut self, id: String, name: String, path: PathBuf, device: String) -> io::Result<usize> {
         std::fs::create_dir_all(path.join(OWN))?;
         std::fs::write(path.join(OWN).join("id"), &id)?;
-        self.folders.push(Live::new(Folder { id, name, path, devices: [device].into() }, Index::new()));
+        self.folders.push(Live::new(Folder { id, name, path, devices: [device].into(), mode: Mode::Both }, Index::new()));
         self.save_config();
         Ok(self.folders.len() - 1)
     }
@@ -688,21 +755,13 @@ impl Worker {
     /// Stops keeping a folder; its files stay.
     fn close(&mut self, i: usize) {
         let l = self.folders.remove(i);
-        if l.check().is_ok() {
-            let _ = std::fs::remove_file(l.own().join("id"));
-            let _ = std::fs::remove_dir_all(l.own().join("in"));
-            // Only when there is no trash in it.
-            let _ = std::fs::remove_dir(l.own());
-        }
+        l.leave_disk();
         let _ = std::fs::remove_file(self.dir.join("sync").join(format!("{}.json", l.f.id)));
         self.save_config();
     }
 
     fn add(&mut self, device: String, path: PathBuf) -> Result<(), String> {
-        let path = path.canonicalize().map_err(|e| format!("{}: {e}", path.display()))?;
-        if !path.is_dir() {
-            return Err(format!("{} is not a folder", path.display()));
-        }
+        let path = plain_folder(&path)?;
         let i = match self.folders.iter().position(|l| l.f.path == path) {
             Some(i) => {
                 self.folders[i].f.devices.insert(device.clone());
@@ -710,11 +769,7 @@ impl Worker {
                 i
             }
             None => {
-                let home = std::env::home_dir().unwrap_or_default();
-                let too_big = path.parent().is_none() || home.starts_with(&path) || self.root.starts_with(&path);
-                if too_big || self.folders.iter().any(|l| l.f.path.starts_with(&path) || path.starts_with(&l.f.path)) {
-                    return Err(format!("{} cannot be synced: pick a folder of its own", path.display()));
-                }
+                self.fits(&path, None)?;
                 let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
                 let id = uuid::Uuid::new_v4().simple().to_string();
                 self.open(id, name, path, device.clone()).map_err(|e| e.to_string())?
@@ -726,6 +781,55 @@ impl Worker {
             self.tell_all(&device);
         }
         Ok(())
+    }
+
+    /// Refuses the home folder and anything inside or around a folder synced already.
+    fn fits(&self, path: &Path, except: Option<usize>) -> Result<(), String> {
+        let home = std::env::home_dir().unwrap_or_default();
+        let too_big = path.parent().is_none() || home.starts_with(path) || self.root.starts_with(path);
+        let taken = self.folders.iter().enumerate().filter(|(i, _)| Some(*i) != except);
+        if too_big || taken.map(|(_, l)| &l.f.path).any(|p| p.starts_with(path) || path.starts_with(p)) {
+            return Err(format!("{} cannot be synced: pick a folder of its own", path.display()));
+        }
+        Ok(())
+    }
+
+    /// Keeps folder `i` at another place from now on. What is there already is merged with what
+    /// the others have; the files at the old place stay where they are.
+    fn place(&mut self, i: usize, path: &Path) -> Result<(), String> {
+        let path = plain_folder(path)?;
+        if self.folders[i].f.path == path {
+            return Ok(());
+        }
+        self.fits(&path, Some(i))?;
+        let id = self.folders[i].f.id.clone();
+        std::fs::create_dir_all(path.join(OWN))
+            .and_then(|()| std::fs::write(path.join(OWN).join("id"), &id))
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        let mut f = self.folders[i].f.clone();
+        self.folders[i].leave_disk();
+        // The one Knit made for an offer, when nothing came into it.
+        let _ = std::fs::remove_dir(&f.path);
+        f.path = path;
+        let mut l = Live::new(f, Index::new());
+        l.dirty = true;
+        // Counted as someone else's changes: a different file under the same name is then a
+        // conflict, which keeps both, and never older or newer than what the others have.
+        let mark = format!("{}#{}", self.me, now_ms());
+        l.error = l.scan(&mark).err().map(|e| e.code);
+        self.folders[i] = l;
+        self.save_config();
+        self.meet(i);
+        Ok(())
+    }
+
+    /// Tells the others about folder `i` and asks what they have.
+    fn meet(&self, i: usize) {
+        let l = &self.folders[i];
+        for d in l.f.devices.intersection(&self.online) {
+            self.tell(l, d, None);
+            self.send(d, packet("tell", &l.f.id));
+        }
     }
 
     // ---- looking ----------------------------------------------------------------------------
@@ -837,6 +941,22 @@ impl Worker {
                 }
                 None => self.events.push(format!("error sync-remove: no folder {id}")),
             },
+            Msg::Place { id, path } => {
+                let i = self.folders.iter().position(|l| l.f.id == id);
+                if let Err(e) = i.ok_or(format!("no folder {id}")).and_then(|i| self.place(i, &path)) {
+                    self.events.push(format!("error sync-place: {e}"));
+                }
+            }
+            Msg::SetMode { id, mode } => match self.folders.iter().position(|l| l.f.id == id) {
+                Some(i) => {
+                    // What changed up to now still counts under the old mode.
+                    self.scan_one(i);
+                    self.folders[i].set_mode(mode, &self.me);
+                    self.save_config();
+                    self.meet(i);
+                }
+                None => self.events.push(format!("error sync-mode: no folder {id}")),
+            },
             Msg::Packet(device, np) => self.packet(&device, &np),
             Msg::Got { device, folder, path, file } => self.got(&device, &folder, &path, file),
             Msg::Scan => {}
@@ -865,6 +985,7 @@ impl Worker {
                 if self.folders[i].f.devices.is_empty() { self.close(i) } else { self.save_config() }
                 self.send(device, packet("left", &id));
             }
+            "tell" => self.tell(&self.folders[i], device, None),
             "refuse" => {
                 self.folders[i].refused.insert(device.into());
             }
@@ -915,7 +1036,9 @@ impl Worker {
             None => {
                 let name = klink_protocol::share::find_valid_non_existing_file_name(&[], name.trim_start_matches('.'));
                 let path = free_name(&self.root.join(if name.is_empty() { "Folder" } else { &name }));
-                self.open(id.clone(), name, path, device.to_string()).ok()
+                let i = self.open(id.clone(), name, path, device.to_string()).ok();
+                // Says that the folder is there now.
+                i.inspect(|i| self.tell(&self.folders[*i], device, None))
             }
         };
         if known.is_none() {
@@ -930,6 +1053,9 @@ impl Worker {
             l.error = Some(e.code);
             return;
         }
+        if l.f.mode == Mode::Send {
+            return;
+        }
         let all = if cfg!(any(target_os = "android", windows)) { spellings(&l.index) } else { HashMap::new() };
         let (mut changed, mut rescan) = (Vec::new(), false);
         for (path, theirs) in entries {
@@ -937,7 +1063,11 @@ impl Worker {
             if safe_path(&path).is_none() || !sound {
                 continue;
             }
-            match decide(l.index.get(&path), &theirs) {
+            if theirs.gone && l.f.mode == Mode::Backup {
+                l.wanted.remove(&path);
+                continue;
+            }
+            match l.todo(&path, &theirs) {
                 Todo::Nothing => {}
                 Todo::Join => {
                     if let Some(e) = l.index.get_mut(&path) {
@@ -948,8 +1078,8 @@ impl Worker {
                 }
                 _ if theirs.gone => {
                     l.wanted.remove(&path);
-                    if !l.index.contains_key(&path) {
-                        l.index.insert(path, theirs);
+                    if let std::collections::btree_map::Entry::Vacant(e) = l.index.entry(path.clone()) {
+                        e.insert(theirs);
                         l.dirty = true;
                         continue;
                     }
@@ -1169,6 +1299,25 @@ impl Plugin for SyncPlugin {
                     _ => Some(Err(format!("ambiguous device {device}"))),
                 }
             }
+            "sync-place" => {
+                let (id, path) = word(rest);
+                if path.is_empty() {
+                    return Some(Err("usage: sync-place <folder id> <folder>".into()));
+                }
+                self.tell(Msg::Place { id: id.into(), path: crate::control::text_arg(path).into() });
+                ok
+            }
+            "sync-mode" => {
+                let (id, mode) = word(rest);
+                let mode = match mode.trim() {
+                    "both" => Mode::Both,
+                    "send" => Mode::Send,
+                    "backup" => Mode::Backup,
+                    _ => return Some(Err("usage: sync-mode <folder id> both|send|backup".into())),
+                };
+                self.tell(Msg::SetMode { id: id.into(), mode });
+                ok
+            }
             "sync-remove" => {
                 self.tell(Msg::Remove(rest.trim().into()));
                 ok
@@ -1178,7 +1327,8 @@ impl Plugin for SyncPlugin {
     }
 
     fn usage(&self) -> &'static [&'static str] {
-        &["sync-folders", "sync-add <device> <folder>", "sync-remove <folder id>", "sync-now"]
+        &["sync-folders", "sync-add <device> <folder>", "sync-place <folder id> <folder>   (keep it there on this device)",
+            "sync-mode <folder id> both|send|backup", "sync-remove <folder id>", "sync-now"]
     }
 }
 
@@ -1235,7 +1385,7 @@ mod tests {
             let _ = std::fs::remove_dir_all(&path);
             std::fs::create_dir_all(path.join(OWN)).unwrap();
             std::fs::write(path.join(OWN).join("id"), "f").unwrap();
-            let f = Folder { id: "f".into(), name: "f".into(), path, devices: BTreeSet::new() };
+            let f = Folder { id: "f".into(), name: "f".into(), path, devices: BTreeSet::new(), mode: Mode::Both };
             Side(Live::new(f, Index::new()), name.into())
         }
         /// Writes a file with a time old enough to count as finished.
@@ -1259,7 +1409,10 @@ mod tests {
         /// Takes everything from `other` the way the worker does, without the network.
         fn pull(&mut self, other: &Side) {
             for (path, theirs) in other.0.index.clone() {
-                match decide(self.0.index.get(&path), &theirs) {
+                if self.0.f.mode == Mode::Backup && theirs.gone {
+                    continue;
+                }
+                match self.0.todo(&path, &theirs) {
                     Todo::Nothing => {}
                     Todo::Join => {
                         let e = self.0.index.get_mut(&path).unwrap();
@@ -1332,6 +1485,35 @@ mod tests {
         a.0.index.clear();
         sync(&mut a, &mut b);
         assert_eq!(b.read("one.txt").unwrap(), "newest");
+        for s in [a, b] {
+            std::fs::remove_dir_all(&s.0.f.path).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_backup_keeps_everything() {
+        let (mut a, mut b) = (Side::new("phone"), Side::new("backup"));
+        a.write("one.jpg", "one", 100);
+        a.write("two.jpg", "two", 100);
+        b.0.set_mode(Mode::Backup, "backup");
+        a.scan();
+        b.pull(&a);
+        // Deleted on the phone: stays. Edited in both: both are kept, though the backup's is newer.
+        std::fs::remove_file(a.0.f.path.join("one.jpg")).unwrap();
+        a.write("two.jpg", "two, phone", 50);
+        b.write("two.jpg", "two, here", 20);
+        a.scan();
+        b.scan();
+        b.pull(&a);
+        assert_eq!((b.read("one.jpg").unwrap(), b.read("two.jpg").unwrap()), ("one".into(), "two, phone".into()));
+        assert_eq!(b.files().len(), 3);
+        // Deleted from the backup, then both ways again: nothing is deleted anywhere.
+        std::fs::remove_file(b.0.f.path.join("two.jpg")).unwrap();
+        b.scan();
+        b.0.set_mode(Mode::Both, "backup");
+        sync(&mut a, &mut b);
+        assert_eq!(a.read("one.jpg").unwrap(), "one");
+        assert_eq!(b.read("two.jpg").unwrap(), "two, phone");
         for s in [a, b] {
             std::fs::remove_dir_all(&s.0.f.path).unwrap();
         }

@@ -24,6 +24,7 @@ pub mod lan;
 pub mod media;
 pub mod messages;
 pub mod mirror;
+pub mod monitor;
 pub mod more;
 pub mod mprisbus;
 pub mod mux;

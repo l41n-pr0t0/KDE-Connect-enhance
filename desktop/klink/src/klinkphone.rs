@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use klink_protocol::NetworkPacket;
 
 use crate::mirror::{USB_REQUEST, USB_STATE};
+use crate::monitor::{MONITOR, MONITOR_REQUEST};
 use crate::more::{Out, Plugin, Target, json, word};
 use crate::present::PACKET_TYPE_DIGITIZER_BOARD_STATE as BOARD;
 use crate::sound::{SOUND, SOUND_REQUEST};
@@ -20,6 +21,8 @@ pub fn plugins() -> Vec<Box<dyn Plugin>> {
 pub struct PhoneSide {
     /// The named pipe the app reads the computer's sound from.
     pipe: Option<PathBuf>,
+    /// Where the picture of the computer's extra screen goes.
+    monitor_pipe: Option<PathBuf>,
 }
 
 fn request(kind: &str, action: &str) -> NetworkPacket {
@@ -37,10 +40,10 @@ fn error_part(np: &NetworkPacket) -> String {
 
 impl Plugin for PhoneSide {
     fn incoming(&self) -> &'static [&'static str] {
-        &[USB_STATE, SOUND, BOARD]
+        &[USB_STATE, SOUND, BOARD, MONITOR]
     }
     fn outgoing(&self) -> &'static [&'static str] {
-        &[USB_REQUEST, SOUND_REQUEST]
+        &[USB_REQUEST, SOUND_REQUEST, MONITOR_REQUEST]
     }
     fn loaded(&mut self, _device: &str) -> Vec<NetworkPacket> {
         // No action: each asks for the current state.
@@ -62,6 +65,15 @@ impl Plugin for PhoneSide {
                 _ => Out::default(),
             };
         }
+        if np.r#type == MONITOR {
+            return Out::event(format!(
+                "monitor {device} showing={} width={} height={}{}",
+                b("showing"),
+                np.get_int("width", 0),
+                np.get_int("height", 0),
+                error_part(np)
+            ));
+        }
         if np.r#type == USB_STATE {
             return Out::event(format!(
                 "usb-state {device} usb={} mirroring={} wifi={}{}{}",
@@ -82,6 +94,13 @@ impl Plugin for PhoneSide {
         ))
     }
     fn payload_to(&mut self, device: &str, np: &NetworkPacket) -> Option<(PathBuf, String)> {
+        if np.r#type == MONITOR {
+            return np
+                .get_boolean("showing", false)
+                .then(|| self.monitor_pipe.clone())
+                .flatten()
+                .map(|p| (p, format!("monitor-ended {device}")));
+        }
         if np.r#type == BOARD {
             // Next to the sound pipe, in the app's cache.
             let path = self.pipe.as_ref()?.with_file_name("board-screen.jpg");
@@ -140,6 +159,31 @@ impl Plugin for PhoneSide {
                     Out { files: vec![(np, PathBuf::from(pipe))], ..Out::default() },
                 )))
             }
+            // `monitor <device> start <named pipe>`: the computer's extra screen, as H.264.
+            "monitor" => {
+                let (what, pipe) = word(action);
+                match what {
+                    "start" if !pipe.is_empty() => self.monitor_pipe = Some(PathBuf::from(pipe)),
+                    "stop" => {}
+                    _ => return Some(Err("usage: monitor <device> start <named pipe>|stop".into())),
+                }
+                Some(Ok((Target::Device(device.into()), Out::send(request(MONITOR_REQUEST, what)))))
+            }
+            // `monitor-touch <device> down|move|up <finger> <x> <y>`, x and y from 0 to 1.
+            "monitor-touch" => {
+                let f: Vec<&str> = action.split_whitespace().collect();
+                let n = |i: usize| f.get(i).and_then(|v| v.parse::<f64>().ok());
+                let (Some(what @ ("down" | "move" | "up")), Some(slot), Some(x), Some(y)) =
+                    (f.first().copied(), n(1), n(2), n(3))
+                else {
+                    return Some(Err("usage: monitor-touch <device> down|move|up <finger> <x> <y>".into()));
+                };
+                let mut np = request(MONITOR_REQUEST, what);
+                np.set_long("slot", slot as i64);
+                np.set_double("x", x);
+                np.set_double("y", y);
+                Some(Ok((Target::Device(device.into()), Out::send(np))))
+            }
             "sound-pipe" => {
                 let path = rest.trim();
                 if path.is_empty() {
@@ -156,6 +200,8 @@ impl Plugin for PhoneSide {
             "usb-action <device> mirror|camera|audio|wifi|stop|state   (asks the computer)",
             "sound-here <device> phone|both [ms]|stop|state   (the computer's sound on this phone; both: there too)",
             "sound-send <device> <named pipe> [rate] [channels]   (this phone's sound on the computer)",
+            "monitor <device> start <named pipe>|stop   (this phone as an extra screen of the computer)",
+            "monitor-touch <device> down|move|up <finger> <x> <y>",
             "sound-pipe <named pipe>   (where that sound is written)",
         ]
     }

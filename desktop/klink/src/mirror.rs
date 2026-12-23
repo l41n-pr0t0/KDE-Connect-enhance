@@ -16,7 +16,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::IpAddr;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
@@ -478,6 +478,28 @@ fn device_name(state: &State, id: &str) -> String {
     state.paired.iter().find(|p| p.id == id).map_or_else(|| id.to_string(), |p| p.name.clone())
 }
 
+/// The v4l2loopback device named "Knit Camera", which apps see as a webcam. Only by that name: any
+/// other loopback belongs to another program.
+fn camera_sink(class: &Path) -> Option<String> {
+    std::fs::read_dir(class).ok()?.flatten().find_map(|d| {
+        let name = std::fs::read_to_string(d.path().join("name")).ok()?;
+        (name.trim() == "Knit Camera").then(|| format!("/dev/{}", d.file_name().to_string_lossy()))
+    })
+}
+
+/// scrcpy 2.2+, Android 12+.
+fn camera_args(facing: &str, sink: Option<&str>) -> Result<Vec<String>, String> {
+    let facing = match facing {
+        "" | "back" => "back",
+        "front" => "front",
+        _ => return Err("usage: camera [device] [front|back]".into()),
+    };
+    let mut args =
+        vec!["--video-source=camera".into(), format!("--camera-facing={facing}"), "--no-audio".into()];
+    args.extend(sink.map(|s| format!("--v4l2-sink={s}")));
+    Ok(args)
+}
+
 /// Opens scrcpy for [serial]; the caller holds the lock.
 fn start_mirror(opts: &Options, state: &mut State, serial: &str, extra: &[String]) -> Result<(), String> {
     let title = {
@@ -928,7 +950,7 @@ impl Plugin for UsbMirror {
             "" => ("", device.to_string()),
             "mirror" => ("mirror", device.to_string()),
             // The phone's camera in a window (scrcpy 2.2+, Android 12+).
-            "camera" => ("mirror", format!("{device} --video-source=camera --camera-facing=back --no-audio")),
+            "camera" => ("camera", device.to_string()),
             "audio" => ("mirror-audio", device.to_string()),
             "wifi" => ("mirror-wifi", device.to_string()),
             "stop" => ("mirror-stop", device.to_string()),
@@ -972,6 +994,7 @@ impl Plugin for UsbMirror {
             "usb"
                 | "mirror"
                 | "mirror-audio"
+                | "camera"
                 | "mirror-wifi"
                 | "mirror-stop"
                 | "usb-link"
@@ -1018,6 +1041,18 @@ impl Plugin for UsbMirror {
                     Ok(serial) => start_mirror(&opts, &mut state, &serial, &extra),
                     // No cable: the sound alone goes over Wi-Fi as well (Wireless debugging).
                     Err(_) if w == "mirror-audio" => self.mirror_wifi(&opts, &mut state, q.trim(), &extra),
+                    Err(e) => Err(e),
+                }
+                .map(|()| Out::default())
+            }
+            // The phone's camera here: over the cable when it is plugged in, else over Wi-Fi.
+            "camera" => {
+                let (q, facing) = word(rest);
+                match camera_args(facing.trim(), camera_sink(Path::new("/sys/class/video4linux")).as_deref()) {
+                    Ok(extra) => match self.find(&state, q) {
+                        Ok(serial) => start_mirror(&opts, &mut state, &serial, &extra),
+                        Err(_) => self.mirror_wifi(&opts, &mut state, q, &extra),
+                    },
                     Err(e) => Err(e),
                 }
                 .map(|()| Out::default())
@@ -1097,6 +1132,7 @@ impl Plugin for UsbMirror {
             "usb (USB phones and their mirroring state)",
             "mirror [device|name|serial] [scrcpy args] (show and control the phone over USB)",
             "mirror-audio [device|serial] (the phone's sound here, no window; over Wi-Fi without the cable; Android 11+)",
+            "camera [device] [front|back] (the phone's camera in a window; a webcam too with a Knit Camera loopback)",
             "mirror-wifi [device] (mirror over Wi-Fi; turns on adb over Wi-Fi when plugged in)",
             "mirror-stop [device|serial]",
             "phone-set <device|serial> wifi|bluetooth|data|dnd|location on|off",
@@ -1124,6 +1160,26 @@ mod tests {
             matched_with: 0,
             addresses: Vec::new(),
         }
+    }
+
+    #[test]
+    fn camera_goes_to_knits_own_loopback_only() {
+        let dir = std::env::temp_dir().join(format!("klink-v4l-{}", std::process::id()));
+        for (d, name) in [("video0", "Integrated Camera"), ("video10", "Enhanced Camera")] {
+            std::fs::create_dir_all(dir.join(d)).unwrap();
+            std::fs::write(dir.join(d).join("name"), format!("{name}\n")).unwrap();
+        }
+        assert_eq!(camera_sink(&dir), None);
+        std::fs::create_dir_all(dir.join("video11")).unwrap();
+        std::fs::write(dir.join("video11/name"), "Knit Camera\n").unwrap();
+        let sink = camera_sink(&dir);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(
+            camera_args("front", sink.as_deref()).unwrap(),
+            ["--video-source=camera", "--camera-facing=front", "--no-audio", "--v4l2-sink=/dev/video11"]
+        );
+        assert_eq!(camera_args("", None).unwrap().len(), 3);
+        assert!(camera_args("--record=/x", None).is_err());
     }
 
     #[test]

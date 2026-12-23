@@ -149,6 +149,8 @@ pub fn all() -> Vec<Box<dyn Plugin>> {
         list.extend(crate::display::plugins());
         list.extend(crate::gamepad::plugins());
     }
+    #[cfg(target_os = "linux")]
+    list.extend(crate::monitor::plugins());
     #[cfg(windows)]
     list.extend(crate::winmedia::plugins());
     #[cfg(target_os = "android")]
