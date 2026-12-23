@@ -30,7 +30,7 @@
           # The tools klink runs: adb and scrcpy (mirror, camera), clipboard, notifications, sound, files.
           tools = with pkgs; [ android-tools scrcpy wl-clipboard xclip libnotify pulseaudio sshfs wtype ];
           # What the window loads at run time: OpenGL and the Wayland or X11 libraries.
-          gui = with pkgs; [ libGL libxkbcommon wayland xorg.libX11 xorg.libXcursor xorg.libXi xorg.libXrandr ];
+          gui = with pkgs; [ libGL libxkbcommon wayland libx11 libxcursor libxi libxrandr ];
           crate = dir: extra: platform.buildRustPackage ({
             inherit src;
             version = "0.1.0";
