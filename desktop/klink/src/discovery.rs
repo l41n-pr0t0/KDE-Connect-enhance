@@ -22,7 +22,7 @@ use crate::lan::{self, LanLinkProvider, Route};
 
 pub const SERVICE_TYPE: &str = "_kdeconnect._udp.local.";
 const NETWORK_CHECK_EVERY: Duration = Duration::from_secs(5);
-const RECONNECT_EVERY: Duration = Duration::from_secs(60);
+const RECONNECT_EVERY: Duration = Duration::from_secs(20);
 
 fn log(msg: impl AsRef<str>) {
     eprintln!("[discovery] {}", msg.as_ref());
@@ -109,8 +109,10 @@ async fn discovered(provider: &Arc<LanLinkProvider>, addr: SocketAddr, id: Strin
         return;
     }
     log(format!("mDNS found {id} at {addr}"));
-    if let Ok(Ok(socket)) = tokio::time::timeout(Duration::from_secs(5), TcpStream::connect(addr)).await {
-        provider.clone().outgoing_connection(socket, addr, Some(id), Route::Direct(addr.ip())).await;
+    match tokio::time::timeout(Duration::from_secs(5), TcpStream::connect(addr)).await {
+        Ok(Ok(socket)) => provider.clone().outgoing_connection(socket, addr, Some(id), Route::Direct(addr.ip())).await,
+        Ok(Err(e)) => log(format!("could not reach {id} at {addr}: {e}")),
+        Err(_) => log(format!("{id} at {addr} did not answer")),
     }
 }
 
@@ -133,7 +135,9 @@ pub async fn reconnect(provider: &Arc<LanLinkProvider>, peers: &[Peer]) {
         if let Some(port) = addr.port {
             let (provider, id, ip) = (provider.clone(), trusted.device_id.clone(), addr.ip);
             tokio::spawn(async move {
-                let _ = provider.connect_to(&ip.to_string(), Some(port), Some(id), false).await;
+                if let Err(e) = provider.connect_to(&ip.to_string(), Some(port), Some(id.clone()), false).await {
+                    log(format!("could not reach {id} at {ip}:{port}: {e}"));
+                }
             });
         }
     }

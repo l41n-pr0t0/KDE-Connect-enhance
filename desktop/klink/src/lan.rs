@@ -256,6 +256,10 @@ pub struct LanLinkProvider {
     visible_devices: Mutex<HashMap<String, LinkSlot>>,
     last_connection_by_device_id: Mutex<HashMap<String, Instant>>,
     last_connection_by_ip: Mutex<HashMap<IpAddr, Instant>>,
+    /// UDP announcements are limited apart from TCP connections: a peer often announces
+    /// itself and connects within the same second, and one must not block the other.
+    last_udp_by_device_id: Mutex<HashMap<String, Instant>>,
+    last_udp_by_ip: Mutex<HashMap<IpAddr, Instant>>,
     custom_device_addresses: Mutex<Vec<IpAddr>>,
     remote_policy: RemotePolicy,
     tcp_port: OnceLock<u16>,
@@ -382,6 +386,8 @@ impl LanLinkProvider {
             visible_devices: Mutex::new(HashMap::new()),
             last_connection_by_device_id: Mutex::new(HashMap::new()),
             last_connection_by_ip: Mutex::new(HashMap::new()),
+            last_udp_by_device_id: Mutex::new(HashMap::new()),
+            last_udp_by_ip: Mutex::new(HashMap::new()),
             custom_device_addresses: Mutex::new(custom_device_addresses),
             remote_policy: RemotePolicy::Paired,
             tcp_port: OnceLock::new(),
@@ -506,7 +512,11 @@ impl LanLinkProvider {
     }
 
     /// `unserializeReceivedIdentityPacket`: the packet and whether the device is trusted.
-    fn unserialize_received_identity_packet(&self, message: &str) -> Option<(NetworkPacket, bool)> {
+    fn unserialize_received_identity_packet(
+        &self,
+        message: &str,
+        by_device_id: &Mutex<HashMap<String, Instant>>,
+    ) -> Option<(NetworkPacket, bool)> {
         let identity_packet = NetworkPacket::unserialize(message).ok()?;
         if !DeviceIdentity::is_valid_identity_packet(&identity_packet) {
             return None;
@@ -515,7 +525,7 @@ impl LanLinkProvider {
         if device_id == self.config.device_id {
             return None;
         }
-        if rate_limited(&self.last_connection_by_device_id, &device_id) {
+        if rate_limited(by_device_id, &device_id) {
             return None;
         }
         let trusted = self.config.trusted(&device_id).is_some();
@@ -544,7 +554,9 @@ impl LanLinkProvider {
                 Ok(Ok(m)) => m,
                 _ => return,
             };
-        let Some((identity_packet, trusted)) = self.unserialize_received_identity_packet(&message) else {
+        let Some((identity_packet, trusted)) =
+            self.unserialize_received_identity_packet(&message, &self.last_connection_by_device_id)
+        else {
             return;
         };
         if matches!(route, Route::Direct(_)) && !self.is_allowed_remote(addr.ip(), &identity_packet, trusted)
@@ -572,11 +584,13 @@ impl LanLinkProvider {
     }
 
     async fn udp_packet_received(self: Arc<Self>, data: Vec<u8>, addr: SocketAddr) {
-        if rate_limited(&self.last_connection_by_ip, &addr.ip()) {
+        if rate_limited(&self.last_udp_by_ip, &addr.ip()) {
             return;
         }
         let message = String::from_utf8_lossy(&data);
-        let Some((identity_packet, trusted)) = self.unserialize_received_identity_packet(&message) else {
+        let Some((identity_packet, trusted)) =
+            self.unserialize_received_identity_packet(&message, &self.last_udp_by_device_id)
+        else {
             return;
         };
         if !self.is_allowed_remote(addr.ip(), &identity_packet, trusted) {

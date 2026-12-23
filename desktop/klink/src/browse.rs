@@ -238,6 +238,12 @@ impl Plugin for Browse {
         Out::event(format!("browse-failed {id} {}", json(&why)))
     }
     fn command(&mut self, w: &str, rest: &str) -> Option<Result<(Target, Out), String>> {
+        if w == "mounted" {
+            let mut ids: Vec<&String> = self.mounts.keys().collect();
+            ids.sort();
+            let ids: Vec<&str> = ids.into_iter().map(String::as_str).collect();
+            return Some(Ok((Target::Local, Out::event(format!("mounted {}", ids.join(" ")).trim_end().to_string()))));
+        }
         if w != "browse" && w != "unmount" {
             return None;
         }
@@ -263,7 +269,7 @@ impl Plugin for Browse {
         Some(Ok((Target::Device(id), Out::send(request()))))
     }
     fn usage(&self) -> &'static [&'static str] {
-        &["browse <device> (mount its files with sshfs)", "unmount <device>"]
+        &["browse <device> (mount its files with sshfs)", "unmount <device>", "mounted (devices whose files are mounted)"]
     }
 }
 
@@ -329,6 +335,7 @@ mod tests {
         err.set_string("errorMessage", "No storage");
         assert_eq!(b.packet("aa", &err).events, ["browse-failed aa \"No storage\""]);
         assert!(b.command("unmount", "a").unwrap().unwrap().1.events[0].starts_with("error not mounted"));
+        assert_eq!(b.command("mounted", "").unwrap().unwrap().1.events[0], "mounted");
         assert!(b.command("browse", "x").unwrap().is_err());
         b.devices(&[dev("aa", "Galaxy S24"), dev("ab", "Pixel")]);
         assert_eq!(b.command("browse", " Galaxy S24 ").unwrap().unwrap().0, Target::Device("aa".into()));

@@ -27,6 +27,7 @@ class Notifications : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) = post(sbn)
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        sentLines.remove(wireKey(sbn.key))
         if (shown.remove(wireKey(sbn.key)) != null) Link.send("notify-cancel ${wireKey(sbn.key)}")
     }
 
@@ -43,7 +44,10 @@ class Notifications : NotificationListenerService() {
         val actions = n.actions.orEmpty().filter { it.remoteInputs.isNullOrEmpty() }.map { field(it.title.toString()).replace(",", " ") }
         val canReply = n.actions.orEmpty().any { !it.remoteInputs.isNullOrEmpty() }
         shown[wireKey(sbn.key)] = sbn
-        Link.send(notifyLine(wireKey(sbn.key), app, title, text, actions, canReply))
+        val line = notifyLine(wireKey(sbn.key), app, title, text, actions, canReply)
+        // Apps repost a notification unchanged (Messages does for each SMS): send it once.
+        if (sentLines.put(wireKey(sbn.key), line) == line) return
+        Link.send(line)
     }
 
     /** An action button the computer pressed, by its title. */
@@ -64,6 +68,7 @@ class Notifications : NotificationListenerService() {
     companion object {
         @Volatile var current: Notifications? = null
         private val shown = ConcurrentHashMap<String, StatusBarNotification>()
+        private val sentLines = ConcurrentHashMap<String, String>()
 
         fun allowed(c: Context): Boolean =
             Settings.Secure.getString(c.contentResolver, "enabled_notification_listeners").orEmpty()

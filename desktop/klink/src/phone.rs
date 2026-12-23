@@ -111,14 +111,19 @@ impl Plugin for FindMyPhone {
         Out::event(format!("find-my-phone {device}"))
     }
     fn command(&mut self, w: &str, _: &str) -> Option<Result<(Target, Out), String>> {
-        if w != "found" {
-            return None;
+        match w {
+            "found" => self.stop = None,
+            // The ring task drops its receiver when the ring ends by itself.
+            "ringing" => {
+                let on = self.stop.as_ref().is_some_and(|s| !s.is_closed());
+                return Some(Ok((Target::Local, Out::event(format!("ringing {}", if on { "yes" } else { "no" })))));
+            }
+            _ => return None,
         }
-        self.stop = None;
         Some(Ok((Target::Local, Out::default())))
     }
     fn usage(&self) -> &'static [&'static str] {
-        &["found   (stops this computer ringing)"]
+        &["found   (stops this computer ringing)", "ringing   (yes while this computer rings)"]
     }
 }
 

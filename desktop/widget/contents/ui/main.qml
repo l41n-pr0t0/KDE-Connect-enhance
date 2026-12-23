@@ -88,6 +88,8 @@ PlasmoidItem {
     property bool ringingOverlay: false
     property var pairing: null   // { id, key, name, incoming }
     property bool wantCommandAdd: false   // Settings opens its add-command form once
+    property bool pcRinging: false      // this computer rings (the phone looked for it)
+    property var mountedIds: []         // devices whose files are mounted here
 
     function goTo(view) {
         ringingOverlay = false
@@ -212,8 +214,8 @@ PlasmoidItem {
         const full = !!forceFull || (refreshTick % 4 === 0)
         refreshTick += 1
         const cmd = full
-            ? "klink ctl devices; klink ctl usb; klink ctl display-status; klink ctl gamepad-list; klink ctl command-list; klink ctl queue"
-            : "klink ctl devices; klink ctl usb"
+            ? "klink ctl devices; klink ctl usb; klink ctl ringing; klink ctl mounted; klink ctl display-status; klink ctl gamepad-list; klink ctl command-list; klink ctl queue"
+            : "klink ctl devices; klink ctl usb; klink ctl ringing; klink ctl mounted"
         exec.run(cmd, out => {
             refreshInFlight = false
             parseState(out, full)
@@ -260,6 +262,9 @@ PlasmoidItem {
         const lines = out.split("\n")
         const meLine = lines.find(l => l.startsWith("me "))
         serviceUp = !!meLine
+        pcRinging = lines.includes("ringing yes")
+        const mountedLine = lines.find(l => l.startsWith("mounted"))
+        mountedIds = mountedLine ? mountedLine.split(" ").slice(1) : []
         // The phone's + on Run command: open the command settings.
         if (lines.some(l => l.startsWith("command-setup-requested "))) { wantCommandAdd = true; goTo("settings") }
         if (meLine) {

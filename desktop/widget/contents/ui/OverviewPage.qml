@@ -626,11 +626,12 @@ Rectangle {
                 Layout.leftMargin: 4; Layout.rightMargin: 4
                 spacing: 12
                 PC3.Label {
+                    visible: app.pcRinging
                     text: "Stop PC ring"
                     color: app.textMuted
                     font.pixelSize: 12
                     HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    TapHandler { onTapped: app.ctl("found") }
+                    TapHandler { onTapped: { app.pcRinging = false; app.ctl("found") } }
                 }
                 Item { Layout.fillWidth: true }
                 PC3.Label {
@@ -643,6 +644,7 @@ Rectangle {
                     TapHandler { onTapped: app.goTo("send") }
                 }
                 PC3.Label {
+                    visible: !!page.dev && app.mountedIds.indexOf(page.dev.id) >= 0
                     text: "Unmount files"
                     color: app.textMuted
                     font.pixelSize: 12
