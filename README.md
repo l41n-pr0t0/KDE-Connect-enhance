@@ -23,6 +23,10 @@ Knit is heavily inspired by [KDE Connect](https://kdeconnect.kde.org/) and speak
 ---
 
 <p align="center">
+<img src="docs/demo.gif" width="800" alt="Drawing on the phone's board (left) appears live on the computer's screen (right): wires, a portrait with a bob haircut, and the words present day, present time and let's all love knit">
+</p>
+
+<p align="center">
 <img src="docs/screenshots/device.jpg" width="200" alt="Device page: Send files, Remote input, Drawing tablet, Presentation, Run command, Wi-Fi mirror">
 <img src="docs/screenshots/send.jpg" width="200" alt="Send: File, Folder, Media, Clipboard, a picked folder and the computer to send to">
 <img src="docs/screenshots/remote-input.jpg" width="200" alt="Remote input: touchpad, mouse buttons, Keyboard and Type and send">
