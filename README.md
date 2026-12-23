@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-0.1.0-E0218A">
+  <img alt="version" src="https://img.shields.io/badge/version-0.2.0-E0218A">
   <img alt="desktop" src="https://img.shields.io/badge/desktop-Linux-333">
   <img alt="windows" src="https://img.shields.io/badge/Windows-in%20progress-555">
   <img alt="phone" src="https://img.shields.io/badge/phone-Android-333">
@@ -90,17 +90,30 @@ Knit is heavily inspired by [KDE Connect](https://kdeconnect.kde.org/) and speak
 | **Phone** | Android 8 or later. |
 | **Windows** | In progress. |
 
-## Install
+## Set up
 
-**Computer** (Fedora, Debian, Ubuntu or Arch; any desktop: GNOME, KDE Plasma, Hyprland, Sway, XFCE...), as your own user:
+Two parts: the computer first, then the phone.
+
+### 1. Computer
+
+One line, as your own user (not root):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/install.sh | sh
 ```
 
-It installs what your distro packages (see [Dependencies](#dependencies)), opens ports 1714-1764 in firewalld or ufw, and puts Knit in the tray at every login. Run it again to update. To remove: `curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/uninstall.sh | sh`
+It installs Knit and the tools your distro packages, opens ports 1714-1764 in the firewall, and puts Knit in the system tray at every login. Run it again to update.
 
-**NixOS:** add the flake to your system flake and turn it on:
+<details>
+<summary><b>Fedora Atomic</b> (Silverblue, Kinoite, Bazzite)</summary>
+
+The script installs Knit and prints one `sudo rpm-ostree install ...` line for the tools. Run it, then reboot.
+</details>
+
+<details>
+<summary><b>NixOS</b> and Nix</summary>
+
+Add the flake to your system flake and turn it on:
 
 ```nix
 inputs.knit.url = "github:l41n-pr0t0/Knit";
@@ -109,37 +122,19 @@ knit.nixosModules.default
 { programs.knit.enable = true; }
 ```
 
-**Fedora Atomic** (Silverblue, Kinoite, Bazzite): the script prints the one `rpm-ostree install` line to run, then reboot.
-
-Elsewhere with Nix: `nix run github:l41n-pr0t0/Knit#knit` (start the service with `nix run github:l41n-pr0t0/Knit#klink`).
-
-**Phone** (Android 8 or later): download the APK from [Releases](https://github.com/l41n-pr0t0/Knit/releases) and open it. If Android warns about an unknown app, choose to install anyway.
-
-**Pair:** open Knit on the phone, tap your computer, and accept on the computer. Both show the same six-digit key.
-
-## Use it
-
-Open **Knit** from your app menu, or click the Knit icon in the system tray. On Hyprland or Sway, start the tray from your config: `exec-once = knit --tray` (Hyprland) or `exec knit --tray` (Sway). On Plasma there is also a panel widget. From a terminal:
-
-```sh
-klink ctl devices       # paired and nearby devices
-klink ctl help          # every command
-```
-
-<details>
-<summary><b>No shared Wi-Fi?</b></summary>
-
-`klink ctl connect <address>` reaches a device directly, for example over a VPN. Or run a relay both can reach:
-
-```sh
-klink-relay --listen 0.0.0.0:1780 --key SECRET
-klink --relay relay.example.org --relay-group "our phrase" --relay-key SECRET
-```
+Elsewhere with Nix: `nix run github:l41n-pr0t0/Knit#knit` (the service: `nix run github:l41n-pr0t0/Knit#klink`).
 </details>
 
-## Dependencies
+<details>
+<summary><b>Hyprland, Sway</b> and other tiling setups</summary>
 
-`install.sh` installs these for you (the NixOS module too). All are optional: a missing tool turns off only the feature that needs it.
+Start the tray from your config: `exec-once = knit --tray` (Hyprland) or `exec knit --tray` (Sway). Other desktops start it on their own.
+</details>
+
+<details>
+<summary><b>Dependencies</b>: what each tool is for</summary>
+
+`install.sh` and the NixOS module install these. All are optional: a missing tool turns off only the feature that needs it.
 
 | <img src="docs/icons/deps.svg" width="20"> Tool | Package (Fedora / Debian, Ubuntu / Arch) | Needed for |
 |---|---|---|
@@ -152,10 +147,12 @@ klink --relay relay.example.org --relay-group "our phrase" --relay-key SECRET
 | **pactl**, **parec**, **pacat** | `pulseaudio-utils` / `pulseaudio-utils` / `libpulse` | Sound either way (works with PipeWire) |
 | **spectacle** or **grim** | usually already there | The computer's screen on the drawing board, and saving the board |
 | **Rust** 1.97+ | installed with rustup if yours is older | Only when building from source |
+</details>
 
-### scrcpy
+<details>
+<summary><b>scrcpy</b>: screen mirroring and the webcam</summary>
 
-Knit uses [scrcpy](https://github.com/Genymobile/scrcpy) by Genymobile to show and control the phone on the computer, and to use its camera as a webcam. Knit does not bundle it.
+Knit uses [scrcpy](https://github.com/Genymobile/scrcpy) by Genymobile to show and control the phone on the computer, and to use its camera as a webcam. Knit does not bundle it; `install.sh` installs it.
 
 - **Fedora:** `sudo dnf copr enable zeno/scrcpy && sudo dnf install scrcpy`
 - **Debian 12+, Ubuntu, Kali:** `sudo apt install scrcpy adb`
@@ -163,14 +160,59 @@ Knit uses [scrcpy](https://github.com/Genymobile/scrcpy) by Genymobile to show a
 - **NixOS:** included by the module.
 - **No package for your distro?** `install.sh` downloads scrcpy's own Linux build from its [releases](https://github.com/Genymobile/scrcpy/releases), with a pinned checksum.
 
-Then, on the phone:
+The phone side is in [Mirroring](#mirroring) below. More in scrcpy's [documentation](https://github.com/Genymobile/scrcpy#user-documentation).
+</details>
 
-1. Turn on **Developer options**: Settings › About phone › Software information, tap **Build number** seven times.
-2. Turn on **USB debugging** there.
-3. Plug the phone in once and accept the prompt.
-4. In Knit, tap **Mirror**, or **Wi-Fi mirror** to go on without the cable.
+<details>
+<summary><b>No shared Wi-Fi?</b></summary>
 
-More in scrcpy's [documentation](https://github.com/Genymobile/scrcpy#user-documentation).
+`klink ctl connect <address>` reaches a device directly, for example over a VPN. Or run a relay both can reach:
+
+```sh
+klink-relay --listen 0.0.0.0:1780 --key SECRET
+klink --relay relay.example.org --relay-group "our phrase" --relay-key SECRET
+```
+</details>
+
+<details>
+<summary><b>Remove</b></summary>
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/uninstall.sh | sh
+```
+</details>
+
+### 2. Phone
+
+Android 8 or later.
+
+1. On the phone, download **Knit-x.y.z.apk** from the [latest release](https://github.com/l41n-pr0t0/Knit/releases/latest).
+2. Open it. If Android asks, allow your browser or Files app to **install unknown apps**.
+3. If Google Play Protect warns about an unknown developer, tap **More details › Install anyway**.
+4. Open **Knit** and allow notifications.
+5. Keep the phone on the same Wi-Fi as the computer. Your computer shows up in the list: tap it.
+6. Accept on the computer (a notification, or the Knit window). Both show the same six-digit key.
+
+That's it. Each feature asks for its own permission the first time you use it (microphone for sound, camera for the webcam, and so on).
+
+<a id="mirroring"></a>
+<details>
+<summary><b>Mirroring</b>: one-time setup on the phone</summary>
+
+1. Settings › About phone › Software information: tap **Build number** seven times to turn on Developer options.
+2. Settings › Developer options: turn on **USB debugging**.
+3. Plug the phone into the computer and accept **Allow USB debugging**.
+4. In Knit, tap **Mirror**, or **Wi-Fi mirror** to keep going without the cable.
+</details>
+
+### 3. Use it
+
+On the phone, tap your computer to open its page: every feature is a tile there, and its ⚙ holds the settings for that computer. On the computer, open **Knit** from the app menu or the tray. From a terminal:
+
+```sh
+klink ctl devices       # paired and nearby devices
+klink ctl help          # every command
+```
 
 ## Build from source
 

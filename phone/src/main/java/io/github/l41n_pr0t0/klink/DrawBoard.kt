@@ -145,7 +145,7 @@ private val SHAPE_ICONS = mapOf(
 )
 
 /** A stroke shown on the phone, in pad units; [shape] draws as that shape from first to last point. */
-private class Ink(val points: SnapshotStateList<Offset>, val color: Color, val shape: String, val erase: Boolean = false, var end: Long = Long.MAX_VALUE)
+private class Ink(val points: SnapshotStateList<Offset>, val color: Color, val shape: String, val erase: Boolean = false, val size: Int = 1, var end: Long = Long.MAX_VALUE)
 
 private fun hex(c: Int) = String.format("#%06x", c and 0xffffff)
 
@@ -332,7 +332,7 @@ internal fun DrawScreen(id: String, onBack: () -> Unit) {
                         val pressure = if (drawer.type == PointerType.Touch) 1f else drawer.pressure
                         Link.send("${if (erase) "draw-erase" else "draw-pen"} $id ${q.x.roundToInt()} ${q.y.roundToInt()} ${num(pressure)}")
                         if (keep != 0L) {
-                            if (!drawing) ink += Ink(mutableStateListOf(), Color(color), if (erase) "free" else shape, erase)
+                            if (!drawing) ink += Ink(mutableStateListOf(), Color(color), if (erase) "free" else shape, erase, size)
                             ink.lastOrNull()?.points?.add(q)
                         }
                         drawing = true
@@ -372,10 +372,11 @@ internal fun DrawScreen(id: String, onBack: () -> Unit) {
         // The ink on its own layer, so the eraser clears ink and not what is under it.
         Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
             withTransform({ translate(pan.x, pan.y); scale(zoom, zoom, Offset.Zero) }) {
-                val stroke = Stroke(width = 3.dp.toPx() * SIZES[size].first.coerceAtLeast(0.7f) / zoom, cap = StrokeCap.Round, join = StrokeJoin.Round)
                 // As wide as the computer's eraser, in pad units.
-                val rubber = Stroke(width = 28f * SIZES[size].first.coerceAtLeast(1f), cap = StrokeCap.Round, join = StrokeJoin.Round)
                 for (s in ink) {
+                    // Each stroke at the size it was drawn with.
+                    val stroke = Stroke(width = 3.dp.toPx() * SIZES[s.size].first.coerceAtLeast(0.7f) / zoom, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    val rubber = Stroke(width = 28f * SIZES[s.size].first.coerceAtLeast(1f), cap = StrokeCap.Round, join = StrokeJoin.Round)
                     val alpha = if (s.end == Long.MAX_VALUE || keep == Long.MAX_VALUE) 1f else (1f - (now - s.end).toFloat() / keep).coerceIn(0f, 1f)
                     if (s.points.size < 2) continue
                     val c = s.color.copy(alpha = alpha)
@@ -386,7 +387,12 @@ internal fun DrawScreen(id: String, onBack: () -> Unit) {
                         continue
                     }
                     when (s.shape) {
-                        "line", "arrow" -> drawLine(c, a, b, stroke.width, StrokeCap.Round)
+                        "line" -> drawLine(c, a, b, stroke.width, StrokeCap.Round)
+                        "arrow" -> {
+                            drawLine(c, a, b, stroke.width, StrokeCap.Round)
+                            val t = kotlin.math.atan2(b.y - a.y, b.x - a.x); val h = stroke.width * 4
+                            for (d in listOf(2.6, -2.6)) drawLine(c, b, Offset(b.x + h * kotlin.math.cos(t + d).toFloat(), b.y + h * kotlin.math.sin(t + d).toFloat()), stroke.width, StrokeCap.Round)
+                        }
                         "rect" -> drawRect(c, Offset(min(a.x, b.x), min(a.y, b.y)), Size(kotlin.math.abs(b.x - a.x), kotlin.math.abs(b.y - a.y)), style = stroke)
                         "circle" -> drawOval(c, Offset(min(a.x, b.x), min(a.y, b.y)), Size(kotlin.math.abs(b.x - a.x), kotlin.math.abs(b.y - a.y)), style = stroke)
                         else -> drawPath(androidx.compose.ui.graphics.Path().apply {

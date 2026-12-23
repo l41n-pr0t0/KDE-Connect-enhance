@@ -50,6 +50,7 @@ object Features {
     /** Key (as the core names it), label, icon. SMS and notifications are not in this build. */
     val all = listOf(
         Triple("remote-input", "Remote input", "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM5 14h14M12 14v7"),
+        Triple("tv", "TV remote", Icons.TV),
         Triple("presentation", "Presentation", "M3 4h18M5 4v11h14V4M12 15v5M8 20h8"),
         Triple("drawing", "Drawing tablet", "M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"),
         Triple("gamepad", "Gamepad", "M6 8h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5 2l-2-2H9l-2 2a3 3 0 0 1-5-2v-1a4 4 0 0 1 4-4zM7 10v4M5 12h4"),

@@ -106,7 +106,7 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onSettings: ()
             context.startActivity(Intent(context, MediaScreenActivity::class.java).putExtra("device", d.id))
         })
         if (has("gamepad")) add(Small("Gamepad", Icons.GAMEPAD) { open("gamepad") })
-        if (has("remote-input")) add(Small("TV remote", Icons.TV) { open("tv") })
+        if (has("tv") && has("remote-input")) add(Small("TV remote", Icons.TV) { open("tv") })
     }
 
     // This phone's sound needs Android's consent each time; asked from here, which outlives the menu.
@@ -141,8 +141,10 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onSettings: ()
                 Status(d)
             }
         }
-        Primary("Send files", Modifier.fillMaxWidth(), icon = Icons.UP_ARROW, height = 72.dp, onClick = onSend)
-        Spacer(Modifier.height(10.dp))
+        if (has("share")) {
+            Primary("Send files", Modifier.fillMaxWidth(), icon = Icons.UP_ARROW, height = 72.dp, onClick = onSend)
+            Spacer(Modifier.height(10.dp))
+        }
         BoxWithConstraints {
             val wide = maxWidth >= 600.dp
             val on = d.reachable

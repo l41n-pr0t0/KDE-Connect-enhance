@@ -31,8 +31,6 @@ pub const USB_STATE: &str = "kdeconnect.klink.usb";
 /// From a Knit phone: `action` mirror, camera, audio, wifi or stop; none asks for the state.
 pub const USB_REQUEST: &str = "kdeconnect.klink.usb.request";
 
-/// The Android app's package; its presence is reported, not required.
-const KDECONNECT_PACKAGE: &str = "org.kde.kdeconnect_tp";
 const POLL: Duration = Duration::from_millis(1500);
 /// The port `adb tcpip` opens for wireless mirroring (Android 10 and older, and the fallback).
 const ADB_TCP_PORT: u16 = 5555;
@@ -156,7 +154,7 @@ pub struct Facts {
     /// Settings' device name, Bluetooth name, manufacturer + model, model.
     pub names: Vec<String>,
     pub addresses: Vec<IpAddr>,
-    pub kdeconnect_installed: bool,
+    pub app_installed: bool,
 }
 
 const SEP: &str = "--klink--";
@@ -165,7 +163,7 @@ fn facts_script() -> String {
     format!(
         "settings get global device_name; echo {SEP}; settings get secure bluetooth_name; echo {SEP}; \
          getprop ro.product.manufacturer; echo {SEP}; getprop ro.product.model; echo {SEP}; \
-         ip -o addr 2>/dev/null; echo {SEP}; pm path {KDECONNECT_PACKAGE} 2>/dev/null"
+         ip -o addr 2>/dev/null; echo {SEP}; pm path {KLINK_PACKAGE} 2>/dev/null"
     )
 }
 
@@ -200,7 +198,7 @@ pub fn parse_facts(out: &str) -> Facts {
         })
         .filter(|ip| !ip.is_loopback())
         .collect();
-    Facts { names, addresses, kdeconnect_installed: part(5).contains("package:") }
+    Facts { names, addresses, app_installed: part(5).contains("package:") }
 }
 
 // ---- matching ------------------------------------------------------------------------------
@@ -242,6 +240,19 @@ pub fn match_phone(facts: &Facts, model: &str, paired: &[PairedDevice], pinned: 
         0 => Match::None,
         1 => Match::Device(by_name[0].clone()),
         _ => Match::Ambiguous(by_name),
+    }
+}
+
+/// A phone matched to a device that is not connected: the one paired device connected from one
+/// of the phone's own addresses, if that is another (a reinstalled app has a new device id).
+fn follow(addresses: &[IpAddr], current: Option<&str>, paired: &[PairedDevice]) -> Option<String> {
+    if paired.iter().any(|p| Some(p.id.as_str()) == current && p.address.is_some()) {
+        return None;
+    }
+    let mut by_ip = paired.iter().filter(|p| p.address.is_some_and(|a| addresses.contains(&a)));
+    match (by_ip.next(), by_ip.next()) {
+        (Some(p), None) if Some(p.id.as_str()) != current => Some(p.id.clone()),
+        _ => None,
     }
 }
 
@@ -334,6 +345,9 @@ struct Phone {
     child: Option<Child>,
     /// The paired-list generation the match was made with.
     matched_with: u64,
+    /// The phone's own addresses, read at the match: an old pairing gives way to the device
+    /// connected from one of them (#14).
+    addresses: Vec<IpAddr>,
 }
 
 #[derive(Default)]
@@ -514,8 +528,9 @@ fn identify(opts: &Options, shared: &Mutex<State>, serial: &str) {
     let Some(phone) = state.phones.get_mut(serial) else { return };
     let result = match_phone(&facts, &phone.model, &paired, pinned.as_deref());
     phone.matched_with = generation;
+    phone.addresses = facts.addresses.clone();
     let names = json(&facts.names.first().cloned().unwrap_or_else(|| phone.model.replace('_', " ")));
-    let app = if facts.kdeconnect_installed { "app=yes" } else { "app=no" };
+    let app = if facts.app_installed { "app=yes" } else { "app=no" };
     match result {
         Match::Device(id) => {
             phone.device = Some(id.clone());
@@ -579,6 +594,8 @@ fn poll(opts: &Options, shared: &Mutex<State>) {
         }
         let reachable: BTreeSet<String> =
             state.paired.iter().filter(|p| p.address.is_some()).map(|p| p.id.clone()).collect();
+        let paired = state.paired.clone();
+        let mut moved = Vec::new();
         for d in &now {
             let phone = state.phones.entry(d.serial.clone()).or_insert_with(|| Phone {
                 state: String::new(),
@@ -587,12 +604,25 @@ fn poll(opts: &Options, shared: &Mutex<State>) {
                 status: Status::Unauthorized,
                 child: None,
                 matched_with: 0,
+                addresses: Vec::new(),
             });
             if !d.model.is_empty() {
                 phone.model = d.model.clone();
             }
             let changed = phone.state != d.state;
             phone.state = d.state.clone();
+            if d.state == "device"
+                && phone.status == Status::Idle
+                && let Some(id) = follow(&phone.addresses, phone.device.as_deref(), &paired)
+            {
+                phone.device = Some(id.clone());
+                emit(format!(
+                    "usb-connected {} device={id} name={}",
+                    d.serial,
+                    json(&phone.model.replace('_', " "))
+                ));
+                moved.push((d.serial.clone(), id));
+            }
             if d.state == "device" {
                 // Newly authorized, or not matched yet and the paired list changed.
                 // Also a phone matched to a device that is offline: it may be an old pairing.
@@ -611,6 +641,10 @@ fn poll(opts: &Options, shared: &Mutex<State>) {
                     json(&d.model.replace('_', " "))
                 ));
             }
+        }
+        if !moved.is_empty() {
+            state.pins.extend(moved);
+            save_pins(opts, &state.pins);
         }
         for (serial, phone) in &mut state.phones {
             if let Some(child) = phone.child.as_mut()
@@ -826,6 +860,7 @@ impl UsbMirror {
                     status: Status::Idle,
                     child: None,
                     matched_with: generation,
+                    addresses: Vec::new(),
                 },
             );
             if let Err(e) = start_mirror(&opts, &mut state, &serial, &extra) {
@@ -1076,6 +1111,7 @@ mod tests {
             status,
             child: None,
             matched_with: 0,
+            addresses: Vec::new(),
         }
     }
 
@@ -1195,7 +1231,7 @@ mod tests {
         let f = parse_facts(&out);
         assert_eq!(f.names, vec!["Navi's Pixel", "Google Pixel 8", "Pixel 8"]);
         assert_eq!(f.addresses, vec!["192.168.1.20".parse::<IpAddr>().unwrap(), "fe80::1".parse().unwrap()]);
-        assert!(f.kdeconnect_installed);
+        assert!(f.app_installed);
         assert_eq!(parse_facts(""), Facts::default());
     }
 
@@ -1209,7 +1245,7 @@ mod tests {
         let f = |names: &[&str], ips: &[&str]| Facts {
             names: names.iter().map(|s| s.to_string()).collect(),
             addresses: ips.iter().map(|i| i.parse().unwrap()).collect(),
-            kdeconnect_installed: true,
+            app_installed: true,
         };
         // Address beats name.
         assert_eq!(
@@ -1233,6 +1269,18 @@ mod tests {
             match_phone(&f(&[], &["192.168.1.20"]), "", &list, Some("bbb")),
             Match::Device("aaa".into())
         );
+    }
+
+    #[test]
+    fn an_old_pairing_gives_way_to_the_connected_one() {
+        let ips: Vec<IpAddr> = vec!["192.168.1.20".parse().unwrap()];
+        let old = paired("old", "S24", None);
+        let new = paired("new", "S24", Some("192.168.1.20"));
+        assert_eq!(follow(&ips, Some("old"), &[old.clone(), new.clone()]).as_deref(), Some("new"));
+        assert_eq!(follow(&ips, Some("new"), &[old.clone(), new.clone()]), None, "connected: stays");
+        assert_eq!(follow(&[], Some("old"), &[old.clone(), new.clone()]), None, "no addresses read");
+        let other = paired("other", "Tab", Some("192.168.1.30"));
+        assert_eq!(follow(&ips, Some("old"), &[old, other]), None, "not this phone's address");
     }
 
     #[test]

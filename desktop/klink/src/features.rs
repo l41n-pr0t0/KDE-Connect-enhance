@@ -9,6 +9,8 @@ use std::sync::{Mutex, OnceLock};
 /// Feature key → the packet types it covers (a type matches itself and `type.*`).
 pub const FEATURES: &[(&str, &[&str])] = &[
     ("remote-input", &["kdeconnect.mousepad"]),
+    // The TV remote sends Remote input's packets: its switch only hides the tile on the phone.
+    ("tv", &[]),
     ("presentation", &["kdeconnect.presenter"]),
     ("drawing", &["kdeconnect.digitizer"]),
     ("gamepad", &["kdeconnect.klink.gamepad"]),
@@ -68,7 +70,8 @@ pub fn allowed(device: &str, packet_type: &str) -> bool {
 pub fn missing(caps: Option<Vec<&str>>) -> Vec<&'static str> {
     let Some(caps) = caps else { return vec![] };
     let has: BTreeSet<&str> = caps.into_iter().filter_map(feature_of).collect();
-    FEATURES.iter().map(|(k, _)| *k).filter(|k| !has.contains(k)).collect()
+    let has = |k: &str| has.contains(k) || (k == "tv" && has.contains("remote-input"));
+    FEATURES.iter().map(|(k, _)| *k).filter(|k| !has(k)).collect()
 }
 
 /// `features <device> off=[...] missing=[...]` for the phone.
@@ -130,6 +133,11 @@ mod tests {
         assert!(
             !gone.contains(&"presentation") && !gone.contains(&"mirror") && !gone.contains(&"remote-input")
         );
+        assert!(!gone.contains(&"tv"), "the TV remote comes with remote input");
+        assert!(missing(Some(vec!["kdeconnect.presenter"])).contains(&"tv"));
+        set("d1", "tv", false).unwrap();
+        assert!(allowed("d1", "kdeconnect.mousepad.request"), "off TV remote keeps remote input");
+        set("d1", "tv", true).unwrap();
         assert!(gone.contains(&"sound") && gone.contains(&"clipboard"));
         assert!(missing(None).is_empty(), "nothing announced: nothing hidden");
         load(&dir);
