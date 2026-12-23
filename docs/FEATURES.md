@@ -1,0 +1,278 @@
+# Knit features in detail
+
+Every feature, what it does, how to use it, its settings and what it needs. For installing Knit, see the [README](../README.md#set-up).
+
+**Where things are on the phone:** tap your computer in Knit to open its page. Each feature is a tile there. The ⚙ at the top holds that computer's plugins: turn features on or off, and open a feature's own settings. Every paired computer keeps its own settings.
+
+**On the computer:** open **Knit** from the app menu or the tray, or use `klink ctl` in a terminal (`klink ctl help` lists every command).
+
+## Contents
+
+- [Send files and folders](#send-files-and-folders)
+- [Clipboard](#clipboard)
+- [Remote input](#remote-input)
+- [TV remote](#tv-remote)
+- [Presentation remote](#presentation-remote)
+- [Drawing board](#drawing-board)
+- [Sound](#sound)
+- [Media](#media)
+- [Screen mirroring and the camera](#screen-mirroring-and-the-camera)
+- [Gamepad](#gamepad)
+- [Run command](#run-command)
+- [Find my phone and Ring computer](#find-my-phone-and-ring-computer)
+- [Calls and contacts](#calls-and-contacts)
+- [Files](#files)
+- [Phone status](#phone-status)
+- [The Knit window and the tray](#the-knit-window-and-the-tray)
+- [Connections](#connections)
+- [Your look](#your-look)
+- [Windows](#windows)
+
+---
+
+## Send files and folders
+
+Send files, whole folders, photos and videos, or the clipboard, either way.
+
+**From the phone**
+1. Tap **Send files** on the computer's page.
+2. Pick **File**, **Folder**, **Media** or **Clipboard**. You can pick several things before you send.
+3. Tap the computer under **Nearby**.
+
+You can also share from any app: tap Share and choose **Knit**. A shared link is sent too.
+
+**From the computer:** `klink ctl share <device> <file>` (also `share-text` and `share-url`). What you send while the phone is away waits and goes when it comes back.
+
+**Where files go**
+- On the computer: your **Downloads** folder.
+- On the phone: **Downloads › Knit** (Android 10 and later). A notification says what arrived; tap it to open the file.
+
+**Settings:** *Sound when a file arrives* (on by default). When it's off, files arrive with a quiet notification.
+
+## Clipboard
+
+Copy on one, paste on the other.
+
+- **Computer → phone:** automatic. Copy on the computer and paste on the phone.
+- **Phone → computer:** Android only lets an app read the clipboard while it is open, so tap the **Clipboard** tile on the computer's page to send what you copied. You can also pick **Clipboard** in Send.
+
+**Settings:** *Skip passwords and codes* (on by default): what password managers and apps mark as sensitive is not shared.
+
+## Remote input
+
+Your phone becomes the computer's touchpad and keyboard.
+
+**Touchpad**
+- One finger moves the pointer, a tap clicks.
+- Two fingers scroll.
+- Hold still, then move, to drag and drop.
+- Buttons below the pad: left, middle and right click.
+
+**Keyboard:** tap **Keyboard** and type: every key goes to the computer as you press it, including Enter and Backspace.
+
+**Type and send:** write a whole text first, then tap **Send to computer**. Turn on *Press Enter after sending* to submit it too, handy for chats and search boxes.
+
+**Settings**
+- Touchpad *Speed*: Slow, Normal or Fast.
+- *Reverse scrolling*.
+- *Scroll speed*: Slow, Normal or Fast.
+- *Mouse buttons*: show or hide the buttons under the pad.
+- *Drag and drop*: hold still to grab.
+
+**Needs:** on Linux, Knit types through the kernel's input device, or `wtype` or X11 as a fallback. On Windows it uses SendInput.
+
+## TV remote
+
+Control a computer that plays films on a TV: a big D-pad with **OK**, plus **Back**, **Home** and **Close**.
+
+**Speak:** tap the microphone, say something, and Knit types it on the computer, for example to search YouTube.
+
+**Where:** the **TV remote** tile on the computer's page. Turn it on or off in the ⚙ plugins list; it needs Remote input on.
+
+## Presentation remote
+
+Change slides and point at the screen.
+
+1. Open your slides on the computer.
+2. Tap **Presentation** on the phone.
+3. Tap the big area for the **next slide**, the smaller button for the **previous** one, or use the volume keys.
+4. Hold the **pointer** button and tilt the phone to aim a laser dot on the screen.
+
+**Also on this screen**
+- A **timer**: Start, Pause and Reset.
+- **Full screen on the computer** starts the slideshow; **End the slideshow** stops it.
+- Turn the phone sideways: Next fills the right half.
+
+**Settings**
+- *Volume keys change slides* (on by default).
+- *Pointer speed*: Slow, Normal or Fast.
+
+**Needs:** the laser dot is drawn by Knit on Linux. On Windows, slides change but there is no dot yet.
+
+## Drawing board
+
+Draw on the computer's screen with a finger or a stylus. The computer shows the ink live, over the screen or on a board.
+
+**Toolbar**
+- **Pen** and **Eraser**.
+- **Colour and size:** nine colours, four sizes (S, M, L, XL), and **From the computer's screen**: tap any colour on the computer's screen to pick it.
+- **Shapes:** Free, Line, Box, Circle and Arrow.
+- **Text:** type it, tap **Place**, then tap where it goes.
+- **Undo** and **Redo**.
+
+**⋮ menu**
+- **Save:** the board as a picture in **Pictures › Knit** on the computer.
+- **Clear** the page.
+- **Show screen:** the computer's screen on the phone, under your finger, so you can draw exactly where you mean.
+- **Full screen:** more room for the board on the phone.
+- **Background:** *Screen* (ink over whatever is on the computer), *White*, *Black*, *Grid*, or *Snapshot* (a frozen picture of the screen to draw on).
+- **Pages:** New page, Previous, Next and Delete page.
+- **Draw with:** *Finger*, or *Pen*, where only a stylus draws and fingers move the pointer.
+- **Ink on this phone:** *Fades*, *Stays* or *Hidden*.
+
+**Gestures:** two fingers zoom.
+
+**Settings:** the same *Draw with* and *Ink on this phone* choices, plus *Fades after* (0.5 s, 1 s or 2 s) and *Fingers in pen mode* (*Move pointer* or *Ignored*).
+
+**Needs:** Linux.
+
+## Sound
+
+Play sound across devices. Tap **Sound** on the computer's page and choose:
+
+- **Off.**
+- **Computer → phone:** the computer's sound plays on the phone, for example to listen with the phone's headphones.
+- **Phone → computer:** the phone's sound plays on the computer's speakers. While it streams, the phone's own speaker is muted.
+- **Both, in sync:** the computer's sound plays on both at once. A **Computer delay** slider (0 to 800 ms, 250 by default) holds the computer back until both play in time.
+
+**Needs**
+- Linux.
+- *Phone → computer* needs Android 10 or later, and Android asks you to allow it the first time.
+
+## Media
+
+Control what plays on the computer: Spotify, a browser, VLC, mpv and any player that shows up in your desktop's media controls.
+
+**The Media screen**
+- Play, pause, previous and next.
+- Shuffle, and repeat: none, track or playlist.
+- A position bar to seek.
+- A volume slider for the computer.
+- Three layouts: **Cover** (the album art), **Lyrics** and **Sing along**. Synced lyrics come from [LRCLIB](https://lrclib.net); tap a line to jump to it.
+- With several players open, pick one from the list.
+
+**Settings:** *Volume keys*: the phone's volume keys change the computer's volume while Media is open.
+
+**Privacy:** for lyrics, the phone sends the song's title and artist to LRCLIB.
+
+**Needs:** Linux (MPRIS). On Windows: play, pause, next and previous only, through the media keys.
+
+## Screen mirroring and the camera
+
+Show and control the phone in a window on the computer, with [scrcpy](https://github.com/Genymobile/scrcpy).
+
+**On the phone's page**
+- **Mirror:** over the USB cable.
+- **Mirror › Over Wi-Fi:** keep going without the cable. Knit turns on wireless debugging while the phone is plugged in, so after that you can unplug.
+- **Camera:** the phone's camera in a window on the computer.
+- **Stop mirroring.**
+
+The same buttons are in the Knit window: **Phone screen here**, **Wi-Fi mirror** and **Phone as webcam**.
+
+Inside the window, the mouse and keyboard control the phone, and the phone's sound plays on the computer (Android 11 and later).
+
+**One-time setup on the phone**
+1. Settings › About phone › Software information: tap **Build number** seven times to turn on Developer options.
+2. Settings › Developer options: turn on **USB debugging**.
+3. Plug the phone in and accept **Allow USB debugging**.
+
+**Needs:** scrcpy and adb on the computer (`install.sh` installs them; the Windows installer brings its own).
+
+## Gamepad
+
+The phone becomes a game controller that Steam and other games see as a real gamepad.
+
+**Layout:** a left stick, A, B, X and Y, the shoulder buttons and triggers (LB, RB, LT, RT), and **Select**, **Home** and **Start**. Tap ⚙ on the gamepad to change:
+- *Controller layout*: a **D-pad** or a **Right stick** on the right.
+- *Size* of the controls.
+- *Swap A and B (Nintendo)* and *Swap X and Y*.
+- *Vibrate on press*.
+
+**Needs:** Linux; Knit makes a virtual controller through the kernel's input device. Turn it on in the ⚙ plugins list.
+
+## Run command
+
+Run commands on the computer from the phone.
+
+- **Lock**, **Unlock** and **Ping** are there from the start.
+- **Lock** and **Unlock** ask for your fingerprint first.
+- Tap **+** to add your own command.
+- Drag the handle on the right to reorder. The order is saved on the computer, so it is the same on every phone.
+- If you remove Lock, Unlock or Ping, **⋮ › Restore Lock, Unlock, Ping** brings them back.
+- The first few commands show as chips on the computer's page; **All** opens the full list.
+
+**Needs:** Unlock works on Linux only; Windows does not let apps unlock the PC.
+
+## Find my phone and Ring computer
+
+- **Find my phone:** click **Ring** in the Knit window. The phone rings even on silent; tap **Found it** to stop.
+- **Ring computer:** the tile on the phone's device page rings the computer.
+
+**Settings**
+- *Ringtone*: any ringtone or alarm on the phone.
+- *Flash the flashlight* while ringing.
+
+## Calls and contacts
+
+- Incoming calls pop up on the computer with the caller's name.
+- Music on the computer pauses while you talk.
+- **Contacts** lets the computer show names for numbers. It asks for the contacts permission the first time.
+
+## Files
+
+- **The phone's files on the computer:** browse the phone's storage in your file manager (Linux, over SFTP).
+- **The computer's files on the phone:** the phone can open the folders the computer shares.
+
+## Phone status
+
+The phone's battery, charging state and network show on the computer: in the Knit window, the tray and the Plasma widget.
+
+## The Knit window and the tray
+
+**The Knit window** shows your phone at a glance:
+- battery, signal and Wi-Fi;
+- quick actions: **Ring**, mirroring and the webcam, and **Slides from the phone**;
+- recent activity;
+- nearby devices to pair, plus **Pair**, **Unpair** and **Decline**.
+
+**The tray** (Linux, any desktop): one line like "Galaxy S24 · Connected · USB · 80%", plus **Open Knit**, other devices and **Quit**.
+
+**The Plasma widget:** the same status and actions in the panel.
+
+**From a terminal:** `klink ctl devices` lists devices; `klink ctl help` shows every command, for example `mirror`, `mirror-wifi`, `mirror-stop` and `usb`.
+
+## Connections
+
+- **Wi-Fi:** phone and computer find each other on the same network.
+- **Hotspot:** they also find each other when the computer is on the phone's hotspot.
+- **USB cable:** for mirroring, and to set up Wi-Fi mirroring.
+- **Bluetooth:** a fallback when there is no network (Linux).
+- **Add device by IP:** Settings › Connections, for networks that block discovery. Saved addresses can be removed with a swipe, with Undo.
+- **Relay:** when the phone and computer are not on the same network, connect through your own relay server. See [No shared Wi-Fi](../README.md#set-up) in the README.
+
+**Security:** only paired devices connect. Pairing shows the same six-digit key on both sides, and everything is encrypted with TLS. No account and no cloud.
+
+## Your look
+
+In the phone's **Settings**:
+- **Theme:** System, Light, Dark or Black (true black for OLED screens).
+- **App icon:** nine icons, in pink, green, red, blue and purple. Knit restarts to change it.
+- **Accent colour:** five presets, or **Any colour** (hue, saturation, brightness or a hex code).
+- **Name:** how this phone shows on your computers.
+- **Plugins:** the plugins page as a grid or a list.
+
+Each computer also gets its own icon on the phone.
+
+## Windows
+
+The Windows version is a preview. It has pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command (Lock only), remote input, the TV remote, presentation (no laser dot), media keys and mirroring. Drawing, sound, track titles and volume, browsing the phone's files, the gamepad, Bluetooth and the tray are Linux only for now. The phone hides what the computer can't do.

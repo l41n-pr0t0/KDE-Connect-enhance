@@ -62,6 +62,8 @@ Knit is heavily inspired by [KDE Connect](https://kdeconnect.kde.org/) and speak
 - <img src="docs/icons/look.svg" width="18" align="top"> **Your look**: Themes, accent colours, app icons, and an icon per device.
 - <img src="docs/icons/connection.svg" width="18" align="top"> **Any connection**: Wi-Fi, hotspot, Bluetooth, cable, or a relay. Paired devices only, encrypted, no account.
 
+**[Every feature in detail →](docs/FEATURES.md)**: how to use each one, its settings and what it needs.
+
 ### Coming next
 
 - **Texts (SMS)** and **phone notifications** on the computer. They work, but Google Play Protect blocks apps with them when installed from GitHub, so they wait for an app-store release.
