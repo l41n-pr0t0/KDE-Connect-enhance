@@ -5,3 +5,7 @@ build/
 
 __pycache__/
 dist/
+
+# Release signing: never commit
+*.jks
+keystore.properties

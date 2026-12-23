@@ -1,5 +1,6 @@
 // KLINK phone app (ADR-044): our own Kotlin and Compose UI over the shared Rust core in
 // core/ (built into src/main/jniLibs by build.sh).
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -9,6 +10,11 @@ plugins {
 
 kotlin {
     compilerOptions { jvmTarget = JvmTarget.JVM_17 }
+}
+
+// Release signing from ../keystore.properties (never committed); without it, release builds are unsigned.
+val keys = Properties().apply {
+    rootProject.file("../keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
 android {
@@ -21,6 +27,20 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+    }
+    signingConfigs {
+        if (keys.isNotEmpty()) create("release") {
+            storeFile = rootProject.file("../" + keys.getProperty("storeFile").removePrefix("../"))
+            storePassword = keys.getProperty("storePassword")
+            keyAlias = keys.getProperty("keyAlias")
+            keyPassword = keys.getProperty("keyPassword")
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = false // the core is reached over JNI by name
+            signingConfig = signingConfigs.findByName("release")
+        }
     }
     buildFeatures { compose = true }
     // Every app icon of the logo sheet (phone/branding/make-icons.py); Settings picks one.

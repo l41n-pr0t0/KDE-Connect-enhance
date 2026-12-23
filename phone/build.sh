@@ -38,5 +38,11 @@ fi
 echo "sdk.dir=$ANDROID_HOME" > local.properties
 rm -rf src/main/jniLibs
 (cd core && cargo ndk -t arm64-v8a -t x86_64 -o ../src/main/jniLibs build --release)
-./gradlew --no-daemon -q testDebugUnitTest assembleDebug
-ls build/outputs/apk/debug/*.apk
+if [ "${1:-}" = release ]; then
+    # Signed with ../klink-release.jks when ../keystore.properties exists.
+    ./gradlew --no-daemon -q testDebugUnitTest assembleRelease
+    ls build/outputs/apk/release/*.apk
+else
+    ./gradlew --no-daemon -q testDebugUnitTest assembleDebug
+    ls build/outputs/apk/debug/*.apk
+fi
