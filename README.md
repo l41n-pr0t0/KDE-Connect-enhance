@@ -67,7 +67,7 @@ Knit is heavily inspired by [KDE Connect](https://kdeconnect.kde.org/) and speak
 - **Texts (SMS)** and **phone notifications** on the computer. They work, but Google Play Protect blocks apps with them when installed from GitHub, so they wait for an app-store release.
 - Folder sync, image clipboard and clipboard history.
 - The phone as a second monitor, and QR-code pairing.
-- **Windows.** The service and the Knit window build for Windows; the phone shows only the features Windows has (no drawing, media, sound, gamepad or second display yet). Not yet tested on a Windows PC.
+- **Windows.** The service and the Knit window build for Windows; the phone shows only the features Windows has (no drawing, sound, gamepad or second display yet; media is play, pause, next and previous). Not yet tested on a Windows PC.
 
 ## Works on
 
@@ -174,7 +174,7 @@ irm https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/install.ps1 | iex
 
 It installs Knit into `%LOCALAPPDATA%\Programs\Knit` with [scrcpy](https://github.com/Genymobile/scrcpy) for mirroring, adds Knit to the Start menu, starts it at sign-in, and asks once for permission to open ports 1714-1764 in the firewall. Run it again to update. To remove: `irm https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/uninstall.ps1 | iex`
 
-What works on Windows: pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command (Lock, no Unlock), remote input, the TV remote, presentation (slides, no laser dot) and mirroring. Drawing, media, sound, browsing the phone's files and the gamepad are Linux only for now. Not yet tested on a real Windows PC: please [open an issue](https://github.com/l41n-pr0t0/Knit/issues) if something fails.
+What works on Windows: pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command (Lock, no Unlock), remote input, the TV remote, presentation (slides, no laser dot), media keys (play, pause, next, previous) and mirroring. Drawing, track titles and volume, sound, browsing the phone's files and the gamepad are Linux only for now. Not yet tested on a real Windows PC: please [open an issue](https://github.com/l41n-pr0t0/Knit/issues) if something fails.
 
 Build it yourself: `sh scripts/build-windows.sh` (on Linux, with MinGW) makes `dist/knit-x86_64-windows.zip`.
 </details>

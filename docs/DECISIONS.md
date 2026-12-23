@@ -981,3 +981,9 @@ Shortcut: "Stop PC ring" and "Unmount files" stay visible, as the panel cannot s
 - Control connection: loopback TCP, as a std named pipe serialises reads and writes on one handle and the Knit window forbids unsafe code. `%LOCALAPPDATA%\klink\control` (readable only by the user) holds the port and a random token; a client's first line must be the token. The service always listens there on Windows, as no service manager passes `--control`.
 - Config in `%APPDATA%\klink`. The Knit window leaves the Drawing tile out on Windows (`Feature::here`).
 Tests: `features::windows` pins the Windows missing list, `control::windows_tests` the token check, `input` that every special key maps to a Windows key; they run under Wine.
+
+## ADR-049: Windows install and media keys
+
+- `install.ps1` (as the user): `%LOCALAPPDATA%\Programs\Knit` from the release's `knit-x86_64-windows.zip` (cross-built with MinGW by `scripts/build-windows.sh`, checksum checked), scrcpy's own Windows build (pinned, checksum checked) in its `scrcpy` folder, a Start menu entry, a start at sign-in (`knit.exe --start-service`), and inbound rules for `klink.exe` on 1714-1764 TCP and UDP (one administrator prompt). `uninstall.ps1` undoes it and keeps `%APPDATA%\klink`.
+- `knit.exe` is a windowed program (no console) and starts `klink.exe` hidden when the control port does not answer; `klink` uses `scrcpy\scrcpy.exe` and `scrcpy\adb.exe` beside it when they are there.
+- Media on Windows (`winmedia.rs`): one player, "Windows", whose actions press VK_MEDIA_* keys through SendInput. Titles, cover art and volume need GlobalSystemMediaTransportControls and the audio endpoint API (WinRT/COM): left for later.

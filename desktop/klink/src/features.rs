@@ -165,6 +165,6 @@ mod windows {
     fn a_windows_computer_misses_what_needs_linux() {
         let (i, o) = (crate::plugins::incoming_capabilities(), crate::plugins::outgoing_capabilities());
         let caps = i.iter().chain(&o).map(String::as_str).collect();
-        assert_eq!(super::missing(Some(caps)), ["drawing", "gamepad", "media", "sound"]);
+        assert_eq!(super::missing(Some(caps)), ["drawing", "gamepad", "sound"]);
     }
 }

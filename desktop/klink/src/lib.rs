@@ -41,3 +41,4 @@ pub mod share;
 pub mod sound;
 pub mod tls;
 pub mod videourls;
+pub mod winmedia;
