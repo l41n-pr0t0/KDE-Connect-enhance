@@ -5,7 +5,7 @@
 <h1 align="center">Knit</h1>
 
 <p align="center">
-  <b>An enhanced version of KDE Connect. Your phone and your computer, as one.</b><br>
+  <b>Your phone and your computer, as one.</b><br>
   Files, clipboard, calls, media, remote control, screen mirroring and a gamepad,<br>
   over Wi-Fi, USB or Bluetooth. Desktop app written in Rust, for Linux, with Windows on the way.
 </p>
@@ -18,7 +18,7 @@
   <img alt="license" src="https://img.shields.io/badge/license-GPL-333">
 </p>
 
-Knit is heavily inspired by [KDE Connect](https://kdeconnect.kde.org/) and speaks its protocol. It keeps what KDE Connect does and adds a redesigned phone app, a game controller, a drawing tablet, a presentation remote with a laser pointer, sound either way, screen mirroring and more.
+Knit is heavily inspired by [KDE Connect](https://kdeconnect.kde.org/) and speaks its protocol. It is a separate app, and adds a game controller, a drawing board, sound either way, screen mirroring and more. [How the two compare](#knit-and-kde-connect).
 
 ---
 
@@ -68,6 +68,27 @@ Knit is heavily inspired by [KDE Connect](https://kdeconnect.kde.org/) and speak
 - Folder sync, image clipboard and clipboard history.
 - The phone as a second monitor, and QR-code pairing.
 - **Windows.** The service and the Knit window build for Windows; the phone shows only the features Windows has (no drawing, sound, gamepad or second display yet; media is play, pause, next and previous). Not yet tested on a Windows PC.
+
+## Knit and KDE Connect
+
+KDE Connect is the mature choice, on more platforms and in the app stores. Knit is young, and goes further on a few things.
+
+| | Knit | KDE Connect |
+|---|---|---|
+| Files, clipboard, calls, media control, remote input, presentation remote, run commands, browsing the phone's files | Yes | Yes |
+| Texts (SMS) and phone notifications on the computer | Not yet | **Yes** |
+| Phone as a second monitor | Not yet | **Virtual monitor plugin** |
+| Drawing | **Board with shapes, text, pages and the computer's screen** | Drawing tablet |
+| Phone as a gamepad | **Yes** | No |
+| Sound streamed between phone and computer | **Yes** | No |
+| The phone's screen and camera in a window on the computer | **Yes, with scrcpy** | No |
+| Computer | Linux; Windows in progress | **Linux, Windows, macOS** |
+| Phone | Android | **Android, iPhone, SailfishOS, Plasma Mobile** |
+| Get the phone app from | GitHub | **Google Play, F-Droid, App Store** |
+
+**Pairing Knit with the KDE Connect app:** the keys will not match, because Knit shows six digits and KDE Connect shows letters and numbers. You can't use them to check that you are pairing with the right device, so use Knit on both sides.
+
+Checked in December 2026. Something wrong or out of date? Please [open an issue](https://github.com/l41n-pr0t0/Knit/issues).
 
 ## Works on
 
@@ -138,7 +159,7 @@ Start the tray from your config: `exec-once = knit --tray` (Hyprland) or `exec k
 
 | <img src="docs/icons/deps.svg" width="20"> Tool | Package (Fedora / Debian, Ubuntu / Arch) | Needed for |
 |---|---|---|
-| [**scrcpy**](https://github.com/Genymobile/scrcpy) | `scrcpy` (Fedora: [zeno/scrcpy COPR](https://copr.fedorainfracloud.org/coprs/zeno/scrcpy/)) | Screen mirroring, the phone as a webcam |
+| [**scrcpy**](https://github.com/Genymobile/scrcpy) | `scrcpy` (Fedora: [zeno/scrcpy COPR](https://copr.fedorainfracloud.org/coprs/zeno/scrcpy/)) | Screen mirroring, the phone's camera in a window |
 | **adb** | `android-tools` / `adb` / `android-tools` | Mirroring over USB and Wi-Fi |
 | **sshfs** | `fuse-sshfs` / `sshfs` / `sshfs` | Browsing the phone's files |
 | **wl-clipboard**, **xclip** | same names | Clipboard on Wayland and X11 |
@@ -150,9 +171,9 @@ Start the tray from your config: `exec-once = knit --tray` (Hyprland) or `exec k
 </details>
 
 <details>
-<summary><b>scrcpy</b>: screen mirroring and the webcam</summary>
+<summary><b>scrcpy</b>: screen mirroring and the camera</summary>
 
-Knit uses [scrcpy](https://github.com/Genymobile/scrcpy) by Genymobile to show and control the phone on the computer, and to use its camera as a webcam. Knit does not bundle it; `install.sh` installs it.
+Knit uses [scrcpy](https://github.com/Genymobile/scrcpy) by Genymobile to show and control the phone on the computer, and to show its camera in a window. Knit does not bundle it; `install.sh` installs it.
 
 - **Fedora:** `sudo dnf copr enable zeno/scrcpy && sudo dnf install scrcpy`
 - **Debian 12+, Ubuntu, Kali:** `sudo apt install scrcpy adb`
@@ -209,7 +230,13 @@ Android 8 or later.
 5. Keep the phone on the same Wi-Fi as the computer. Your computer shows up in the list: tap it.
 6. Accept on the computer (a notification, or the Knit window). Both show the same six-digit key.
 
-That's it. Each feature asks for its own permission the first time you use it (microphone for sound, camera for the webcam, and so on).
+That's it. Each feature asks for its own permission the first time you use it (microphone for sound, and so on).
+
+To check that the APK is ours, run `apksigner verify --print-certs` on it. The certificate's SHA-256 is:
+
+```
+275c0dfd4cbeb3d0c2e3ff639e8dcb17563e79ee179ae3a05757eca8e0a6eac1
+```
 
 <a id="mirroring"></a>
 <details>
@@ -238,7 +265,13 @@ cd desktop/knit && cargo build --release     # computer: the window
 phone/build.sh                               # phone
 ```
 
-Design decisions: [`docs/DECISIONS.md`](docs/DECISIONS.md).
+Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Design decisions: [`docs/DECISIONS.md`](docs/DECISIONS.md). Security problems: [SECURITY.md](SECURITY.md).
+
+## Credits
+
+Parts of Knit's Rust core are ports of KDE Connect for Android and its desktop app (GPL): the network connection and discovery, encryption, pairing, Bluetooth and its multiplexing, sending files, the file server, browsing files, media control and volume, video links, Run command and remote input.
+
+Thanks to their authors, among them Albert Vaca Cintora, Matthijs Tijink, Rob Emery, Saikrishna Arcot, Erik Duisters, Samoilenko Yuri, ShellWen Chen, Aleix Pol Gonzalez, Ahmed I. Khalil, Nicolas Fella, Vineet Garg and TPJ Schikhof.
 
 ## License
 
