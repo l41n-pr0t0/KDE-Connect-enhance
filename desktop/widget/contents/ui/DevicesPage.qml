@@ -136,10 +136,6 @@ Rectangle {
                                     }
                                     RowLayout {
                                         spacing: 7
-                                        Rectangle {
-                                            implicitWidth: 7; implicitHeight: 7; radius: 3.5
-                                            color: modelData.reachable ? app.accent : app.borderStrong
-                                        }
                                         PC3.Label {
                                             Layout.fillWidth: true
                                             text: app.statusText(modelData)

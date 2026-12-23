@@ -87,6 +87,7 @@ PlasmoidItem {
     property string activeView: "overview"
     property bool ringingOverlay: false
     property var pairing: null   // { id, key, name, incoming }
+    property bool wantCommandAdd: false   // Settings opens its add-command form once
 
     function goTo(view) {
         ringingOverlay = false
@@ -259,6 +260,8 @@ PlasmoidItem {
         const lines = out.split("\n")
         const meLine = lines.find(l => l.startsWith("me "))
         serviceUp = !!meLine
+        // The phone's + on Run command: open the command settings.
+        if (lines.some(l => l.startsWith("command-setup-requested "))) { wantCommandAdd = true; goTo("settings") }
         if (meLine) {
             const mm = meLine.match(/^me \S+ name=("(?:[^"\\]|\\.)*")/)
             if (mm) {
@@ -757,10 +760,6 @@ PlasmoidItem {
                                 anchors.leftMargin: 10
                                 anchors.rightMargin: 10
                                 spacing: 10
-                                Rectangle {
-                                    implicitWidth: 7; implicitHeight: 7; radius: 3.5
-                                    color: root.phone && root.phone.reachable ? root.accent : root.borderStrong
-                                }
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 1
@@ -833,10 +832,6 @@ PlasmoidItem {
                                             anchors.leftMargin: 10
                                             anchors.rightMargin: 10
                                             spacing: 10
-                                            Rectangle {
-                                                implicitWidth: 7; implicitHeight: 7; radius: 3.5
-                                                color: modelData.reachable ? root.accent : root.borderStrong
-                                            }
                                             ColumnLayout {
                                                 Layout.fillWidth: true
                                                 spacing: 1

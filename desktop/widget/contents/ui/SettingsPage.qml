@@ -24,7 +24,20 @@ Rectangle {
     property bool showAddCmd: false
     property bool confirmUnpair: false
 
+    Component.onCompleted: if (app.wantCommandAdd) Qt.callLater(openCommandAdd)
+    Connections {
+        target: page.app
+        function onWantCommandAddChanged() { if (page.app.wantCommandAdd) Qt.callLater(page.openCommandAdd) }
+    }
+    function openCommandAdd() {
+        app.wantCommandAdd = false
+        showAddCmd = true
+        flick.contentY = Math.max(0, Math.min(cmdCol.mapToItem(col, 0, 0).y - 16, flick.contentHeight - flick.height))
+        cmdName.forceActiveFocus()
+    }
+
     Flickable {
+        id: flick
         anchors.fill: parent
         anchors.margins: page.isWide ? 24 : 16
         contentHeight: col.implicitHeight + 20

@@ -964,3 +964,11 @@ Decision: the screens follow those designs again, in Compose; no new mock-ups we
 - Start-up animation: Android's splash on black, then the chosen icon's mark as a blurred glow pulling into focus (about 1.1 s; skipped when animations are off).
 
 Left out of the Settings mock-up, as nothing behind them exists yet: persistent notification, trusted networks, Bluetooth, the plugin tile grid (the core has no way to turn a plugin off) and Export logs. Presentation's zoom is not offered.
+
+## ADR-047: The desktop panel after the phone's new look (phase 7 part 2)
+
+The panel (`desktop/widget`) already had its phase 7 look (commit 0666d58: black, accent presets, Pairing, About, rename this computer). Part 2 is what the phone's changes asked of it:
+- The phone's + on Run command (`run-setup`) opens the panel as a window (`plasmawindowed`, which keeps one instance) and, as the panel only polls, `command-list` hands the request over once; the panel goes to Settings with the add-command form open and focused. Adding commands stays on the computer, as a phone that could add one could run anything here.
+- Commands can be deleted from the phone (long press → Delete, `run-remove` → `removeCommand`).
+- No status dot before "Connected": the user asked for it gone on the phone, and the panel follows.
+Shortcut: "Stop PC ring" and "Unmount files" stay visible, as the panel cannot see whether the computer rings or the files are mounted.

@@ -274,6 +274,9 @@ fn reorder(list: &mut Vec<CommandInfo>, order: &[String]) {
 struct RunCommandHost {
     /// Loaded on first use (capabilities build the plugins too).
     list: Option<Vec<CommandInfo>>,
+    /// A device whose + asked for the command settings: told to the panel on its next
+    /// `command-list`, as it polls and hears no events.
+    setup: Option<String>,
 }
 
 impl RunCommandHost {
@@ -345,6 +348,16 @@ impl Plugin for RunCommandHost {
             };
         }
         if np.has("setup") {
+            self.setup = Some(device.to_string());
+            // Opens the panel as a window; it goes to its command settings on its next poll.
+            if let Ok(mut child) = tokio::process::Command::new("plasmawindowed")
+                .arg("io.github.l41n_pr0t0.klink")
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn()
+            {
+                tokio::spawn(async move { child.wait().await });
+            }
             return Out::event(format!("command-setup-requested {device}"));
         }
         let edited = if let Some(order) = np.get_string_list("commandOrder") {
@@ -404,7 +417,11 @@ impl Plugin for RunCommandHost {
             }
             "command-list" => {
                 let items: Vec<String> = self.list().iter().map(command_json).collect();
-                return Some(Ok((Target::Local, Out::event(format!("command-list [{}]", items.join(","))))));
+                let mut out = Out::event(format!("command-list [{}]", items.join(",")));
+                if let Some(d) = self.setup.take() {
+                    out.events.push(format!("command-setup-requested {d}"));
+                }
+                return Some(Ok((Target::Local, out)));
             }
             _ => return None,
         }
@@ -661,13 +678,19 @@ mod tests {
         reorder(&mut list, &["m".into(), "gone".into(), "z".into()]);
         assert_eq!(keys(&list), ["m", "z", "a"], "listed first, the rest after, unknown keys ignored");
 
-        let mut host = RunCommandHost { list: Some(list) };
+        let mut host = RunCommandHost { list: Some(list), setup: None };
         let mut np = NetworkPacket::new(PACKET_TYPE_RUNCOMMAND_REQUEST);
         np.set_string("removeCommand", "z");
         // No config folder in tests is fine: the list in memory changes either way.
         let _ = host.packet("dev", &np);
         assert_eq!(keys(host.list()), ["m", "a"]);
         assert!(host.list_packet().get_boolean("canEditCommands", false));
+
+        // The phone's + is told to the panel once, on its next poll.
+        host.setup = Some("dev".into());
+        let events = |h: &mut RunCommandHost| h.command("command-list", "").unwrap().unwrap().1.events;
+        assert_eq!(events(&mut host).last().unwrap(), "command-setup-requested dev");
+        assert_eq!(events(&mut host).len(), 1);
     }
 
     #[test]
