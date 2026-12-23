@@ -62,11 +62,20 @@ pub fn allowed(device: &str, packet_type: &str) -> bool {
     !state().lock().unwrap().off.get(device).is_some_and(|s| s.contains(key))
 }
 
-/// `features <device> off=[...]` for the phone.
-pub fn line(device: &str) -> String {
+/// The features a device cannot do: it announced none of their packet types (a Windows computer
+/// without the sound plugin, say). A device that announced nothing is taken to do everything.
+pub fn missing(caps: Option<Vec<&str>>) -> Vec<&'static str> {
+    let Some(caps) = caps else { return vec![] };
+    let has: BTreeSet<&str> = caps.into_iter().filter_map(feature_of).collect();
+    FEATURES.iter().map(|(k, _)| *k).filter(|k| !has.contains(k)).collect()
+}
+
+/// `features <device> off=[...] missing=[...]` for the phone.
+pub fn line(device: &str, missing: &[&str]) -> String {
     let s = state().lock().unwrap();
     let off: Vec<&String> = s.off.get(device).map(|s| s.iter().collect()).unwrap_or_default();
-    format!("features {device} off={}", serde_json::to_string(&off).unwrap_or_default())
+    let json = |v: &[&str]| serde_json::to_string(v).unwrap_or_default();
+    format!("features {device} off={} missing={}", json(&off.iter().map(|s| s.as_str()).collect::<Vec<_>>()), json(missing))
 }
 
 /// Turns a feature on or off for a device and saves the list.
@@ -103,12 +112,27 @@ mod tests {
         assert!(allowed("d1", "kdeconnect.ping"));
         assert!(allowed("d1", "kdeconnect.pair"), "pairing is never a feature");
         assert!(allowed("d1", "kdeconnect.smsx"), "a prefix alone does not match");
-        assert_eq!(line("d1"), r#"features d1 off=["clipboard"]"#);
+        assert_eq!(line("d1", &["sound"]), r#"features d1 off=["clipboard"] missing=["sound"]"#);
+        let caps = vec!["kdeconnect.presenter", "kdeconnect.klink.usb.request", "kdeconnect.mousepad.request"];
+        let gone = missing(Some(caps));
+        assert!(!gone.contains(&"presentation") && !gone.contains(&"mirror") && !gone.contains(&"remote-input"));
+        assert!(gone.contains(&"sound") && gone.contains(&"clipboard"));
+        assert!(missing(None).is_empty(), "nothing announced: nothing hidden");
         load(&dir);
         assert!(!allowed("d1", "kdeconnect.clipboard"), "saved for the next start");
         set("d1", "clipboard", true).unwrap();
         assert!(allowed("d1", "kdeconnect.clipboard"));
         assert!(set("d1", "nope", false).is_err());
         std::fs::remove_dir_all(dir).ok();
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod linux {
+    #[test]
+    fn a_linux_computer_misses_nothing() {
+        let (i, o) = (crate::plugins::incoming_capabilities(), crate::plugins::outgoing_capabilities());
+        let caps = i.iter().chain(&o).map(String::as_str).collect();
+        assert_eq!(super::missing(Some(caps)), Vec::<&str>::new());
     }
 }

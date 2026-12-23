@@ -933,6 +933,17 @@ impl Core {
         }
     }
 
+    /// What the device announced it handles, both ways, as `features` reports it.
+    fn missing_features(&self, id: &str) -> Vec<&'static str> {
+        let caps = self.devices.get(id).and_then(|d| {
+            let i = &d.identity;
+            (i.incoming_capabilities.is_some() || i.outgoing_capabilities.is_some()).then(|| {
+                i.incoming_capabilities.iter().chain(&i.outgoing_capabilities).flatten().map(String::as_str).collect()
+            })
+        });
+        crate::features::missing(caps)
+    }
+
     fn paired_links(&self) -> Vec<Link> {
         self.devices
             .values()
@@ -1023,13 +1034,13 @@ impl Core {
             }
             Command::Features(q) => {
                 if let Some(id) = device_of(self, &q) {
-                    emit(crate::features::line(&id));
+                    emit(crate::features::line(&id, &self.missing_features(&id)));
                 }
             }
             Command::Feature(q, key, on) => {
                 if let Some(id) = device_of(self, &q) {
                     match crate::features::set(&id, &key, on) {
-                        Ok(()) => emit(crate::features::line(&id)),
+                        Ok(()) => emit(crate::features::line(&id, &self.missing_features(&id))),
                         Err(e) => emit(format!("error {e}")),
                     }
                 }

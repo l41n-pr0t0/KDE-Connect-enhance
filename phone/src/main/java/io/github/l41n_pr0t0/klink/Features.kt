@@ -62,12 +62,20 @@ object Features {
     private val offState = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
     val off: StateFlow<Map<String, Set<String>>> = offState
 
-    /** `features <device> off=[...]`. */
+    private val missingState = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
+    /** Features the computer cannot do (it never announced them): hidden on its page. */
+    val missing: StateFlow<Map<String, Set<String>>> = missingState
+
+    /** `features <device> off=[...] missing=[...]`. */
     fun onLine(line: String) {
         if (!line.startsWith("features ")) return
         val device = line.split(' ').getOrNull(1) ?: return
-        val list = runCatching { JSONArray(line.substringAfter("off=")).let { a -> (0 until a.length()).map(a::getString).toSet() } }.getOrNull() ?: return
+        fun set(key: String) = runCatching {
+            JSONArray(line.substringAfter(" $key=", "[]").substringBefore(' ')).let { a -> (0 until a.length()).map(a::getString).toSet() }
+        }.getOrNull()
+        val list = set("off") ?: return
         offState.update { it + (device to list) }
+        missingState.update { it + (device to set("missing").orEmpty()) }
     }
 
     fun set(device: String, key: String, on: Boolean) {

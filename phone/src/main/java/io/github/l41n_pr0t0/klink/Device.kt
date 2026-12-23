@@ -75,7 +75,9 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit) {
     if (plugins) return FeaturesPage(d) { plugins = false }
     val offAll by Features.off.collectAsState()
     val off = offAll[d.id].orEmpty()
-    fun has(key: String) = key !in off
+    val missingAll by Features.missing.collectAsState()
+    val missing = missingAll[d.id].orEmpty()
+    fun has(key: String) = key !in off && key !in missing
 
     val small = buildList {
         if (has("clipboard")) add(Small("Clipboard", Icons.CLIPBOARD) {
