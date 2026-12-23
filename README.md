@@ -40,25 +40,25 @@
 
 | | Feature | What it does |
 |---|---|---|
-| <img src="docs/icons/send.svg" width="20"> | **Send files and folders** | Pick files, whole folders (subfolders kept), photos or the clipboard, then tap the computer. Works both ways. |
-| <img src="docs/icons/clipboard.svg" width="20"> | **Clipboard** | Copy on one, paste on the other. |
-| <img src="docs/icons/notifications.svg" width="20"> | **Notifications** | Phone notifications on the computer: reply, run their actions, dismiss. |
-| <img src="docs/icons/texts.svg" width="20"> | **Texts and calls** | Read and send SMS (pictures, group messages) from the computer. Calls pop up, and music pauses while you talk. |
-| <img src="docs/icons/media.svg" width="20"> | **Media control** | Lyrics, cover art and controls for whatever plays on the computer, plus its volume. |
-| <img src="docs/icons/sound.svg" width="20"> | **Sound, either way** | Play the computer's sound on the phone, or the phone's sound on the computer. One tap. |
-| <img src="docs/icons/remote.svg" width="20"> | **Remote input** | Touchpad, a keyboard that types as you go, *Type and send*, and a TV remote. |
-| <img src="docs/icons/gamepad.svg" width="20"> | **Game controller** | The phone becomes a standard Linux gamepad (sticks, triggers, ABXY, D-pad) for Steam, SDL and any game. |
-| <img src="docs/icons/presentation.svg" width="20"> | **Presentation remote** | Next and previous slide, a timer, and a laser pointer you aim by tilting the phone. |
-| <img src="docs/icons/drawing.svg" width="20"> | **Drawing tablet** | Draw on the computer's screen with a finger or a stylus; the ink can fade or stay. |
-| <img src="docs/icons/commands.svg" width="20"> | **Run commands** | Your own commands, run from the phone. Lock and Unlock ask for your fingerprint, face or PIN. Hold one to lock or delete it; + opens the computer's command form. |
-| <img src="docs/icons/mirror.svg" width="20"> | **Screen mirroring** | Show and control the phone on the computer, over USB or Wi-Fi. The phone's camera can also be used as a webcam over USB. |
-| <img src="docs/icons/browse.svg" width="20"> | **Browse files** | Open the phone's storage in your file manager (the phone asks for All files access once). |
-| <img src="docs/icons/find.svg" width="20"> | **Find my phone** | Ring the phone, even on silent, with a full-screen alert. Or ring the computer from the phone. |
-| <img src="docs/icons/battery.svg" width="20"> | **Battery and signal** | The phone's charge and network on the computer. |
-| <img src="docs/icons/look.svg" width="20"> | **Your look** | Black, dark, light or system theme; five accent colours or any colour; nine app icons; an icon and colour for each paired device. |
-| <img src="docs/icons/pairing.svg" width="20"> | **Simple pairing** | Both screens show the same six-digit key. Add a device by its address when discovery is blocked. |
-| <img src="docs/icons/connection.svg" width="20"> | **Any connection** | Same Wi-Fi, a hotspot, Bluetooth, a cable, an address on another network, or your own relay. |
-| <img src="docs/icons/private.svg" width="20"> | **Private** | Paired devices only, end-to-end TLS, no account and no cloud. |
+| <img src="docs/icons/send.svg" width="24"> | **Send files and folders** | Pick files, whole folders (subfolders kept), photos or the clipboard, then tap the computer. Works both ways. |
+| <img src="docs/icons/clipboard.svg" width="24"> | **Clipboard** | Copy on one, paste on the other. |
+| <img src="docs/icons/notifications.svg" width="24"> | **Notifications** | Phone notifications on the computer: reply, run their actions, dismiss. |
+| <img src="docs/icons/texts.svg" width="24"> | **Texts and calls** | Read and send SMS (pictures, group messages) from the computer. Calls pop up, and music pauses while you talk. |
+| <img src="docs/icons/media.svg" width="24"> | **Media control** | Lyrics, cover art and controls for whatever plays on the computer, plus its volume. |
+| <img src="docs/icons/sound.svg" width="24"> | **Sound, either way** | Play the computer's sound on the phone, or the phone's sound on the computer. One tap. |
+| <img src="docs/icons/remote.svg" width="24"> | **Remote input** | Touchpad, a keyboard that types as you go, *Type and send*, and a TV remote. |
+| <img src="docs/icons/gamepad.svg" width="24"> | **Game controller** | The phone becomes a standard Linux gamepad (sticks, triggers, ABXY, D-pad) for Steam, SDL and any game. |
+| <img src="docs/icons/presentation.svg" width="24"> | **Presentation remote** | Next and previous slide, a timer, and a laser pointer you aim by tilting the phone. |
+| <img src="docs/icons/drawing.svg" width="24"> | **Drawing tablet** | Draw on the computer's screen with a finger or a stylus; the ink can fade or stay. |
+| <img src="docs/icons/commands.svg" width="24"> | **Run commands** | Your own commands, run from the phone. Lock and Unlock ask for your fingerprint, face or PIN. Hold one to lock or delete it; + opens the computer's command form. |
+| <img src="docs/icons/mirror.svg" width="24"> | **Screen mirroring** | Show and control the phone on the computer, over USB or Wi-Fi. The phone's camera can also be used as a webcam over USB. |
+| <img src="docs/icons/browse.svg" width="24"> | **Browse files** | Open the phone's storage in your file manager (the phone asks for All files access once). |
+| <img src="docs/icons/find.svg" width="24"> | **Find my phone** | Ring the phone, even on silent, with a full-screen alert. Or ring the computer from the phone. |
+| <img src="docs/icons/battery.svg" width="24"> | **Battery and signal** | The phone's charge and network on the computer. |
+| <img src="docs/icons/look.svg" width="24"> | **Your look** | Black, dark, light or system theme; five accent colours or any colour; nine app icons; an icon and colour for each paired device. |
+| <img src="docs/icons/pairing.svg" width="24"> | **Simple pairing** | Both screens show the same six-digit key. Add a device by its address when discovery is blocked. |
+| <img src="docs/icons/connection.svg" width="24"> | **Any connection** | Same Wi-Fi, a hotspot, Bluetooth, a cable, an address on another network, or your own relay. |
+| <img src="docs/icons/private.svg" width="24"> | **Private** | Paired devices only, end-to-end TLS, no account and no cloud. |
 
 ## Install
 
