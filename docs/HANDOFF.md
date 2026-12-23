@@ -37,6 +37,8 @@ Tracked as GitHub issues #1–#11 (labels android / desktop / media). Close them
 4. Second monitor: the phone or tablet as an extended desktop display.
 5. Change plugin settings for a device while it is offline.
 6. QR code pairing: the desktop shows a QR code, so phones connect without typing an IP (university and changing Wi-Fi).
+7. Complete drawing board (user, 2026-12-23). Default stays the black canvas that works like a touchpad; a mode projects the computer's screen onto the phone so you see exactly where you draw. Essentials: pen (finger or stylus), brush size, colour palette, eraser, undo/redo, clear, save/export, pressure, zoom, pan, full screen. Extras: colour picker from the PC screen, shapes (line, circle, rectangle, arrow), text, backgrounds (white, transparent, grid, custom), several pages per session, screenshot mode (capture the PC screen and annotate it). Needs one mock-up for approval first.
+8. Per-feature settings pages from the Settings mock-up (Plugin-*.dc.html): the Plugins grid's gears. On/off per device is done (features.rs).
 
 ## User decisions to keep
 - Universal Android app, not tuned to one phone. Linux desktops first; Windows/macOS ports later.
