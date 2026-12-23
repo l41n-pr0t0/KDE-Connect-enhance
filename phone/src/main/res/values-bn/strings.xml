@@ -345,4 +345,10 @@
     <string name="files_stay">ফাইলগুলো দুই ডিভাইসেই থাকবে।</string>
     <string name="stop">বন্ধ করুন</string>
     <string name="sync_pick_other">এই ফোল্ডারটি সিঙ্ক করা যাবে না। অন্য একটি বেছে নিন।</string>
+    <string name="second_monitor">দ্বিতীয় মনিটর</string>
+    <string name="allow_on_computer">কম্পিউটারে অনুমতি দিন</string>
+    <string name="sync_both">দুই দিকেই</string>
+    <string name="sync_send">শুধু পাঠান</string>
+    <string name="sync_backup">ব্যাকআপ, কিছুই মোছে না</string>
+    <string name="change_folder">ফোল্ডার বদলান</string>
 </resources>

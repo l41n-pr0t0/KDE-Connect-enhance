@@ -345,4 +345,10 @@
     <string name="files_stay">ফাইলবোৰ দুয়োটা ডিভাইচতে থাকিব।</string>
     <string name="stop">বন্ধ কৰক</string>
     <string name="sync_pick_other">এই ফ\'ল্ডাৰটো ছিংক কৰিব নোৱাৰি। আন এটা বাছক।</string>
+    <string name="second_monitor">দ্বিতীয় মনিটৰ</string>
+    <string name="allow_on_computer">কম্পিউটাৰত অনুমতি দিয়ক</string>
+    <string name="sync_both">দুয়ো দিশে</string>
+    <string name="sync_send">কেৱল পঠিয়াওক</string>
+    <string name="sync_backup">বেকআপ, একো নমচে</string>
+    <string name="change_folder">ফ\'ল্ডাৰ সলনি কৰক</string>
 </resources>

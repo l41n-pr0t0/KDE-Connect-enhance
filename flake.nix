@@ -28,7 +28,9 @@
             fileset = lib.fileset.unions [ ./protocol/klink-protocol ./desktop/klink/Cargo.toml ./desktop/klink/Cargo.lock ./desktop/klink/src ./desktop/knit/Cargo.toml ./desktop/knit/Cargo.lock ./desktop/knit/src ./desktop/knit/assets ];
           };
           # The tools klink runs: adb and scrcpy (mirror, camera), clipboard, notifications, sound, files.
-          tools = with pkgs; [ android-tools scrcpy wl-clipboard xclip libnotify pulseaudio sshfs wtype ];
+          tools = with pkgs; [ android-tools scrcpy wl-clipboard xclip libnotify pulseaudio sshfs wtype gst_all_1.gstreamer ];
+          # The second monitor's picture: PipeWire in, H.264 out.
+          gst = with pkgs; [ gst_all_1.gstreamer gst_all_1.gst-plugins-base gst_all_1.gst-plugins-bad gst_all_1.gst-plugins-ugly pipewire ];
           # What the window loads at run time: OpenGL and the Wayland or X11 libraries.
           gui = with pkgs; [ libGL libxkbcommon wayland libx11 libxcursor libxi libxrandr ];
           crate = dir: extra: platform.buildRustPackage ({
@@ -42,7 +44,7 @@
           } // extra);
           klink = crate "desktop/klink" {
             pname = "klink";
-            postFixup = "wrapProgram $out/bin/klink --prefix PATH : ${lib.makeBinPath tools}";
+            postFixup = "wrapProgram $out/bin/klink --prefix PATH : ${lib.makeBinPath tools} --prefix GST_PLUGIN_SYSTEM_PATH_1_0 : ${lib.makeSearchPathOutput "out" "lib/gstreamer-1.0" gst}";
           };
           knit = crate "desktop/knit" {
             pname = "knit";

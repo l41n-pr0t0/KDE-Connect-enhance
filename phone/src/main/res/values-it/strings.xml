@@ -349,4 +349,10 @@
     <string name="files_stay">I file restano su entrambi i dispositivi.</string>
     <string name="stop">Interrompi</string>
     <string name="sync_pick_other">Questa cartella non può essere sincronizzata. Scegline un\'altra.</string>
+    <string name="second_monitor">Secondo monitor</string>
+    <string name="allow_on_computer">Consentilo sul computer</string>
+    <string name="sync_both">In entrambe le direzioni</string>
+    <string name="sync_send">Solo invio</string>
+    <string name="sync_backup">Backup, non elimina nulla</string>
+    <string name="change_folder">Cambia cartella</string>
 </resources>

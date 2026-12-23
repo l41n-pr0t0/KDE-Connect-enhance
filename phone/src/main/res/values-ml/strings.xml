@@ -345,4 +345,10 @@
     <string name="files_stay">ഫയലുകൾ രണ്ട് ഉപകരണങ്ങളിലും നിലനിൽക്കും.</string>
     <string name="stop">നിർത്തുക</string>
     <string name="sync_pick_other">ഈ ഫോൾഡർ സിങ്ക് ചെയ്യാനാവില്ല. മറ്റൊന്ന് തിരഞ്ഞെടുക്കുക.</string>
+    <string name="second_monitor">രണ്ടാമത്തെ മോണിറ്റർ</string>
+    <string name="allow_on_computer">കമ്പ്യൂട്ടറിൽ അനുവദിക്കുക</string>
+    <string name="sync_both">രണ്ട് ദിശയിലും</string>
+    <string name="sync_send">അയയ്ക്കൽ മാത്രം</string>
+    <string name="sync_backup">ബാക്കപ്പ്, ഒന്നും ഇല്ലാതാക്കില്ല</string>
+    <string name="change_folder">ഫോൾഡർ മാറ്റുക</string>
 </resources>

@@ -1,10 +1,10 @@
 //! A Knit phone as an extra screen of this computer (issue #13, ADR-053). The desktop's portal
 //! makes a virtual screen, GStreamer sends its picture as H.264 in one endless payload (as
-//! sound.rs does with sound), and the phone's touches come back through the same portal
+//! sound.rs does with sound), and what the finger does comes back through the same portal
 //! session. The user allows it once on the computer; the portal's token skips that later.
 //!
 //! The phone asks: `kdeconnect.klink.monitor.request` with `action` start, stop, or
-//! down/move/up with `slot`, `x` and `y` (0 to 1). Closing it there breaks the pipe, which ends
+//! down/move/up with `x` and `y` (0 to 1), or scroll. Closing it there breaks the pipe, which ends
 //! GStreamer and takes the screen away.
 
 use std::path::{Path, PathBuf};
@@ -23,25 +23,27 @@ pub fn configure(dir: &Path) {
     let _ = TOKEN.set(dir.join("monitor.token"));
 }
 
+/// What a finger does, as a mouse. Not as a touch screen: Plasma's portal puts touches on the wrong
+/// screen (it leaves out where the extra one is), and refuses the position that would make up for it.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Touch {
-    kind: &'static str,
-    slot: u32,
-    x: f64,
-    y: f64,
+pub enum Pointer {
+    /// Where it is, from 0 to 1 across the screen; pressed, let go, or neither.
+    At { x: f64, y: f64, button: Option<bool> },
+    /// Two fingers: how far they moved, in parts of the screen.
+    Scroll { x: f64, y: f64 },
 }
 
-/// A touch as the phone sends it; nothing outside the screen.
-pub fn touch(np: &NetworkPacket) -> Option<Touch> {
-    let kind = match np.get_string("action", "").as_str() {
-        "down" => "NotifyTouchDown",
-        "move" => "NotifyTouchMotion",
-        "up" => "NotifyTouchUp",
+/// The pointer as the phone sends it; nothing outside the screen.
+pub fn pointer(np: &NetworkPacket) -> Option<Pointer> {
+    let n = |k: &str, least: f64| Some(np.get_double(k, f64::NAN)).filter(|v| (least..=1.0).contains(v));
+    let button = match np.get_string("action", "").as_str() {
+        "down" => Some(true),
+        "up" => Some(false),
+        "move" => None,
+        "scroll" => return Some(Pointer::Scroll { x: n("x", -1.0)?, y: n("y", -1.0)? }),
         _ => return None,
     };
-    let at = |k: &str| Some(np.get_double(k, f64::NAN)).filter(|v| (0.0..=1.0).contains(v));
-    let slot = u32::try_from(np.get_long("slot", 0)).ok().filter(|s| *s < 10)?;
-    Some(Touch { kind, slot, x: at("x")?, y: at("y")? })
+    Some(Pointer::At { x: n("x", 0.0)?, y: n("y", 0.0)?, button })
 }
 
 #[cfg(target_os = "linux")]
@@ -66,7 +68,9 @@ mod linux {
     const CAST: &str = "org.freedesktop.portal.ScreenCast";
     const REMOTE: &str = "org.freedesktop.portal.RemoteDesktop";
     const VIRTUAL_SCREEN: u32 = 4;
-    const TOUCHSCREEN: u32 = 4;
+    const POINTER: u32 = 2;
+    /// BTN_LEFT of the kernel's input codes.
+    const LEFT_BUTTON: i32 = 272;
 
     /// Fastest first; the first that works here is used.
     const ENCODERS: &[&str] = &[
@@ -83,7 +87,7 @@ mod linux {
     struct Running {
         id: u64,
         device: String,
-        touches: UnboundedSender<Touch>,
+        touches: UnboundedSender<Pointer>,
     }
 
     #[derive(Default)]
@@ -154,10 +158,10 @@ mod linux {
                 }
                 "stop" if mine.is_some() => {
                     self.stop();
-                    Out::default()
+                    Out::event(format!("monitor-ended {device}"))
                 }
                 _ => {
-                    if let (Some(r), Some(t)) = (mine, touch(np)) {
+                    if let (Some(r), Some(t)) = (mine, pointer(np)) {
                         let _ = r.touches.send(t);
                     }
                     Out::default()
@@ -180,14 +184,20 @@ mod linux {
                         tokio::time::sleep(Duration::from_secs(2)).await;
                         drop(picture);
                     });
-                    Out { files: vec![(np, path)], device: Some(device), ..Out::default() }
+                    Out {
+                        files: vec![(np, path)],
+                        events: vec![format!("monitor-started {device}")],
+                        device: Some(device),
+                        ..Out::default()
+                    }
                 }
                 Said::Ended { id, error } => {
                     let Some(device) = current(id) else { return Out::default() };
                     self.stop();
-                    let events = error.iter().map(|e| format!("monitor-failed {device} {}", crate::more::json(e)));
+                    let mut events = vec![format!("monitor-ended {device}")];
+                    events.extend(error.iter().map(|e| format!("monitor-failed {device} {}", crate::more::json(e))));
                     Out {
-                        events: events.collect(),
+                        events,
                         to: vec![(device, state(false, error.as_deref()))],
                         ..Out::default()
                     }
@@ -251,7 +261,7 @@ mod linux {
         cmd
     }
 
-    async fn show(id: u64, local: &Local, touches: UnboundedReceiver<Touch>) -> Result<(), String> {
+    async fn show(id: u64, local: &Local, touches: UnboundedReceiver<Pointer>) -> Result<(), String> {
         let encoder = encoder().await?;
         // A connection of its own: closing it ends whatever the portal still holds for it.
         let conn = Connection::session().await.map_err(|e| e.to_string())?;
@@ -263,7 +273,7 @@ mod linux {
     async fn cast(
         id: u64,
         local: &Local,
-        mut touches: UnboundedReceiver<Touch>,
+        mut touches: UnboundedReceiver<Pointer>,
         conn: &Connection,
         encoder: &str,
     ) -> Result<(), String> {
@@ -287,7 +297,7 @@ mod linux {
         let token = TOKEN.get().and_then(|p| std::fs::read_to_string(p).ok()).unwrap_or_default();
         let mut o: Dict = HashMap::new();
         o.insert("handle_token", "knit2".into());
-        o.insert("types", TOUCHSCREEN.into());
+        o.insert("types", POINTER.into());
         o.insert("persist_mode", 2u32.into());
         if !token.is_empty() {
             o.insert("restore_token", token.as_str().into());
@@ -344,18 +354,33 @@ mod linux {
         let picture = gst.stdout.take().ok_or("no picture")?.into_owned_fd().map_err(|e| e.to_string())?;
         local.send(Said::Ready { id, width, height, picture });
 
+        let plasma = std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.contains("KDE"));
         loop {
             tokio::select! {
                 _ = gst.wait() => return Ok(()),
                 t = touches.recv() => {
                     let Some(t) = t else { break };
-                    let o = Dict::new();
-                    let (x, y) = (t.x * f64::from(width), t.y * f64::from(height));
-                    let _ = if t.kind == "NotifyTouchUp" {
-                        remote.call_method(t.kind, &(&session, o, t.slot)).await
-                    } else {
-                        remote.call_method(t.kind, &(&session, o, *node, t.slot, x, y)).await
+                    let (w, h) = (f64::from(width), f64::from(height));
+                    let sent = match t {
+                        Pointer::At { x, y, button } => {
+                            // The last row and column are inside, one more is not.
+                            let at = ((x * w).min(w - 1.0), (y * h).min(h - 1.0));
+                            let moved = remote.call_method("NotifyPointerMotionAbsolute", &(&session, Dict::new(), *node, at.0, at.1)).await;
+                            match button {
+                                Some(down) => remote.call_method("NotifyPointerButton", &(&session, Dict::new(), LEFT_BUTTON, u32::from(down))).await,
+                                None => moved,
+                            }
+                        }
+                        // The page follows the fingers. Ten units are a notch of a wheel, some 50 pixels;
+                        // Plasma's portal counts them the other way round.
+                        Pointer::Scroll { x, y } => {
+                            let by = if plasma { 0.2 } else { -0.2 };
+                            remote.call_method("NotifyPointerAxis", &(&session, Dict::new(), by * x * w, by * y * h)).await
+                        }
                     };
+                    if let Err(e) = sent {
+                        eprintln!("extra screen: {e}");
+                    }
                 }
             }
         }
@@ -380,8 +405,8 @@ mod linux {
         let copy = std::thread::spawn(move || {
             std::io::copy(&mut std::fs::File::from(picture), &mut std::fs::File::create(out).unwrap()).unwrap()
         });
-        for (kind, x) in [("NotifyTouchDown", 0.5), ("NotifyTouchMotion", 0.6), ("NotifyTouchUp", 0.6)] {
-            touches.send(Touch { kind, slot: 0, x, y: 0.5 }).unwrap();
+        for button in [Some(true), None, Some(false)] {
+            touches.send(Pointer::At { x: 1.0, y: 0.5, button }).unwrap();
         }
         tokio::time::sleep(Duration::from_secs(5)).await;
         drop(touches);
@@ -395,20 +420,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn touches_stay_on_the_screen() {
-        let mut np = NetworkPacket::new(MONITOR_REQUEST);
-        np.set_string("action", "down");
-        np.set_long("slot", 1);
-        np.set_double("x", 0.25);
-        np.set_double("y", 1.0);
-        assert_eq!(touch(&np), Some(Touch { kind: "NotifyTouchDown", slot: 1, x: 0.25, y: 1.0 }));
-        np.set_double("x", 1.5);
-        assert_eq!(touch(&np), None);
-        np.set_double("x", 0.5);
-        np.set_long("slot", -1);
-        assert_eq!(touch(&np), None);
-        np.set_long("slot", 0);
-        np.set_string("action", "stop");
-        assert_eq!(touch(&np), None);
+    fn the_pointer_stays_on_the_screen() {
+        let said = |action: &str, x: f64, y: f64| {
+            let mut np = NetworkPacket::new(MONITOR_REQUEST);
+            np.set_string("action", action);
+            np.set_double("x", x);
+            np.set_double("y", y);
+            pointer(&np)
+        };
+        assert_eq!(said("down", 0.25, 1.0), Some(Pointer::At { x: 0.25, y: 1.0, button: Some(true) }));
+        assert_eq!(said("move", 0.25, 0.0), Some(Pointer::At { x: 0.25, y: 0.0, button: None }));
+        assert_eq!(said("scroll", -0.1, 0.2), Some(Pointer::Scroll { x: -0.1, y: 0.2 }));
+        assert_eq!(said("down", -0.1, 0.2), None);
+        assert_eq!(said("up", 0.5, 1.5), None);
+        assert_eq!(said("up", f64::NAN, 0.5), None);
+        assert_eq!(said("stop", 0.5, 0.5), None);
     }
 }

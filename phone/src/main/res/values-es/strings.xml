@@ -349,4 +349,10 @@
     <string name="files_stay">Los archivos se quedan en ambos dispositivos.</string>
     <string name="stop">Detener</string>
     <string name="sync_pick_other">Esta carpeta no se puede sincronizar. Elige otra.</string>
+    <string name="second_monitor">Segundo monitor</string>
+    <string name="allow_on_computer">Permítelo en el ordenador</string>
+    <string name="sync_both">En ambos sentidos</string>
+    <string name="sync_send">Solo enviar</string>
+    <string name="sync_backup">Copia de seguridad, no borra nada</string>
+    <string name="change_folder">Cambiar carpeta</string>
 </resources>

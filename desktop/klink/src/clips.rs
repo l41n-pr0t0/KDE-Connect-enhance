@@ -212,6 +212,8 @@ pub fn note(text: &str) {
     }
 }
 
+// shortcut: nothing watches the clipboard on Windows, so copies there are not noted; add a watcher with the next Windows work.
+#[cfg_attr(windows, allow(dead_code))]
 enum Msg {
     /// Copied on this computer.
     Text(String),

@@ -10,6 +10,7 @@ Every feature, what it does, how to use it, its settings and what it needs. For 
 
 - [Send files and folders](#send-files-and-folders)
 - [Clipboard](#clipboard)
+- [Folder sync](#folder-sync)
 - [Remote input](#remote-input)
 - [TV remote](#tv-remote)
 - [Presentation remote](#presentation-remote)
@@ -17,6 +18,7 @@ Every feature, what it does, how to use it, its settings and what it needs. For 
 - [Sound](#sound)
 - [Media](#media)
 - [Screen mirroring and the camera](#screen-mirroring-and-the-camera)
+- [Second monitor](#second-monitor)
 - [Gamepad](#gamepad)
 - [Run command](#run-command)
 - [Find my phone and Ring computer](#find-my-phone-and-ring-computer)
@@ -51,12 +53,27 @@ You can also share from any app: tap Share and choose **Knit**. A shared link is
 
 ## Clipboard
 
-Copy on one, paste on the other.
+Copy on one, paste on the other: text, and pictures up to 32 MB.
 
 - **Computer → phone:** automatic. Copy on the computer and paste on the phone.
 - **Phone → computer:** Android only lets an app read the clipboard while it is open, so tap the **Clipboard** tile on the computer's page to send what you copied. You can also pick **Clipboard** in Send.
 
 **Settings:** *Skip passwords and codes* (on by default): what password managers and apps mark as sensitive is not shared.
+
+**History:** both sides keep the last 50 copies (10 of them pictures) and show the same list: on the phone under **Clipboard history**, on the computer in the Knit window. **Copy** puts one back, ✕ deletes it on both, **Clear** empties the list. What is marked as sensitive never gets in. Copies made on a Windows computer are not noted yet.
+
+## Folder sync
+
+A folder on the phone and one on the computer that stay the same. It syncs whenever the two are connected, by itself.
+
+1. On the phone: the computer's page › **Folder sync** › **Add folder**. Or in the Knit window: **Synced folders** › **Add folder**.
+2. The other side gets a folder with the same name. **Change folder** puts it somewhere else.
+3. Each side has its own direction: **Both ways**, **Send only** (changes here go out, nothing comes in) or **Backup, deletes nothing** (new and changed files come in, nothing goes out, and what is deleted on the other side stays here). For a backup of the phone's photos, set the computer to Backup.
+
+- **Nothing is lost:** a file the other side deleted or replaced goes to `.knit-sync/trash` in the folder for 30 days. A file changed on both sides is kept twice, the older one as "name (conflict date device)".
+- A folder that is suddenly gone (an SD card taken out) stops syncing; it is not taken for deleted.
+- The computer looks for changes every 5 seconds, the phone every minute.
+- Removing a folder from sync leaves the files on both sides.
 
 ## Remote input
 
@@ -174,7 +191,7 @@ Show and control the phone in a window on the computer, with [scrcpy](https://gi
 **On the phone's page**
 - **Mirror:** over the USB cable.
 - **Mirror (Over Wi-Fi):** the second Mirror tile keeps going without the cable. Knit turns on adb over Wi-Fi while the phone is plugged in, so after that you can unplug.
-- **Camera:** the phone's camera in a window on the computer.
+- **Camera:** the phone's camera in a window on the computer, over the cable or, without one, over Wi-Fi (Android 12 and later).
 - **Stop mirroring.**
 
 The same buttons are in the Knit window: **Phone screen here**, **Wi-Fi mirror** and **Phone as webcam**.
@@ -186,7 +203,21 @@ Inside the window, the mouse and keyboard control the phone, and the phone's sou
 2. Settings › Developer options: turn on **USB debugging**.
 3. Plug the phone in and accept **Allow USB debugging**.
 
+**The camera as a webcam** in video calls (Linux, optional): install `v4l2loopback`, then `sudo v4l2loopback-ctl add -n "Knit Camera" -x 1`. While the camera runs, apps list a camera called "Knit Camera".
+
 **Needs:** scrcpy and adb on the computer (`install.sh` installs them; the Windows installer brings its own).
+
+## Second monitor
+
+The phone as one more screen for the computer: drag windows onto it.
+
+1. On the phone: the computer's page › **Second monitor**.
+2. The computer asks once whether Knit may do this: allow it there.
+3. One finger is the mouse (tap to click, move to drag), two fingers scroll. **Back** removes the screen.
+
+Place it beside your other screens in the computer's display settings.
+
+**Needs:** Linux on Wayland with a desktop whose portal offers virtual screens (KDE Plasma 6 is tested), and GStreamer with its PipeWire plugin and an H.264 encoder (`install.sh` installs them). Works over the paired connection, no cable.
 
 ## Gamepad
 
@@ -275,4 +306,4 @@ Each computer also gets its own icon on the phone.
 
 ## Windows
 
-The Windows version is a preview. It has pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command (Lock only), remote input, the TV remote, presentation (no laser dot), media keys and mirroring. Drawing, sound, track titles and volume, browsing the phone's files, the gamepad, Bluetooth and the tray are Linux only for now. The phone hides what the computer can't do.
+The Windows version is a preview. It has pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command (Lock only), remote input, the TV remote, presentation (no laser dot), media keys and mirroring. Drawing, the second monitor, sound, track titles and volume, browsing the phone's files, the gamepad, Bluetooth and the tray are Linux only for now. The phone hides what the computer can't do.

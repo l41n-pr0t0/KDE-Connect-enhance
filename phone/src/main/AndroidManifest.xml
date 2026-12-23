@@ -170,6 +170,11 @@
         <!-- Full screens of phases 3, 4 and 5 (ADR-044) -->
         <activity android:name=".ControlActivity" android:exported="false" />
         <activity android:name=".MediaScreenActivity" android:exported="false" />
+        <activity
+            android:name=".MonitorActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:screenOrientation="sensorLandscape" />
         <activity android:name=".FindActivity" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleTop" />
 
         <receiver android:name=".FoundReceiver" android:exported="false" />

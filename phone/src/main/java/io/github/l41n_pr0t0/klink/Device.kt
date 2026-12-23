@@ -101,8 +101,11 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onClips: () ->
         else {
             if (usb.usb) add(Small(stringResource(R.string.mirror), Icons.MIRROR) { MediaScreen.usbAction(d.id, "mirror") })
             if (usb.wifi) add(Small(stringResource(R.string.mirror), Icons.MIRROR, stringResource(R.string.over_wifi)) { MediaScreen.usbAction(d.id, "wifi") })
-            if (usb.usb) add(Small(stringResource(R.string.camera), Icons.CAMERA) { MediaScreen.usbAction(d.id, "camera") })
+            if (usb.usb || usb.wifi) add(Small(stringResource(R.string.camera), Icons.CAMERA, if (usb.usb) null else stringResource(R.string.over_wifi)) { MediaScreen.usbAction(d.id, "camera") })
         }
+        if (has("monitor")) add(Small(stringResource(R.string.second_monitor), Icons.MONITOR) {
+            context.startActivity(Intent(context, MonitorActivity::class.java).putExtra("device", d.id))
+        })
         if (has("sound")) add(Small(stringResource(R.string.sound), Icons.PHONE_SOUND, when {
             sending == d.id -> stringResource(R.string.sound_on_computer)
             here && both -> stringResource(R.string.sound_both)

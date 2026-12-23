@@ -341,4 +341,10 @@
     <string name="files_stay">ファイルは両方のデバイスに残ります。</string>
     <string name="stop">停止</string>
     <string name="sync_pick_other">このフォルダは同期できません。別のフォルダを選んでください。</string>
+    <string name="second_monitor">セカンドモニター</string>
+    <string name="allow_on_computer">パソコンで許可してください</string>
+    <string name="sync_both">双方向</string>
+    <string name="sync_send">送信のみ</string>
+    <string name="sync_backup">バックアップ（何も削除しない）</string>
+    <string name="change_folder">フォルダを変更</string>
 </resources>

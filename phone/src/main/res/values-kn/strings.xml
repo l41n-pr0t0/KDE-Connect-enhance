@@ -345,4 +345,10 @@
     <string name="files_stay">ಫೈಲ್‌ಗಳು ಎರಡೂ ಸಾಧನಗಳಲ್ಲಿ ಉಳಿಯುತ್ತವೆ.</string>
     <string name="stop">ನಿಲ್ಲಿಸಿ</string>
     <string name="sync_pick_other">ಈ ಫೋಲ್ಡರ್ ಅನ್ನು ಸಿಂಕ್ ಮಾಡಲಾಗದು. ಬೇರೊಂದನ್ನು ಆರಿಸಿ.</string>
+    <string name="second_monitor">ಎರಡನೇ ಮಾನಿಟರ್</string>
+    <string name="allow_on_computer">ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಅನುಮತಿಸಿ</string>
+    <string name="sync_both">ಎರಡೂ ಕಡೆ</string>
+    <string name="sync_send">ಕಳುಹಿಸುವುದು ಮಾತ್ರ</string>
+    <string name="sync_backup">ಬ್ಯಾಕಪ್, ಏನನ್ನೂ ಅಳಿಸುವುದಿಲ್ಲ</string>
+    <string name="change_folder">ಫೋಲ್ಡರ್ ಬದಲಿಸಿ</string>
 </resources>

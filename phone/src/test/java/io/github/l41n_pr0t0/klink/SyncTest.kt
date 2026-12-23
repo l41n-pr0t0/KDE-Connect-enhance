@@ -17,8 +17,8 @@ class SyncTest {
 
     @Test
     fun linesOfTheCore() {
-        val f = Sync.parse("""sync-folders [{"id":"f1","name":"My \"notes\"","path":"/x","devices":["pc"],"files":3,"pending":2,"error":null}]""")!!.single()
-        assertEquals(SyncFolder("f1", "My \"notes\"", "/x", setOf("pc"), 3, 2, null), f)
+        val f = Sync.parse("""sync-folders [{"id":"f1","name":"My \"notes\"","path":"/x","devices":["pc"],"files":3,"pending":2,"error":null,"mode":"backup"}]""")!!.single()
+        assertEquals(SyncFolder("f1", "My \"notes\"", "/x", setOf("pc"), 3, 2, null, "backup"), f)
         assertEquals("no-space", Sync.parse("""sync-folders [{"id":"f1","name":"n","path":"/x","devices":[],"files":0,"pending":0,"error":"no-space"}]""")!!.single().error)
         assertNull(Sync.parse("sync-failed pc no-space"))
         assertEquals(listOf(ClipItem("k1", "a\nb", null), ClipItem("k2", null, "/c/k2.png")),

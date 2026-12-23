@@ -22,6 +22,7 @@ pub enum Feature {
     Camera,
     WifiMirror,
     Drawing,
+    Monitor,
 }
 
 impl Feature {
@@ -32,17 +33,24 @@ impl Feature {
             Feature::Camera => "Camera",
             Feature::WifiMirror => "Wi-Fi mirror",
             Feature::Drawing => "Drawing tablet",
+            Feature::Monitor => "Second monitor",
         }
     }
     fn from_name(s: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|f| f.name() == s)
     }
-    pub const ALL: [Feature; 5] =
-        [Feature::Presentation, Feature::Mirror, Feature::Camera, Feature::WifiMirror, Feature::Drawing];
+    pub const ALL: [Feature; 6] = [
+        Feature::Presentation,
+        Feature::Mirror,
+        Feature::Camera,
+        Feature::WifiMirror,
+        Feature::Drawing,
+        Feature::Monitor,
+    ];
 
     /// What this computer can do; klink leaves the same out (its `more::all`, `present::plugins`).
     pub fn here() -> Vec<Feature> {
-        Self::ALL.into_iter().filter(|f| cfg!(unix) || *f != Feature::Drawing).collect()
+        Self::ALL.into_iter().filter(|f| cfg!(unix) || !matches!(f, Feature::Drawing | Feature::Monitor)).collect()
     }
 }
 
@@ -54,8 +62,39 @@ pub struct Session {
     pub secs: u64,
 }
 
+/// A folder kept the same here and on `devices` (`sync-folders`).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Folder {
+    pub id: String,
+    pub name: String,
+    pub path: String,
+    pub devices: Vec<String>,
+    pub files: u64,
+    pub pending: u64,
+    pub error: Option<String>,
+    pub mode: String,
+}
+
+/// Something copied before (`clips`); no text: an image.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Clip {
+    pub key: String,
+    pub text: Option<String>,
+}
+
+/// The objects of a `<word> [{...}]` line.
+fn objects(line: &str) -> Vec<serde_json::Value> {
+    line.split_once(' ').and_then(|(_, j)| serde_json::from_str(j).ok()).unwrap_or_default()
+}
+
+fn text(v: &serde_json::Value, key: &str) -> Option<String> {
+    v[key].as_str().map(str::to_string)
+}
+
 #[derive(Default)]
 pub struct State {
+    pub folders: Vec<Folder>,
+    pub clips: Vec<Clip>,
     pub devices: Vec<Device>,
     /// A USB (or adb over Wi-Fi) phone: serial → (the paired device it is, mirroring now).
     pub usb: HashMap<String, (Option<String>, bool)>,
@@ -189,6 +228,10 @@ impl State {
                 self.stop(id, f);
                 vec![format!("draw-end {id}")]
             }
+            (Feature::Monitor, _) => {
+                self.stop(id, f);
+                vec!["monitor-stop".into()]
+            }
             (_, true) => vec![format!("mirror-stop {target}")],
             (Feature::Mirror, false) => {
                 self.mirror_kind.insert(id.into(), f);
@@ -196,17 +239,20 @@ impl State {
             }
             (Feature::Camera, false) => {
                 self.mirror_kind.insert(id.into(), f);
-                vec![format!("mirror {id} --video-source=camera --camera-facing=back --no-audio")]
+                vec![format!("camera {id}")]
             }
-            (Feature::WifiMirror, false) => vec![format!("mirror-wifi {id}")],
+            (Feature::WifiMirror, false) => {
+                self.mirror_kind.insert(id.into(), f);
+                vec![format!("mirror-wifi {id}")]
+            }
         }
     }
 
     fn mirror_feature(&self, serial: &str, device: &str) -> Feature {
-        if serial.contains(':') {
-            Feature::WifiMirror
-        } else {
-            self.mirror_kind.get(device).copied().filter(|f| *f == Feature::Camera).unwrap_or(Feature::Mirror)
+        match self.mirror_kind.get(device) {
+            Some(Feature::Camera) => Feature::Camera,
+            _ if serial.contains(':') => Feature::WifiMirror,
+            _ => Feature::Mirror,
         }
     }
 
@@ -312,9 +358,34 @@ impl State {
                 if let Some((Some(d), _)) = self.usb.get(&arg).cloned() {
                     let f = self.mirror_feature(&arg, &d);
                     self.stop(&d, f);
+                    self.mirror_kind.remove(&d); // the next one may be started from the phone
                 }
                 return vec!["usb".into()];
             }
+            "sync-folders" => {
+                self.folders = objects(line)
+                    .iter()
+                    .map(|v| Folder {
+                        id: text(v, "id").unwrap_or_default(),
+                        name: text(v, "name").unwrap_or_default(),
+                        path: text(v, "path").unwrap_or_default(),
+                        devices: v["devices"].as_array().into_iter().flatten().filter_map(|d| d.as_str().map(str::to_string)).collect(),
+                        files: v["files"].as_u64().unwrap_or(0),
+                        pending: v["pending"].as_u64().unwrap_or(0),
+                        error: text(v, "error"),
+                        mode: text(v, "mode").unwrap_or_default(),
+                    })
+                    .collect();
+            }
+            "clips" => {
+                self.clips = objects(line)
+                    .iter()
+                    .map(|v| Clip { key: text(v, "key").unwrap_or_default(), text: text(v, "text") })
+                    .collect();
+            }
+            "clips-changed" => return vec!["clips".into()],
+            "monitor-started" => self.start(&arg, Feature::Monitor),
+            "monitor-ended" => self.stop(&arg, Feature::Monitor),
             "pointer-shown" => {
                 self.laser.insert(arg.clone(), true);
                 self.start(&arg, Feature::Presentation);
@@ -324,7 +395,7 @@ impl State {
             }
             "draw-started" => self.start(&arg, Feature::Drawing),
             "draw-ended" => self.stop(&arg, Feature::Drawing),
-            "mirror-failed" | "mirror-wifi-failed" | "input-failed" | "error" => {
+            "mirror-failed" | "mirror-wifi-failed" | "monitor-failed" | "input-failed" | "error" => {
                 let msg = if head == "error" { ws[1..].join(" ") } else { ws.get(2).map(|m| unquote(m)).unwrap_or_default() };
                 self.notice = Some(msg);
             }
@@ -416,10 +487,28 @@ mod tests {
 
         assert_eq!(s.first_device().as_deref(), Some("ba1c"));
         s.apply(r#"usb RZCX device Idle device=ba1c model="SM S928B""#);
-        assert_eq!(s.toggle("ba1c", Feature::Camera), ["mirror ba1c --video-source=camera --camera-facing=back --no-audio"]);
+        assert_eq!(s.toggle("ba1c", Feature::Camera), ["camera ba1c"]);
         s.apply(r#"usb RZCX device Mirroring device=ba1c model="SM S928B""#);
         assert!(s.is_live("ba1c", Feature::Camera));
         assert_eq!(s.toggle("ba1c", Feature::Camera), ["mirror-stop RZCX"]);
+
+        // The camera over Wi-Fi is the camera too.
+        s.apply("mirror-stopped RZCX closed");
+        s.apply("usb-unplugged RZCX");
+        s.toggle("ba1c", Feature::Camera);
+        s.apply(r#"mirror-started 10.0.0.2:5555 device=ba1c name="S24""#);
+        assert!(s.is_live("ba1c", Feature::Camera));
+
+        s.apply(r#"sync-folders [{"id":"f1","name":"My \"notes\"","path":"/x y","devices":["ba1c"],"files":3,"pending":2,"error":null,"mode":"backup"}]"#);
+        let f = &s.folders[0];
+        assert_eq!((f.name.as_str(), f.path.as_str(), f.files, f.pending, f.mode.as_str()), ("My \"notes\"", "/x y", 3, 2, "backup"));
+        assert_eq!((f.error.clone(), f.devices.clone()), (None, vec!["ba1c".to_string()]));
+        assert_eq!(s.apply("clips-changed"), ["clips"]);
+        s.apply(r#"clips [{"key":"k1","at":2,"text":"a\nb"},{"key":"k2","at":1,"image":"/c/k2.png"}]"#);
+        assert_eq!((s.clips[0].text.as_deref(), s.clips[1].text.as_deref()), (Some("a\nb"), None));
+        s.apply("monitor-started ba1c");
+        assert_eq!(s.toggle("ba1c", Feature::Monitor), ["monitor-stop"]);
+        assert!(!s.is_live("ba1c", Feature::Monitor));
 
         let text = s.recent_to_text();
         assert_eq!(State::recent_from_text(&text), s.recent);

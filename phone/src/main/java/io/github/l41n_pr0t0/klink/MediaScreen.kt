@@ -99,7 +99,7 @@ object MediaScreen {
 
     /** Asks the computer; the sound buttons stop the other direction first (both would echo). */
     fun usbAction(id: String, action: String) {
-        if (action == "wifi") enableWirelessDebugging()
+        if (action == "wifi" || action == "camera" && !usb.value.usb) enableWirelessDebugging()
         if (action == "audio" && soundHere.value) Link.send("sound-here $id stop")
         Link.send("usb-action $id $action")
     }

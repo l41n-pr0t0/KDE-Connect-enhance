@@ -345,4 +345,10 @@
     <string name="files_stay">ਫਾਈਲਾਂ ਦੋਵਾਂ ਡਿਵਾਈਸਾਂ \'ਤੇ ਰਹਿਣਗੀਆਂ।</string>
     <string name="stop">ਬੰਦ ਕਰੋ</string>
     <string name="sync_pick_other">ਇਹ ਫੋਲਡਰ ਸਿੰਕ ਨਹੀਂ ਹੋ ਸਕਦਾ। ਕੋਈ ਹੋਰ ਚੁਣੋ।</string>
+    <string name="second_monitor">ਦੂਜਾ ਮਾਨੀਟਰ</string>
+    <string name="allow_on_computer">ਕੰਪਿਊਟਰ \'ਤੇ ਇਜਾਜ਼ਤ ਦਿਓ</string>
+    <string name="sync_both">ਦੋਵੇਂ ਪਾਸੇ</string>
+    <string name="sync_send">ਸਿਰਫ਼ ਭੇਜੋ</string>
+    <string name="sync_backup">ਬੈਕਅੱਪ, ਕੁਝ ਨਹੀਂ ਮਿਟਾਉਂਦਾ</string>
+    <string name="change_folder">ਫੋਲਡਰ ਬਦਲੋ</string>
 </resources>

@@ -169,17 +169,16 @@ impl Plugin for PhoneSide {
                 }
                 Some(Ok((Target::Device(device.into()), Out::send(request(MONITOR_REQUEST, what)))))
             }
-            // `monitor-touch <device> down|move|up <finger> <x> <y>`, x and y from 0 to 1.
+            // x and y from 0 to 1 across the screen; for scroll, how far the fingers moved.
             "monitor-touch" => {
                 let f: Vec<&str> = action.split_whitespace().collect();
                 let n = |i: usize| f.get(i).and_then(|v| v.parse::<f64>().ok());
-                let (Some(what @ ("down" | "move" | "up")), Some(slot), Some(x), Some(y)) =
-                    (f.first().copied(), n(1), n(2), n(3))
+                let (Some(what @ ("down" | "move" | "up" | "scroll")), Some(x), Some(y)) =
+                    (f.first().copied(), n(1), n(2))
                 else {
-                    return Some(Err("usage: monitor-touch <device> down|move|up <finger> <x> <y>".into()));
+                    return Some(Err("usage: monitor-touch <device> down|move|up|scroll <x> <y>".into()));
                 };
                 let mut np = request(MONITOR_REQUEST, what);
-                np.set_long("slot", slot as i64);
                 np.set_double("x", x);
                 np.set_double("y", y);
                 Some(Ok((Target::Device(device.into()), Out::send(np))))
@@ -201,7 +200,7 @@ impl Plugin for PhoneSide {
             "sound-here <device> phone|both [ms]|stop|state   (the computer's sound on this phone; both: there too)",
             "sound-send <device> <named pipe> [rate] [channels]   (this phone's sound on the computer)",
             "monitor <device> start <named pipe>|stop   (this phone as an extra screen of the computer)",
-            "monitor-touch <device> down|move|up <finger> <x> <y>",
+            "monitor-touch <device> down|move|up|scroll <x> <y>",
             "sound-pipe <named pipe>   (where that sound is written)",
         ]
     }
@@ -223,6 +222,15 @@ mod tests {
         assert_eq!(out.send[0].get_string("action", ""), "wifi");
         assert!(!p.command("usb-action", "dev state").unwrap().unwrap().1.send[0].has("action"));
         assert!(p.command("usb-action", "dev dance").unwrap().is_err());
+
+        p.command("monitor", "dev start /x/m").unwrap().unwrap();
+        let mut m = NetworkPacket::new(MONITOR);
+        assert!(p.payload_to("dev", &m).is_none());
+        m.set_boolean("showing", true);
+        assert_eq!(p.payload_to("dev", &m).unwrap().0, PathBuf::from("/x/m"));
+        let t = p.command("monitor-touch", "dev scroll 0.10000 -0.20000").unwrap().unwrap().1;
+        assert_eq!((t.send[0].get_string("action", ""), t.send[0].get_double("y", 0.0)), ("scroll".into(), -0.2));
+        assert!(p.command("monitor-touch", "dev jump 0 0").unwrap().is_err());
 
         let mut s = NetworkPacket::new(SOUND);
         s.set_boolean("playing", true);

@@ -76,12 +76,12 @@ if [ -e /run/ostree-booted ]; then
     PM=
     [ "$MODE" = release ] || warn "building from source needs a toolbox here (toolbox enter), then run this again"
     say "an image-based system: install the tools with"
-    say "  sudo rpm-ostree install android-tools wl-clipboard xclip libnotify pulseaudio-utils wtype fuse-sshfs"
+    say "  sudo rpm-ostree install android-tools wl-clipboard xclip libnotify pulseaudio-utils wtype fuse-sshfs pipewire-gstreamer gstreamer1-plugins-bad-free gstreamer1-plugin-openh264"
     say "  and scrcpy from https://copr.fedorainfracloud.org/coprs/zeno/scrcpy/ (then reboot)"
 elif have dnf; then
     PM=dnf
     BUILD="git gcc pkgconf-pkg-config curl ca-certificates"
-    RUNTIME="android-tools scrcpy fuse-sshfs wl-clipboard xclip libnotify pulseaudio-utils wtype"
+    RUNTIME="android-tools scrcpy fuse-sshfs wl-clipboard xclip libnotify pulseaudio-utils wtype gstreamer1 pipewire-gstreamer gstreamer1-plugins-base gstreamer1-plugins-bad-free gstreamer1-plugin-openh264"
     installed() { rpm -q "$1" >/dev/null 2>&1; }
     available() { dnf -q list --available "$1" >/dev/null 2>&1; }
     refresh() { :; }
@@ -89,7 +89,7 @@ elif have dnf; then
 elif have apt-get; then
     PM=apt-get
     BUILD="git build-essential pkg-config curl ca-certificates"
-    RUNTIME="adb scrcpy sshfs wl-clipboard xclip libnotify-bin pulseaudio-utils wtype"
+    RUNTIME="adb scrcpy sshfs wl-clipboard xclip libnotify-bin pulseaudio-utils wtype gstreamer1.0-tools gstreamer1.0-pipewire gstreamer1.0-plugins-base gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly"
     installed() { dpkg-query -W -f '${Status}' "$1" 2>/dev/null | grep -q 'ok installed'; }
     # With no package lists yet (fresh images) everything counts as available until refreshed.
     available() {
@@ -101,7 +101,7 @@ elif have apt-get; then
 elif have pacman; then
     PM=pacman
     BUILD="git base-devel pkgconf curl ca-certificates"
-    RUNTIME="android-tools scrcpy sshfs wl-clipboard xclip libnotify libpulse wtype"
+    RUNTIME="android-tools scrcpy sshfs wl-clipboard xclip libnotify libpulse wtype gstreamer gst-plugin-pipewire gst-plugins-base gst-plugins-bad gst-plugins-ugly"
     installed() { pacman -Qq "$1" >/dev/null 2>&1 || pacman -Qqg "$1" >/dev/null 2>&1; }
     available() { pacman -Si "$1" >/dev/null 2>&1 || pacman -Sg "$1" >/dev/null 2>&1; }
     refresh() { $SUDO pacman -Sy --noconfirm >/dev/null; }

@@ -345,4 +345,10 @@
     <string name="files_stay">கோப்புகள் இரண்டு சாதனங்களிலும் இருக்கும்.</string>
     <string name="stop">நிறுத்து</string>
     <string name="sync_pick_other">இந்தக் கோப்புறையை ஒத்திசைக்க முடியாது. வேறொன்றைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="second_monitor">இரண்டாவது திரை</string>
+    <string name="allow_on_computer">கணினியில் அனுமதிக்கவும்</string>
+    <string name="sync_both">இரு வழியும்</string>
+    <string name="sync_send">அனுப்ப மட்டும்</string>
+    <string name="sync_backup">காப்புப்பிரதி, எதையும் நீக்காது</string>
+    <string name="change_folder">கோப்புறையை மாற்று</string>
 </resources>

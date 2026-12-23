@@ -7,6 +7,10 @@ Plan for the next release. Start here in a new session.
 1. **Drawing on Windows.** The board (`desktop/klink/src/overlay.rs`) draws on Linux only; Windows hides the feature (`features.rs`). Add a Windows backend: a topmost, click-through, transparent full-screen window (layered window, `WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST`) that shows the board's pixmap. Then announce the drawing packets on Windows and update the test in `features.rs` (`a_windows_computer_misses_what_needs_linux`), the README Windows box and `docs/FEATURES.md`. The presentation laser dot uses the same overlay, so it comes with it.
 2. **Backgrounds: White and Black, with a Grid toggle.** Today the ⋮ menu has Screen, White, Black, Grid, Snapshot. Change it to Screen, White, Black, Snapshot, plus a **Grid** on/off switch that draws the grid over White or Black (and is greyed out for Screen and Snapshot). Phone: `DrawBoard.kt` (the background choice and the packet it sends). Computer: `overlay.rs` (what the board paints under the ink). Keep the old `grid` value working, read as White with the grid on, for older phones.
 
+## To try on real hardware
+
+Folder sync, clipboard pictures and history, the second monitor and the camera over Wi-Fi are on `main`, tested on the Android emulator only. Before the release, on a real phone: the camera and mirror over Wi-Fi, the "Knit Camera" webcam, the second monitor's delay, and the second monitor on GNOME. Also run `install.sh` on Debian and Arch and build the Nix flake, as all three now bring GStreamer.
+
 ## Carried over
 
 - **AUR package:** `packaging/aur/` (PKGBUILD, klink.install, klink.service) was left uncommitted by an earlier session. Check it builds (`makepkg` in an Arch container), then commit. Publishing to the AUR needs the maintainer's AUR account.

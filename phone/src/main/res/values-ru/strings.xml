@@ -353,4 +353,10 @@
     <string name="files_stay">Файлы останутся на обоих устройствах.</string>
     <string name="stop">Прекратить</string>
     <string name="sync_pick_other">Эту папку нельзя синхронизировать. Выберите другую.</string>
+    <string name="second_monitor">Второй монитор</string>
+    <string name="allow_on_computer">Разрешите на компьютере</string>
+    <string name="sync_both">В обе стороны</string>
+    <string name="sync_send">Только отправка</string>
+    <string name="sync_backup">Резервная копия, ничего не удаляет</string>
+    <string name="change_folder">Сменить папку</string>
 </resources>

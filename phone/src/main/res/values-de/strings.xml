@@ -345,4 +345,10 @@
     <string name="files_stay">Die Dateien bleiben auf beiden Geräten.</string>
     <string name="stop">Beenden</string>
     <string name="sync_pick_other">Dieser Ordner kann nicht synchronisiert werden. Wähle einen anderen.</string>
+    <string name="second_monitor">Zweiter Monitor</string>
+    <string name="allow_on_computer">Erlaube es am Computer</string>
+    <string name="sync_both">In beide Richtungen</string>
+    <string name="sync_send">Nur senden</string>
+    <string name="sync_backup">Sicherung, löscht nichts</string>
+    <string name="change_folder">Ordner ändern</string>
 </resources>

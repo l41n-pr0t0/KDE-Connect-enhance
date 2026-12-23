@@ -341,4 +341,10 @@
     <string name="files_stay">File tetap ada di kedua perangkat.</string>
     <string name="stop">Berhenti</string>
     <string name="sync_pick_other">Folder ini tidak bisa disinkronkan. Pilih yang lain.</string>
+    <string name="second_monitor">Monitor kedua</string>
+    <string name="allow_on_computer">Izinkan di komputer</string>
+    <string name="sync_both">Dua arah</string>
+    <string name="sync_send">Hanya kirim</string>
+    <string name="sync_backup">Cadangan, tidak menghapus apa pun</string>
+    <string name="change_folder">Ganti folder</string>
 </resources>

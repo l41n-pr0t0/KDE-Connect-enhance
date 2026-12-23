@@ -345,4 +345,10 @@
     <string name="files_stay">ଫାଇଲଗୁଡ଼ିକ ଉଭୟ ଡିଭାଇସରେ ରହିବ।</string>
     <string name="stop">ବନ୍ଦ କରନ୍ତୁ</string>
     <string name="sync_pick_other">ଏହି ଫୋଲ୍ଡରକୁ ସିଙ୍କ କରାଯାଇପାରିବ ନାହିଁ। ଅନ୍ୟ ଏକ ବାଛନ୍ତୁ।</string>
+    <string name="second_monitor">ଦ୍ୱିତୀୟ ମନିଟର</string>
+    <string name="allow_on_computer">କମ୍ପ୍ୟୁଟରରେ ଅନୁମତି ଦିଅନ୍ତୁ</string>
+    <string name="sync_both">ଉଭୟ ଦିଗରେ</string>
+    <string name="sync_send">କେବଳ ପଠାନ୍ତୁ</string>
+    <string name="sync_backup">ବ୍ୟାକଅପ, କିଛି ବିଲୋପ କରେ ନାହିଁ</string>
+    <string name="change_folder">ଫୋଲ୍ଡର ବଦଳାନ୍ତୁ</string>
 </resources>

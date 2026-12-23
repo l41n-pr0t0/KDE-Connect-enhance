@@ -44,7 +44,8 @@ Knit is an open-source alternative to [KDE Connect](https://kdeconnect.kde.org/)
 ## Features
 
 - <img src="docs/icons/send.svg" width="18" align="top"> **Send files and folders**: Files, whole folders, photos or the clipboard, both ways.
-- <img src="docs/icons/clipboard.svg" width="18" align="top"> **Clipboard**: Copy on one, paste on the other.
+- <img src="docs/icons/clipboard.svg" width="18" align="top"> **Clipboard**: Copy text or a picture on one, paste it on the other, with a history on both.
+- <img src="docs/icons/browse.svg" width="18" align="top"> **Folder sync**: Pick a folder on the phone and one on the computer; they stay the same whenever the two are connected.
 - <img src="docs/icons/texts.svg" width="18" align="top"> **Calls**: Calls pop up on the computer, and music pauses while you talk.
 - <img src="docs/icons/media.svg" width="18" align="top"> **Media control**: Lyrics, cover art, controls and volume for what plays on the computer.
 - <img src="docs/icons/sound.svg" width="18" align="top"> **Sound, either way**: The computer's sound on the phone, the phone's on the computer, or both playing in sync.
@@ -54,7 +55,8 @@ Knit is an open-source alternative to [KDE Connect](https://kdeconnect.kde.org/)
 - <img src="docs/icons/drawing.svg" width="18" align="top"> **Drawing board**: Draw on the computer's screen with a finger or stylus: colours, shapes, text, eraser, undo, pages, grid or white backgrounds, and the computer's screen on the phone. Save the board as a picture.
 - <img src="docs/icons/commands.svg" width="18" align="top"> **Run commands**: Your own commands from the phone, in the order you drag them to. Lock and Unlock ask for your fingerprint.
 - <img src="docs/icons/mirror.svg" width="18" align="top"> **Screen mirroring**: Show and control the phone on the computer, over a cable or wirelessly over Wi-Fi, with one tap.
-- <img src="docs/icons/mirror.svg" width="18" align="top"> **Phone camera**: The phone's camera in a window on the computer.
+- <img src="docs/icons/mirror.svg" width="18" align="top"> **Phone camera**: The phone's camera in a window on the computer, by cable or over Wi-Fi.
+- <img src="docs/icons/mirror.svg" width="18" align="top"> **Second monitor**: The phone as an extra screen for the computer: tap to click, two fingers to scroll.
 - <img src="docs/icons/browse.svg" width="18" align="top"> **Browse files**: The phone's storage in your file manager.
 - <img src="docs/icons/find.svg" width="18" align="top"> **Find my phone**: Ring the phone even on silent, or ring the computer from the phone.
 - <img src="docs/icons/battery.svg" width="18" align="top"> **Phone status**: The phone's charge and network on the computer and in the tray.
@@ -68,8 +70,7 @@ Knit is an open-source alternative to [KDE Connect](https://kdeconnect.kde.org/)
 ### Coming next
 
 - **Texts (SMS)** and **phone notifications** on the computer. They work, but Google Play Protect blocks apps with them when installed from GitHub, so they wait for an app-store release.
-- Folder sync, image clipboard and clipboard history.
-- The phone as a second monitor, and QR-code pairing.
+- QR-code pairing.
 - **Windows.** The service and the Knit window build for Windows; the phone shows only the features Windows has (no drawing, sound, gamepad or second display yet; media is play, pause, next and previous). Not yet tested on a Windows PC.
 
 ## Knit and KDE Connect
@@ -91,7 +92,9 @@ KDE Connect is the mature choice, on more platforms and in the app stores. Knit 
 | Look | **Themes, app icons** | Light, dark |
 | Files, clipboard, media, remote input and more | Yes | Yes |
 | SMS, notifications | Not yet | **Yes** |
-| Second monitor | Not yet | **Yes** |
+| Folder sync | **Yes** | No |
+| Clipboard pictures and history | **Yes** | No |
+| Second monitor | Yes | Yes |
 | Computer | Linux (Windows soon) | **Linux, Windows, macOS** |
 | Phone | Android | **Android, iPhone, more** |
 | Phone app from | GitHub | **Play, F-Droid, App Store** |
@@ -177,6 +180,7 @@ Start the tray from your config: `exec-once = knit --tray` (Hyprland) or `exec k
 | **notify-send** | `libnotify` / `libnotify-bin` / `libnotify` | Notifications on the computer |
 | **pactl**, **parec**, **pacat** | `pulseaudio-utils` / `pulseaudio-utils` / `libpulse` | Sound either way (works with PipeWire) |
 | **spectacle** or **grim** | usually already there | The computer's screen on the drawing board, and saving the board |
+| **GStreamer** with its PipeWire plugin and an H.264 encoder | `pipewire-gstreamer`, `gstreamer1-plugins-bad-free`, `gstreamer1-plugin-openh264` / `gstreamer1.0-tools`, `-pipewire`, `-plugins-bad`, `-plugins-ugly` / `gst-plugin-pipewire`, `gst-plugins-bad`, `gst-plugins-ugly` | The phone as a second monitor |
 | **Rust** 1.97+ | installed with rustup if yours is older | Only when building from source |
 </details>
 

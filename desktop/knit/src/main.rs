@@ -141,6 +141,8 @@ struct App {
     /// Phone settings this window turned on (the service cannot read them back).
     dnd: bool,
     bluetooth: bool,
+    /// The command a folder picked in the system's dialog goes to.
+    picked: (Sender<String>, Receiver<String>),
 }
 
 fn data_file() -> Option<std::path::PathBuf> {
@@ -169,7 +171,7 @@ impl App {
         if let Some(text) = data_file().and_then(|f| std::fs::read_to_string(f).ok()) {
             state.recent = State::recent_from_text(&text);
         }
-        App { state, lines: rx, writer, current: None, panel_open: false, dnd: false, bluetooth: false }
+        App { state, lines: rx, writer, current: None, panel_open: false, dnd: false, bluetooth: false, picked: channel() }
     }
 
     fn connected(&self) -> bool {
@@ -185,10 +187,11 @@ impl App {
         let mut replies = Vec::new();
         while let Ok(line) = self.lines.try_recv() {
             match line {
-                None => replies.extend(["devices".to_string(), "usb".to_string()]),
+                None => replies.extend(["devices", "usb", "sync-folders", "clips"].map(String::from)),
                 Some(line) => replies.extend(self.state.apply(&line)),
             }
         }
+        replies.extend(self.picked.1.try_iter());
         replies.dedup();
         for r in replies {
             self.send(&r);
@@ -297,6 +300,8 @@ enum Icon {
     Dots,
     Panel,
     Chevron,
+    Folder,
+    Clip,
 }
 
 fn paint_icon(p: &egui::Painter, icon: Icon, r: Rect, c: Color32) {
@@ -368,6 +373,13 @@ fn paint_icon(p: &egui::Painter, icon: Icon, r: Rect, c: Color32) {
             rect(3.0, 4.0, 21.0, 20.0, 2.5);
             line(&[(15.0, 4.0), (15.0, 20.0)]);
         }
+        Icon::Folder => {
+            line(&[(3.0, 19.0), (3.0, 5.0), (9.0, 5.0), (11.0, 8.0), (21.0, 8.0), (21.0, 19.0), (3.0, 19.0)]);
+        }
+        Icon::Clip => {
+            rect(5.0, 5.0, 19.0, 21.0, 1.5);
+            rect(9.0, 3.0, 15.0, 7.0, 1.0);
+        }
         Icon::Chevron => {
             line(&[(6.0, 9.0), (12.0, 15.0), (18.0, 9.0)]);
         }
@@ -381,6 +393,7 @@ fn feature_icon(f: Feature) -> Icon {
         Feature::Camera => Icon::Camera,
         Feature::WifiMirror => Icon::Wifi,
         Feature::Drawing => Icon::Pen,
+        Feature::Monitor => Icon::Present,
     }
 }
 
@@ -443,6 +456,8 @@ impl eframe::App for App {
                     ui.spacing_mut().item_spacing = vec2(12.0, 20.0);
                     self.device_card(ui);
                     self.tiles(ui);
+                    self.folders(ui);
+                    self.clips(ui);
                     self.recent(ui);
                 });
             });
@@ -528,7 +543,7 @@ impl App {
         let reachable = self.state.device(&id).is_some_and(|d| d.reachable);
         let cable = self.state.has_cable(&id);
         let gap = 12.0;
-        let cols = ((ui.available_width() + gap) / (150.0 + gap)).floor().clamp(1.0, 5.0) as usize;
+        let cols = ((ui.available_width() + gap) / (150.0 + gap)).floor().clamp(1.0, 6.0) as usize;
         let w = (ui.available_width() - gap * (cols as f32 - 1.0)) / cols as f32;
         for row in Feature::here().chunks(cols) {
             ui.horizontal(|ui| {
@@ -541,9 +556,9 @@ impl App {
                         }
                         Feature::Presentation => ("Slides from the phone", "", reachable),
                         Feature::Mirror => ("Phone screen here", "USB", cable),
-                        Feature::Camera => ("Phone as webcam", "USB", cable),
+                        Feature::Camera => ("Phone's camera here", if cable { "USB" } else { "WI-FI" }, cable || reachable),
                         Feature::WifiMirror => ("No cable", "WI-FI", reachable),
-                        Feature::Drawing => ("Start on the phone", "", false),
+                        Feature::Drawing | Feature::Monitor => ("Start on the phone", "", false),
                     };
                     let tag = if live { "LIVE" } else { tag };
                     if tile(ui, w, f, sub, tag, live, ready || live) {
@@ -558,6 +573,92 @@ impl App {
         for line in self.state.toggle(id, f) {
             self.send(&line);
         }
+    }
+
+    /// Asks for a folder and sends `command` with it.
+    fn pick_folder(&self, ctx: &egui::Context, command: String) {
+        let (tx, ctx) = (self.picked.0.clone(), ctx.clone());
+        std::thread::spawn(move || {
+            if let Some(path) = ask_folder() {
+                let _ = tx.send(format!("{command} {}", serde_json::Value::from(path)));
+                ctx.request_repaint();
+            }
+        });
+    }
+
+    fn folders(&mut self, ui: &mut Ui) {
+        let Some(id) = self.current.clone() else { return };
+        ui.horizontal(|ui| {
+            caption(ui, "SYNCED FOLDERS");
+            if link(ui, "Add folder") {
+                self.pick_folder(ui.ctx(), format!("sync-add {id}"));
+            }
+        });
+        let list: Vec<_> = self.state.folders.iter().filter(|f| f.devices.contains(&id)).cloned().collect();
+        if list.is_empty() {
+            return;
+        }
+        ui.add_space(-10.0);
+        card().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.spacing_mut().item_spacing.y = 0.0;
+            for f in list {
+                let status = match &f.error {
+                    Some(e) => e.replace('-', " "),
+                    None if f.pending > 0 => format!("Syncing · {}/{}", f.files, f.files + f.pending),
+                    None => format!("{} files · {}", f.files, f.path),
+                };
+                row(ui, Icon::Folder, &f.name, &status, |ui| {
+                    if ui.button("✕").on_hover_text("Stop syncing; the files stay").clicked() {
+                        self.send(&format!("sync-remove {}", f.id));
+                    }
+                    if ui.button("Change folder").clicked() {
+                        self.pick_folder(ui.ctx(), format!("sync-place {}", f.id));
+                    }
+                    let name = |m: &str| MODES.iter().find(|(k, _)| *k == m).map_or("Both ways", |(_, n)| *n);
+                    egui::ComboBox::from_id_salt(&f.id).selected_text(name(&f.mode)).show_ui(ui, |ui| {
+                        for (mode, name) in MODES {
+                            if ui.selectable_label(f.mode == *mode, *name).clicked() {
+                                self.send(&format!("sync-mode {} {mode}", f.id));
+                            }
+                        }
+                    });
+                });
+            }
+        });
+    }
+
+    fn clips(&mut self, ui: &mut Ui) {
+        if self.state.clips.is_empty() {
+            return;
+        }
+        ui.horizontal(|ui| {
+            caption(ui, "CLIPBOARD");
+            if link(ui, "Clear") {
+                self.send("clip-clear");
+            }
+        });
+        ui.add_space(-10.0);
+        let list = self.state.clips.clone();
+        card().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            egui::ScrollArea::vertical().id_salt("clips").max_height(260.0).show(ui, |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                for c in list {
+                    let text = c.text.as_deref().map_or("Image".into(), |t| {
+                        t.split_whitespace().take(40).collect::<Vec<_>>().join(" ").chars().take(80).collect::<String>()
+                    });
+                    row(ui, Icon::Clip, &text, "", |ui| {
+                        if ui.button("✕").on_hover_text("Delete").clicked() {
+                            self.send(&format!("clip-delete {}", c.key));
+                        }
+                        if ui.button("Copy").clicked() {
+                            self.send(&format!("clip-use {}", c.key));
+                        }
+                    });
+                }
+            });
+        });
     }
 
     fn recent(&mut self, ui: &mut Ui) {
@@ -711,6 +812,56 @@ impl App {
             self.state.pair_request = None;
         }
     }
+}
+
+const MODES: &[(&str, &str)] = &[("both", "Both ways"), ("send", "Send only"), ("backup", "Backup, deletes nothing")];
+
+/// The system's own folder dialog; `None` when cancelled or when there is none.
+fn ask_folder() -> Option<String> {
+    let tries: &[&[&str]] = if cfg!(windows) {
+        &[&[
+            "powershell",
+            "-NoProfile",
+            "-STA",
+            "-Command",
+            "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Add-Type -AssemblyName System.Windows.Forms; \
+             $d=New-Object System.Windows.Forms.FolderBrowserDialog; if($d.ShowDialog() -eq 'OK'){$d.SelectedPath}",
+        ]]
+    } else {
+        &[&["kdialog", "--getexistingdirectory"], &["zenity", "--file-selection", "--directory"]]
+    };
+    let out = tries.iter().find_map(|c| std::process::Command::new(c[0]).args(&c[1..]).output().ok())?;
+    let path = String::from_utf8(out.stdout).ok()?.trim_end_matches(['\r', '\n']).to_string();
+    (!path.is_empty()).then_some(path)
+}
+
+/// A small text button beside a section's title.
+fn link(ui: &mut Ui, text: &str) -> bool {
+    ui.add(egui::Button::new(egui::RichText::new(text).font(semibold(12.0)).color(ACCENT_TEXT)).frame(false)).clicked()
+}
+
+/// A line of a list: an icon, a name, what is up with it, and buttons on the right.
+fn row(ui: &mut Ui, icon: Icon, name: &str, sub: &str, buttons: impl FnOnce(&mut Ui)) {
+    egui::Frame::new().inner_margin(egui::Margin::symmetric(16, 10)).show(ui, |ui| {
+        ui.horizontal(|ui| {
+            let (r, _) = ui.allocate_exact_size(Vec2::splat(34.0), Sense::hover());
+            ui.painter().rect_filled(r, 10, RAISED);
+            paint_icon(ui.painter(), icon, Rect::from_center_size(r.center(), Vec2::splat(16.0)), SOFT);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                buttons(ui);
+                ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    if sub.is_empty() {
+                        ui.add_space(8.0); // one line: level with the icon
+                    }
+                    ui.add(egui::Label::new(egui::RichText::new(name).font(regular(14.0))).truncate());
+                    if !sub.is_empty() {
+                        ui.add(egui::Label::new(egui::RichText::new(sub).font(regular(12.0)).color(MUTED)).truncate());
+                    }
+                });
+            });
+        });
+    });
 }
 
 /// A feature card. Returns true when clicked.

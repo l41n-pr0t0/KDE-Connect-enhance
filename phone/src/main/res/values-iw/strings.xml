@@ -349,4 +349,10 @@
     <string name="files_stay">הקבצים נשארים בשני המכשירים.</string>
     <string name="stop">הפסקה</string>
     <string name="sync_pick_other">אי אפשר לסנכרן את התיקייה הזו. צריך לבחור אחרת.</string>
+    <string name="second_monitor">מסך שני</string>
+    <string name="allow_on_computer">יש לאשר במחשב</string>
+    <string name="sync_both">לשני הכיוונים</string>
+    <string name="sync_send">שליחה בלבד</string>
+    <string name="sync_backup">גיבוי, לא מוחק דבר</string>
+    <string name="change_folder">שינוי תיקייה</string>
 </resources>

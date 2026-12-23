@@ -138,7 +138,6 @@ private const val TEXT = "M12 4v16M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2M9 20h6
 private const val PIPETTE = "m12 9l-8.414 8.414A2 2 0 0 0 3 18.828v1.344a2 2 0 0 1-.586 1.414A2 2 0 0 1 3.828 21h1.344a2 2 0 0 0 1.414-.586L15 12m3-3l.4.4a1 1 0 1 1-3 3l-3.8-3.8a1 1 0 1 1 3-3l.4.4l3.4-3.4a1 1 0 1 1 3 3zM2 22l.414-.414"
 private const val SAVE = "M12 15V3m9 12v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4m4-5l5 5l5-5"
 private const val TRASH = "M10 11v6m4-6v6m5-11v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
-private const val MONITOR = "M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 21h8m-4-4v4"
 private const val PAGES = "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83zM2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
 private val SHAPE_ICONS = mapOf(
     "free" to Icons.PEN, "line" to "M5 12h14", "arrow" to "M13 5h6v6m0-6L5 19",
@@ -474,7 +473,7 @@ internal fun DrawScreen(id: String, onBack: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Action(SAVE, stringResource(R.string.save), Modifier.weight(1f)) { board("save") }
                     Action(TRASH, stringResource(R.string.clear), Modifier.weight(1f)) { board("clear"); ink.clear() }
-                    Action(MONITOR, if (projected) stringResource(R.string.hide_screen) else stringResource(R.string.show_screen), Modifier.weight(1f)) { projected = !projected }
+                    Action(Icons.MONITOR, if (projected) stringResource(R.string.hide_screen) else stringResource(R.string.show_screen), Modifier.weight(1f)) { projected = !projected }
                     Action(Icons.FULLSCREEN, stringResource(R.string.full_screen), Modifier.weight(1f)) { full = !full; sheet = null }
                 }
                 Choice(stringResource(R.string.background_heading), BACKGROUNDS.map { stringResource(it.second) }, BACKGROUNDS.indexOfFirst { it.first == background }) {

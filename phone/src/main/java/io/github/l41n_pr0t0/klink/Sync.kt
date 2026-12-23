@@ -11,6 +11,8 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,6 +35,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,7 +52,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** A folder kept the same here and on [devices]; [error] is one of FAILURES. */
-data class SyncFolder(val id: String, val name: String, val path: String, val devices: Set<String>, val files: Int, val pending: Int, val error: String?)
+data class SyncFolder(val id: String, val name: String, val path: String, val devices: Set<String>, val files: Int, val pending: Int, val error: String?, val mode: String = "both")
 
 object Sync {
     private val state = MutableStateFlow<List<SyncFolder>>(emptyList())
@@ -65,7 +70,7 @@ object Sync {
         return (0 until a.length()).map(a::getJSONObject).map { o ->
             val d = o.getJSONArray("devices")
             SyncFolder(o.getString("id"), o.getString("name"), o.getString("path"), (0 until d.length()).map(d::getString).toSet(),
-                o.getInt("files"), o.getInt("pending"), if (o.isNull("error")) null else o.getString("error"))
+                o.getInt("files"), o.getInt("pending"), if (o.isNull("error")) null else o.getString("error"), o.optString("mode", "both"))
         }
     }
 
@@ -96,20 +101,26 @@ fun SyncScreen(d: Device, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     val folders by Sync.folders.collectAsState()
+    var menu by remember { mutableStateOf<String?>(null) }
+    var moving by rememberSaveable { mutableStateOf<String?>(null) }
     var stopping by remember { mutableStateOf<SyncFolder?>(null) }
     fun refused() = Toast.makeText(context, context.getString(R.string.sync_pick_other), Toast.LENGTH_LONG).show()
     LaunchedEffect(Unit) {
         Link.send("sync-now")
-        Link.events.collect { if (it.startsWith("error sync-add")) refused() }
+        Link.events.collect { if (it.startsWith("error sync-add") || it.startsWith("error sync-place")) refused() }
     }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
-        if (tree != null) pathOf(tree)?.let { Link.send("sync-add ${d.id} ${JSONObject.quote(it)}") } ?: refused()
+        val folder = moving
+        moving = null
+        if (tree != null) pathOf(tree)?.let {
+            Link.send((if (folder == null) "sync-add ${d.id} " else "sync-place $folder ") + JSONObject.quote(it))
+        } ?: refused()
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         TopBar(stringResource(R.string.folder_sync), onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             for (f in folders.filter { d.id in it.devices }) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 68.dp).clickable { menu = f.id }.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Glyph(Icons.FOLDER)
                     Spacer(Modifier.size(14.dp))
                     Column(Modifier.weight(1f)) {
@@ -118,10 +129,24 @@ fun SyncScreen(d: Device, onBack: () -> Unit) {
                             when {
                                 f.error != null -> failureText(context, f.error)
                                 f.pending > 0 -> stringResource(R.string.syncing) + " · ${f.files}/${f.files + f.pending}"
+                                f.mode != "both" -> stringResource(MODES.getValue(f.mode)) + " · " + pluralStringResource(R.plurals.file_count, f.files, f.files)
                                 else -> pluralStringResource(R.plurals.file_count, f.files, f.files)
                             },
                             color = if (f.error != null) Accent else Muted, fontSize = 13.sp,
                         )
+                    }
+                    Box {
+                        DropdownMenu(menu == f.id, { menu = null }, containerColor = Raised) {
+                            for ((mode, name) in MODES) DropdownMenuItem(
+                                { Text(stringResource(name), color = if (mode == f.mode) Accent else Fg) },
+                                { menu = null; Link.send("sync-mode ${f.id} $mode") },
+                            )
+                            HorizontalDivider(color = Line, thickness = 1.dp)
+                            DropdownMenuItem({ Text(stringResource(R.string.change_folder), color = Fg) }, {
+                                menu = null
+                                if (Sync.allowed()) { moving = f.id; pick.launch(null) } else askAccess(context)
+                            })
+                        }
                     }
                     IconButton(Icons.CLOSE, stringResource(R.string.stop_syncing, f.name), { stopping = f }, Muted)
                 }
@@ -129,7 +154,7 @@ fun SyncScreen(d: Device, onBack: () -> Unit) {
             }
         }
         Primary(stringResource(R.string.add_folder), Modifier.fillMaxWidth().padding(vertical = 16.dp), icon = Icons.PLUS) {
-            if (Sync.allowed()) pick.launch(null) else askAccess(context)
+            if (Sync.allowed()) { moving = null; pick.launch(null) } else askAccess(context)
         }
     }
     stopping?.let { f ->
@@ -143,6 +168,9 @@ fun SyncScreen(d: Device, onBack: () -> Unit) {
         )
     }
 }
+
+/** What this phone does with a folder: both ways, only sending, or a backup that deletes nothing. */
+private val MODES = linkedMapOf("both" to R.string.sync_both, "send" to R.string.sync_send, "backup" to R.string.sync_backup)
 
 private fun askAccess(context: Context) =
     context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}")))

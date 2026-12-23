@@ -341,4 +341,10 @@
     <string name="files_stay">파일은 두 기기에 그대로 남습니다.</string>
     <string name="stop">중지</string>
     <string name="sync_pick_other">이 폴더는 동기화할 수 없습니다. 다른 폴더를 선택하세요.</string>
+    <string name="second_monitor">보조 모니터</string>
+    <string name="allow_on_computer">컴퓨터에서 허용하세요</string>
+    <string name="sync_both">양방향</string>
+    <string name="sync_send">보내기만</string>
+    <string name="sync_backup">백업, 아무것도 삭제하지 않음</string>
+    <string name="change_folder">폴더 변경</string>
 </resources>

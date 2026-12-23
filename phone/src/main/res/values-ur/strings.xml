@@ -345,4 +345,10 @@
     <string name="files_stay">فائلیں دونوں آلات پر رہیں گی۔</string>
     <string name="stop">بند کریں</string>
     <string name="sync_pick_other">یہ فولڈر سنک نہیں ہو سکتا۔ کوئی دوسرا منتخب کریں۔</string>
+    <string name="second_monitor">دوسرا مانیٹر</string>
+    <string name="allow_on_computer">کمپیوٹر پر اجازت دیں</string>
+    <string name="sync_both">دونوں طرف</string>
+    <string name="sync_send">صرف بھیجیں</string>
+    <string name="sync_backup">بیک اپ، کچھ حذف نہیں کرتا</string>
+    <string name="change_folder">فولڈر تبدیل کریں</string>
 </resources>

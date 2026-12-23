@@ -349,4 +349,10 @@
     <string name="files_stay">Les fichiers restent sur les deux appareils.</string>
     <string name="stop">Arrêter</string>
     <string name="sync_pick_other">Ce dossier ne peut pas être synchronisé. Choisissez-en un autre.</string>
+    <string name="second_monitor">Second écran</string>
+    <string name="allow_on_computer">Autorisez-le sur l\'ordinateur</string>
+    <string name="sync_both">Dans les deux sens</string>
+    <string name="sync_send">Envoyer seulement</string>
+    <string name="sync_backup">Sauvegarde, ne supprime rien</string>
+    <string name="change_folder">Changer de dossier</string>
 </resources>

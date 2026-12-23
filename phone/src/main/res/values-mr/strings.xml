@@ -345,4 +345,10 @@
     <string name="files_stay">फाइल दोन्ही डिव्हाइसवर राहतील.</string>
     <string name="stop">थांबवा</string>
     <string name="sync_pick_other">हे फोल्डर सिंक करता येत नाही. दुसरे निवडा.</string>
+    <string name="second_monitor">दुसरा मॉनिटर</string>
+    <string name="allow_on_computer">संगणकावर परवानगी द्या</string>
+    <string name="sync_both">दोन्ही बाजूंनी</string>
+    <string name="sync_send">फक्त पाठवा</string>
+    <string name="sync_backup">बॅकअप, काहीही हटवत नाही</string>
+    <string name="change_folder">फोल्डर बदला</string>
 </resources>

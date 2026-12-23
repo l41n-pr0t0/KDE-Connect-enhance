@@ -994,3 +994,26 @@ Tests: `features::windows` pins the Windows missing list, `control::windows_test
 - Phone text is in Android's own string resources. The language is chosen in Settings, and once on a new install before anything else; System default is first and a language without a translation shows English. The choice is Android's own per-app language on 13 and later (so the two always agree) and AppCompat's stored copy below, which is why the activities are AppCompat ones. Text made outside an activity goes through `localized()`.
 - Arabic, Hebrew and Urdu mirror the lists and settings. The control screens (touchpad, gamepad, TV remote, presentation, drawing, media) stay left to right (`Themed(controls = true)`), as their left and right stand for the computer's.
 - Translations are AI drafts until a native speaker has reviewed them. The desktop window and the panel are still in English.
+
+## ADR-051: Clipboard pictures and history
+
+- `clips.rs` keeps the history: 50 entries, 10 of them pictures, in the config folder. Both sides merge their lists by time; a deletion is remembered, so it does not come back from the other side.
+- Pictures travel as PNG in a payload (`kdeconnect.klink.clipboard.image`), 32 MB at most, only to devices that announce it.
+- On Linux the computer watches its own clipboard (`wl-paste --watch`, or XFIXES on X11), so a copy goes out by itself. What a password manager marks is neither sent nor noted.
+- Shortcut: nothing watches the clipboard on Windows.
+
+## ADR-052: Folder sync
+
+- `sync.rs`, the same code on both sides. Each file has a version vector, so "changed there" and "changed on both" are told apart without trusting the clocks. On a conflict the newer file keeps the name and the older one is kept beside it.
+- Nothing is deleted outright: replaced and deleted files go to `.knit-sync/trash/<day>` for 30 days. A folder without its marker file is not read as empty, so an unmounted card deletes nothing.
+- Changes are found by scanning (5 s on the computer, 60 s on the phone), not by inotify: shared storage on Android reports changes unreliably, and one way is enough.
+- The folder's place and direction (both, send, backup) are set per side; the computer never takes a path from the phone.
+- A file whose connection fails is asked for again at once, up to three times.
+
+## ADR-053: The phone as an extra screen, and the camera over Wi-Fi
+
+- The desktop portal makes the screen (RemoteDesktop with a virtual ScreenCast source), so the user allows it once and it works without KDE-only code. The picture goes PipeWire → `gst-launch-1.0` → H.264 → the paired TLS connection → `MediaCodec`. The first encoder that runs is used: VA-API, NVENC, x264, OpenH264.
+- `krdpserver` was not used: it needs its own login and an RDP app on the phone.
+- The finger is sent as a mouse, not as a touch screen. Plasma's portal leaves out the extra screen's position for touches, so they land on the main screen, and it refuses a position that would make up for it. Plasma also counts smooth scrolling the other way round.
+- `keepalive-time` repeats the last frame, as PipeWire sends nothing while the screen is still.
+- The camera uses the cable when there is one, else adb over Wi-Fi as the mirror does. It feeds a webcam device only when one named "Knit Camera" exists, so it never writes to a camera another program made.

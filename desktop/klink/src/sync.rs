@@ -1172,6 +1172,8 @@ struct SyncPlugin {
     tx: Option<Sender<Msg>>,
     shared: Arc<Mutex<Shared>>,
     paired: Option<Vec<String>>,
+    /// The payload of the packet that comes next is being read.
+    taken: bool,
 }
 
 pub fn plugins() -> Vec<Box<dyn Plugin>> {
@@ -1254,6 +1256,7 @@ impl Plugin for SyncPlugin {
             s.folders.get(&folder).filter(|(_, devices)| devices.contains(device)).map(|(p, _)| p.join(OWN).join("in"))
         };
         let (Some(dir), Some(tx)) = (dir, self.tx.clone()) else { return Some(payload) };
+        self.taken = true;
         let (device, size) = (device.to_string(), np.payload_size());
         tokio::spawn(async move {
             let file = receive(payload, dir, size).await.map_err(|e| e.to_string());
@@ -1265,7 +1268,8 @@ impl Plugin for SyncPlugin {
     fn packet(&mut self, device: &str, np: &NetworkPacket) -> Out {
         if np.get_string("op", "") != "file" {
             self.tell(Msg::Packet(device.into(), np.clone()));
-        } else if !np.has_payload_transfer_info() {
+        } else if !std::mem::take(&mut self.taken) {
+            // Its connection failed: said at once, so that it is asked for again.
             let (folder, path) = (np.get_string("folder", ""), np.get_string("path", ""));
             self.tell(Msg::Got { device: device.into(), folder, path, file: Err("no file came".into()) });
         }
@@ -1482,6 +1486,8 @@ mod tests {
 
         // One side's index is lost: nothing old comes back over something new.
         a.write("one.txt", "newest", 10);
+        // Changes are counted by the clock: not in the same millisecond as the last one.
+        std::thread::sleep(Duration::from_millis(5));
         a.0.index.clear();
         sync(&mut a, &mut b);
         assert_eq!(b.read("one.txt").unwrap(), "newest");

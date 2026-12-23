@@ -345,4 +345,10 @@
     <string name="files_stay">De bestanden blijven op beide apparaten.</string>
     <string name="stop">Stoppen</string>
     <string name="sync_pick_other">Deze map kan niet worden gesynchroniseerd. Kies een andere.</string>
+    <string name="second_monitor">Tweede monitor</string>
+    <string name="allow_on_computer">Sta het toe op de computer</string>
+    <string name="sync_both">Beide kanten op</string>
+    <string name="sync_send">Alleen verzenden</string>
+    <string name="sync_backup">Back-up, verwijdert niets</string>
+    <string name="change_folder">Map wijzigen</string>
 </resources>

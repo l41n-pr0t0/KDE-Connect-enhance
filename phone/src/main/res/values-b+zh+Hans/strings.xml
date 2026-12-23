@@ -341,4 +341,10 @@
     <string name="files_stay">文件会保留在两台设备上。</string>
     <string name="stop">停止</string>
     <string name="sync_pick_other">无法同步此文件夹，请选择其他文件夹。</string>
+    <string name="second_monitor">第二显示器</string>
+    <string name="allow_on_computer">请在电脑上允许</string>
+    <string name="sync_both">双向</string>
+    <string name="sync_send">仅发送</string>
+    <string name="sync_backup">备份，不删除任何文件</string>
+    <string name="change_folder">更改文件夹</string>
 </resources>

@@ -361,4 +361,10 @@
     <string name="files_stay">تبقى الملفات على الجهازين.</string>
     <string name="stop">إيقاف</string>
     <string name="sync_pick_other">لا يمكن مزامنة هذا المجلد. اختر مجلدًا آخر.</string>
+    <string name="second_monitor">شاشة ثانية</string>
+    <string name="allow_on_computer">اسمح بذلك على الكمبيوتر</string>
+    <string name="sync_both">في الاتجاهين</string>
+    <string name="sync_send">إرسال فقط</string>
+    <string name="sync_backup">نسخة احتياطية، لا تحذف شيئًا</string>
+    <string name="change_folder">تغيير المجلد</string>
 </resources>
