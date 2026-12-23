@@ -1,12 +1,12 @@
 #!/bin/sh
 # Builds the prebuilt desktop tarball that install.sh downloads (ADR-043):
-#   dist/klink-x86_64-linux.tar.gz and its .sha256
+#   dist/knit-x86_64-linux.tar.gz and its .sha256
 # Run it on an old glibc (CI uses Ubuntu 22.04, glibc 2.35) so the binaries run on older distros too.
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 VERSION=$(sed -n 's/^version *= *"\(.*\)"/\1/p' "$ROOT/desktop/klink/Cargo.toml" | head -1)
 ARCH=$(uname -m)
-NAME=klink-$ARCH-linux
+NAME=knit-$ARCH-linux
 STAGE=$ROOT/dist/$NAME
 
 (cd "$ROOT/desktop/klink" && cargo build --release --locked)

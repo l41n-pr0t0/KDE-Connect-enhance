@@ -33,7 +33,7 @@ fi
 # Prebuilt release: download, check its checksum, and check it runs on this system's C library.
 fetch_release() {
     have curl && have sha256sum && have tar || return 1
-    f=klink-x86_64-linux.tar.gz
+    f=knit-x86_64-linux.tar.gz
     tmp=$DATA/release.new
     rm -rf "$tmp" && mkdir -p "$tmp" || return 1
     if ! curl -fsSL -o "$tmp/$f" "$RELEASES/$f" || ! curl -fsSL -o "$tmp/$f.sha256" "$RELEASES/$f.sha256"; then
@@ -43,10 +43,10 @@ fetch_release() {
         warn "the download does not match its checksum"; rm -rf "$tmp"; return 1
     fi
     tar -xzf "$tmp/$f" -C "$tmp" || { rm -rf "$tmp"; return 1; }
-    if ! "$tmp/klink-x86_64-linux/bin/klink" --help 2>&1 | grep -q '^usage:'; then
+    if ! "$tmp/knit-x86_64-linux/bin/klink" --help 2>&1 | grep -q '^usage:'; then
         warn "the prebuilt binary does not run here (C library too old?)"; rm -rf "$tmp"; return 1
     fi
-    rm -rf "$DATA/release" && mv "$tmp/klink-x86_64-linux" "$DATA/release" && rm -rf "$tmp"
+    rm -rf "$DATA/release" && mv "$tmp/knit-x86_64-linux" "$DATA/release" && rm -rf "$tmp"
 }
 mkdir -p "$DATA"
 if [ "$MODE" = release ]; then
