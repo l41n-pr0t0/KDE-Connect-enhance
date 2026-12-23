@@ -88,7 +88,7 @@ Knit is heavily inspired by [KDE Connect](https://kdeconnect.kde.org/) and speak
 | **Linux** | Fedora (also Atomic: Silverblue, Kinoite, Bazzite), Debian, Ubuntu, Kali, Arch, CachyOS, NixOS. Other distros: build from source. |
 | **Desktops** | KDE Plasma, GNOME, XFCE, Cinnamon, Hyprland, Sway and others, on Wayland or X11. |
 | **Phone** | Android 8 or later. |
-| **Windows** | In progress. |
+| **Windows** | Preview, not released yet: see below. |
 
 ## Set up
 
@@ -161,6 +161,20 @@ Knit uses [scrcpy](https://github.com/Genymobile/scrcpy) by Genymobile to show a
 - **No package for your distro?** `install.sh` downloads scrcpy's own Linux build from its [releases](https://github.com/Genymobile/scrcpy/releases), with a pinned checksum.
 
 The phone side is in [Mirroring](#mirroring) below. More in scrcpy's [documentation](https://github.com/Genymobile/scrcpy#user-documentation).
+</details>
+
+<details>
+<summary><b>Windows</b> (preview, not released yet)</summary>
+
+The service builds for Windows and offers what works there: pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command (Lock, no Unlock), remote input, presentation (slides, no laser dot) and mirroring with [scrcpy](https://github.com/Genymobile/scrcpy). Drawing, media, sound, browsing the phone's files and the gamepad are Linux only for now.
+
+It is not yet tested on a Windows PC, and there is no installer or `.exe` download yet. To try it, build it from source (on Linux with MinGW, or on Windows with Rust):
+
+```sh
+cd desktop/klink && cargo build --release --target x86_64-pc-windows-gnu
+```
+
+Run `klink.exe` and allow it through the Windows firewall (ports 1714-1764). Settings live in `%APPDATA%\klink`.
 </details>
 
 <details>
