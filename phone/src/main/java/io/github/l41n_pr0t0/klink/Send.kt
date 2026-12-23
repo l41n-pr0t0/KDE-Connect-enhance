@@ -54,6 +54,7 @@ object Send {
         val clip = context.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 } ?: return false
         // Password managers and code apps mark what they copy as sensitive (Android 13+).
         if (Opt.bool(device, "clip_skip_sensitive", true) && clip.description.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) return false
+        clip.getItemAt(0)?.uri?.takeIf { clip.description.hasMimeType("image/*") }?.let { Clips.sendImage(context, it); return true }
         val text = clip.getItemAt(0)?.coerceToText(context)?.toString() ?: return false
         Link.send("clip ${JSONObject.quote(text)}")
         return true

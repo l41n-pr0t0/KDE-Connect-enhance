@@ -333,4 +333,16 @@
         <item quantity="one">%1$dଟି ଫାଇଲ୍ ପଢ଼ାଯାଇପାରିଲା ନାହିଁ ଓ ପଠାଗଲା ନାହିଁ</item>
         <item quantity="other">%1$dଟି ଫାଇଲ୍ ପଢ଼ାଯାଇପାରିଲା ନାହିଁ ଓ ପଠାଗଲା ନାହିଁ</item>
     </plurals>
+
+    <!-- Clipboard history and folder sync -->
+    <string name="clipboard_history">କ୍ଲିପବୋର୍ଡ ଇତିହାସ</string>
+    <string name="nothing_copied">ଏପର୍ଯ୍ୟନ୍ତ କିଛି କପି ହୋଇନାହିଁ</string>
+    <string name="image">ଛବି</string>
+    <string name="folder_sync">ଫୋଲ୍ଡର ସିଙ୍କ</string>
+    <string name="add_folder">ଫୋଲ୍ଡର ଯୋଡ଼ନ୍ତୁ</string>
+    <string name="syncing">ସିଙ୍କ ହେଉଛି</string>
+    <string name="stop_syncing">%1$s ସିଙ୍କ କରିବା ବନ୍ଦ କରିବେ?</string>
+    <string name="files_stay">ଫାଇଲଗୁଡ଼ିକ ଉଭୟ ଡିଭାଇସରେ ରହିବ।</string>
+    <string name="stop">ବନ୍ଦ କରନ୍ତୁ</string>
+    <string name="sync_pick_other">ଏହି ଫୋଲ୍ଡରକୁ ସିଙ୍କ କରାଯାଇପାରିବ ନାହିଁ। ଅନ୍ୟ ଏକ ବାଛନ୍ତୁ।</string>
 </resources>

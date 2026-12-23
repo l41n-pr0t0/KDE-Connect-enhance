@@ -65,7 +65,7 @@ private class Small(val label: String, val icon: String, val sub: String? = null
 
 /** The device page (ADR-037): name and state, Send files, three big tiles, Run command, small tiles. */
 @Composable
-fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onSettings: () -> Unit) {
+fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onClips: () -> Unit, onSync: () -> Unit, onSettings: () -> Unit) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     fun open(mode: String) = context.startActivity(
@@ -77,6 +77,7 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onSettings: ()
     val sending by PhoneSoundService.sending.collectAsState()
     var soundMenu by remember { mutableStateOf(false) }
     val players by MediaScreen.players.collectAsState()
+    val synced by Sync.folders.collectAsState()
     val commands by Control.commands.collectAsState()
     LaunchedEffect(d.id, d.reachable) { if (d.reachable) Link.send("commands ${d.id}") }
     LaunchedEffect(d.id) { Link.send("features ${d.id}") }
@@ -90,6 +91,11 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onSettings: ()
         if (has("clipboard")) add(Small(stringResource(R.string.clipboard), Icons.CLIPBOARD) {
             if (!Send.clipboard(context, d.id)) Toast.makeText(context, context.getString(R.string.clipboard_empty), Toast.LENGTH_SHORT).show()
         })
+        if (has("clipboard")) add(Small(stringResource(R.string.clipboard_history), Icons.HISTORY, needsLink = false, onClick = onClips))
+        if (has("sync") && Sync.possible) {
+            val left = synced.filter { d.id in it.devices }.sumOf { it.pending }
+            add(Small(stringResource(R.string.folder_sync), Icons.SYNC, if (left > 0) stringResource(R.string.syncing) else null, needsLink = false, onClick = onSync))
+        }
         if (!has("mirror")) Unit
         else if (usb.mirroring) add(Small(stringResource(R.string.stop_mirroring), Icons.STOP) { MediaScreen.usbAction(d.id, "stop") })
         else {

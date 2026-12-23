@@ -333,4 +333,16 @@
         <item quantity="one">%1$dটা ফাইল পঢ়িব পৰা নগ\'ল আৰু পঠিওৱা নহ\'ল</item>
         <item quantity="other">%1$dটা ফাইল পঢ়িব পৰা নগ\'ল আৰু পঠিওৱা নহ\'ল</item>
     </plurals>
+
+    <!-- Clipboard history and folder sync -->
+    <string name="clipboard_history">ক্লিপব\'ৰ্ডৰ ইতিহাস</string>
+    <string name="nothing_copied">এতিয়ালৈকে একো কপি কৰা হোৱা নাই</string>
+    <string name="image">ছবি</string>
+    <string name="folder_sync">ফ\'ল্ডাৰ ছিংক</string>
+    <string name="add_folder">ফ\'ল্ডাৰ যোগ কৰক</string>
+    <string name="syncing">ছিংক হৈ আছে</string>
+    <string name="stop_syncing">%1$s ছিংক কৰা বন্ধ কৰিবনে?</string>
+    <string name="files_stay">ফাইলবোৰ দুয়োটা ডিভাইচতে থাকিব।</string>
+    <string name="stop">বন্ধ কৰক</string>
+    <string name="sync_pick_other">এই ফ\'ল্ডাৰটো ছিংক কৰিব নোৱাৰি। আন এটা বাছক।</string>
 </resources>

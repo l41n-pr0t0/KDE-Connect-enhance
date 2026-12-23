@@ -337,4 +337,16 @@
         <item quantity="many">%1$d fichiers n\'ont pas pu être lus ni envoyés</item>
         <item quantity="other">%1$d fichiers n\'ont pas pu être lus ni envoyés</item>
     </plurals>
+
+    <!-- Clipboard history and folder sync -->
+    <string name="clipboard_history">Historique du presse-papiers</string>
+    <string name="nothing_copied">Rien de copié pour l\'instant</string>
+    <string name="image">Image</string>
+    <string name="folder_sync">Synchro de dossiers</string>
+    <string name="add_folder">Ajouter un dossier</string>
+    <string name="syncing">Synchronisation</string>
+    <string name="stop_syncing">Arrêter la synchronisation de %1$s ?</string>
+    <string name="files_stay">Les fichiers restent sur les deux appareils.</string>
+    <string name="stop">Arrêter</string>
+    <string name="sync_pick_other">Ce dossier ne peut pas être synchronisé. Choisissez-en un autre.</string>
 </resources>

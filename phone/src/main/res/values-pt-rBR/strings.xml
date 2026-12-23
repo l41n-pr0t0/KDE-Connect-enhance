@@ -337,4 +337,16 @@
         <item quantity="many">%1$d arquivos não puderam ser lidos e não foram enviados</item>
         <item quantity="other">%1$d arquivos não puderam ser lidos e não foram enviados</item>
     </plurals>
+
+    <!-- Clipboard history and folder sync -->
+    <string name="clipboard_history">Histórico da área de transferência</string>
+    <string name="nothing_copied">Nada copiado ainda</string>
+    <string name="image">Imagem</string>
+    <string name="folder_sync">Sincronizar pastas</string>
+    <string name="add_folder">Adicionar pasta</string>
+    <string name="syncing">Sincronizando</string>
+    <string name="stop_syncing">Parar de sincronizar %1$s?</string>
+    <string name="files_stay">Os arquivos ficam nos dois dispositivos.</string>
+    <string name="stop">Parar</string>
+    <string name="sync_pick_other">Esta pasta não pode ser sincronizada. Escolha outra.</string>
 </resources>

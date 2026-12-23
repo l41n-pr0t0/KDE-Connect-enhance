@@ -337,4 +337,16 @@
         <item quantity="two">לא ניתן היה לקרוא %1$d קבצים והם לא נשלחו</item>
         <item quantity="other">לא ניתן היה לקרוא %1$d קבצים והם לא נשלחו</item>
     </plurals>
+
+    <!-- Clipboard history and folder sync -->
+    <string name="clipboard_history">היסטוריית הלוח</string>
+    <string name="nothing_copied">עדיין לא הועתק דבר</string>
+    <string name="image">תמונה</string>
+    <string name="folder_sync">סנכרון תיקיות</string>
+    <string name="add_folder">הוספת תיקייה</string>
+    <string name="syncing">בסנכרון</string>
+    <string name="stop_syncing">להפסיק לסנכרן את %1$s?</string>
+    <string name="files_stay">הקבצים נשארים בשני המכשירים.</string>
+    <string name="stop">הפסקה</string>
+    <string name="sync_pick_other">אי אפשר לסנכרן את התיקייה הזו. צריך לבחור אחרת.</string>
 </resources>

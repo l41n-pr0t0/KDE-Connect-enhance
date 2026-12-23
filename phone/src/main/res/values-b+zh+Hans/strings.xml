@@ -329,4 +329,16 @@
     <plurals name="files_unreadable">
         <item quantity="other">%1$d 个文件无法读取，未发送</item>
     </plurals>
+
+    <!-- Clipboard history and folder sync -->
+    <string name="clipboard_history">剪贴板历史</string>
+    <string name="nothing_copied">还没有复制任何内容</string>
+    <string name="image">图片</string>
+    <string name="folder_sync">文件夹同步</string>
+    <string name="add_folder">添加文件夹</string>
+    <string name="syncing">正在同步</string>
+    <string name="stop_syncing">停止同步 %1$s？</string>
+    <string name="files_stay">文件会保留在两台设备上。</string>
+    <string name="stop">停止</string>
+    <string name="sync_pick_other">无法同步此文件夹，请选择其他文件夹。</string>
 </resources>

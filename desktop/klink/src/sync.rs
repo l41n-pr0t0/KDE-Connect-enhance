@@ -533,6 +533,7 @@ impl Worker {
 
     fn run(mut self, rx: Receiver<Msg>) {
         let (mut scanned, mut told, mut saved, mut emptied) = (Instant::now(), Instant::now(), Instant::now(), None);
+        let mut offered = Instant::now();
         self.publish();
         loop {
             let soon = self.folders.iter().any(|l| l.unsettled);
@@ -555,6 +556,13 @@ impl Worker {
             if told.elapsed() >= RETELL_EVERY {
                 told = Instant::now();
                 for device in self.online.clone() {
+                    self.tell_all(&device);
+                }
+            }
+            // The user may have given the phone access to its files since.
+            if offered.elapsed() >= Duration::from_secs(30) {
+                offered = Instant::now();
+                for device in self.folders.iter().flat_map(|l| l.refused.clone()).collect::<BTreeSet<_>>() {
                     self.tell_all(&device);
                 }
             }

@@ -333,4 +333,16 @@
         <item quantity="one">%1$d ஃபைலைப் படிக்க முடியவில்லை, அனுப்பப்படவில்லை</item>
         <item quantity="other">%1$d ஃபைல்களைப் படிக்க முடியவில்லை, அனுப்பப்படவில்லை</item>
     </plurals>
+
+    <!-- Clipboard history and folder sync -->
+    <string name="clipboard_history">கிளிப்போர்டு வரலாறு</string>
+    <string name="nothing_copied">இதுவரை எதுவும் நகலெடுக்கப்படவில்லை</string>
+    <string name="image">படம்</string>
+    <string name="folder_sync">கோப்புறை ஒத்திசைவு</string>
+    <string name="add_folder">கோப்புறையைச் சேர்</string>
+    <string name="syncing">ஒத்திசைக்கிறது</string>
+    <string name="stop_syncing">%1$s ஒத்திசைவை நிறுத்தவா?</string>
+    <string name="files_stay">கோப்புகள் இரண்டு சாதனங்களிலும் இருக்கும்.</string>
+    <string name="stop">நிறுத்து</string>
+    <string name="sync_pick_other">இந்தக் கோப்புறையை ஒத்திசைக்க முடியாது. வேறொன்றைத் தேர்ந்தெடுக்கவும்.</string>
 </resources>

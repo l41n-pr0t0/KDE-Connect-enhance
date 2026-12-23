@@ -329,4 +329,16 @@
     <plurals name="files_unreadable">
         <item quantity="other">%1$d 個のファイルを読み取れず、送信しませんでした</item>
     </plurals>
+
+    <!-- Clipboard history and folder sync -->
+    <string name="clipboard_history">クリップボード履歴</string>
+    <string name="nothing_copied">まだ何もコピーされていません</string>
+    <string name="image">画像</string>
+    <string name="folder_sync">フォルダ同期</string>
+    <string name="add_folder">フォルダを追加</string>
+    <string name="syncing">同期中</string>
+    <string name="stop_syncing">%1$s の同期を停止しますか？</string>
+    <string name="files_stay">ファイルは両方のデバイスに残ります。</string>
+    <string name="stop">停止</string>
+    <string name="sync_pick_other">このフォルダは同期できません。別のフォルダを選んでください。</string>
 </resources>

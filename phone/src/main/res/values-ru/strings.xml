@@ -341,4 +341,16 @@
         <item quantity="many">%1$d файлов не удалось прочитать и отправить</item>
         <item quantity="other">%1$d файла не удалось прочитать и отправить</item>
     </plurals>
+
+    <!-- Clipboard history and folder sync -->
+    <string name="clipboard_history">История буфера обмена</string>
+    <string name="nothing_copied">Пока ничего не скопировано</string>
+    <string name="image">Изображение</string>
+    <string name="folder_sync">Синхронизация папок</string>
+    <string name="add_folder">Добавить папку</string>
+    <string name="syncing">Синхронизация</string>
+    <string name="stop_syncing">Прекратить синхронизацию %1$s?</string>
+    <string name="files_stay">Файлы останутся на обоих устройствах.</string>
+    <string name="stop">Прекратить</string>
+    <string name="sync_pick_other">Эту папку нельзя синхронизировать. Выберите другую.</string>
 </resources>

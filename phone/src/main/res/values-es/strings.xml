@@ -337,4 +337,16 @@
         <item quantity="many">%1$d archivos no se pudieron leer y no se enviaron</item>
         <item quantity="other">%1$d archivos no se pudieron leer y no se enviaron</item>
     </plurals>
+
+    <!-- Clipboard history and folder sync -->
+    <string name="clipboard_history">Historial del portapapeles</string>
+    <string name="nothing_copied">Aún no se ha copiado nada</string>
+    <string name="image">Imagen</string>
+    <string name="folder_sync">Sincronizar carpetas</string>
+    <string name="add_folder">Añadir carpeta</string>
+    <string name="syncing">Sincronizando</string>
+    <string name="stop_syncing">¿Dejar de sincronizar %1$s?</string>
+    <string name="files_stay">Los archivos se quedan en ambos dispositivos.</string>
+    <string name="stop">Detener</string>
+    <string name="sync_pick_other">Esta carpeta no se puede sincronizar. Elige otra.</string>
 </resources>

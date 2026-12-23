@@ -337,4 +337,16 @@
         <item quantity="many">%1$d file non sono stati letti né inviati</item>
         <item quantity="other">%1$d file non sono stati letti né inviati</item>
     </plurals>
+
+    <!-- Clipboard history and folder sync -->
+    <string name="clipboard_history">Cronologia appunti</string>
+    <string name="nothing_copied">Ancora niente di copiato</string>
+    <string name="image">Immagine</string>
+    <string name="folder_sync">Sincronizza cartelle</string>
+    <string name="add_folder">Aggiungi cartella</string>
+    <string name="syncing">Sincronizzazione</string>
+    <string name="stop_syncing">Interrompere la sincronizzazione di %1$s?</string>
+    <string name="files_stay">I file restano su entrambi i dispositivi.</string>
+    <string name="stop">Interrompi</string>
+    <string name="sync_pick_other">Questa cartella non può essere sincronizzata. Scegline un\'altra.</string>
 </resources>

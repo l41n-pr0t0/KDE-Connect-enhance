@@ -333,4 +333,16 @@
         <item quantity="one">%1$d Datei konnte nicht gelesen werden und wurde nicht gesendet</item>
         <item quantity="other">%1$d Dateien konnten nicht gelesen werden und wurden nicht gesendet</item>
     </plurals>
+
+    <!-- Clipboard history and folder sync -->
+    <string name="clipboard_history">Zwischenablage-Verlauf</string>
+    <string name="nothing_copied">Noch nichts kopiert</string>
+    <string name="image">Bild</string>
+    <string name="folder_sync">Ordner-Sync</string>
+    <string name="add_folder">Ordner hinzufügen</string>
+    <string name="syncing">Wird synchronisiert</string>
+    <string name="stop_syncing">%1$s nicht mehr synchronisieren?</string>
+    <string name="files_stay">Die Dateien bleiben auf beiden Geräten.</string>
+    <string name="stop">Beenden</string>
+    <string name="sync_pick_other">Dieser Ordner kann nicht synchronisiert werden. Wähle einen anderen.</string>
 </resources>

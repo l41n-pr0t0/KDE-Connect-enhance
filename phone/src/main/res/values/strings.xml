@@ -333,4 +333,16 @@
         <item quantity="one">%1$d file couldn\'t be read and wasn\'t sent</item>
         <item quantity="other">%1$d files couldn\'t be read and weren\'t sent</item>
     </plurals>
+
+    <!-- Clipboard history and folder sync -->
+    <string name="clipboard_history">Clipboard history</string>
+    <string name="nothing_copied">Nothing copied yet</string>
+    <string name="image">Image</string>
+    <string name="folder_sync">Folder sync</string>
+    <string name="add_folder">Add folder</string>
+    <string name="syncing">Syncing</string>
+    <string name="stop_syncing">Stop syncing %1$s?</string>
+    <string name="files_stay">The files stay on both devices.</string>
+    <string name="stop">Stop</string>
+    <string name="sync_pick_other">This folder can\'t be synced. Pick another one.</string>
 </resources>

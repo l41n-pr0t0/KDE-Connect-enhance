@@ -275,6 +275,8 @@ object Icons {
     const val TYPE_SEND = "M4 6h16M4 12h10M4 18h7M17 15l4 3-4 3"
     const val FILE = "M14 3H6v18h12V7zM14 3v4h4"
     const val FOLDER = "M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+    const val SYNC = "M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 15l-2-2 2-2M7 13h9M14 17l2-2"
+    const val HISTORY = "M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5M12 8v4l3 2"
     const val MEDIA = "M3 5h18v14H3zM3 15l5-5 4 4 3-3 6 6"
     const val HAND = "M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8a8 8 0 0 0 16 0v-2a2 2 0 1 0-4 0"
     const val DROP = "M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"

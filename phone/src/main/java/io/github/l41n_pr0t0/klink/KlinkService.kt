@@ -64,7 +64,7 @@ class KlinkService : Service() {
             Link.events.collect { line ->
                 val e = parseEvent(line)
                 everyday.on(e)
-                Control.onLine(line); PhoneData.onLine(line); MediaScreen.onLine(line); Features.onLine(line); Board.onLine(line)
+                Control.onLine(line); PhoneData.onLine(line); MediaScreen.onLine(line); Features.onLine(line); Board.onLine(line); Sync.onLine(line)
                 when (e) {
                     is Event.DeviceLine -> listing += e.device
                     Event.End -> { Send.paired = listing.filter { it.paired }; listing.clear() }

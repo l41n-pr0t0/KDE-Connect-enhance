@@ -329,4 +329,16 @@
     <plurals name="files_unreadable">
         <item quantity="other">파일 %1$d개를 읽을 수 없어 보내지 않았습니다</item>
     </plurals>
+
+    <!-- Clipboard history and folder sync -->
+    <string name="clipboard_history">클립보드 기록</string>
+    <string name="nothing_copied">아직 복사한 항목이 없습니다</string>
+    <string name="image">이미지</string>
+    <string name="folder_sync">폴더 동기화</string>
+    <string name="add_folder">폴더 추가</string>
+    <string name="syncing">동기화 중</string>
+    <string name="stop_syncing">%1$s 동기화를 중지할까요?</string>
+    <string name="files_stay">파일은 두 기기에 그대로 남습니다.</string>
+    <string name="stop">중지</string>
+    <string name="sync_pick_other">이 폴더는 동기화할 수 없습니다. 다른 폴더를 선택하세요.</string>
 </resources>

@@ -333,4 +333,16 @@
         <item quantity="one">%1$d فائل پڑھی نہیں جا سکی اور نہیں بھیجی گئی</item>
         <item quantity="other">%1$d فائلیں پڑھی نہیں جا سکیں اور نہیں بھیجی گئیں</item>
     </plurals>
+
+    <!-- Clipboard history and folder sync -->
+    <string name="clipboard_history">کلپ بورڈ کی ہسٹری</string>
+    <string name="nothing_copied">ابھی تک کچھ کاپی نہیں ہوا</string>
+    <string name="image">تصویر</string>
+    <string name="folder_sync">فولڈر سنک</string>
+    <string name="add_folder">فولڈر شامل کریں</string>
+    <string name="syncing">سنک ہو رہا ہے</string>
+    <string name="stop_syncing">%1$s کو سنک کرنا بند کریں؟</string>
+    <string name="files_stay">فائلیں دونوں آلات پر رہیں گی۔</string>
+    <string name="stop">بند کریں</string>
+    <string name="sync_pick_other">یہ فولڈر سنک نہیں ہو سکتا۔ کوئی دوسرا منتخب کریں۔</string>
 </resources>

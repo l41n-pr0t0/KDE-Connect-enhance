@@ -95,7 +95,7 @@ class MainActivity : AppCompatActivity() {
 private fun App() {
     var devices by remember { mutableStateOf(emptyList<Device>()) }
     var pairing by remember { mutableStateOf<Pairing?>(null) }
-    // "device:<id>", "send:<id>", "settings[/page]" or null for home.
+    // "device:<id>", "send:<id>", "clips:<id>", "sync:<id>", "settings[/page]" or null for home.
     var screen by rememberSaveable { mutableStateOf<String?>(null) }
     var coreError by remember { mutableStateOf("") }
     val context = LocalContext.current
@@ -152,8 +152,12 @@ private fun App() {
         }
         s?.startsWith("send:") == true -> devices.find { it.id == s.substringAfter(':') }
             ?.let { SendScreen(devices, onBack = { screen = "device:${it.id}" }) } ?: home()
+        s?.startsWith("clips:") == true -> ClipsScreen { screen = "device:${s.substringAfter(':')}" }
+        s?.startsWith("sync:") == true -> devices.find { it.id == s.substringAfter(':') && it.paired }
+            ?.let { SyncScreen(it) { screen = "device:${it.id}" } } ?: run { if (devices.isNotEmpty()) home() }
         s?.startsWith("device:") == true -> devices.find { it.id == s.substringAfter(':') && it.paired }
-            ?.let { DevicePage(it, onBack = home, onSend = { screen = "send:${it.id}" }, onSettings = { screen = "settings@${it.id}" }) }
+            ?.let { DevicePage(it, onBack = home, onSend = { screen = "send:${it.id}" },
+                onClips = { screen = "clips:${it.id}" }, onSync = { screen = "sync:${it.id}" }, onSettings = { screen = "settings@${it.id}" }) }
             ?: run { if (devices.isNotEmpty()) home() }
         else -> HomeScreen(devices, coreError, onOpen = { screen = "device:${it.id}" }, onSettings = { screen = "settings" })
     }

@@ -349,4 +349,16 @@
         <item quantity="many">تعذّرت قراءة %1$d ملفًا ولم تُرسل</item>
         <item quantity="other">تعذّرت قراءة %1$d ملف ولم تُرسل</item>
     </plurals>
+
+    <!-- Clipboard history and folder sync -->
+    <string name="clipboard_history">سجل الحافظة</string>
+    <string name="nothing_copied">لم يُنسخ شيء بعد</string>
+    <string name="image">صورة</string>
+    <string name="folder_sync">مزامنة المجلدات</string>
+    <string name="add_folder">إضافة مجلد</string>
+    <string name="syncing">جارٍ المزامنة</string>
+    <string name="stop_syncing">إيقاف مزامنة %1$s؟</string>
+    <string name="files_stay">تبقى الملفات على الجهازين.</string>
+    <string name="stop">إيقاف</string>
+    <string name="sync_pick_other">لا يمكن مزامنة هذا المجلد. اختر مجلدًا آخر.</string>
 </resources>

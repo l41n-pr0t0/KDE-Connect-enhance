@@ -333,4 +333,16 @@
         <item quantity="one">%1$d ફાઇલ વાંચી શકાઈ નહીં અને મોકલાઈ નહીં</item>
         <item quantity="other">%1$d ફાઇલો વાંચી શકાઈ નહીં અને મોકલાઈ નહીં</item>
     </plurals>
+
+    <!-- Clipboard history and folder sync -->
+    <string name="clipboard_history">ક્લિપબોર્ડ ઇતિહાસ</string>
+    <string name="nothing_copied">હજી કંઈ કૉપિ કર્યું નથી</string>
+    <string name="image">છબી</string>
+    <string name="folder_sync">ફોલ્ડર સિંક</string>
+    <string name="add_folder">ફોલ્ડર ઉમેરો</string>
+    <string name="syncing">સિંક થઈ રહ્યું છે</string>
+    <string name="stop_syncing">%1$s નું સિંક બંધ કરવું?</string>
+    <string name="files_stay">ફાઇલો બંને ડિવાઇસ પર રહેશે.</string>
+    <string name="stop">બંધ કરો</string>
+    <string name="sync_pick_other">આ ફોલ્ડર સિંક થઈ શકતું નથી. બીજું પસંદ કરો.</string>
 </resources>

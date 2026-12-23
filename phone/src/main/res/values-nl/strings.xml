@@ -333,4 +333,16 @@
         <item quantity="one">%1$d bestand kon niet worden gelezen en is niet verzonden</item>
         <item quantity="other">%1$d bestanden konden niet worden gelezen en zijn niet verzonden</item>
     </plurals>
+
+    <!-- Clipboard history and folder sync -->
+    <string name="clipboard_history">Klembordgeschiedenis</string>
+    <string name="nothing_copied">Nog niets gekopieerd</string>
+    <string name="image">Afbeelding</string>
+    <string name="folder_sync">Mappen synchroniseren</string>
+    <string name="add_folder">Map toevoegen</string>
+    <string name="syncing">Synchroniseren</string>
+    <string name="stop_syncing">Stoppen met synchroniseren van %1$s?</string>
+    <string name="files_stay">De bestanden blijven op beide apparaten.</string>
+    <string name="stop">Stoppen</string>
+    <string name="sync_pick_other">Deze map kan niet worden gesynchroniseerd. Kies een andere.</string>
 </resources>

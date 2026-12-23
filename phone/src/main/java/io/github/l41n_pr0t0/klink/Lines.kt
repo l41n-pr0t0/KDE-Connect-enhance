@@ -19,6 +19,7 @@ sealed interface Event {
     data class PairRequested(val id: String, val key: String) : Event
     data class Ping(val id: String, val message: String) : Event
     data class Clipboard(val id: String, val text: String) : Event
+    data class ClipImage(val id: String, val path: String) : Event
     data class FileReceived(val id: String, val path: String) : Event
     data class SharedText(val id: String, val text: String) : Event
     data class SharedUrl(val id: String, val url: String) : Event
@@ -64,6 +65,7 @@ fun parseEvent(line: String): Event {
         "pair-requested" -> Event.PairRequested(w.getOrElse(1) { "" }, key())
         "ping" -> Event.Ping(w.getOrElse(1) { "" }, line.substringAfter(' ').substringAfter(' ', "").let { if (it.startsWith('"')) unquote(it) else it })
         "clipboard" -> Event.Clipboard(id, q(0))
+        "clip-image" -> Event.ClipImage(id, q(0))
         "file-received" -> Event.FileReceived(id, q(0))
         "share-text" -> Event.SharedText(id, q(0))
         "share-url" -> Event.SharedUrl(id, q(0))

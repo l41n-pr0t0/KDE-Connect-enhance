@@ -5,8 +5,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -67,9 +65,10 @@ class Everyday(private val context: Context, private val downloads: File) {
 
     fun on(e: Event) {
         when (e) {
-            is Event.Clipboard -> main { setClipboard(e.text) }
+            is Event.Clipboard -> main { Clips.setText(context, e.text) }
+            is Event.ClipImage -> main { Clips.setImage(context, File(e.path)) }
             is Event.SharedText -> main {
-                setClipboard(e.text)
+                Clips.setText(context, e.text)
                 notify(e.text.hashCode(), words.getString(R.string.text_copied), e.text, null)
             }
             is Event.SharedUrl -> {
@@ -82,9 +81,6 @@ class Everyday(private val context: Context, private val downloads: File) {
             else -> {}
         }
     }
-
-    private fun setClipboard(text: String) =
-        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Knit", text))
 
     /**
      * The core writes into the app's own folder; Android 10+ moves the file to the public

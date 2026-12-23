@@ -333,4 +333,16 @@
         <item quantity="one">%1$d ఫైల్‌ను చదవడం కుదరలేదు, పంపలేదు</item>
         <item quantity="other">%1$d ఫైళ్లను చదవడం కుదరలేదు, పంపలేదు</item>
     </plurals>
+
+    <!-- Clipboard history and folder sync -->
+    <string name="clipboard_history">క్లిప్‌బోర్డ్ చరిత్ర</string>
+    <string name="nothing_copied">ఇంకా ఏదీ కాపీ చేయలేదు</string>
+    <string name="image">చిత్రం</string>
+    <string name="folder_sync">ఫోల్డర్ సింక్</string>
+    <string name="add_folder">ఫోల్డర్ జోడించండి</string>
+    <string name="syncing">సింక్ అవుతోంది</string>
+    <string name="stop_syncing">%1$s సింక్ ఆపాలా?</string>
+    <string name="files_stay">ఫైల్‌లు రెండు పరికరాల్లోనూ ఉంటాయి.</string>
+    <string name="stop">ఆపండి</string>
+    <string name="sync_pick_other">ఈ ఫోల్డర్‌ను సింక్ చేయలేము. మరొకటి ఎంచుకోండి.</string>
 </resources>
