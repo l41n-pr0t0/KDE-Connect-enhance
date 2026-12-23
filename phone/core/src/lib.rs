@@ -18,7 +18,8 @@ fn options(config: PathBuf, control: PathBuf, downloads: PathBuf) -> klink::serv
         name: None,
         downloads,
         peers: Vec::new(),
-        sftp_dirs: Vec::new(),
+        // The phone's shared storage, for the computer to browse; reading it needs All files access.
+        sftp_dirs: ["/storage/emulated/0"].iter().map(PathBuf::from).filter(|p| p.is_dir()).collect(),
         mirror: klink::mirror::Options { mode: klink::mirror::Mode::Off, ..Default::default() },
         accept_remote: klink::lan::RemotePolicy::Paired,
         mdns: true,

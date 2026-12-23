@@ -1,5 +1,8 @@
 package io.github.l41n_pr0t0.klink
 
+import android.provider.Settings
+import android.os.Environment
+import android.os.Build
 import android.Manifest.permission
 import android.content.Intent
 import android.net.Uri
@@ -200,10 +203,13 @@ private fun Permissions() {
     fun missingData() = PhoneData.PERMISSIONS.filter { !PhoneData.allowed(context, it) }
     var data by remember { mutableStateOf(missingData()) }
     var notifications by remember { mutableStateOf(!Notifications.allowed(context)) }
+    // Browsing this phone from the computer needs All files access (Android 11+).
+    fun noFiles() = Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager()
+    var files by remember { mutableStateOf(noFiles()) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.currentStateFlow.collect {
-            if (it == Lifecycle.State.RESUMED) { data = missingData(); notifications = !Notifications.allowed(context) }
+            if (it == Lifecycle.State.RESUMED) { data = missingData(); notifications = !Notifications.allowed(context); files = noFiles() }
         }
     }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { data = missingData(); PhoneData.watch() }
@@ -213,11 +219,16 @@ private fun Permissions() {
         permission.READ_CONTACTS in data,
         permission.READ_PHONE_STATE in data || permission.READ_CALL_LOG in data,
         notifications,
+        files,
     ).count { it }
     if (features == 0) return
     Row(
         Modifier.fillMaxWidth().padding(top = 16.dp).clip(RoundedCornerShape(16.dp)).clickable {
-            if (data.isNotEmpty()) ask.launch(PhoneData.PERMISSIONS) else context.startActivity(Notifications.askIntent())
+            when {
+                data.isNotEmpty() -> ask.launch(PhoneData.PERMISSIONS)
+                notifications -> context.startActivity(Notifications.askIntent())
+                else -> context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}")))
+            }
         }.padding(horizontal = 8.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
