@@ -128,8 +128,11 @@ pub fn emit(line: String) {
 /// Writes a plugin's incoming payload to `path` (through a temporary file), then prints `done`.
 async fn save_payload(mut payload: IncomingPayload, path: PathBuf, size: i64, done: String) {
     // A named pipe (the phone's sound) is written as it arrives: no temporary file.
+    #[cfg(unix)]
     let pipe =
         std::fs::metadata(&path).is_ok_and(|m| std::os::unix::fs::FileTypeExt::is_fifo(&m.file_type()));
+    #[cfg(not(unix))]
+    let pipe = false;
     let tmp = if pipe { path.clone() } else { path.with_extension("part") };
     let result = async {
         if let Some(dir) = path.parent() {

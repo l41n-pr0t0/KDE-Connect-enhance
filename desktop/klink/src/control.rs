@@ -2,12 +2,16 @@
 //! a unix socket; each line a connection sends is one command, as on stdin, and the connection
 //! receives every event line the client prints while it stays connected. `klink ctl`
 //! sends one command and prints what comes back.
+//!
+//! On Windows it is loopback TCP: `PATH` is a file with the port and a token, which a client
+//! sends as its first line.
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::Duration;
 
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
+#[cfg(unix)]
 use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::{broadcast, mpsc};
 
@@ -23,7 +27,14 @@ pub fn publish(line: &str) {
     let _ = events().send(line.to_string());
 }
 
-/// The default socket: `$XDG_RUNTIME_DIR/klink.sock`.
+/// The default socket: `$XDG_RUNTIME_DIR/klink.sock`; on Windows the file with the port and
+/// token, `%LOCALAPPDATA%\\klink\\control`.
+#[cfg(windows)]
+pub fn default_path() -> PathBuf {
+    std::env::var_os("LOCALAPPDATA").map_or_else(std::env::temp_dir, PathBuf::from).join(r"klink\control")
+}
+
+#[cfg(unix)]
 pub fn default_path() -> PathBuf {
     std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
@@ -33,6 +44,7 @@ pub fn default_path() -> PathBuf {
 
 /// Listens on `path` (replacing a stale socket), readable and writable only by this user, and
 /// sends the commands it reads to `commands`.
+#[cfg(unix)]
 pub fn listen(path: &Path, commands: mpsc::UnboundedSender<Command>) -> std::io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
     let _ = std::fs::remove_file(path);
@@ -46,8 +58,45 @@ pub fn listen(path: &Path, commands: mpsc::UnboundedSender<Command>) -> std::io:
     Ok(())
 }
 
+#[cfg(windows)]
+pub fn listen(path: &Path, commands: mpsc::UnboundedSender<Command>) -> std::io::Result<()> {
+    // Loopback TCP: a std named pipe serialises reads and writes on one handle, which the
+    // window (no unsafe code) cannot avoid. Any local account can connect, so the first line
+    // must be the token from `path`, which only this user can read (their profile's ACL).
+    let listener = std::net::TcpListener::bind(("127.0.0.1", 0))?;
+    listener.set_nonblocking(true)?;
+    let listener = tokio::net::TcpListener::from_std(listener)?;
+    let token = crate::sftp::random_string(48);
+    std::fs::create_dir_all(path.parent().unwrap_or(Path::new(".")))?;
+    std::fs::write(path, format!("{} {token}\n", listener.local_addr()?.port()))?;
+    tokio::spawn(async move {
+        while let Ok((stream, _)) = listener.accept().await {
+            let (commands, token) = (commands.clone(), token.clone());
+            tokio::spawn(async move {
+                let (read, write) = stream.into_split();
+                let mut read = BufReader::new(read);
+                let mut first = String::new();
+                let ok = tokio::time::timeout(Duration::from_secs(5), read.read_line(&mut first)).await;
+                if matches!(ok, Ok(Ok(_))) && first.trim() == token {
+                    serve_split(read, write, commands).await;
+                }
+            });
+        }
+    });
+    Ok(())
+}
+
+#[cfg(unix)]
 async fn serve(stream: UnixStream, commands: mpsc::UnboundedSender<Command>) {
-    let (read, mut write) = stream.into_split();
+    let (read, write) = stream.into_split();
+    serve_split(BufReader::new(read), write, commands).await
+}
+
+async fn serve_split(
+    read: impl tokio::io::AsyncBufRead + Unpin,
+    mut write: impl AsyncWrite + Unpin + Send + 'static,
+    commands: mpsc::UnboundedSender<Command>,
+) {
     let mut rx = events().subscribe();
     let (reply_tx, mut reply_rx) = mpsc::unbounded_channel::<String>();
     let writer = tokio::spawn(async move {
@@ -66,7 +115,7 @@ async fn serve(stream: UnixStream, commands: mpsc::UnboundedSender<Command>) {
             }
         }
     });
-    let mut lines = BufReader::new(read).lines();
+    let mut lines = read.lines();
     while let Ok(Some(line)) = lines.next_line().await {
         match Command::parse(&line) {
             Ok(c) => {
@@ -110,9 +159,23 @@ pub fn text_arg(s: &str) -> String {
 /// `klink ctl [--control PATH] <command...>`: sends one command and prints the lines
 /// that come back until none has come for `quiet`.
 pub async fn ctl(path: &Path, command: &str, quiet: Duration) -> std::io::Result<()> {
-    let stream = UnixStream::connect(path).await?;
-    let (read, mut write) = stream.into_split();
+    #[cfg(unix)]
+    let (read, mut write) = UnixStream::connect(path).await?.into_split();
+    #[cfg(unix)]
     write.write_all(format!("{command}\n").as_bytes()).await?;
+    #[cfg(windows)]
+    let (read, _write) = {
+        let text = std::fs::read_to_string(path)?;
+        let (port, token) = text.trim().split_once(' ').ok_or_else(|| std::io::Error::other("bad control file"))?;
+        let port: u16 = port.parse().map_err(std::io::Error::other)?;
+        let (read, mut write) = tokio::net::TcpStream::connect(("127.0.0.1", port)).await?.into_split();
+        write.write_all(format!("{token}\n{command}\n").as_bytes()).await?;
+        (read, write)
+    };
+    ctl_read(read, quiet).await
+}
+
+async fn ctl_read(read: impl AsyncRead + Unpin, quiet: Duration) -> std::io::Result<()> {
     let mut lines = BufReader::new(read).lines();
     while let Ok(Ok(Some(line))) = tokio::time::timeout(quiet, lines.next_line()).await {
         println!("{line}");
@@ -120,7 +183,7 @@ pub async fn ctl(path: &Path, command: &str, quiet: Duration) -> std::io::Result
     Ok(())
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 
@@ -144,6 +207,30 @@ mod tests {
         assert_eq!(next().await.as_deref(), Some("error usage: pair <device>"));
         publish("paired abc");
         assert_eq!(next().await.as_deref(), Some("paired abc"));
+        let _ = std::fs::remove_file(&path);
+    }
+}
+
+#[cfg(all(test, windows))]
+mod windows_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn only_the_token_holder_gets_in() {
+        let path = std::env::temp_dir().join(format!("klink-test-{}.control", std::process::id()));
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        listen(&path, tx).unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        let (port, token) = text.trim().split_once(' ').unwrap();
+        let port: u16 = port.parse().unwrap();
+
+        let mut wrong = tokio::net::TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+        wrong.write_all(b"guess\ndevices\n").await.unwrap();
+        let mut right = tokio::net::TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+        right.write_all(format!("{token}\nclip hi\n").as_bytes()).await.unwrap();
+        assert!(matches!(rx.recv().await, Some(Command::Clip(t)) if t == "hi"));
+        let late = tokio::time::timeout(Duration::from_millis(300), rx.recv()).await;
+        assert!(late.is_err(), "the wrong token's command got through");
         let _ = std::fs::remove_file(&path);
     }
 }

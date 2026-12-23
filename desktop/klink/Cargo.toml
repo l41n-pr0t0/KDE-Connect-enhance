@@ -34,19 +34,27 @@ sha2 = "0.10"
 socket2 = { version = "0.6", features = ["all"] }
 x11rb = { version = "0.14.0", features = ["shape", "xtest", "randr", "xfixes"] }
 tiny-skia = { version = "0.12.0", default-features = false, features = ["std", "simd", "png-format"] }
-evdev = "0.13.2"
 regex = { version = "1", default-features = false, features = ["std", "unicode-perl"] }
 zbus = { version = "5", default-features = false, features = ["tokio"] }
 futures-util = { version = "0.3", default-features = false }
 if-addrs = "0.16"
 mdns-sd = "0.23"
+
+# Linux and Android only: uinput (input.rs, gamepad.rs) and BlueZ.
+[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
+evdev = "0.13.2"
 bluer = { version = "0.17", default-features = false, features = ["bluetoothd", "rfcomm"], optional = true }
 dbus = { version = "0.9", features = ["vendored"], optional = true }
 futures = { version = "0.3", optional = true }
 
+# Windows: input (SendInput) and the clipboard, through safe crates (unsafe code is forbidden).
+[target.'cfg(windows)'.dependencies]
+enigo = { version = "0.6.1", default-features = false }
+arboard = { version = "3.7", default-features = false }
+
 [features]
 default = ["bluetooth"]
-# The Bluetooth backend, through BlueZ (Linux). Nothing needs installing to build it: libdbus
+# The Bluetooth backend, through BlueZ (Linux; ignored elsewhere). Nothing needs installing to build it: libdbus
 # is built from source.
 bluetooth = ["dep:bluer", "dep:dbus", "dep:futures"]
 

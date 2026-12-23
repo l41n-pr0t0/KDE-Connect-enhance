@@ -37,6 +37,13 @@ fn now_millis() -> i64 {
 const RING_SECS: u64 = 30;
 
 /// The first of these sound players that is installed, and its arguments.
+#[cfg(windows)]
+fn sound_player() -> Option<(&'static str, Vec<String>)> {
+    let cmd = r#"(New-Object Media.SoundPlayer "$env:WINDIR\Media\Ring01.wav").PlaySync()"#;
+    Some(("powershell", ["-NoProfile", "-NonInteractive", "-Command", cmd].map(String::from).to_vec()))
+}
+
+#[cfg(unix)]
 fn sound_player() -> Option<(&'static str, Vec<String>)> {
     let on_path =
         |p: &str| std::env::split_paths(&std::env::var_os("PATH")?).map(|d| d.join(p)).find(|f| f.is_file());

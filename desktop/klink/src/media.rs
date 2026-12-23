@@ -655,8 +655,10 @@ fn file_url_path(url: &str) -> Option<PathBuf> {
             i += 1;
         }
     }
-    use std::os::unix::ffi::OsStringExt;
-    Some(PathBuf::from(std::ffi::OsString::from_vec(out)))
+    #[cfg(unix)]
+    return Some(PathBuf::from(<std::ffi::OsString as std::os::unix::ffi::OsStringExt>::from_vec(out)));
+    #[cfg(not(unix))]
+    String::from_utf8(out).ok().map(PathBuf::from)
 }
 
 /// What the receiver does with a request; split out to be testable without a bus.

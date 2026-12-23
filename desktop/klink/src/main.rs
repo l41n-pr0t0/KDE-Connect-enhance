@@ -28,9 +28,13 @@ const USAGE: &str = "usage: klink [--config DIR] [--name NAME] [--downloads DIR]
        klink session lock|unlock";
 
 fn parse_args() -> Result<Options, String> {
-    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+    let home = std::env::home_dir().unwrap_or_else(|| PathBuf::from("."));
+    let config = match std::env::var_os("APPDATA") {
+        Some(appdata) if cfg!(windows) => PathBuf::from(appdata).join("klink"),
+        _ => home.join(".config/klink"),
+    };
     let mut args = Options {
-        config: home.join(".config/klink"),
+        config,
         name: None,
         downloads: home.join("Downloads"),
         peers: Vec::new(),
@@ -42,7 +46,8 @@ fn parse_args() -> Result<Options, String> {
         relay: None,
         relay_group: None,
         relay_key: None,
-        control: None,
+        // Windows has no service manager passing `--control`: the window always needs it.
+        control: cfg!(windows).then(klink::control::default_path),
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {

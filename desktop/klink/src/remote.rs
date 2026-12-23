@@ -239,27 +239,30 @@ fn default_commands() -> Vec<CommandInfo> {
     // This program, quoted for sh: it does the locking on any desktop (`session::lock`).
     let me =
         std::env::current_exe().map(|p| p.to_string_lossy().into_owned()).unwrap_or_else(|_| "klink".into());
-    let me = format!("'{}'", me.replace('\'', r"'\''"));
-    vec![
-        CommandInfo {
-            key: "lock".into(),
-            name: "Lock".into(),
-            command: format!("{me} session lock"),
-            biometric: true,
-        },
-        CommandInfo {
+    // For cmd on Windows: a path cannot hold a double quote.
+    let me = if cfg!(windows) { format!("\"{me}\"") } else { format!("'{}'", me.replace('\'', r"'\''")) };
+    let mut list = vec![CommandInfo {
+        key: "lock".into(),
+        name: "Lock".into(),
+        command: format!("{me} session lock"),
+        biometric: true,
+    }];
+    // Windows lets no program unlock the session.
+    if !cfg!(windows) {
+        list.push(CommandInfo {
             key: "unlock".into(),
             name: "Unlock".into(),
             command: format!("{me} session unlock"),
             biometric: true,
-        },
-        CommandInfo {
-            key: "ping".into(),
-            name: "Ping".into(),
-            command: "notify-send -a Knit -i phone Ping 'From your phone'".into(),
-            biometric: false,
-        },
-    ]
+        });
+    }
+    let ping = if cfg!(windows) {
+        r#"powershell -NoProfile -Command "Add-Type -A System.Windows.Forms; [Windows.Forms.MessageBox]::Show('From your phone', 'Ping')""#
+    } else {
+        "notify-send -a Knit -i phone Ping 'From your phone'"
+    };
+    list.push(CommandInfo { key: "ping".into(), name: "Ping".into(), command: ping.into(), biometric: false });
+    list
 }
 
 /// Adds back the defaults the user deleted (none with the same key or name is there); returns
@@ -349,8 +352,9 @@ impl Plugin for RunCommandHost {
             let Some(c) = self.list().iter().find(|c| c.key == key).cloned() else {
                 return Out::event(format!("error command-unknown {device} {}", json(&key)));
             };
-            let child = tokio::process::Command::new("/bin/sh")
-                .args(["-c", &c.command])
+            let (shell, flag) = if cfg!(windows) { ("cmd", "/C") } else { ("/bin/sh", "-c") };
+            let child = tokio::process::Command::new(shell)
+                .args([flag, &c.command])
                 .stdin(std::process::Stdio::null())
                 .stdout(std::process::Stdio::null())
                 .stderr(std::process::Stdio::null())
@@ -710,6 +714,15 @@ mod tests {
         assert_eq!(events(&mut host).len(), 1);
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn windows_defaults_are_lock_and_ping() {
+        let d = default_commands();
+        assert_eq!(d.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["Lock", "Ping"]);
+        assert!(d[0].biometric && d[0].command.starts_with('"') && d[0].command.ends_with("\" session lock"));
+    }
+
+    #[cfg(unix)]
     #[test]
     fn defaults_are_lock_unlock_ping_and_come_back_when_asked() {
         let d = default_commands();

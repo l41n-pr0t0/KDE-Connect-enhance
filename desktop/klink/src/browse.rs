@@ -77,9 +77,15 @@ fn sshfs_args(np: &NetworkPacket, ip: IpAddr, mount: &Path, key: Option<&Path>) 
 }
 
 /// This process's uid and gid, from the owner of its /proc entry (unsafe code is forbidden).
+#[cfg(unix)]
 fn ids() -> (u32, u32) {
     use std::os::unix::fs::MetadataExt;
     std::fs::metadata("/proc/self").map_or((0, 0), |m| (m.uid(), m.gid()))
+}
+
+#[cfg(not(unix))]
+fn ids() -> (u32, u32) {
+    (0, 0)
 }
 
 /// The device's folders as (name, path under the mount), from `multiPaths` and `pathNames`.

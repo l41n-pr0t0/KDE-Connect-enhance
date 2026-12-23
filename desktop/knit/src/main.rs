@@ -57,10 +57,18 @@ fn connect() -> std::io::Result<(Box<dyn BufRead + Send>, Box<dyn Write + Send>)
     Ok((Box::new(std::io::BufReader::new(s.try_clone()?)), Box::new(s)))
 }
 
-#[cfg(not(unix))]
+#[cfg(windows)]
 fn connect() -> std::io::Result<(Box<dyn BufRead + Send>, Box<dyn Write + Send>)> {
-    // shortcut: the klink service has no Windows build yet; connect here once it listens.
-    Err(std::io::Error::other("the Knit service does not run on Windows yet"))
+    // klink's control::default_path: the service's loopback port and the token it asks for first.
+    let path = std::env::var_os("LOCALAPPDATA")
+        .map_or_else(std::env::temp_dir, std::path::PathBuf::from)
+        .join(r"klink\control");
+    let text = std::fs::read_to_string(path)?;
+    let (port, token) = text.trim().split_once(' ').ok_or_else(|| std::io::Error::other("bad control file"))?;
+    let port: u16 = port.parse().map_err(std::io::Error::other)?;
+    let mut s = std::net::TcpStream::connect(("127.0.0.1", port))?;
+    s.write_all(format!("{token}\n").as_bytes())?;
+    Ok((Box::new(std::io::BufReader::new(s.try_clone()?)), Box::new(s)))
 }
 
 pub type Writer = Arc<Mutex<Option<Box<dyn Write + Send>>>>;
@@ -498,7 +506,7 @@ impl App {
         let gap = 12.0;
         let cols = ((ui.available_width() + gap) / (150.0 + gap)).floor().clamp(1.0, 5.0) as usize;
         let w = (ui.available_width() - gap * (cols as f32 - 1.0)) / cols as f32;
-        for row in Feature::ALL.chunks(cols) {
+        for row in Feature::here().chunks(cols) {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = gap;
                 for &f in row {

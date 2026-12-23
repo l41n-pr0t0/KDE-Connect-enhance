@@ -547,6 +547,7 @@ impl russh_sftp::server::Handler for SftpFs {
 }
 
 fn apply_times_and_mode(file: &std::fs::File, attrs: &FileAttributes) -> io::Result<()> {
+    #[cfg(unix)]
     if let Some(mode) = attrs.permissions {
         use std::os::unix::fs::PermissionsExt;
         file.set_permissions(std::fs::Permissions::from_mode(mode & 0o7777))?;
@@ -588,6 +589,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(unix)]
     fn jail() {
         let root = std::env::temp_dir().join(format!("klink-sftp-{}", std::process::id()));
         let shared = root.join("shared");

@@ -111,18 +111,22 @@ pub fn json(s: &str) -> String {
 
 pub fn all() -> Vec<Box<dyn Plugin>> {
     let mut list = crate::phone::plugins();
-    list.extend(crate::present::plugins());
     list.extend(crate::remote::plugins());
     list.extend(crate::messages::plugins());
     list.extend(crate::deskphone::plugins());
     list.extend(crate::mirror::plugins());
-    list.extend(crate::media::plugins());
-    list.extend(crate::browse::plugins());
-    list.extend(crate::sound::plugins());
-    list.extend(crate::display::plugins());
-    list.extend(crate::gamepad::plugins());
-    if cfg!(target_os = "android") {
-        list.extend(crate::klinkphone::plugins());
+    list.extend(crate::present::plugins());
+    // What needs Linux (MPRIS, sshfs, PulseAudio, krdpserver, uinput gamepads). Left out
+    // elsewhere, they are not announced, so the phone hides them (features::missing).
+    #[cfg(unix)]
+    {
+        list.extend(crate::media::plugins());
+        list.extend(crate::browse::plugins());
+        list.extend(crate::sound::plugins());
+        list.extend(crate::display::plugins());
+        list.extend(crate::gamepad::plugins());
     }
+    #[cfg(target_os = "android")]
+    list.extend(crate::klinkphone::plugins());
     list
 }

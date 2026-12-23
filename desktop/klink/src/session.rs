@@ -6,8 +6,11 @@
 //! watches for the desktop and, once it is there, exits to be restarted by systemd
 //! (`Restart=on-failure`), which starts it again with the desktop's environment.
 
+#[cfg(unix)]
 use std::io::Write;
-use std::process::{Command, Stdio};
+use std::process::Command;
+#[cfg(unix)]
+use std::process::Stdio;
 use std::time::Duration;
 
 /// Exit status asking systemd for the restart; any failure status does.
@@ -43,7 +46,14 @@ pub fn watch() {
     });
 }
 
+/// Puts text on this computer's clipboard (Windows).
+#[cfg(windows)]
+pub fn set_clipboard(text: &str) -> Result<(), String> {
+    arboard::Clipboard::new().and_then(|mut c| c.set_text(text)).map_err(|e| format!("clipboard: {e}"))
+}
+
 /// Puts text on this computer's clipboard: `wl-copy` on Wayland, `xclip` on X11.
+#[cfg(unix)]
 pub fn set_clipboard(text: &str) -> Result<(), String> {
     let (program, args): (&str, &[&str]) = if std::env::var_os("WAYLAND_DISPLAY").is_some() {
         ("wl-copy", &[])
@@ -71,6 +81,7 @@ pub fn set_clipboard(text: &str) -> Result<(), String> {
 }
 
 /// The user's graphical login session (logind, or elogind on distributions without systemd).
+#[cfg(unix)]
 fn graphical_session() -> Option<String> {
     use std::os::unix::fs::MetadataExt;
     let uid = std::fs::metadata("/proc/self").ok()?.uid().to_string();
@@ -79,6 +90,7 @@ fn graphical_session() -> Option<String> {
     (out.status.success() && !id.is_empty()).then_some(id)
 }
 
+#[cfg(unix)]
 fn quiet(cmd: &str, args: &[&str]) -> bool {
     Command::new(cmd)
         .args(args)
@@ -88,13 +100,16 @@ fn quiet(cmd: &str, args: &[&str]) -> bool {
         .is_ok_and(|s| s.success())
 }
 
+#[cfg(unix)]
 /// Lock screens that ignore logind's Unlock but unlock on SIGUSR1.
 const SIGNALLED_LOCKERS: [&str; 2] = ["hyprlock", "swaylock"];
 
+#[cfg(unix)]
 fn locker_running() -> bool {
     SIGNALLED_LOCKERS.iter().any(|l| quiet("pgrep", &["-x", l]))
 }
 
+#[cfg(unix)]
 fn locked_hint(session: &str) -> bool {
     Command::new("loginctl")
         .args(["show-session", session, "-p", "LockedHint", "--value"])
@@ -102,6 +117,7 @@ fn locked_hint(session: &str) -> bool {
         .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).trim() == "yes")
 }
 
+#[cfg(unix)]
 /// The desktop's own locker, for when nothing answered logind's Lock (no logind, or a Hyprland or
 /// Sway without an idle daemon wired to it). Started and left running: it is the lock screen.
 fn start_locker(env: &str) -> Option<&'static str> {
@@ -132,6 +148,17 @@ fn start_locker(env: &str) -> Option<&'static str> {
 /// phone asked for the owner's fingerprint or PIN). Works on any Linux desktop: logind first
 /// (KDE, GNOME, Cinnamon, XFCE, LXQt, ... on any distribution), then the desktop's own locker.
 /// Says how it did it, or why it could not.
+#[cfg(windows)]
+pub fn lock(unlock: bool) -> Result<String, String> {
+    if unlock {
+        // Windows lets no program unlock the session.
+        return Err("Windows cannot be unlocked remotely".into());
+    }
+    let ok = Command::new("rundll32.exe").args(["user32.dll,LockWorkStation"]).status().is_ok_and(|s| s.success());
+    if ok { Ok("locked (LockWorkStation)".into()) } else { Err("LockWorkStation failed".into()) }
+}
+
+#[cfg(unix)]
 pub fn lock(unlock: bool) -> Result<String, String> {
     let session = graphical_session();
     let mut how = Vec::new();

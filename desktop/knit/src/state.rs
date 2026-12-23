@@ -39,6 +39,11 @@ impl Feature {
     }
     pub const ALL: [Feature; 5] =
         [Feature::Presentation, Feature::Mirror, Feature::Camera, Feature::WifiMirror, Feature::Drawing];
+
+    /// What this computer can do; klink leaves the same out (its `more::all`, `present::plugins`).
+    pub fn here() -> Vec<Feature> {
+        Self::ALL.into_iter().filter(|f| cfg!(unix) || *f != Feature::Drawing).collect()
+    }
 }
 
 /// A feature that ran, for the Recent list.

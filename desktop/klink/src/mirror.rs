@@ -1180,6 +1180,8 @@ mod tests {
         assert_eq!(out.send[0].get_string("error", ""), "unknown action dance");
     }
 
+    // The stand-in scrcpy is `sleep`.
+    #[cfg(unix)]
     #[test]
     fn stop_reaches_a_wifi_mirror_while_the_cable_is_plugged_in() {
         let mut m = UsbMirror::default();

@@ -77,13 +77,13 @@ pub async fn serve(o: Options, read_stdin: bool) -> Result<(), String> {
         },
         _ => None,
     };
-    #[cfg(feature = "bluetooth")]
+    #[cfg(all(feature = "bluetooth", target_os = "linux"))]
     let bluetooth = if o.bluetooth {
         crate::bluetooth::BluetoothLinkProvider::start(config.clone(), link_tx.clone()).await
     } else {
         None
     };
-    #[cfg(not(feature = "bluetooth"))]
+    #[cfg(not(all(feature = "bluetooth", target_os = "linux")))]
     let _ = o.bluetooth;
     println!(
         "ready {} tcp={} cert={}",
@@ -129,13 +129,13 @@ pub async fn serve(o: Options, read_stdin: bool) -> Result<(), String> {
     };
     let refresh = {
         let relay = relay.clone();
-        #[cfg(feature = "bluetooth")]
+        #[cfg(all(feature = "bluetooth", target_os = "linux"))]
         let bluetooth = bluetooth.clone();
         move || {
             if let Some(r) = &relay {
                 r.refresh();
             }
-            #[cfg(feature = "bluetooth")]
+            #[cfg(all(feature = "bluetooth", target_os = "linux"))]
             if let Some(b) = &bluetooth {
                 b.refresh();
             }

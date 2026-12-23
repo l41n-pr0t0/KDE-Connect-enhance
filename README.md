@@ -67,7 +67,7 @@ Knit is heavily inspired by [KDE Connect](https://kdeconnect.kde.org/) and speak
 - **Texts (SMS)** and **phone notifications** on the computer. They work, but Google Play Protect blocks apps with them when installed from GitHub, so they wait for an app-store release.
 - Folder sync, image clipboard and clipboard history.
 - The phone as a second monitor, and QR-code pairing.
-- **Windows.** The Knit window already runs there; the service is being ported.
+- **Windows.** The service and the Knit window build for Windows; the phone shows only the features Windows has (no drawing, media, sound, gamepad or second display yet). Not yet tested on a Windows PC.
 
 ## Works on
 

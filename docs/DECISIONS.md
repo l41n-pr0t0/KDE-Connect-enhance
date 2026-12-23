@@ -972,3 +972,12 @@ The panel (`desktop/widget`) already had its phase 7 look (commit 0666d58: black
 - Commands can be deleted from the phone (long press → Delete, `run-remove` → `removeCommand`).
 - No status dot before "Connected": the user asked for it gone on the phone, and the panel follows.
 Shortcut: "Stop PC ring" and "Unmount files" stay visible, as the panel cannot see whether the computer rings or the files are mounted.
+
+## ADR-048: The service on Windows, offering only what works there
+
+`desktop/klink` builds for Windows (`cargo build --target x86_64-pc-windows-gnu`, MinGW on Fedora). What a computer can do is the plugin list in `more::all`; its capabilities go to the phone, which hides any feature they leave out (`features::missing`, commit 8a8a46d). So Linux keeps every feature, and Windows announces only what it has:
+- On Windows: pairing, ping, battery, clipboard (arboard), share, the computer's files over SFTP, notifications, SMS, contacts, calls, find my phone (PowerShell plays `Ring01.wav`), Run command (`cmd /C`; Lock with `LockWorkStation`, no Unlock, as Windows lets no program unlock it), remote input and presentation (SendInput through enigo), mirror and camera (scrcpy and adb, both have Windows builds).
+- Left out on Windows, as each needs a Windows-only part of its own: drawing (the ink overlay is X11/Wayland), media (MPRIS; Windows has GlobalSystemMediaTransportControls), sound (PulseAudio; WASAPI loopback), browsing the phone's files (sshfs), gamepad (uinput; needs a driver), second display (krdpserver), Bluetooth (BlueZ). The presenter's laser pointer has no overlay either: slides change, the dot does not show.
+- Control connection: loopback TCP, as a std named pipe serialises reads and writes on one handle and the Knit window forbids unsafe code. `%LOCALAPPDATA%\klink\control` (readable only by the user) holds the port and a random token; a client's first line must be the token. The service always listens there on Windows, as no service manager passes `--control`.
+- Config in `%APPDATA%\klink`. The Knit window leaves the Drawing tile out on Windows (`Feature::here`).
+Tests: `features::windows` pins the Windows missing list, `control::windows_tests` the token check, `input` that every special key maps to a Windows key; they run under Wine.

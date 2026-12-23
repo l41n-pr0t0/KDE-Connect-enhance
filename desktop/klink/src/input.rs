@@ -175,7 +175,11 @@ pub fn has_keyboard() -> bool {
 }
 
 fn open(choice: &str) -> Option<Box<dyn Backend>> {
+    #[cfg(unix)]
     let uinput = || uinput::Uinput::open().map(|b| Box::new(b) as Box<dyn Backend>);
+    // Windows has one backend, SendInput; "auto" and "uinput" both open it.
+    #[cfg(windows)]
+    let uinput = || win::SendInput::open().map(|b| Box::new(b) as Box<dyn Backend>);
     let x11 = || x11::X11Input::open().map(|b| Box::new(b) as Box<dyn Backend>);
     let wtype = || wtype::Wtype::open().map(|b| Box::new(b) as Box<dyn Backend>);
     let result = match choice {
@@ -199,6 +203,7 @@ fn open(choice: &str) -> Option<Box<dyn Backend>> {
 }
 
 /// US-layout Linux key codes for ASCII, with whether Shift is needed.
+#[cfg(unix)]
 fn ascii_key(c: char) -> Option<(u16, bool)> {
     const ROW: &[(char, char, u16)] = &[
         ('1', '!', 2),
@@ -246,6 +251,110 @@ fn ascii_key(c: char) -> Option<(u16, bool)> {
     })
 }
 
+/// Windows: SendInput through enigo.
+#[cfg(windows)]
+mod win {
+    use super::*;
+    use enigo::{Axis, Button as B, Coordinate, Direction, Enigo, Key, Keyboard, Mouse, Settings};
+
+    pub struct SendInput {
+        enigo: Enigo,
+        rest: (f64, f64),
+    }
+
+    /// An X keysym from [SPECIAL_KEYS] or the modifiers as a Windows key.
+    pub(super) fn key(sym: u32) -> Option<Key> {
+        Some(match sym {
+            0xff08 => Key::Backspace,
+            0xff09 => Key::Tab,
+            0xff0a | 0xff0d => Key::Return,
+            0xff51 => Key::LeftArrow,
+            0xff52 => Key::UpArrow,
+            0xff53 => Key::RightArrow,
+            0xff54 => Key::DownArrow,
+            0xff55 => Key::PageUp,
+            0xff56 => Key::PageDown,
+            0xff50 => Key::Home,
+            0xff57 => Key::End,
+            0xffff => Key::Delete,
+            0xff1b => Key::Escape,
+            0xff15 => Key::PrintScr,
+            0xff14 => Key::Other(0x91), // VK_SCROLL
+            0xffe3 => Key::Control,
+            0xffe9 => Key::Alt,
+            0xffe1 => Key::Shift,
+            0xffeb => Key::Meta,
+            // F1..F12: VK_F1 is 0x70.
+            0xffbe..=0xffc9 => Key::Other(0x70 + (sym - 0xffbe)),
+            _ => return None,
+        })
+    }
+
+    impl SendInput {
+        pub fn open() -> Result<Self, String> {
+            let enigo = Enigo::new(&Settings::default()).map_err(|e| format!("SendInput: {e}"))?;
+            Ok(SendInput { enigo, rest: (0.0, 0.0) })
+        }
+    }
+
+    impl Backend for SendInput {
+        fn name(&self) -> &'static str {
+            "sendinput"
+        }
+
+        fn perform(&mut self, action: &Action) -> Result<(), String> {
+            let e = &mut self.enigo;
+            let r = match action {
+                Action::Click(b) => {
+                    let b = match b {
+                        Button::Main => B::Left,
+                        Button::Middle => B::Middle,
+                        Button::Secondary => B::Right,
+                    };
+                    e.button(b, Direction::Click)
+                }
+                Action::DoubleClick => e.button(B::Left, Direction::Click).and_then(|()| {
+                    std::thread::sleep(std::time::Duration::from_millis(20));
+                    e.button(B::Left, Direction::Click)
+                }),
+                Action::Hold => e.button(B::Left, Direction::Press),
+                Action::Release => e.button(B::Left, Direction::Release),
+                // enigo: positive scrolls down; the phone's negative dy is down too (as uinput).
+                Action::Scroll(dy) if *dy < 0.0 => e.scroll(1, Axis::Vertical),
+                Action::Scroll(dy) if *dy > 0.0 => e.scroll(-1, Axis::Vertical),
+                Action::Scroll(_) | Action::Nothing => Ok(()),
+                Action::MoveBy(dx, dy) => {
+                    let (x, y) = (dx + self.rest.0, dy + self.rest.1);
+                    let (ix, iy) = (x.trunc(), y.trunc());
+                    self.rest = (x - ix, y - iy);
+                    e.move_mouse(ix as i32, iy as i32, Coordinate::Rel)
+                }
+                Action::MoveTo(x, y) => e.move_mouse(*x as i32, *y as i32, Coordinate::Abs),
+                Action::Keys { mods, key: k } => {
+                    let mods: Vec<Key> = mods.iter().filter_map(|(sym, _)| key(*sym)).collect();
+                    let mut r = mods.iter().try_for_each(|m| e.key(*m, Direction::Press));
+                    if r.is_ok() {
+                        r = match k {
+                            KeyPress::Special(sym, _) => match key(*sym) {
+                                Some(k) => e.key(k, Direction::Click),
+                                None => Ok(()),
+                            },
+                            KeyPress::Text(t) => e.text(t),
+                        };
+                    }
+                    // Release the modifiers even when the key failed.
+                    for m in mods.iter().rev() {
+                        let _ = e.key(*m, Direction::Release);
+                    }
+                    r
+                }
+            };
+            r.map_err(|e| e.to_string())
+        }
+    }
+}
+
+#[cfg(unix)]
 mod uinput {
     use super::*;
     use evdev::uinput::VirtualDevice;
@@ -684,7 +793,19 @@ mod tests {
         assert_eq!(action(&packet(r#"{"dx":3.5,"dy":-1}"#)), Action::MoveBy(3.5, -1.0));
         assert_eq!(action(&packet(r#"{"scroll":true,"dy":-2}"#)), Action::Scroll(-2.0));
         assert_eq!(action(&packet(r#"{"singleclick":true,"dx":4}"#)), Action::Click(Button::Main));
-        assert_eq!(ascii_key('A'), Some((30, true)));
-        assert_eq!(ascii_key('?'), Some((53, true)));
+        #[cfg(unix)]
+        {
+            assert_eq!(ascii_key('A'), Some((30, true)));
+            assert_eq!(ascii_key('?'), Some((53, true)));
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn every_special_key_has_a_windows_key() {
+        for (sym, _) in &SPECIAL_KEYS[1..] {
+            assert!(win::key(*sym).is_some(), "{sym:#x}");
+        }
+        assert_eq!(win::key(0xffc9), Some(enigo::Key::Other(0x7b))); // F12 is VK_F12
     }
 }

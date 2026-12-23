@@ -85,6 +85,7 @@ impl Config {
             }
         };
         // Private, and ssh ignores a key others can read (`browse`, ADR-023).
+        #[cfg(unix)]
         let _ = fs::set_permissions(&key_path, std::os::unix::fs::PermissionsExt::from_mode(0o600));
         let cert_der = match fs::read(&cert_path) {
             Ok(der) if cert_common_name(&der).as_deref() == Some(me.device_id.as_str()) => der,
