@@ -1,0 +1,69 @@
+#!/bin/bash
+# End-to-end run of klink.exe under Wine: a Linux klink stands for the phone, pairs with it, draws on
+# it, saves the board, takes the screen, asks for the volume and the sound.
+#   EXE=<klink.exe> BIN=<Linux klink> WINEPREFIX=<a set-up prefix> e2e/windows.sh
+# Needs a display for Wine (a nested one: the overlay covers the screen). Runs both on loopback in a
+# network namespace of their own, so real devices never see them. Bluetooth, media sessions and
+# gamepads are not in Wine: those need a real Windows PC.
+set -euo pipefail
+if [ -z "${INSIDE:-}" ]; then INSIDE=1 exec unshare -rn "$0"; fi
+ip link set lo up
+DIR=$(cd "$(dirname "$0")/.." && pwd)
+BIN=${BIN:-$DIR/target/release/klink}
+EXE=${EXE:-$DIR/target/x86_64-pc-windows-gnu/release/klink.exe}
+WORK=$(mktemp -d)
+export KLINK_DISABLE_UDP_BROADCAST=1 WINEDEBUG=${WINEDEBUG:--all}
+cleanup() {
+  echo quit >&3 2>/dev/null || true
+  echo quit >&4 2>/dev/null || true
+  sleep 1; kill $(jobs -p) 2>/dev/null || true
+  [ -n "${KEEP:-}" ] || rm -rf "$WORK"
+}
+trap cleanup EXIT
+start() { # start <fd> <name> <program...>
+  local fd=$1 name=$2; shift 2
+  mkfifo "$WORK/$name.in"; eval "exec $fd<>\"$WORK/$name.in\""
+  "$@" <&"$fd" >"$WORK/$name.out" 2>"$WORK/$name.err" &
+}
+send() { echo "${@:2}" >&"$1"; sleep 0.3; }
+expect() { # expect <name> <regex>
+  for _ in $(seq 100); do grep -qE -- "$2" "$WORK/$1.out" && { echo "ok: $1 $2"; return; }; sleep 0.1; done
+  echo "FAIL: $1 has no '$2'"; tail -n 40 "$WORK"/*.out "$WORK"/*.err; exit 1
+}
+id_of() { tr -d '\r' < "$WORK/$1.out" | awk '/^ready/{print $2}'; }
+
+start 3 win wine "$EXE" --config "Z:$WORK/win.cfg" --name win --downloads "Z:$WORK/win.dl" --no-bluetooth --no-mdns
+expect win '^ready'
+PORT=$(tr -d '\r' < "$WORK/win.out" | awk '/^ready/{sub("tcp=","",$3); print $3}')
+start 4 phone "$BIN" --config "$WORK/phone.cfg" --name phone --downloads "$WORK/phone.dl" --no-bluetooth --no-mdns \
+  --peer "127.0.0.1:$PORT"
+expect phone '^ready'
+W=$(id_of win); P=$(id_of phone)
+expect phone "^connected $W "
+send 4 pair "$W"
+expect win 'pair-request'
+send 3 accept "$P"
+expect phone 'paired'
+send 4 "features $W"
+expect phone 'missing=\["gamepad"\]'
+
+send 4 "draw-start $W 1280 720"
+expect win 'draw-started .* overlay=windows'
+send 4 "draw-board $W background white"
+send 4 "draw-board $W style #ff0000 4 free"
+for x in 200 400 600 800; do send 4 "draw-pen $W $x 360 1"; done
+send 4 "draw-up $W"
+send 3 "overlay-save Z:$WORK/overlay.png"
+sleep 1
+[ -s "$WORK/overlay.png" ] || { echo "FAIL: no overlay picture"; exit 1; }
+send 4 "draw-board $W save"
+send 4 "draw-board $W capture"
+# A desktop klink drops the picture (a phone takes it): sending it is what counts.
+expect win '(sent|error) kdeconnect.digitizer.board.state'
+send 4 "draw-end $W"
+expect win 'draw-ended'
+
+send 4 "volume $W refresh"
+send 3 "sound-phone $P"
+sleep 1
+echo "ok: windows"

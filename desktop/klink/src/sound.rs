@@ -10,7 +10,6 @@
 //! a `kdeconnect.klink.sound` packet with the PCM as payload; it plays here through `pacat`.
 //! (Over USB, scrcpy can do it too, in mirror.rs.)
 
-use std::os::fd::AsRawFd;
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -138,6 +137,18 @@ pub fn state_packet(playing: bool, error: Option<&str>) -> NetworkPacket {
     np
 }
 
+/// A path that opens this pipe again, for the core.
+#[cfg(unix)]
+fn fd_path(pipe: &std::process::ChildStdout) -> std::path::PathBuf {
+    format!("/proc/self/fd/{}", std::os::fd::AsRawFd::as_raw_fd(pipe)).into()
+}
+
+/// Windows has its own plugin (winsound.rs); this one is only compiled there, not used.
+#[cfg(not(unix))]
+fn fd_path(_: &std::process::ChildStdout) -> std::path::PathBuf {
+    std::path::PathBuf::new()
+}
+
 /// Where the phone's sound comes in: a named pipe `pacat` plays from.
 fn phone_pipe(device: &str) -> std::path::PathBuf {
     std::env::var_os("XDG_RUNTIME_DIR").map_or_else(std::env::temp_dir, Into::into).join(format!(
@@ -238,7 +249,7 @@ impl Sound {
             }
         };
         let stdout = parec.stdout.take().expect("piped");
-        let path = format!("/proc/self/fd/{}", stdout.as_raw_fd()).into();
+        let path = fd_path(&stdout);
         self.streams += 1;
         let id = self.streams;
         // Both: the sound stays here too, held back by the phone's delay.

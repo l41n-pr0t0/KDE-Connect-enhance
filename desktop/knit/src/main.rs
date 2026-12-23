@@ -7,6 +7,8 @@
 mod state;
 #[cfg(target_os = "linux")]
 mod tray;
+#[cfg(windows)]
+mod wintray;
 
 use eframe::egui::{
     self, Align2, Color32, FontData, FontDefinitions, FontFamily, FontId, Rect, Sense, Shape,
@@ -35,13 +37,13 @@ fn main() -> eframe::Result {
     if std::env::args().nth(1).as_deref() == Some("--tray") {
         tray::run();
     }
-    // Windows has no service manager here: the window starts the service, and `--start-service`
-    // (run at sign-in) only does that.
+    // Windows has no service manager here: the window starts the service, and so does `--tray`
+    // (run at sign-in), which then stays in the notification area.
     #[cfg(windows)]
     {
         start_service();
-        if std::env::args().nth(1).as_deref() == Some("--start-service") {
-            return Ok(());
+        if std::env::args().nth(1).as_deref() == Some("--tray") {
+            wintray::run();
         }
     }
     let options = eframe::NativeOptions {
@@ -530,7 +532,7 @@ impl App {
         let gap = 12.0;
         let cols = ((ui.available_width() + gap) / (150.0 + gap)).floor().clamp(1.0, 5.0) as usize;
         let w = (ui.available_width() - gap * (cols as f32 - 1.0)) / cols as f32;
-        for row in Feature::here().chunks(cols) {
+        for row in Feature::ALL.chunks(cols) {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = gap;
                 for &f in row {

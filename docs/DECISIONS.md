@@ -987,3 +987,15 @@ Tests: `features::windows` pins the Windows missing list, `control::windows_test
 - `install.ps1` (as the user): `%LOCALAPPDATA%\Programs\Knit` from the release's `knit-x86_64-windows.zip` (cross-built with MinGW by `scripts/build-windows.sh`, checksum checked), scrcpy's own Windows build (pinned, checksum checked) in its `scrcpy` folder, a Start menu entry, a start at sign-in (`knit.exe --start-service`), and inbound rules for `klink.exe` on 1714-1764 TCP and UDP (one administrator prompt). `uninstall.ps1` undoes it and keeps `%APPDATA%\klink`.
 - `knit.exe` is a windowed program (no console) and starts `klink.exe` hidden when the control port does not answer; `klink` uses `scrcpy\scrcpy.exe` and `scrcpy\adb.exe` beside it when they are there.
 - Media on Windows (`winmedia.rs`): one player, "Windows", whose actions press VK_MEDIA_* keys through SendInput. Titles, cover art and volume need GlobalSystemMediaTransportControls and the audio endpoint API (WinRT/COM): left for later.
+
+## ADR-051: The rest of the features on Windows
+
+Replaces the "left out" list of ADR-048 and the media keys of ADR-049. Only the second display stays Linux only: Windows needs a signed virtual display driver for it.
+
+- `desktop/klink-win` holds the raw Windows calls behind safe functions, and is the only crate with unsafe code; `klink` still forbids it. Overlay: a layered, click-through, topmost window over the primary monitor (`UpdateLayeredWindow`), fed the same frames as the X11 one. Screenshots: GDI. Sound and volume: WASAPI.
+- Sound to the phone captures the default output (loopback). "Phone only" mutes that output meanwhile, which loopback does not hear; a note in the temporary folder lets the next start unmute it if Knit was killed. With "both", this computer plays ahead of the phone by the phone's buffering. The PCM goes through a named pipe, as the core sends and saves payloads by path.
+- Media (`winmedia.rs`): the system media sessions, polled every second, behind the same events and controls as MPRIS. Volume: every active output; the default one cannot be changed (no public call).
+- Bluetooth (`winbluetooth.rs`): WinRT RFCOMM, with the links of `bluetooth.rs`.
+- Gamepad: a virtual Xbox 360 controller through ViGEmBus, announced only when that driver is there at start. Browsing the phone's files: SSHFS-Win, as a drive. Both are the user's to install; `install.ps1` says how and installs no driver.
+- Tray (`wintray.rs`): `knit --tray`, which the sign-in shortcut now runs, starts the service too.
+Checked under Wine: the unit tests, `e2e/windows.sh` (pairing, drawing, saving the board), playing and capturing sound. Not checked anywhere yet: see `docs/NEXT.md`.

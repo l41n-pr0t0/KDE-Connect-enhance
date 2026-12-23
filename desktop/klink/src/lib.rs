@@ -3,7 +3,7 @@
 
 #![forbid(unsafe_code)]
 
-#[cfg(all(feature = "bluetooth", target_os = "linux"))]
+#[cfg(all(feature = "bluetooth", any(target_os = "linux", windows)))]
 pub mod bluetooth;
 pub mod browse;
 pub mod config;
@@ -13,7 +13,6 @@ pub mod deskphone;
 pub mod discovery;
 pub mod features;
 pub mod display;
-#[cfg(unix)]
 pub mod gamepad;
 pub mod input;
 #[cfg(unix)]
@@ -37,8 +36,12 @@ pub mod serve;
 pub mod session;
 pub mod sftp;
 pub mod share;
-#[cfg(unix)]
 pub mod sound;
 pub mod tls;
 pub mod videourls;
+#[cfg(all(feature = "bluetooth", windows))]
+mod winbluetooth;
+#[cfg(windows)]
 pub mod winmedia;
+#[cfg(windows)]
+pub mod winsound;

@@ -41,7 +41,7 @@ $Shell = New-Object -ComObject WScript.Shell
 $Programs = [Environment]::GetFolderPath('Programs')
 $Startup = [Environment]::GetFolderPath('Startup')
 $Link = $Shell.CreateShortcut("$Programs\Knit.lnk"); $Link.TargetPath = "$Dir\knit.exe"; $Link.Save()
-$Link = $Shell.CreateShortcut("$Startup\Knit.lnk"); $Link.TargetPath = "$Dir\knit.exe"; $Link.Arguments = '--start-service'; $Link.Save()
+$Link = $Shell.CreateShortcut("$Startup\Knit.lnk"); $Link.TargetPath = "$Dir\knit.exe"; $Link.Arguments = '--tray'; $Link.Save()
 
 # Phones find and reach the computer on ports 1714-1764, TCP and UDP, for klink.exe only.
 if (-not (Get-NetFirewallRule -DisplayName 'Knit (TCP)' -ErrorAction SilentlyContinue)) {
@@ -53,5 +53,8 @@ if (-not (Get-NetFirewallRule -DisplayName 'Knit (TCP)' -ErrorAction SilentlyCon
 }
 
 Remove-Item $Tmp -Recurse -Force -ErrorAction SilentlyContinue
+Start-Process "$Dir\knit.exe" -ArgumentList '--tray'
 Start-Process "$Dir\knit.exe"
+if (-not (Test-Path "$env:ProgramFiles\SSHFS-Win\bin\sshfs.exe")) { Write-Host 'To open the phone''s files as a drive: winget install SSHFS-Win.SSHFS-Win' }
+if (-not (Get-Service ViGEmBus -ErrorAction SilentlyContinue)) { Write-Host 'To use the phone as a gamepad: winget install ViGEm.ViGEmBus, then restart Knit' }
 Write-Host "Knit $(Get-Content "$Dir\VERSION") is installed. Open Knit on your phone and tap this computer to pair."

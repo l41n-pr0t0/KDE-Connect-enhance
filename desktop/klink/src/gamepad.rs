@@ -3,10 +3,15 @@
 //! Each connected phone gets its own independent virtual evdev gamepad device
 //! (`Knit Gamepad (<name>)`), so multiple phones can act as Player 1, 2, 3, ...
 //! simultaneously in Steam, SDL2, RetroArch, browsers, `evtest`, and any Linux game.
+//!
+//! On Windows each phone is a virtual Xbox 360 controller, through the ViGEmBus driver; without the
+//! driver the gamepad is not offered ([available]).
 
 use std::collections::{BTreeMap, HashMap};
 
+#[cfg(unix)]
 use evdev::uinput::VirtualDevice;
+#[cfg(unix)]
 use evdev::{AbsInfo, AbsoluteAxisCode, AttributeSet, BusType, InputEvent, InputId, KeyCode, UinputAbsSetup};
 use klink_protocol::NetworkPacket;
 use serde::Serialize;
@@ -15,9 +20,19 @@ use crate::more::{Out, PairedDevice, Plugin, Target, word};
 
 pub const PACKET_TYPE_GAMEPAD: &str = "kdeconnect.klink.gamepad";
 
+#[cfg(unix)]
 const EV_SYN: u16 = 0;
 const EV_KEY: u16 = 1;
 const EV_ABS: u16 = 3;
+// The axes, by their evdev codes: ABS_X, _Y, _Z, _RX, _RY, _RZ, _HAT0X, _HAT0Y.
+const LX: u16 = 0;
+const LY: u16 = 1;
+const LT: u16 = 2;
+const RX: u16 = 3;
+const RY: u16 = 4;
+const RT: u16 = 5;
+const DX: u16 = 16;
+const DY: u16 = 17;
 
 const STICK_MAX: i32 = 32_767;
 const TRIGGER_MAX: i32 = 255;
@@ -98,13 +113,95 @@ impl GamepadState {
             buttons: BTreeMap::new(),
         }
     }
+
+    /// Takes in what the phone changed and returns it as evdev events (type, code, value).
+    fn events(&mut self, np: &NetworkPacket) -> Vec<(u16, u16, i32)> {
+        let mut events: Vec<(u16, u16, i32)> = Vec::new();
+
+        for (field, axis, is_x) in [
+            ("lx", LX, true),
+            ("ly", LY, false),
+            ("rx", RX, true),
+            ("ry", RY, false),
+        ] {
+            if np.has(field) {
+                let v = np.get_double(field, 0.0).clamp(-1.0, 1.0);
+                let val = clamp_stick(v);
+                match (field, is_x) {
+                    ("lx", _) => self.lx = v,
+                    ("ly", _) => self.ly = v,
+                    ("rx", _) => self.rx = v,
+                    _ => self.ry = v,
+                }
+                events.push((EV_ABS, axis, val));
+            }
+        }
+
+        for (field, axis, btn_name) in
+            [("lt", LT, "lt_btn"), ("rt", RT, "rt_btn")]
+        {
+            if np.has(field) {
+                let v = np.get_double(field, 0.0).clamp(0.0, 1.0);
+                let val = clamp_trigger(v);
+                if field == "lt" {
+                    self.lt = v;
+                } else {
+                    self.rt = v;
+                }
+                events.push((EV_ABS, axis, val));
+                // XInput counts a trigger as pressed past 30/255; a phone tap lands at 0.35..0.5.
+                let pressed = clamp_trigger(v) > TRIGGER_PRESS;
+                if self.buttons.get(btn_name).copied() != Some(pressed)
+                    && let Some(code) = button_code(btn_name)
+                {
+                    self.buttons.insert(btn_name.to_string(), pressed);
+                    events.push((EV_KEY, code, i32::from(pressed)));
+                }
+            }
+        }
+
+        for (field, axis) in [("dx", DX), ("dy", DY)] {
+            if np.has(field) {
+                let v = clamp_hat(np.get_long(field, 0));
+                if field == "dx" {
+                    self.dx = v;
+                } else {
+                    self.dy = v;
+                }
+                events.push((EV_ABS, axis, v));
+            }
+        }
+
+        if np.has("buttons")
+            && let Ok(map) = serde_json::from_str::<BTreeMap<String, bool>>(&np.get_string("buttons", ""))
+        {
+            for (name, pressed) in map {
+                let key = name.to_ascii_lowercase();
+                if let Some(code) = button_code(&key) {
+                    self.buttons.insert(key, pressed);
+                    events.push((EV_KEY, code, i32::from(pressed)));
+                }
+            }
+        }
+
+        for &(name, code) in BUTTON_MAP {
+            if np.has(name) {
+                let pressed = np.get_boolean(name, false);
+                self.buttons.insert(name.to_string(), pressed);
+                events.push((EV_KEY, code, i32::from(pressed)));
+            }
+        }
+        events
+    }
 }
 
+#[cfg(unix)]
 struct Controller {
     dev: VirtualDevice,
     state: GamepadState,
 }
 
+#[cfg(unix)]
 impl Controller {
     fn open(device_id: &str, name: &str, slot: u32) -> Result<Self, String> {
         let mut keys = AttributeSet::<KeyCode>::new();
@@ -145,87 +242,94 @@ impl Controller {
     }
 
     fn apply_packet(&mut self, np: &NetworkPacket) -> Result<(), String> {
-        let mut events: Vec<InputEvent> = Vec::new();
-
-        for (field, axis, is_x) in [
-            ("lx", AbsoluteAxisCode::ABS_X.0, true),
-            ("ly", AbsoluteAxisCode::ABS_Y.0, false),
-            ("rx", AbsoluteAxisCode::ABS_RX.0, true),
-            ("ry", AbsoluteAxisCode::ABS_RY.0, false),
-        ] {
-            if np.has(field) {
-                let v = np.get_double(field, 0.0).clamp(-1.0, 1.0);
-                let val = clamp_stick(v);
-                match (field, is_x) {
-                    ("lx", _) => self.state.lx = v,
-                    ("ly", _) => self.state.ly = v,
-                    ("rx", _) => self.state.rx = v,
-                    _ => self.state.ry = v,
-                }
-                events.push(InputEvent::new(EV_ABS, axis, val));
-            }
-        }
-
-        for (field, axis, btn_name) in
-            [("lt", AbsoluteAxisCode::ABS_Z.0, "lt_btn"), ("rt", AbsoluteAxisCode::ABS_RZ.0, "rt_btn")]
-        {
-            if np.has(field) {
-                let v = np.get_double(field, 0.0).clamp(0.0, 1.0);
-                let val = clamp_trigger(v);
-                if field == "lt" {
-                    self.state.lt = v;
-                } else {
-                    self.state.rt = v;
-                }
-                events.push(InputEvent::new(EV_ABS, axis, val));
-                // XInput counts a trigger as pressed past 30/255; a phone tap lands at 0.35..0.5.
-                let pressed = clamp_trigger(v) > TRIGGER_PRESS;
-                if self.state.buttons.get(btn_name).copied() != Some(pressed)
-                    && let Some(code) = button_code(btn_name)
-                {
-                    self.state.buttons.insert(btn_name.to_string(), pressed);
-                    events.push(InputEvent::new(EV_KEY, code, i32::from(pressed)));
-                }
-            }
-        }
-
-        for (field, axis) in [("dx", AbsoluteAxisCode::ABS_HAT0X.0), ("dy", AbsoluteAxisCode::ABS_HAT0Y.0)] {
-            if np.has(field) {
-                let v = clamp_hat(np.get_long(field, 0));
-                if field == "dx" {
-                    self.state.dx = v;
-                } else {
-                    self.state.dy = v;
-                }
-                events.push(InputEvent::new(EV_ABS, axis, v));
-            }
-        }
-
-        if np.has("buttons")
-            && let Ok(map) = serde_json::from_str::<BTreeMap<String, bool>>(&np.get_string("buttons", ""))
-        {
-            for (name, pressed) in map {
-                let key = name.to_ascii_lowercase();
-                if let Some(code) = button_code(&key) {
-                    self.state.buttons.insert(key, pressed);
-                    events.push(InputEvent::new(EV_KEY, code, i32::from(pressed)));
-                }
-            }
-        }
-
-        for &(name, code) in BUTTON_MAP {
-            if np.has(name) {
-                let pressed = np.get_boolean(name, false);
-                self.state.buttons.insert(name.to_string(), pressed);
-                events.push(InputEvent::new(EV_KEY, code, i32::from(pressed)));
-            }
-        }
-
+        let mut events: Vec<InputEvent> =
+            self.state.events(np).into_iter().map(|(kind, code, value)| InputEvent::new(kind, code, value)).collect();
         if events.is_empty() {
             return Ok(());
         }
         events.push(InputEvent::new(EV_SYN, 0, 0));
         self.dev.emit(&events).map_err(|e| format!("gamepad emit: {e}"))
+    }
+}
+
+/// Whether this computer can be given a gamepad: always on Linux, on Windows with ViGEmBus.
+pub fn available() -> bool {
+    #[cfg(windows)]
+    {
+        static FOUND: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *FOUND.get_or_init(|| vigem_client::Client::connect().is_ok())
+    }
+    #[cfg(not(windows))]
+    true
+}
+
+#[cfg(windows)]
+struct Controller {
+    pad: vigem_client::Xbox360Wired<vigem_client::Client>,
+    state: GamepadState,
+}
+
+#[cfg(windows)]
+impl Controller {
+    fn open(device_id: &str, name: &str, slot: u32) -> Result<Self, String> {
+        let failed = |e: vigem_client::Error| format!("ViGEmBus: {e}");
+        let client = vigem_client::Client::connect().map_err(failed)?;
+        let mut pad = vigem_client::Xbox360Wired::new(client, vigem_client::TargetId::XBOX360_WIRED);
+        pad.plugin().map_err(failed)?;
+        pad.wait_ready().map_err(failed)?;
+        let state = GamepadState::new(device_id.to_string(), name.to_string(), slot, "Xbox 360".into());
+        Ok(Self { pad, state })
+    }
+
+    fn apply_packet(&mut self, np: &NetworkPacket) -> Result<(), String> {
+        if self.state.events(np).is_empty() {
+            return Ok(());
+        }
+        self.pad.update(&xbox(&self.state)).map_err(|e| format!("gamepad: {e}"))
+    }
+}
+
+/// The whole state as an Xbox 360 report, whose sticks count up as positive (evdev's: down).
+#[cfg(windows)]
+fn xbox(s: &GamepadState) -> vigem_client::XGamepad {
+    use vigem_client::{XButtons, XGamepad};
+    let buttons = [
+        ("a", XButtons::A),
+        ("b", XButtons::B),
+        ("x", XButtons::X),
+        ("y", XButtons::Y),
+        ("lb", XButtons::LB),
+        ("rb", XButtons::RB),
+        ("select", XButtons::BACK),
+        ("start", XButtons::START),
+        ("guide", XButtons::GUIDE),
+        ("ls", XButtons::LTHUMB),
+        ("rs", XButtons::RTHUMB),
+    ];
+    let pressed = |name: &str| s.buttons.get(name) == Some(&true);
+    let mut raw = buttons.iter().filter(|(n, _)| pressed(n)).fold(0, |raw, (_, bit)| raw | bit);
+    for (on, bit) in [
+        (s.dx < 0, XButtons::LEFT),
+        (s.dx > 0, XButtons::RIGHT),
+        (s.dy < 0, XButtons::UP),
+        (s.dy > 0, XButtons::DOWN),
+    ] {
+        if on {
+            raw |= bit;
+        }
+    }
+    // clamp_stick stays within ±32767, so neither the cast nor the minus can overflow.
+    let stick = |v: f64| clamp_stick(v) as i16;
+    // A trigger pressed as a plain button is pressed all the way.
+    let trigger = |v: f64, button: &str| if v == 0.0 && pressed(button) { u8::MAX } else { clamp_trigger(v) as u8 };
+    XGamepad {
+        buttons: XButtons { raw },
+        left_trigger: trigger(s.lt, "lt_btn"),
+        right_trigger: trigger(s.rt, "rt_btn"),
+        thumb_lx: stick(s.lx),
+        thumb_ly: -stick(s.ly),
+        thumb_rx: stick(s.rx),
+        thumb_ry: -stick(s.ry),
     }
 }
 
@@ -402,7 +506,28 @@ mod tests {
         assert_eq!(button_code("bogus"), None);
     }
 
+    #[test]
+    fn a_packet_becomes_events_and_state() {
+        let mut s = GamepadState::new("d".into(), "n".into(), 1, String::new());
+        let mut np = NetworkPacket::new(PACKET_TYPE_GAMEPAD);
+        np.set_double("ly", -1.0);
+        np.set_double("rt", 0.4);
+        np.set_long("dy", -1);
+        np.set_boolean("a", true);
+        let ev = s.events(&np);
+        for e in [(EV_ABS, LY, -STICK_MAX), (EV_ABS, RT, 102), (EV_KEY, 0x139, 1), (EV_ABS, DY, -1), (EV_KEY, 0x130, 1)] {
+            assert!(ev.contains(&e), "{e:?} in {ev:?}");
+        }
+        #[cfg(windows)]
+        {
+            let x = xbox(&s);
+            assert_eq!((x.thumb_ly, x.right_trigger), (32_767, 102), "up is positive");
+            assert_eq!(x.buttons.raw, vigem_client::XButtons::A | vigem_client::XButtons::UP);
+        }
+    }
+
     /// Needs write access to /dev/uinput and read access to the new /dev/input/event node.
+    #[cfg(unix)]
     #[test]
     #[ignore = "needs /dev/uinput"]
     fn phone_packet_reaches_a_real_evdev_gamepad() {

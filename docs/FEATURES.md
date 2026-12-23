@@ -107,7 +107,7 @@ Change slides and point at the screen.
 - *Volume keys change slides* (on by default).
 - *Pointer speed*: Slow, Normal or Fast.
 
-**Needs:** the laser dot is drawn by Knit on Linux. On Windows, slides change but there is no dot yet.
+**Needs:** nothing more: Knit draws the laser dot itself.
 
 ## Drawing board
 
@@ -134,7 +134,7 @@ Draw on the computer's screen with a finger or a stylus. The computer shows the 
 
 **Settings:** the same *Draw with* and *Ink on this phone* choices, plus *Fades after* (0.5 s, 1 s or 2 s) and *Fingers in pen mode* (*Move pointer* or *Ignored*).
 
-**Needs:** Linux.
+**Needs:** nothing more on Windows; on Linux, X11 or XWayland.
 
 ## Sound
 
@@ -146,7 +146,7 @@ Play sound across devices. Tap **Sound** on the computer's page and choose:
 - **Both, in sync:** the computer's sound plays on both at once. A **Computer delay** slider (0 to 800 ms, 250 by default) holds the computer back until both play in time.
 
 **Needs**
-- Linux.
+- Linux with PipeWire, or Windows. On Windows the *Computer delay* has no effect: with *Both*, the computer plays slightly ahead of the phone.
 - *Phone → computer* needs Android 10 or later, and Android asks you to allow it the first time.
 
 ## Media
@@ -165,7 +165,7 @@ Control what plays on the computer: Spotify, a browser, VLC, mpv and any player 
 
 **Privacy:** for lyrics, the phone sends the song's title and artist to LRCLIB.
 
-**Needs:** Linux (MPRIS). On Windows: play, pause, next and previous only, through the media keys.
+**Needs:** on Linux, a player with MPRIS. On Windows, a player that shows in Windows' own media controls; choosing the default output is Linux only.
 
 ## Screen mirroring and the camera
 
@@ -198,7 +198,7 @@ The phone becomes a game controller that Steam and other games see as a real gam
 - *Swap A and B (Nintendo)* and *Swap X and Y*.
 - *Vibrate on press*.
 
-**Needs:** Linux; Knit makes a virtual controller through the kernel's input device. Turn it on in the ⚙ plugins list.
+**Needs:** on Linux, Knit makes a virtual controller through the kernel's input device. On Windows, the ViGEmBus driver (`winget install ViGEm.ViGEmBus`, then restart Knit). Turn it on in the ⚙ plugins list.
 
 ## Run command
 
@@ -230,7 +230,7 @@ Run commands on the computer from the phone.
 
 ## Files
 
-- **The phone's files on the computer:** browse the phone's storage in your file manager (Linux, over SFTP).
+- **The phone's files on the computer:** browse the phone's storage in your file manager, over SFTP (on Windows as a drive, with `winget install SSHFS-Win.SSHFS-Win`).
 - **The computer's files on the phone:** the phone can open the folders the computer shares.
 
 ## Phone status
@@ -245,7 +245,7 @@ The phone's battery, charging state and network show on the computer: in the Kni
 - recent activity;
 - nearby devices to pair, plus **Pair**, **Unpair** and **Decline**.
 
-**The tray** (Linux, any desktop): one line like "Galaxy S24 · Connected · USB · 80%", plus **Open Knit**, other devices and **Quit**.
+**The tray** (Linux and Windows): one line like "Galaxy S24 · Connected · USB · 80%", plus **Open Knit**, other devices and **Quit**.
 
 **The Plasma widget:** the same status and actions in the panel.
 
@@ -256,7 +256,7 @@ The phone's battery, charging state and network show on the computer: in the Kni
 - **Wi-Fi:** phone and computer find each other on the same network.
 - **Hotspot:** they also find each other when the computer is on the phone's hotspot.
 - **USB cable:** for mirroring, and to set up Wi-Fi mirroring.
-- **Bluetooth:** a fallback when there is no network (Linux).
+- **Bluetooth:** a fallback when there is no network.
 - **Add device by IP:** Settings › Connections, for networks that block discovery. Saved addresses can be removed with a swipe, with Undo.
 - **Relay:** when the phone and computer are not on the same network, connect through your own relay server. See [No shared Wi-Fi](../README.md#set-up) in the README.
 
@@ -275,4 +275,4 @@ Each computer also gets its own icon on the phone.
 
 ## Windows
 
-The Windows version is a preview. It has pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command (Lock only), remote input, the TV remote, presentation (no laser dot), media keys and mirroring. Drawing, sound, track titles and volume, browsing the phone's files, the gamepad, Bluetooth and the tray are Linux only for now. The phone hides what the computer can't do.
+The Windows version is a preview, not yet tested on a real Windows PC. It has pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command (Lock, no Unlock), remote input, the TV remote, presentation with the laser dot, drawing, media (titles, cover art, seeking), volume, sound both ways, mirroring, Bluetooth and the tray icon. Two features need a program of their own: the phone as a gamepad (`winget install ViGEm.ViGEmBus`, then restart Knit) and the phone's files as a drive (`winget install SSHFS-Win.SSHFS-Win`). The second display is Linux only. The phone hides what the computer can't do.

@@ -13,21 +13,35 @@
 //! line, then writes or has written its own), so it need not know which role BlueZ gave it.
 //! Devices are looked for among the Bluetooth-paired devices that offer the service (or are
 //! phones or computers), every minute and on `refresh`, as the original's `ClientRunnable`.
+//!
+//! On Windows the provider is winbluetooth.rs; the links are the same.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
+#[cfg(target_os = "linux")]
+use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as B64;
+#[cfg(target_os = "linux")]
 use bluer::rfcomm::{Profile, ProfileHandle};
-use bluer::{Address, Session, Uuid};
+#[cfg(target_os = "linux")]
+pub use bluer::Address;
+#[cfg(target_os = "linux")]
+use bluer::Session;
+#[cfg(target_os = "linux")]
 use futures::StreamExt;
+use uuid::Uuid;
+#[cfg(windows)]
+pub use crate::winbluetooth::{Address, BluetoothLinkProvider};
 use klink_protocol::NetworkPacket;
 use klink_protocol::identity::{DeviceIdentity, PROTOCOL_VERSION};
 use klink_protocol::packet::{self, Value};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
-use tokio::sync::{Notify, mpsc};
+#[cfg(target_os = "linux")]
+use tokio::sync::Notify;
+use tokio::sync::mpsc;
 
 use crate::config::{self, Config};
 use crate::lan::{IncomingPayload, Link, LinkEvent, LinkMsg, PeerInfo, Transport};
@@ -37,9 +51,9 @@ use crate::plugins;
 pub const SERVICE_UUID: Uuid = Uuid::from_u128(0x185f3df4_3268_4e3f_9fca_d4d5059915bd);
 const MAX_PACKET_SIZE: usize = 32 * 1024 * 1024;
 const MAX_IDENTITY_SIZE: usize = 512 * 1024;
-const LOOK_EVERY: Duration = Duration::from_secs(60);
+pub(crate) const LOOK_EVERY: Duration = Duration::from_secs(60);
 
-fn log(msg: impl AsRef<str>) {
+pub(crate) fn log(msg: impl AsRef<str>) {
     eprintln!("[bluetooth] {}", msg.as_ref());
 }
 
@@ -69,17 +83,19 @@ pub fn certificate_from_pem(pem: &str) -> Option<Vec<u8>> {
 }
 
 /// `canRunKdeConnect`: Bluetooth major classes that never run KDE Connect.
-fn may_run_kde_connect(class: Option<u32>) -> bool {
+pub(crate) fn may_run_kde_connect(class: Option<u32>) -> bool {
     !matches!(class.map(|c| (c >> 8) & 0x1f), Some(0x04..=0x09))
 }
 
 /// Phones (2) and computers (1) are tried even when their service list is not known yet.
+#[cfg_attr(windows, allow(dead_code))]
 fn is_phone_or_computer(class: Option<u32>) -> bool {
     matches!(class.map(|c| (c >> 8) & 0x1f), Some(0x01 | 0x02))
 }
 
 struct Slot {
     link_id: u64,
+    #[cfg_attr(windows, allow(dead_code))]
     address: Address,
     tx: mpsc::UnboundedSender<LinkMsg>,
 }
@@ -91,6 +107,7 @@ pub struct Links {
     visible: Mutex<HashMap<String, Slot>>,
 }
 
+#[cfg(target_os = "linux")]
 pub struct BluetoothLinkProvider {
     links: Arc<Links>,
     session: Session,
@@ -99,6 +116,7 @@ pub struct BluetoothLinkProvider {
     look_now: Notify,
 }
 
+#[cfg(target_os = "linux")]
 impl BluetoothLinkProvider {
     /// `onStart`: registers the service and starts looking. None when there is no BlueZ or
     /// no adapter, which is logged.

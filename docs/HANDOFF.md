@@ -41,7 +41,7 @@ Tracked as GitHub issues #1–#11 (labels android / desktop / media). Close them
 8. Per-feature settings pages from the Settings mock-up (Plugin-*.dc.html): the Plugins grid's gears. On/off per device is done (features.rs).
 
 ## User decisions to keep
-- Universal Android app, not tuned to one phone. Linux desktops first; Windows builds (ADR-048: only Windows-capable features are offered; build with `cargo build --target x86_64-pc-windows-gnu`, tests under Wine with `CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUNNER=wine`); macOS later.
+- Universal Android app, not tuned to one phone. Linux desktops first; Windows builds (ADR-048: only Windows-capable features are offered; build with `cargo build --target x86_64-pc-windows-gnu`, raw Windows calls live in `desktop/klink-win`, the only crate with unsafe code (ADR-051); tests under Wine with `CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUNNER=wine`); macOS later.
 - Minimal UI: show only what's usable (USB-only features appear when USB is plugged in; Wi-Fi mirror shows without USB).
 - Phones with no biometric use the PIN/pattern. Unlocking hyprlock/swaylock with a signal after the biometric is OK.
 - Video view: the phone plays the same video (muted, same second). Lyrics come from LRCLIB.

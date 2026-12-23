@@ -22,21 +22,6 @@ impl KnitTray {
         self.state.first_device()
     }
 
-    /// One line about the phone: "Galaxy S24 · Connected · USB · 80%".
-    fn status(&self) -> String {
-        let Some(d) = self.current().and_then(|id| self.state.device(&id).cloned()) else {
-            return "No paired phone".into();
-        };
-        let mut parts = vec![d.name.clone(), if d.reachable { "Connected" } else { "Offline" }.to_string()];
-        if self.state.has_cable(&d.id) {
-            parts.push("USB".into());
-        }
-        if let Some((charge, _)) = d.battery {
-            parts.push(format!("{charge}%"));
-        }
-        parts.join(" · ")
-    }
-
     fn open_window(&mut self) {
         // shortcut: an open window is left as it is (raising it on Wayland needs its own token).
         if self.window.as_mut().is_some_and(|c| c.try_wait().ok().flatten().is_none()) {
@@ -71,7 +56,7 @@ impl ksni::Tray for KnitTray {
         "klink".into()
     }
     fn tool_tip(&self) -> ToolTip {
-        ToolTip { title: "Knit".into(), description: self.status(), ..Default::default() }
+        ToolTip { title: "Knit".into(), description: self.state.summary(), ..Default::default() }
     }
     fn activate(&mut self, _x: i32, _y: i32) {
         self.open_window();
@@ -79,7 +64,7 @@ impl ksni::Tray for KnitTray {
 
     fn menu(&self) -> Vec<MenuItem<Self>> {
         let mut items: Vec<MenuItem<Self>> =
-            vec![StandardItem { label: self.status(), enabled: false, ..Default::default() }.into(), MenuItem::Separator];
+            vec![StandardItem { label: self.state.summary(), enabled: false, ..Default::default() }.into(), MenuItem::Separator];
         if let Some(id) = self.current() {
             let reachable = self.state.device(&id).is_some_and(|d| d.reachable);
             let cable = self.state.has_cable(&id);

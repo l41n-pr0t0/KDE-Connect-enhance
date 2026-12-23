@@ -28,6 +28,10 @@ use crate::messages::{
     PACKET_TYPE_SMS_REQUEST, PACKET_TYPE_SMS_REQUEST_ATTACHMENT, PACKET_TYPE_SMS_REQUEST_CONVERSATION,
     PACKET_TYPE_SMS_REQUEST_CONVERSATIONS, Store,
 };
+#[cfg(not(windows))]
+use crate::mprisbus as players;
+#[cfg(windows)]
+use crate::winmedia as players;
 use crate::more::{Out, PairedDevice, Plugin, Target, json, word};
 
 /// Messages asked for per `sms-thread` page.
@@ -608,7 +612,7 @@ impl CallsDesk {
         tokio::spawn(async move {
             let known = paused.lock().unwrap_or_else(|e| e.into_inner()).clone();
             if pause {
-                if let Ok(names) = crate::mprisbus::pause_playing(&known).await {
+                if let Ok(names) = players::pause_playing(&known).await {
                     for n in &names {
                         crate::core::emit(format!("call-paused {}", json(n)));
                     }
@@ -616,7 +620,7 @@ impl CallsDesk {
                 }
             } else if !known.is_empty() {
                 paused.lock().unwrap_or_else(|e| e.into_inner()).clear();
-                if crate::mprisbus::resume(&known).await.is_ok() {
+                if players::resume(&known).await.is_ok() {
                     for n in &known {
                         crate::core::emit(format!("call-resumed {}", json(n)));
                     }

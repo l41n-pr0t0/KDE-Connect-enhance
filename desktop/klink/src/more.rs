@@ -116,18 +116,22 @@ pub fn all() -> Vec<Box<dyn Plugin>> {
     list.extend(crate::deskphone::plugins());
     list.extend(crate::mirror::plugins());
     list.extend(crate::present::plugins());
-    // What needs Linux (MPRIS, sshfs, PulseAudio, krdpserver, uinput gamepads). Left out
-    // elsewhere, they are not announced, so the phone hides them (features::missing).
+    list.extend(crate::media::plugins());
+    list.extend(crate::browse::plugins());
+    // What this computer cannot do is left out: not announced, the phone hides it (features::missing).
     #[cfg(unix)]
     {
-        list.extend(crate::media::plugins());
-        list.extend(crate::browse::plugins());
         list.extend(crate::sound::plugins());
         list.extend(crate::display::plugins());
         list.extend(crate::gamepad::plugins());
     }
     #[cfg(windows)]
-    list.extend(crate::winmedia::plugins());
+    {
+        list.extend(crate::winsound::plugins());
+        if crate::gamepad::available() {
+            list.extend(crate::gamepad::plugins());
+        }
+    }
     #[cfg(target_os = "android")]
     list.extend(crate::klinkphone::plugins());
     list

@@ -162,9 +162,9 @@ mod linux {
 #[cfg(all(test, windows))]
 mod windows {
     #[test]
-    fn a_windows_computer_misses_what_needs_linux() {
+    fn a_windows_computer_misses_only_gamepads_without_the_driver() {
         let (i, o) = (crate::plugins::incoming_capabilities(), crate::plugins::outgoing_capabilities());
         let caps = i.iter().chain(&o).map(String::as_str).collect();
-        assert_eq!(super::missing(Some(caps)), ["drawing", "gamepad", "sound"]);
+        assert_eq!(super::missing(Some(caps)), if crate::gamepad::available() { vec![] } else { vec!["gamepad"] });
     }
 }
