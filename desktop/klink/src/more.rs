@@ -142,6 +142,7 @@ pub fn all() -> Vec<Box<dyn Plugin>> {
     list.extend(crate::media::plugins());
     list.extend(crate::browse::plugins());
     list.extend(crate::unlock::plugins());
+    list.extend(crate::photos::plugins());
     // What this computer cannot do is left out: not announced, the phone hides it (features::missing).
     #[cfg(unix)]
     {

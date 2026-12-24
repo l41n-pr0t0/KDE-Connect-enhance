@@ -385,4 +385,10 @@
     <string name="unlock_wait">بہت بار غلط پاس ورڈ دیا گیا۔ 15 منٹ بعد دوبارہ کوشش کریں۔</string>
     <string name="unlock_locked_out">Windows نے اکاؤنٹ کو کچھ دیر کے لیے لاک کر دیا ہے۔ بعد میں کوشش کریں۔</string>
     <string name="unlock_failed">Windows ان لاک نہیں ہوا۔ دوبارہ کوشش کریں، یا کمپیوٹر پر ان لاک کریں۔</string>
+    <string name="photos">تصاویر</string>
+    <string name="about_photos">اس فون کی تصاویر، ویڈیوز اور وال پیپر کمپیوٹر پر Knit کی ونڈو میں دکھاتا ہے۔</string>
+    <string name="how_photos">تمام فائلوں تک رسائی ہونے پر ہی Android، Knit کو انہیں پڑھنے دیتا ہے۔ کمپیوٹر پر محفوظ کرنے پر تصویر وہاں کاپی ہوتی ہے۔</string>
+    <string name="wallpaper">کمپیوٹر پر وال پیپر</string>
+    <string name="wallpaper_own">اس فون کا</string>
+    <string name="wallpaper_picked">کوئی تصویر</string>
 </resources>

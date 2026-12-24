@@ -381,4 +381,10 @@
     <string name="unlock_wait">비밀번호를 너무 많이 틀렸습니다. 15분 후에 다시 시도하세요.</string>
     <string name="unlock_locked_out">Windows가 계정을 잠시 잠갔습니다. 나중에 다시 시도하세요.</string>
     <string name="unlock_failed">Windows 잠금이 해제되지 않았습니다. 다시 시도하거나 컴퓨터에서 해제하세요.</string>
+    <string name="photos">사진</string>
+    <string name="about_photos">이 휴대전화의 사진, 동영상, 배경화면을 컴퓨터의 Knit 창에 표시합니다.</string>
+    <string name="how_photos">모든 파일 액세스 권한이 있어야 Android에서 Knit이 읽을 수 있습니다. 컴퓨터에서 저장하면 사진이 그곳으로 복사됩니다.</string>
+    <string name="wallpaper">컴퓨터의 배경화면</string>
+    <string name="wallpaper_own">이 휴대전화</string>
+    <string name="wallpaper_picked">사진 선택</string>
 </resources>

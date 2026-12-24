@@ -381,4 +381,10 @@
     <string name="unlock_wait">密码错误次数过多。请在 15 分钟后重试。</string>
     <string name="unlock_locked_out">Windows 已暂时锁定该账户。请稍后重试。</string>
     <string name="unlock_failed">Windows 未能解锁。请重试,或在电脑上解锁。</string>
+    <string name="photos">照片</string>
+    <string name="about_photos">在电脑的 Knit 窗口中显示此手机的照片、视频和壁纸。</string>
+    <string name="how_photos">只有授予“所有文件访问权限”后，Android 才允许 Knit 读取它们。在电脑上保存照片时，照片才会复制过去。</string>
+    <string name="wallpaper">电脑上的壁纸</string>
+    <string name="wallpaper_own">此手机的</string>
+    <string name="wallpaper_picked">一张图片</string>
 </resources>

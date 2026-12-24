@@ -401,4 +401,10 @@
     <string name="unlock_wait">محاولات خاطئة كثيرة. حاول مرة أخرى بعد 15 دقيقة.</string>
     <string name="unlock_locked_out">قفل Windows الحساب لبعض الوقت. حاول لاحقًا.</string>
     <string name="unlock_failed">لم يُفتح قفل Windows. حاول مرة أخرى أو افتحه من الكمبيوتر.</string>
+    <string name="photos">الصور</string>
+    <string name="about_photos">يعرض صور هذا الهاتف ومقاطع الفيديو وخلفيته في نافذة Knit على الكمبيوتر.</string>
+    <string name="how_photos">لا يسمح Android لتطبيق Knit بقراءتها إلا مع إذن الوصول إلى كل الملفات. تُنسخ الصورة إلى الكمبيوتر عندما تحفظها هناك.</string>
+    <string name="wallpaper">الخلفية على الكمبيوتر</string>
+    <string name="wallpaper_own">خلفية الهاتف</string>
+    <string name="wallpaper_picked">صورة</string>
 </resources>

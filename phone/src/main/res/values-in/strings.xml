@@ -381,4 +381,10 @@
     <string name="unlock_wait">Terlalu banyak kata sandi salah. Coba lagi dalam 15 menit.</string>
     <string name="unlock_locked_out">Windows mengunci akun untuk sementara. Coba lagi nanti.</string>
     <string name="unlock_failed">Windows tidak terbuka. Coba lagi, atau buka kuncinya di komputer.</string>
+    <string name="photos">Foto</string>
+    <string name="about_photos">Menampilkan foto, video, dan wallpaper ponsel ini di jendela Knit di komputer.</string>
+    <string name="how_photos">Android hanya mengizinkan Knit membacanya dengan akses semua file. Foto disalin ke komputer saat Anda menyimpannya di sana.</string>
+    <string name="wallpaper">Wallpaper di komputer</string>
+    <string name="wallpaper_own">Dari ponsel ini</string>
+    <string name="wallpaper_picked">Sebuah gambar</string>
 </resources>

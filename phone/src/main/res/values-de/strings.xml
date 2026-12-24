@@ -385,4 +385,10 @@
     <string name="unlock_wait">Zu viele falsche Passwörter. Versuche es in 15 Minuten erneut.</string>
     <string name="unlock_locked_out">Windows hat das Konto vorübergehend gesperrt. Versuche es später erneut.</string>
     <string name="unlock_failed">Windows wurde nicht entsperrt. Versuche es erneut oder entsperre es am Computer.</string>
+    <string name="photos">Fotos</string>
+    <string name="about_photos">Zeigt Fotos, Videos und Hintergrundbild dieses Handys im Knit-Fenster am Computer.</string>
+    <string name="how_photos">Android lässt Knit sie nur mit Zugriff auf alle Dateien lesen. Ein Foto wird auf den Computer kopiert, wenn du es dort speicherst.</string>
+    <string name="wallpaper">Hintergrundbild am Computer</string>
+    <string name="wallpaper_own">Vom Handy</string>
+    <string name="wallpaper_picked">Ein Bild</string>
 </resources>

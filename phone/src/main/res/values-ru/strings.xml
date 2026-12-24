@@ -393,4 +393,10 @@
     <string name="unlock_wait">Слишком много неверных паролей. Повторите через 15 минут.</string>
     <string name="unlock_locked_out">Windows временно заблокировала учётную запись. Повторите позже.</string>
     <string name="unlock_failed">Windows не разблокировалась. Повторите или разблокируйте на компьютере.</string>
+    <string name="photos">Фото</string>
+    <string name="about_photos">Показывает фото, видео и обои этого телефона в окне Knit на компьютере.</string>
+    <string name="how_photos">Android разрешает Knit читать их только при доступе ко всем файлам. Фото копируется на компьютер, когда вы сохраняете его там.</string>
+    <string name="wallpaper">Обои на компьютере</string>
+    <string name="wallpaper_own">С телефона</string>
+    <string name="wallpaper_picked">Картинка</string>
 </resources>

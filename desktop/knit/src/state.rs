@@ -97,6 +97,26 @@ pub struct Clip {
     pub image: Option<String>,
 }
 
+/// A photo or video on the phone (`photos`), its small picture as a file here.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Photo {
+    pub id: u64,
+    pub at: u64,
+    pub name: String,
+    pub video: bool,
+    pub file: Option<String>,
+}
+
+/// The photos of one device, newest first, as far as they were asked for.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Album {
+    pub list: Vec<Photo>,
+    /// There are older ones on the phone.
+    pub more: bool,
+    pub waiting: bool,
+    pub error: Option<String>,
+}
+
 /// A command of this computer that paired phones can run (`command-list`).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Run {
@@ -136,6 +156,13 @@ pub struct State {
     pub devices: Vec<Device>,
     /// A USB (or adb over Wi-Fi) phone: serial → (the paired device it is, mirroring now).
     pub usb: HashMap<String, (Option<String>, bool)>,
+    pub albums: HashMap<String, Album>,
+    /// Devices that cannot show photos here: an older app, or turned off on the phone.
+    pub no_photos: std::collections::HashSet<String>,
+    /// Each device's wallpaper, as a file.
+    pub wallpapers: HashMap<String, String>,
+    /// The large picture asked for last: device, photo, and its file; `None`: it cannot be shown.
+    pub viewed: Option<(String, u64, Option<String>)>,
     /// What runs now, by device, and since when (unix seconds).
     pub live: HashMap<(String, Feature), u64>,
     /// What the window last asked scrcpy for on a device, so a mirror reads as the camera.
@@ -372,9 +399,14 @@ impl State {
                     computer: field(&ws, "type").is_some_and(|t| t == "laptop" || t == "desktop"),
                     here: field(&ws, "here").is_some(),
                 };
+                // Here (again): what it can do, and its wallpaper.
+                let ask = d.paired && self.device(&arg).is_none_or(|old| !old.paired || d.reachable && !old.reachable);
                 match self.device_mut(&arg) {
                     Some(old) => *old = d,
                     None => self.devices.push(d),
+                }
+                if ask {
+                    return vec![format!("features {arg}"), format!("wallpaper {arg}")];
                 }
             }
             "me" => self.me = field(&ws, "name").unwrap_or_default(),
@@ -423,6 +455,8 @@ impl State {
             "unpaired" => {
                 self.end_pairing(&arg);
                 self.devices.retain(|d| d.id != arg);
+                self.albums.remove(&arg);
+                self.wallpapers.remove(&arg);
                 return vec!["devices".into()]; // it may still be nearby
             }
             // The phone asks, or this computer asked: the same key to compare.
@@ -528,6 +562,38 @@ impl State {
                     .iter()
                     .map(|v| Clip { key: text(v, "key").unwrap_or_default(), text: text(v, "text"), image: text(v, "image") })
                     .collect();
+            }
+            "photos" => {
+                let v: serde_json::Value = line.splitn(3, ' ').nth(2).and_then(|j| serde_json::from_str(j).ok()).unwrap_or_default();
+                let items = v["items"].as_array().into_iter().flatten().map(|p| Photo {
+                    id: p["id"].as_u64().unwrap_or(0),
+                    at: p["at"].as_u64().unwrap_or(0),
+                    name: text(p, "name").unwrap_or_default(),
+                    video: p["video"] == true,
+                    file: text(p, "file"),
+                });
+                let album = self.albums.entry(arg).or_default();
+                (album.waiting, album.error) = (false, text(&v, "error"));
+                if album.error.is_none() {
+                    album.page(v["first"] == true, v["more"] == true, items.collect());
+                } else {
+                    album.list.clear();
+                }
+            }
+            "photos-failed" => {
+                let album = self.albums.entry(arg).or_default();
+                (album.waiting, album.error) = (false, Some("failed".into()));
+            }
+            "photos-changed" if self.albums.contains_key(&arg) => return vec![format!("photos {arg}")],
+            "photo" if ws.len() >= 4 => {
+                self.viewed = Some((arg, ws[2].parse().unwrap_or(0), Some(unquote(&ws[3])).filter(|f| f != "-")));
+            }
+            "wallpaper" if ws.len() >= 3 => {
+                if ws[2] == "-" { self.wallpapers.remove(&arg) } else { self.wallpapers.insert(arg, unquote(&ws[2])) };
+            }
+            "features" => {
+                let has = |key| field(&ws, key).is_some_and(|l| l.contains("\"photos\""));
+                if has("off") || has("missing") { self.no_photos.insert(arg) } else { self.no_photos.remove(&arg) };
             }
             "find-my-phone" | "ringing-for" => self.ringing_for = Some(arg),
             "ringing" => self.ringing = arg == "yes",
@@ -690,6 +756,29 @@ mod tests {
         s.apply("monitor-started ba1c");
         assert_eq!(s.toggle("ba1c", Feature::Monitor), ["monitor-stop"]);
         assert!(!s.is_live("ba1c", Feature::Monitor));
+
+        s.apply(r#"device ba1c Paired unreachable v8 name="S24""#);
+        assert_eq!(s.apply(r#"device ba1c Paired reachable v8 name="S24""#), ["features ba1c", "wallpaper ba1c"]);
+        assert!(s.apply(r#"device ba1c Paired reachable v8 name="S24""#).is_empty());
+        s.apply(r#"features ba1c off=[] missing=["sound","photos"]"#);
+        assert!(s.no_photos.contains("ba1c"));
+        s.apply(r#"features ba1c off=[] missing=["sound"]"#);
+        assert!(s.no_photos.is_empty());
+        s.apply(r#"wallpaper ba1c "C:\\a b\\w.jpg""#);
+        assert_eq!(s.wallpapers["ba1c"], r"C:\a b\w.jpg");
+        s.apply("wallpaper ba1c -");
+        assert!(s.wallpapers.is_empty());
+        assert!(s.apply("photos-changed ba1c").is_empty(), "nothing shows them");
+        s.apply(r#"photos ba1c {"first":true,"more":true,"items":[{"id":7,"at":9,"name":"a \"b\" c.jpg","video":false,"file":"/x y/7.jpg"}]}"#);
+        let a = &s.albums["ba1c"];
+        assert_eq!((a.list[0].name.as_str(), a.list[0].file.as_deref(), a.more), ("a \"b\" c.jpg", Some("/x y/7.jpg"), true));
+        assert_eq!(s.apply("photos-changed ba1c"), ["photos ba1c"]);
+        s.apply(r#"photo ba1c 7 "/x y/7-view.jpg""#);
+        assert_eq!(s.viewed, Some(("ba1c".into(), 7, Some("/x y/7-view.jpg".into()))));
+        s.apply("photo ba1c 7 -");
+        assert_eq!(s.viewed, Some(("ba1c".into(), 7, None)));
+        s.apply(r#"photos ba1c {"first":true,"more":false,"error":"no-access","items":[]}"#);
+        assert!(s.albums["ba1c"].error.is_some() && s.albums["ba1c"].list.is_empty());
 
         let text = s.recent_to_text();
         assert_eq!(State::recent_from_text(&text), s.recent);

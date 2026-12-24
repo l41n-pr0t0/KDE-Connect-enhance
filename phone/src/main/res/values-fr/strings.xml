@@ -389,4 +389,10 @@
     <string name="unlock_wait">Trop de mots de passe incorrects. Réessayez dans 15 minutes.</string>
     <string name="unlock_locked_out">Windows a verrouillé le compte pour un moment. Réessayez plus tard.</string>
     <string name="unlock_failed">Windows ne s\'est pas déverrouillé. Réessayez ou déverrouillez-le sur l\'ordinateur.</string>
+    <string name="photos">Photos</string>
+    <string name="about_photos">Affiche les photos, les vidéos et le fond d\'écran de ce téléphone dans la fenêtre Knit de l\'ordinateur.</string>
+    <string name="how_photos">Android ne laisse Knit les lire qu\'avec l\'accès à tous les fichiers. Une photo est copiée sur l\'ordinateur quand vous l\'y enregistrez.</string>
+    <string name="wallpaper">Fond d\'écran sur l\'ordinateur</string>
+    <string name="wallpaper_own">Du téléphone</string>
+    <string name="wallpaper_picked">Une image</string>
 </resources>

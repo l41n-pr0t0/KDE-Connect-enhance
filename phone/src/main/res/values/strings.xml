@@ -385,4 +385,10 @@
     <string name="unlock_wait">Too many wrong passwords. Try again in 15 minutes.</string>
     <string name="unlock_locked_out">Windows has locked the account for a while. Try again later.</string>
     <string name="unlock_failed">Windows didn\'t unlock. Try again, or unlock it at the computer.</string>
+    <string name="photos">Photos</string>
+    <string name="about_photos">Shows this phone\'s photos, videos and wallpaper in the Knit window on the computer.</string>
+    <string name="how_photos">Android lets Knit read them only with All files access. A photo is copied to the computer when you save it there.</string>
+    <string name="wallpaper">Wallpaper on the computer</string>
+    <string name="wallpaper_own">This phone\'s</string>
+    <string name="wallpaper_picked">A picture</string>
 </resources>

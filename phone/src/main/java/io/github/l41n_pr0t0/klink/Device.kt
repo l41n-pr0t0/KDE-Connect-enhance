@@ -268,7 +268,12 @@ private fun Permissions() {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.currentStateFlow.collect {
-            if (it == Lifecycle.State.RESUMED) { data = missingData(); files = noFiles() }
+            if (it == Lifecycle.State.RESUMED) {
+                data = missingData()
+                // Just allowed: the computers can show the photos and the wallpaper now.
+                if (files && !noFiles()) { Photos.changed("photos"); Photos.changed("wallpaper") }
+                files = noFiles()
+            }
         }
     }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { data = missingData(); PhoneData.watch() }

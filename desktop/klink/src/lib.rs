@@ -30,6 +30,7 @@ pub mod mux;
 pub mod overlay;
 pub mod pairing;
 pub mod phone;
+pub mod photos;
 pub mod plugins;
 pub mod present;
 pub mod queue;

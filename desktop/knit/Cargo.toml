@@ -9,7 +9,7 @@ default-run = "knit"
 [dependencies]
 serde_json = "1"
 eframe = { version = "0.37", features = ["glow"] }
-image = { version = "0.25", default-features = false, features = ["png"] } # pictures in the clipboard list
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] } # pictures in the clipboard list, the phone's photos
 rfd = "0.18" # the system's file dialogs
 
 [lints.rust]

@@ -24,6 +24,7 @@ pub const FEATURES: &[(&str, &[&str])] = &[
     ("mirror", &["kdeconnect.klink.usb"]),
     ("share", &["kdeconnect.share"]),
     ("files", &["kdeconnect.sftp"]),
+    ("photos", &["kdeconnect.klink.photos"]),
     ("sync", &["kdeconnect.klink.sync"]),
     ("clipboard", &["kdeconnect.clipboard", "kdeconnect.klink.clipboard"]),
     ("notifications", &["kdeconnect.notification"]),

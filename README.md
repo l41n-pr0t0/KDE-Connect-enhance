@@ -45,6 +45,7 @@ Knit is an open-source alternative to [KDE Connect](https://kdeconnect.kde.org/)
 
 - <img src="docs/icons/send.svg" width="18" align="top"> **Send files and folders**: Files, whole folders, photos or the clipboard, both ways.
 - <img src="docs/icons/clipboard.svg" width="18" align="top"> **Clipboard**: Copy text or a picture on one, paste it on the other, with a history on both.
+- <img src="docs/icons/look.svg" width="18" align="top"> **Photos and wallpaper**: The phone's photos and videos in the Knit window, to look at or save, with its wallpaper behind the devices.
 - <img src="docs/icons/browse.svg" width="18" align="top"> **Folder sync**: Pick a folder on the phone and one on the computer; they stay the same whenever the two are connected.
 - <img src="docs/icons/texts.svg" width="18" align="top"> **Calls**: Calls pop up on the computer, and music pauses while you talk.
 - <img src="docs/icons/media.svg" width="18" align="top"> **Media control**: Lyrics, cover art, controls and volume for what plays on the computer.
@@ -95,6 +96,7 @@ KDE Connect is the mature choice, on more platforms and in the app stores. Knit 
 | SMS, notifications | Not yet | **Yes** |
 | Folder sync | **Yes** | No |
 | Clipboard pictures and history | **Yes** | No |
+| Phone's photos in the window | **Yes** | No |
 | Second monitor | Yes | Yes |
 | Computer | Linux (Windows preview) | **Linux, Windows, macOS** |
 | Phone | Android | **Android, iPhone, more** |

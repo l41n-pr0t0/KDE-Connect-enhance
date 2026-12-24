@@ -10,6 +10,7 @@ Every feature, what it does, how to use it, its settings and what it needs. For 
 
 - [Send files and folders](#send-files-and-folders)
 - [Clipboard](#clipboard)
+- [Photos and wallpaper](#photos-and-wallpaper)
 - [Folder sync](#folder-sync)
 - [Remote input](#remote-input)
 - [TV remote](#tv-remote)
@@ -64,6 +65,18 @@ Copy on one, paste on the other: text, and pictures up to 32 MB.
 **Settings:** *Skip passwords and codes* (on by default): what password managers and apps mark as sensitive is not shared.
 
 **History:** both sides keep the last 50 copies (10 of them pictures) and show the same list: on the phone under **Clipboard**, on the computer in the Knit window. **Copy** puts one back, ✕ deletes it on both, **Clear** empties the list. What is marked as sensitive never gets in.
+
+## Photos and wallpaper
+
+The phone's photos and videos in the Knit window, and its wallpaper behind the device list.
+
+- **Look:** the newest ones are on the phone's page; **See all** opens the rest, newest first. Click one to see it large, and use the arrow keys to go on. A new photo shows up by itself.
+- **Save photo** or **Save video** copies the original to Downloads. Until then the computer only has small copies, which it deletes after a day.
+- The wallpaper follows the phone's home screen. Of a live wallpaper you get its preview picture.
+
+**On the phone:** Knit needs *All files access* for both (Android 11 or later).
+
+**Settings:** per computer, in the phone's **Plugins › Photos**: the phone's own wallpaper, another picture, or none; turn the plugin off to share neither. On the computer, **Appearance** can leave the wallpaper out.
 
 ## Folder sync
 

@@ -385,4 +385,10 @@
     <string name="unlock_wait">Te veel verkeerde wachtwoorden. Probeer het over 15 minuten opnieuw.</string>
     <string name="unlock_locked_out">Windows heeft het account een tijdje vergrendeld. Probeer het later opnieuw.</string>
     <string name="unlock_failed">Windows is niet ontgrendeld. Probeer het opnieuw of ontgrendel op de computer.</string>
+    <string name="photos">Foto\'s</string>
+    <string name="about_photos">Toont de foto\'s, video\'s en achtergrond van deze telefoon in het Knit-venster op de computer.</string>
+    <string name="how_photos">Android laat Knit ze alleen lezen met toegang tot alle bestanden. Een foto wordt naar de computer gekopieerd als je hem daar opslaat.</string>
+    <string name="wallpaper">Achtergrond op de computer</string>
+    <string name="wallpaper_own">Van de telefoon</string>
+    <string name="wallpaper_picked">Een afbeelding</string>
 </resources>

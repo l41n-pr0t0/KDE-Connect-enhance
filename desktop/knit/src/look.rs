@@ -100,6 +100,20 @@ pub fn pal() -> Palette {
     NOW.get()
 }
 
+/// A pixel of a wallpaper behind the list on the left: mostly the list's own colour `side`, so that
+/// [over_picture]'s text reads on any picture.
+pub fn behind(side: Color32, pixel: Color32) -> Color32 {
+    side.lerp_to_gamma(pixel, 0.28)
+}
+
+/// While something is drawn over a wallpaper, faint text is as strong as the rest.
+pub fn over_picture(draw: impl FnOnce()) {
+    let before = NOW.get();
+    NOW.set(Palette { muted: before.soft, ..before });
+    draw();
+    NOW.set(before);
+}
+
 /// Black or white, whichever reads better on `c` (WCAG contrast).
 fn on(c: Color32) -> Color32 {
     let [r, g, b, _] = egui::Rgba::from(c).to_array();
@@ -113,11 +127,13 @@ pub struct Look {
     pub accent: Color32,
     /// The Recent list is folded up.
     pub recent_folded: bool,
+    /// The phone's wallpaper behind the devices.
+    pub wallpaper: bool,
 }
 
 impl Default for Look {
     fn default() -> Self {
-        Look { theme: Theme::Black, accent: PRESETS[0].2, recent_folded: false }
+        Look { theme: Theme::Black, accent: PRESETS[0].2, recent_folded: false, wallpaper: true }
     }
 }
 
@@ -170,7 +186,7 @@ impl Look {
 
     pub fn to_text(self) -> String {
         let [r, g, b, _] = self.accent.to_array();
-        serde_json::json!({ "theme": format!("{:?}", self.theme), "accent": format!("#{r:02X}{g:02X}{b:02X}"), "recent_folded": self.recent_folded }).to_string()
+        serde_json::json!({ "theme": format!("{:?}", self.theme), "accent": format!("#{r:02X}{g:02X}{b:02X}"), "recent_folded": self.recent_folded, "wallpaper": self.wallpaper }).to_string()
     }
 
     /// What is missing or unreadable is as at the first start.
@@ -181,6 +197,7 @@ impl Look {
             theme: THEMES.into_iter().find(|(t, _)| v["theme"] == format!("{t:?}")).map_or(old.theme, |(t, _)| t),
             accent: v["accent"].as_str().and_then(|a| Color32::from_hex(a).ok()).unwrap_or(old.accent),
             recent_folded: v["recent_folded"] == true,
+            wallpaper: v["wallpaper"].as_bool().unwrap_or(old.wallpaper),
         }
     }
 
@@ -205,11 +222,27 @@ mod tests {
     use super::*;
 
     #[test]
+    fn text_reads_over_any_wallpaper() {
+        let light = |c: Color32| {
+            let [r, g, b, _] = egui::Rgba::from(c).to_array();
+            0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05
+        };
+        for p in [BLACK, DARK, LIGHT] {
+            for pixel in [Color32::WHITE, Color32::BLACK, Color32::RED, Color32::GREEN, Color32::BLUE] {
+                let (a, b) = (light(p.soft), light(behind(p.side, pixel)));
+                let contrast = a.max(b) / a.min(b);
+                assert!(contrast >= 4.5, "{contrast} on {pixel:?} over {:?}", p.side);
+            }
+        }
+    }
+
+    #[test]
     fn a_look_is_kept_and_readable() {
         for (theme, _) in THEMES {
-            let look = Look { theme, accent: PRESETS[3].2, recent_folded: theme == Theme::Dark };
+            let look = Look { theme, accent: PRESETS[3].2, recent_folded: theme == Theme::Dark, wallpaper: theme == Theme::Dark };
             assert_eq!(Look::from_text(&look.to_text()), look);
         }
+        assert!(Look::from_text(r#"{"theme":"Dark"}"#).wallpaper, "kept by a version without it");
         assert_eq!(Look::from_text("not json"), Look::default());
         // Text on the accent reads on dark and bright colours.
         assert_eq!((on(rgb(0xE0218A)), on(rgb(0x102060)), on(rgb(0xFFFF80))), (Color32::BLACK, Color32::WHITE, Color32::BLACK));

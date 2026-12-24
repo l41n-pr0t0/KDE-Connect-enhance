@@ -389,4 +389,10 @@
     <string name="unlock_wait">Troppe password errate. Riprova tra 15 minuti.</string>
     <string name="unlock_locked_out">Windows ha bloccato l\'account per un po\'. Riprova più tardi.</string>
     <string name="unlock_failed">Windows non si è sbloccato. Riprova o sbloccalo dal computer.</string>
+    <string name="photos">Foto</string>
+    <string name="about_photos">Mostra le foto, i video e lo sfondo di questo telefono nella finestra di Knit sul computer.</string>
+    <string name="how_photos">Android permette a Knit di leggerli solo con l\'accesso a tutti i file. Una foto viene copiata sul computer quando la salvi lì.</string>
+    <string name="wallpaper">Sfondo sul computer</string>
+    <string name="wallpaper_own">Del telefono</string>
+    <string name="wallpaper_picked">Un\'immagine</string>
 </resources>

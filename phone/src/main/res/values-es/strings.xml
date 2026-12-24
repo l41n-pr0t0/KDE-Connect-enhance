@@ -389,4 +389,10 @@
     <string name="unlock_wait">Demasiadas contraseñas incorrectas. Inténtalo de nuevo en 15 minutos.</string>
     <string name="unlock_locked_out">Windows ha bloqueado la cuenta durante un tiempo. Inténtalo más tarde.</string>
     <string name="unlock_failed">Windows no se desbloqueó. Inténtalo de nuevo o desbloquéalo en el ordenador.</string>
+    <string name="photos">Fotos</string>
+    <string name="about_photos">Muestra las fotos, los vídeos y el fondo de pantalla de este teléfono en la ventana de Knit del ordenador.</string>
+    <string name="how_photos">Android solo deja que Knit los lea con acceso a todos los archivos. Una foto se copia al ordenador cuando la guardas allí.</string>
+    <string name="wallpaper">Fondo en el ordenador</string>
+    <string name="wallpaper_own">El del teléfono</string>
+    <string name="wallpaper_picked">Una imagen</string>
 </resources>

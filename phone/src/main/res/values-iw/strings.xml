@@ -389,4 +389,10 @@
     <string name="unlock_wait">יותר מדי סיסמאות שגויות. אפשר לנסות שוב בעוד 15 דקות.</string>
     <string name="unlock_locked_out">Windows נעלה את החשבון לזמן מה. אפשר לנסות שוב מאוחר יותר.</string>
     <string name="unlock_failed">הנעילה של Windows לא בוטלה. אפשר לנסות שוב, או לבטל אותה במחשב.</string>
+    <string name="photos">תמונות</string>
+    <string name="about_photos">מציג את התמונות, הסרטונים והטפט של הטלפון הזה בחלון Knit במחשב.</string>
+    <string name="how_photos">מערכת Android מאפשרת ל-Knit לקרוא אותם רק עם גישה לכל הקבצים. תמונה מועתקת למחשב כששומרים אותה שם.</string>
+    <string name="wallpaper">טפט במחשב</string>
+    <string name="wallpaper_own">של הטלפון</string>
+    <string name="wallpaper_picked">תמונה</string>
 </resources>

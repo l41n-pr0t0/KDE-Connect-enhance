@@ -385,4 +385,10 @@
     <string name="unlock_wait">खूप वेळा चुकीचा पासवर्ड दिला. 15 मिनिटांनी पुन्हा प्रयत्न करा.</string>
     <string name="unlock_locked_out">Windows ने खाते काही काळासाठी लॉक केले आहे. नंतर प्रयत्न करा.</string>
     <string name="unlock_failed">Windows अनलॉक झाले नाही. पुन्हा प्रयत्न करा, किंवा कॉम्प्युटरवर अनलॉक करा.</string>
+    <string name="photos">फोटो</string>
+    <string name="about_photos">या फोनचे फोटो, व्हिडिओ आणि वॉलपेपर संगणकावरील Knit च्या विंडोमध्ये दाखवते.</string>
+    <string name="how_photos">सर्व फाइल्सची परवानगी असेल तरच Android Knit ला ते वाचू देते. संगणकावर सेव्ह केल्यावर फोटो तिथे कॉपी होतो.</string>
+    <string name="wallpaper">संगणकावर वॉलपेपर</string>
+    <string name="wallpaper_own">या फोनचा</string>
+    <string name="wallpaper_picked">एखादे चित्र</string>
 </resources>

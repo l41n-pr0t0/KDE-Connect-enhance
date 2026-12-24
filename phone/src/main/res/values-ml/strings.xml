@@ -385,4 +385,10 @@
     <string name="unlock_wait">പലതവണ തെറ്റായ പാസ്‌വേഡ് നൽകി. 15 മിനിറ്റിനു ശേഷം വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="unlock_locked_out">Windows അക്കൗണ്ട് കുറച്ചു നേരത്തേക്ക് ലോക്ക് ചെയ്തു. പിന്നീട് ശ്രമിക്കുക.</string>
     <string name="unlock_failed">Windows അൺലോക്ക് ആയില്ല. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ കമ്പ്യൂട്ടറിൽ അൺലോക്ക് ചെയ്യുക.</string>
+    <string name="photos">ഫോട്ടോകൾ</string>
+    <string name="about_photos">ഈ ഫോണിലെ ഫോട്ടോകളും വീഡിയോകളും വാൾപേപ്പറും കമ്പ്യൂട്ടറിലെ Knit വിൻഡോയിൽ കാണിക്കുന്നു.</string>
+    <string name="how_photos">എല്ലാ ഫയലുകളിലേക്കുമുള്ള അനുമതി ഉണ്ടെങ്കിലേ Android ഇവ വായിക്കാൻ Knit-നെ അനുവദിക്കൂ. കമ്പ്യൂട്ടറിൽ സേവ് ചെയ്യുമ്പോൾ ഫോട്ടോ അവിടേക്ക് പകർത്തും.</string>
+    <string name="wallpaper">കമ്പ്യൂട്ടറിലെ വാൾപേപ്പർ</string>
+    <string name="wallpaper_own">ഈ ഫോണിലേത്</string>
+    <string name="wallpaper_picked">ഒരു ചിത്രം</string>
 </resources>

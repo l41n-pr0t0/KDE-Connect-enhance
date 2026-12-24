@@ -66,7 +66,7 @@ class KlinkService : Service() {
                 val e = parseEvent(line)
                 everyday.on(e)
                 PairNotice.on(this@KlinkService, e)
-                Control.onLine(line); PhoneData.onLine(line); MediaScreen.onLine(line); Features.onLine(line); Board.onLine(line); Sync.onLine(line); Unlock.onLine(this@KlinkService, line)
+                Control.onLine(line); PhoneData.onLine(line); MediaScreen.onLine(line); Features.onLine(line); Board.onLine(line); Sync.onLine(line); Photos.onLine(line); Unlock.onLine(this@KlinkService, line)
                 when (e) {
                     is Event.DeviceLine -> listing += e.device
                     Event.End -> { Send.paired = listing.filter { it.paired }; listing.clear() }
@@ -96,7 +96,7 @@ class KlinkService : Service() {
 
     override fun onDestroy() {
         everyday?.stop()
-        Control.stop(); PhoneData.stop(); MediaScreen.stop()
+        Control.stop(); PhoneData.stop(); MediaScreen.stop(); Photos.stop()
         Everyday.current = null
         multicast?.release()
         scope.cancel()
@@ -108,7 +108,7 @@ class KlinkService : Service() {
     private fun controlPath() = File(filesDir, "control.sock").path
 
     /** Phases 3–5 (ADR-044), each in its own file. */
-    private val phases = listOf<(android.content.Context) -> Unit>(Control::start, PhoneData::start, MediaScreen::start)
+    private val phases = listOf<(android.content.Context) -> Unit>(Control::start, PhoneData::start, MediaScreen::start, Photos::start)
 
     companion object {
         const val CHANNEL_RUNNING = "running"

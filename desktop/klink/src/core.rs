@@ -336,6 +336,7 @@ impl Core {
             queue: Arc::new(std::sync::Mutex::new({
                 crate::features::load(config.dir());
                 crate::clips::load(config.dir());
+                crate::photos::load(config.dir());
                 Queue::load(config.dir())
             })),
             config,

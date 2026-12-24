@@ -841,7 +841,7 @@ Every notification the app posts is built by `NotificationHelper.builder`, which
 
 ## ADR-037: One look for the device page and the plugin screens
 
-The device page and the screens behind it follow one design (mock-up: https://claude.ai/artifact/EH77TBvPJjGGJ8gLgr5DQ9): true black, hairline borders, 22 dp tiles, the primary action filled white, and the chosen app icon's colour (`rcAccent()`) only for live things such as the connected dot, the pointer and ink. Text is kept to what a control can't say by itself: no device name repeated under titles, no how-to captions; "Tilt the phone to aim" stays because it tells you something you can't see.
+The device page and the screens behind it follow one design: true black, hairline borders, 22 dp tiles, the primary action filled white, and the chosen app icon's colour (`rcAccent()`) only for live things such as the connected dot, the pointer and ink. Text is kept to what a control can't say by itself: no device name repeated under titles, no how-to captions; "Tilt the phone to aim" stays because it tells you something you can't see.
 
 - Device page (`PluginsScreen`): name and state, Send files, the three big tiles (Remote input, Drawing tablet, Presentation), Run command chips, then small tiles; features that need a permission collapse into one "N more features need a permission · Review" line. Four columns of small tiles from 600 dp.
 - Drawing tablet (Compose, `DigitizerActivity`): no hold-to-draw button. Finger mode: one finger draws, a second finger lifts the pen and moves the pointer. Pen mode: only a stylus draws, fingers move the pointer or are ignored; the first stylus touch switches to it. Ink is drawn on the phone and fades after 0.5/1/2 s (or stays, or is hidden): the computer keeps the drawing, the phone stays clean. A bar in portrait, a rail with the options beside the pad in landscape. KDE's draw-button preferences are replaced by these four.
@@ -953,7 +953,7 @@ Tested on the user's phone with the new code on both sides: reconnecting on a sa
 
 ## ADR-046: The phone app gets the approved look (phase 7 part 1)
 
-Why the new app did not look approved: phases 1-5 of ADR-044 rebuilt the features on a five-colour placeholder palette; the approved designs (ADR-037's device page and screens, the Settings mock-up https://claude.ai/artifact/AQHFMMV7PbjuBkKfYPcR8a, the Big key pairing and the home card) lived only in the KDE-based app's Kotlin patch, deleted in phase 6, and no phase carried them over.
+Why the new app did not look approved: phases 1-5 of ADR-044 rebuilt the features on a five-colour placeholder palette; the approved designs (ADR-037's device page and screens, the Settings mock-up, the Big key pairing and the home card) lived only in the KDE-based app's Kotlin patch, deleted in phase 6, and no phase carried them over.
 
 Decision: the screens follow those designs again, in Compose; no new mock-ups were needed, as every screen already had an approved one.
 - `Look.kt`: the theme (System, Light, Dark, Black; Black by default), the accent colour (the logo sheet's five K colours or any colour, light shade on dark screens and mid shade on light ones), the app icon (one `activity-alias` per icon of `phone/branding`, which is now a resource folder; switching asks first, as Android closes the app), line icons drawn from the mock-ups' SVG paths, and the shared buttons. Colours are read while drawing, so a change redraws every open screen.
@@ -1117,3 +1117,11 @@ Windows opens a locked screen only for the account's password, given to it by a 
 - **Knit never runs as administrator.** Installed from an administrator window, it used to, and then a normal window could neither see nor stop it, so the next update failed. Now the desktop (explorer.exe) starts it there. One that still runs so is noticed by its locked files, and closed after a permission prompt; `uninstall.ps1` does the same.
 - **Downloads with Windows' own curl.** One of GitHub's four download addresses did not answer on a real PC, and .NET waited 21 seconds for it before each file, at 0%. curl goes to the next address after 4 seconds at most (current versions: under half a second), and takes the checksum and the zip in one go. Without curl, or when it fails, .NET downloads as before.
 - **A smaller zip.** `build-windows.sh` builds with fat LTO and one codegen unit: 11 MB instead of 31, mostly as MinGW otherwise kept unused Windows bindings in each program.
+
+## ADR-066: The phone's photos and wallpaper in the Knit window
+
+- **The computer asks, the phone app answers** (`kdeconnect.klink.photos.request` and `kdeconnect.klink.photos`, `photos.rs` and `Photos.kt`). SFTP shows the same files, but making small pictures there means copying each original first; Android has them ready.
+- **A page is 30 small JPEGs in one payload**, one after the other, with their lengths in the packet: a connection per picture would be slow. The next page starts after the last photo's date and id, so a new photo moves nothing. A large view is at most 2048 pixels; the original goes as an ordinary shared file, only on **Save**.
+- **Wallpaper:** Android 13 and later give the real one only to apps with All files access, and silently the default one to others, so without that access the phone sends none. The picture's hash is its key: it travels only when it changed. The user can choose another picture, or none, per computer.
+- **On the computer** they are in `photos/<device>` in the config folder, readable only by the user. Small pictures go when the service starts or after a day, the wallpaper when the phone stops sharing it or is unpaired.
+- **Readable on any picture:** the wallpaper is mixed 28 to 72 into the list's own colour, and faint text over it uses the stronger shade. A test checks 4.5:1 against the brightest and darkest pixels in every theme.

@@ -9,6 +9,7 @@
 #[cfg(unix)]
 mod cli;
 mod look;
+mod photos;
 mod ring;
 mod state;
 #[cfg(target_os = "linux")]
@@ -188,6 +189,7 @@ struct App {
     looked: Option<Instant>,
     /// Small pictures of the images in the clipboard list, by file; `None`: not readable.
     thumbs: HashMap<String, Option<egui::TextureHandle>>,
+    photos: photos::Photos,
     #[cfg(windows)]
     unlock: unlock::Switch,
 }
@@ -197,6 +199,8 @@ struct App {
 enum Page {
     /// The current device; without a paired one, the same as `Add`.
     Device,
+    /// All photos of the current device.
+    Photos,
     Add,
     Settings,
 }
@@ -285,6 +289,7 @@ impl App {
             ask: None,
             looked: None,
             thumbs: HashMap::new(),
+            photos: Default::default(),
             #[cfg(windows)]
             unlock: unlock::Switch::new(ctx),
         }
@@ -659,6 +664,7 @@ impl eframe::App for App {
         self.look.apply(&ctx);
         self.take_lines(&ctx);
         self.look_for_devices(&ctx);
+        self.photos_begin(&ctx);
         ui.painter().rect_filled(ctx.content_rect(), 0, pal().bg);
         if self.state.ringing {
             if ring::screen(ui, &self.state) {
@@ -685,10 +691,12 @@ impl eframe::App for App {
                             self.device_card(ui);
                             self.send_row(ui);
                             self.tiles(ui);
+                            self.photo_strip(ui);
                             self.clips(ui);
                             self.folders(ui);
                             self.recent(ui);
                         }
+                        Page::Photos => self.photos_page(ui),
                         Page::Add => self.add_device(ui, right.height()),
                         Page::Settings => self.settings(ui),
                     }
@@ -697,6 +705,7 @@ impl eframe::App for App {
         });
 
         self.drops(&ctx);
+        self.photo_viewer(&ctx);
         self.ask_dialog(&ctx);
         self.pair_dialog(&ctx);
         if self.state.notice.is_some() && state::now() > self.state.notice_at + NOTICE_SECS {
@@ -747,13 +756,21 @@ impl App {
 
     /// The page to show: without a paired device there is only pairing to do.
     fn shown(&self) -> Page {
-        if self.page == Page::Device && self.current.is_none() { Page::Add } else { self.page }
+        if matches!(self.page, Page::Device | Page::Photos) && self.current.is_none() { Page::Add } else { self.page }
     }
 
-    /// The devices on the left, and this computer under them.
+    /// The devices on the left, and this computer under them, over the phone's wallpaper.
     fn side(&mut self, ui: &mut Ui) {
         let area = ui.max_rect();
         ui.painter().rect_filled(area, 0, pal().side);
+        if self.wallpaper_behind(ui, area) {
+            look::over_picture(|| self.side_list(ui, area));
+        } else {
+            self.side_list(ui, area);
+        }
+    }
+
+    fn side_list(&mut self, ui: &mut Ui, area: Rect) {
         ui.painter().vline(area.right() - 0.5, area.y_range(), Stroke::new(1.0, pal().line));
         let shown = self.shown();
         ui.spacing_mut().item_spacing.y = 0.0;
@@ -803,7 +820,7 @@ impl App {
                     Some((charge, _)) => format!("Connected, {charge}%"),
                     None => "Connected".to_string(),
                 };
-                let on = shown == Page::Device && self.current.as_ref() == Some(&d.id);
+                let on = matches!(shown, Page::Device | Page::Photos) && self.current.as_ref() == Some(&d.id);
                 if side_row(ui, kind(d), &d.name, &sub, on, None).clicked() {
                     (self.page, self.current) = (Page::Device, Some(d.id.clone()));
                 }
@@ -918,6 +935,7 @@ impl App {
                 look.accent = Color32::from_rgb(own[0], own[1], own[2]);
                 ui.label(egui::RichText::new("Any colour").font(regular(13.0)).color(pal().muted));
             });
+            ui.checkbox(&mut look.wallpaper, "The phone's wallpaper behind the devices");
         });
         if look != self.look {
             self.look = look;
@@ -987,7 +1005,9 @@ impl App {
 
     fn device_card(&mut self, ui: &mut Ui) {
         let dev = self.current.as_ref().and_then(|c| self.state.device(c)).cloned();
-        card().inner_margin(egui::Margin::symmetric(24, 22)).corner_radius(18).show(ui, |ui| {
+        let phone = self.has_wallpaper(ui.ctx());
+        let margin = egui::Margin { left: if phone { 88 } else { 24 }, right: 24, top: 22, bottom: 22 };
+        let shown = card().inner_margin(margin).corner_radius(18).show(ui, |ui| {
             ui.set_width(ui.available_width());
             let Some(dev) = dev else { return };
             let id = dev.id.clone();
@@ -1034,6 +1054,10 @@ impl App {
                 });
             });
         });
+        if phone {
+            let r = shown.response.rect;
+            self.wallpaper_phone(ui, Rect::from_center_size(pos2(r.left() + 48.0, r.center().y), vec2(36.0, 76.0)));
+        }
     }
 
     /// What can go to the phone. While it is away, files and texts wait in the service.

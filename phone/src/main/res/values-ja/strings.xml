@@ -381,4 +381,10 @@
     <string name="unlock_wait">パスワードの間違いが多すぎます。15 分後にもう一度お試しください。</string>
     <string name="unlock_locked_out">Windows がアカウントを一時的にロックしました。後でもう一度お試しください。</string>
     <string name="unlock_failed">Windows のロックを解除できませんでした。もう一度試すか、パソコンで解除してください。</string>
+    <string name="photos">写真</string>
+    <string name="about_photos">このスマートフォンの写真、動画、壁紙をパソコンの Knit ウィンドウに表示します。</string>
+    <string name="how_photos">すべてのファイルへのアクセスを許可した場合だけ、Android は Knit に読み取りを許可します。写真はパソコンで保存したときにコピーされます。</string>
+    <string name="wallpaper">パソコンでの壁紙</string>
+    <string name="wallpaper_own">このスマホの壁紙</string>
+    <string name="wallpaper_picked">画像を選ぶ</string>
 </resources>

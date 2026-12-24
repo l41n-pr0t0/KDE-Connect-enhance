@@ -94,16 +94,16 @@ object Clips {
         out
     } catch (_: Exception) { null }
 
-    /** Upright, and no larger than [MAX_SIDE]: a 200-megapixel photo fits neither the memory nor a clipboard. */
-    private fun read(context: Context, uri: Uri): Bitmap {
+    /** Upright, and no larger than [most]: a 200-megapixel photo fits neither the memory nor a clipboard. */
+    fun read(context: Context, uri: Uri, most: Int = MAX_SIDE): Bitmap {
         if (Build.VERSION.SDK_INT >= 28) return ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { d, info, _ ->
             d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             val side = maxOf(info.size.width, info.size.height)
-            if (side > MAX_SIDE) d.setTargetSize((info.size.width * MAX_SIDE / side).coerceAtLeast(1), (info.size.height * MAX_SIDE / side).coerceAtLeast(1))
+            if (side > most) d.setTargetSize((info.size.width * most / side).coerceAtLeast(1), (info.size.height * most / side).coerceAtLeast(1))
         }
         fun <T> open(f: (java.io.InputStream) -> T) = context.contentResolver.openInputStream(uri)!!.use(f)
         val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { o -> open { BitmapFactory.decodeStream(it, null, o) } }
-        val sample = BitmapFactory.Options().apply { while (maxOf(size.outWidth, size.outHeight) / inSampleSize.coerceAtLeast(1) > MAX_SIDE) inSampleSize = inSampleSize.coerceAtLeast(1) * 2 }
+        val sample = BitmapFactory.Options().apply { while (maxOf(size.outWidth, size.outHeight) / inSampleSize.coerceAtLeast(1) > most) inSampleSize = inSampleSize.coerceAtLeast(1) * 2 }
         return open { BitmapFactory.decodeStream(it, null, sample) }!!
     }
 

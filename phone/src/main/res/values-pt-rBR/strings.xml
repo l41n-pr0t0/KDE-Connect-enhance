@@ -389,4 +389,10 @@
     <string name="unlock_wait">Muitas senhas incorretas. Tente de novo em 15 minutos.</string>
     <string name="unlock_locked_out">O Windows bloqueou a conta por um tempo. Tente mais tarde.</string>
     <string name="unlock_failed">O Windows não foi desbloqueado. Tente de novo ou desbloqueie no computador.</string>
+    <string name="photos">Fotos</string>
+    <string name="about_photos">Mostra as fotos, os vídeos e o papel de parede deste celular na janela do Knit no computador.</string>
+    <string name="how_photos">O Android só deixa o Knit lê-los com acesso a todos os arquivos. Uma foto é copiada para o computador quando você a salva lá.</string>
+    <string name="wallpaper">Papel de parede no computador</string>
+    <string name="wallpaper_own">Do celular</string>
+    <string name="wallpaper_picked">Uma imagem</string>
 </resources>
