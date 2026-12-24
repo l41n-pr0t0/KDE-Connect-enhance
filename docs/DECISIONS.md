@@ -1105,3 +1105,12 @@ Windows opens a locked screen only for the account's password, given to it by a 
 - **A button, nothing else.** The phone's Settings and the window's settings have **Check for updates**. Knit never looks by itself, and never downloads or installs: a newer version opens its page on GitHub.
 - It asks GitHub for the latest release and compares version numbers. The window does it with `curl`, which Windows has and `install.sh` needs, instead of an HTTP library.
 - **Windows previews** share one version number, so a published one also carries its commit (`KNIT_COMMIT`), and the pre-release's text names the commit it was built from. Previews from before this cannot tell and say "Up to date" until a release with a higher number.
+
+## ADR-065: The installers' loading line
+
+- `install.ps1` and `install.sh` show one line while they work: a wire in Knit's pink that lights up as far as the install has come, a percentage that glitches now and then, and the name of the step. Downloads are read piece by piece, so it moves with the bytes that arrive. It erases itself.
+- In `install.ps1` it is C# inside the script, compiled by `Add-Type`, because PowerShell waits for each step and could not draw meanwhile. C# 5 only: Windows PowerShell 5.1 compiles it.
+- Plain lines instead when the terminal has no colour, is under 72 columns, sends its output elsewhere, has `NO_COLOR`, or when compiling fails. The line never stops an install.
+- Before the administrator prompt for the firewall, a Windows notification and the line say to press Yes, three seconds ahead. An administrator window gets no prompt, so it gets neither.
+- A scrcpy with its adb that is already on the computer (PATH, winget, Scoop), 3.0 or newer, is copied into Knit's folder instead of downloading one. A copy, as klink prefers the folder beside it, and the other one may be moved or removed.
+- In `install.sh` it is awk, which every supported distro has. All other output goes to `~/.local/share/klink/install.log`; warnings come after the line, and a failed install shows the end of the log. Before sudo asks for a password the line goes away, and comes back after it. Plain lines as before without a terminal, UTF-8 or colour. It also no longer installs the distro's scrcpy or adb over one that is there already.

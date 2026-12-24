@@ -21,8 +21,17 @@ BIN=$HOME/.local/bin
 UNIT_DIR=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
 UNIT=klink.service
 
+LINE= # the folder of the loading line's files while it is shown
 say() { printf '==> %s\n' "$*"; }
-warn() { printf 'warning: %s\n' "$*" >&2; }
+warn() {
+    printf 'warning: %s\n' "$*" >&2
+    [ -z "$LINE" ] || printf 'warning: %s\n' "$*" >>"$LINE/notes"
+}
+# Something for the user to know or do: also shown when the loading line hides the rest.
+note() {
+    say "$*"
+    [ -z "$LINE" ] || printf '%s\n' "$*" >>"$LINE/notes"
+}
 have() { command -v "$1" >/dev/null 2>&1; }
 
 if [ -f /etc/NIXOS ]; then
@@ -30,13 +39,151 @@ if [ -f /etc/NIXOS ]; then
     exit 1
 fi
 
+# The loading line (ADR-065): a wire in Knit's pink that lights up as far as the install has come, a
+# percentage that glitches, and the step. Everything else then goes to install.log; warnings are shown at
+# the end. Plain lines instead without a terminal, colour or UTF-8, in a narrow window, or with NO_COLOR.
+LOG=$DATA/install.log
+AT=0
+draw_line() {
+    awk -v state="$LINE/state" -v shown="$AT" -v parent=$$ '
+    function paint(r, g, b) { return sprintf("\033[38;2;%d;%d;%dm", r * fade, g * fade, b * fade) }
+    function dist(a) { return a < 0 ? -a : a }
+    # How far a download is: the size of the file so far, out of what the server said.
+    function part(file,    l, total, size, cmd) {
+        while ((getline l < (file ".head")) > 0) if (tolower(l) ~ /^content-length:/) { sub(/^[^:]*:[ \t]*/, "", l); total = l + 0 }
+        close(file ".head")
+        cmd = "wc -c <\"" file "\" 2>/dev/null"
+        cmd | getline size
+        close(cmd)
+        return total > 0 ? (size + 0 > total ? 1 : size / total) : 0
+    }
+    BEGIN {
+        srand(); wide = 26; next_tear = 1.2; ended = -1; fade = 1; goal = shown
+        printf "\033[?25l\033[?7l"
+        for (n = 0; ; n++) {
+            t = n * 0.045
+            if ((getline line < state) <= 0) exit
+            close(state)
+            split(line, f, "|")
+            if (f[3] == "") goal = f[1]; else if (n % 4 == 0) goal = f[1] + (f[2] - f[1]) * part(f[3])
+            if (f[4] != label) { label = f[4]; since = t }
+            shown += (goal - shown) * 0.27
+            if (ended < 0 && f[1] >= 1 && shown > 0.995) ended = t
+            if (ended >= 0 && t - ended > 0.5) exit
+            fade = ended < 0 ? 1 : 1 - (t - ended) / 0.55
+            if (t > next_tear) { tear_until = t + 0.2; next_tear = t + 0.9 + rand() * 1.6 }
+            tear = t < tear_until || (ended >= 0 && t - ended < 0.15)
+            gap = tear ? int(rand() * (wide - 4)) : -9; gap_end = gap + 1 + int(rand() * 3)
+            head = shown * wide
+            out = "\r "
+            for (x = 0; x < wide; x++) {
+                lit = head - x; if (lit < 0) lit = 0; if (lit > 1) lit = 1
+                # Light runs along the wire to where it ends, and glows there.
+                tail = (t * 30 - x + 2400) % 24
+                glow = exp(-tail / 5) * lit * 0.75
+                tip = exp(-dist(head - 0.5 - x) / 1.3) * (0.75 + 0.25 * sin(t * 11))
+                if (tip > glow) glow = tip
+                if (ended >= 0 && fade > glow) glow = fade
+                r = 84 + lit * 140; g = 22 + lit * 11; b = 54 + lit * 84 # E0218A
+                r += (255 - r) * glow; g += (206 - g) * glow; b += (232 - b) * glow
+                c = "━"
+                if (x == gap) { r = 90; g = 240; b = 230 } else if (x == gap_end) { r = g = b = 255 } else if (x > gap && x < gap_end) c = " "
+                out = out paint(r, g, b) c
+            }
+            out = out "  \033[1m"
+            number = sprintf("%4s", int(shown * 100 + 0.5) "%")
+            for (k = 1; k <= 4; k++) {
+                c = substr(number, k, 1); r = 255; g = 140; b = 198
+                if (tear && c != " " && rand() < 0.67) {
+                    kind = int(rand() * 4)
+                    if (c != "%") c = kind == 0 ? "▒" : int(rand() * 10)
+                    if (kind == 1) { r = 90; g = 240; b = 230 } else if (kind == 2) { g = b = 255 } else { r = 224; g = 33; b = 138 }
+                }
+                out = out paint(r, g, b) c
+            }
+            ink = (t - since) / 0.35; if (ink > 1) ink = 1
+            out = out "\033[22m" paint(40 + 150 * ink, 40 + 140 * ink, 40 + 142 * ink) "  " label "\033[0m\033[K"
+            printf "%s", out
+            fflush()
+            if (system("sleep 0.04 && kill -0 " parent " 2>/dev/null") != 0) exit
+        }
+    }' >/dev/tty 2>/dev/null &
+    echo $! >"$LINE/pid"
+}
+# The number is in a file, as sudo in a pipe restarts the line from a subshell.
+stop_line() {
+    [ -f "$LINE/pid" ] || return 0
+    anim=$(cat "$LINE/pid")
+    [ "${1:-}" = finish ] || kill "$anim" 2>/dev/null || true
+    while kill -0 "$anim" 2>/dev/null; do sleep 0.05; done
+    rm -f "$LINE/pid"
+    printf '\033[0m\r\033[K\033[?7h\033[?25h' >/dev/tty
+}
+# step <done, 0 to 1> <name> [<done at the end> <file being downloaded>]
+step() {
+    [ -n "$LINE" ] || return 0
+    AT=$1
+    printf '%s|%s|%s|%s\n' "$1" "${3:-}" "${4:-}" "$2" >"$LINE/state.new" && mv -f "$LINE/state.new" "$LINE/state"
+}
+end_line() {
+    status=$?
+    trap - EXIT
+    [ -n "$LINE" ] || exit "$status"
+    stop_line
+    exec >/dev/tty 2>&1
+    [ ! -s "$LINE/notes" ] || cat "$LINE/notes"
+    rm -rf "$LINE"
+    if [ "$status" != 0 ]; then
+        tail -n 15 "$LOG"
+        echo "Knit was not installed. The whole log: $LOG"
+    fi
+    exit "$status"
+}
+utf8() { case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in *[Uu][Tt][Ff]-8* | *[Uu][Tt][Ff]8*) ;; *) return 1 ;; esac; }
+start_line() {
+    [ -t 1 ] && (: </dev/tty >/dev/tty) 2>/dev/null && have awk && have mktemp && have stty && utf8 || return 0
+    [ -z "${NO_COLOR:-}" ] || return 0
+    case "${TERM:-dumb}" in dumb | linux | vt*) return 0 ;; esac
+    columns=$(stty size </dev/tty 2>/dev/null | cut -d' ' -f2)
+    [ "${columns:-0}" -ge 60 ] && mkdir -p "$DATA" && : >"$LOG" || return 0
+    LINE=$(mktemp -d) || { LINE=; return 0; }
+    trap end_line EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM HUP
+    exec >>"$LOG" 2>&1
+    if [ "$MODE" = release ]; then step 0 "Downloading Knit"; else step 0 "Installing Knit"; fi
+    draw_line
+}
+# download <url> <file> <name> <done now> <done after>
+download() {
+    rm -f "$2" "$2.head"
+    step "$4" "$3" "$5" "$2"
+    curl -fsSL -D "$2.head" -o "$2" "$1" || return 1
+    step "$5" "$3"
+}
+# sudo while the line is shown: a password is asked for with the line out of the way.
+as_root() {
+    [ ! -f "$LINE/denied" ] || return 1
+    if [ ! -f "$LINE/asks" ] && ! sudo -n true 2>/dev/null; then
+        stop_line
+        if ! sudo -v 2>/dev/tty; then
+            : >"$LINE/denied"
+            draw_line
+            return 1
+        fi
+        # Some systems ask every time: then the line stays away.
+        if sudo -n true 2>/dev/null; then draw_line; else : >"$LINE/asks"; fi
+    fi
+    sudo "$@"
+}
+
 # Prebuilt release: download, check its checksum, and check it runs on this system's C library.
 fetch_release() {
     have curl && have sha256sum && have tar || return 1
     f=knit-x86_64-linux.tar.gz
     tmp=$DATA/release.new
     rm -rf "$tmp" && mkdir -p "$tmp" || return 1
-    if ! curl -fsSL -o "$tmp/$f" "$RELEASES/$f" || ! curl -fsSL -o "$tmp/$f.sha256" "$RELEASES/$f.sha256"; then
+    if ! download "$RELEASES/$f" "$tmp/$f" "Downloading Knit" 0 0.45 || ! curl -fsSL -o "$tmp/$f.sha256" "$RELEASES/$f.sha256"; then
         rm -rf "$tmp"; return 1
     fi
     if ! (cd "$tmp" && sha256sum -c --quiet "$f.sha256" >/dev/null 2>&1); then
@@ -49,6 +196,7 @@ fetch_release() {
     rm -rf "$DATA/release" && mv "$tmp/knit-x86_64-linux" "$DATA/release" && rm -rf "$tmp"
 }
 mkdir -p "$DATA"
+start_line
 if [ "$MODE" = release ]; then
     say "downloading the latest Knit release"
     if fetch_release; then
@@ -64,6 +212,7 @@ SUDO=
 can_root() {
     [ "$(id -u)" = 0 ] && return 0
     have sudo || return 1
+    if [ -n "$LINE" ]; then SUDO=as_root; [ ! -f "$LINE/denied" ]; return; fi
     if sudo -n true 2>/dev/null; then SUDO="sudo -n"; return 0; fi
     if (: </dev/tty) 2>/dev/null; then SUDO="sudo"; return 0; fi
     return 1
@@ -75,9 +224,9 @@ can_root() {
 if [ -e /run/ostree-booted ]; then
     PM=
     [ "$MODE" = release ] || warn "building from source needs a toolbox here (toolbox enter), then run this again"
-    say "an image-based system: install the tools with"
-    say "  sudo rpm-ostree install android-tools wl-clipboard xclip libnotify pulseaudio-utils wtype fuse-sshfs pipewire-gstreamer gstreamer1-plugins-bad-free gstreamer1-plugin-openh264"
-    say "  and scrcpy from https://copr.fedorainfracloud.org/coprs/zeno/scrcpy/ (then reboot)"
+    note "an image-based system: install the tools with"
+    note "  sudo rpm-ostree install android-tools wl-clipboard xclip libnotify pulseaudio-utils wtype fuse-sshfs pipewire-gstreamer gstreamer1-plugins-bad-free gstreamer1-plugin-openh264"
+    note "  and scrcpy from https://copr.fedorainfracloud.org/coprs/zeno/scrcpy/ (then reboot)"
 elif have dnf; then
     PM=dnf
     BUILD="git gcc pkgconf-pkg-config curl ca-certificates"
@@ -125,11 +274,14 @@ if [ -n "$PM" ]; then
     missing_rt=
     for p in $RUNTIME; do
         if installed "$p"; then :
+        elif [ "$p" = scrcpy ] && have scrcpy; then : # installed another way
+        elif { [ "$p" = adb ] || [ "$p" = android-tools ]; } && have adb; then :
         elif available "$p"; then missing_rt="$missing_rt $p"
         else say "skipping $p: not packaged here"; fi
     done
     if [ -n "$missing_build$missing_rt" ]; then
         if can_root; then
+            step 0.5 "Installing packages"
             say "installing packages with $PM:$missing_build$missing_rt"
             refresh || warn "could not refresh the package lists"
             [ -z "$missing_build" ] || pm_install $missing_build
@@ -159,7 +311,7 @@ if ! have scrcpy && [ "$(uname -m)" = x86_64 ] && have curl && have sha256sum &&
     f=scrcpy-linux-x86_64-v$SCRCPY_VERSION
     say "no scrcpy package: downloading scrcpy $SCRCPY_VERSION from github.com/Genymobile/scrcpy"
     rm -rf "$DATA/scrcpy.new" && mkdir -p "$DATA/scrcpy.new" "$BIN"
-    if curl -fsSL -o "$DATA/scrcpy.new/$f.tar.gz" "https://github.com/Genymobile/scrcpy/releases/download/v$SCRCPY_VERSION/$f.tar.gz" \
+    if download "https://github.com/Genymobile/scrcpy/releases/download/v$SCRCPY_VERSION/$f.tar.gz" "$DATA/scrcpy.new/$f.tar.gz" "Downloading scrcpy" 0.75 0.9 \
         && echo "$SCRCPY_SHA256  $DATA/scrcpy.new/$f.tar.gz" | sha256sum -c --quiet - >/dev/null 2>&1 \
         && tar -xzf "$DATA/scrcpy.new/$f.tar.gz" -C "$DATA/scrcpy.new"; then
         rm -rf "$DATA/scrcpy" && mv "$DATA/scrcpy.new/$f" "$DATA/scrcpy" && rm -rf "$DATA/scrcpy.new"
@@ -179,6 +331,7 @@ if [ "$MODE" = source ]; then
         v=$(cargo --version 2>/dev/null | cut -d' ' -f2) || return 1
         [ -n "$v" ] && [ "$(printf '%s\n%s\n' "${1:-0}" "$v" | sort -V | head -n1)" = "${1:-0}" ]
     }
+    step 0.55 "Installing Rust"
     if have rustup; then
         say "updating Rust (rustup)"
         rustup -q toolchain install stable --profile minimal >/dev/null || warn "could not update Rust; using the installed toolchain"
@@ -188,6 +341,7 @@ if [ "$MODE" = source ]; then
         curl -fsSL https://sh.rustup.rs | sh -s -- -y -q --profile minimal --no-modify-path
     fi
 
+    step 0.58 "Downloading the source"
     say "getting the source into $SRC"
     mkdir -p "$DATA"
     if [ -d "$SRC/.git" ]; then
@@ -210,8 +364,10 @@ if [ "$MODE" = source ]; then
         fi
     fi
 
+    step 0.6 "Building Knit"
     say "building (cargo build --release; the first build takes a few minutes)"
     (cd "$CRATE" && cargo build -q --release --locked)
+    step 0.75 "Building Knit"
     say "building the Knit window"
     (cd "$SRC/desktop/knit" && cargo build -q --release --locked)
     cp "$SRC/desktop/knit/target/release/knit" "$CRATE/target/release/knit"
@@ -223,6 +379,7 @@ else
     FILES=$DATA/release/share
 fi
 
+step 0.9 "Installing Knit"
 mkdir -p "$BIN"
 for b in klink klink-relay knit; do
     if [ "$b" = knit ] && [ ! -f "$BUILT/knit" ]; then
@@ -270,7 +427,7 @@ fi
 if have kpackagetool6; then
     kpackagetool6 -t Plasma/Applet -u "$FILES/widget" >/dev/null 2>&1 \
         || kpackagetool6 -t Plasma/Applet -i "$FILES/widget" >/dev/null
-    say "installed the Knit panel widget: add it to a panel if you like"
+    note "installed the Knit panel widget: add it to a panel if you like"
 fi
 case ":$PATH:" in *":$BIN:"*) ;; *) warn "$BIN is not on your PATH; add it in your shell's profile" ;; esac
 
@@ -298,9 +455,10 @@ rm -f "$BIN/kdeconnect-rs" "$BIN/kdeconnect-relay" \
     "$SHARE/applications/io.github.l41n_pr0t0.rustconnect.desktop" "$SHARE/icons/hicolor/scalable/apps/rust-connect.svg"
 if have kpackagetool6 && kpackagetool6 -t Plasma/Applet -s io.github.l41n_pr0t0.rustconnect >/dev/null 2>&1; then
     kpackagetool6 -t Plasma/Applet -r io.github.l41n_pr0t0.rustconnect >/dev/null 2>&1 || true
-    say "removed the old Rust-connect widget: add the Knit widget to your panel"
+    note "removed the old Rust-connect widget: add the Knit widget to your panel"
 fi
 
+step 0.94 "Starting Knit"
 mkdir -p "$UNIT_DIR"
 cat >"$UNIT_DIR/$UNIT" <<'EOF'
 [Unit]
@@ -328,6 +486,7 @@ fi
 
 # Firewall: the link uses UDP and TCP 1714-1764. Only rules this script adds are recorded,
 # so uninstall.sh removes those and nothing else.
+step 0.97 "Opening the firewall"
 FW_MARK=$DATA/firewall
 if have firewall-cmd && firewall-cmd --state >/dev/null 2>&1; then
     if ! can_root; then
@@ -358,5 +517,13 @@ else
 fi
 
 # The last release's window has no commands yet.
-if grep -q 'knit <command>' "$BIN/knit" 2>/dev/null; then say "done. Try: knit devices"
-else say "done. Try: klink ctl devices"; fi
+if grep -q 'knit <command>' "$BIN/knit" 2>/dev/null; then TRY="knit devices"; else TRY="klink ctl devices"; fi
+say "done. Try: $TRY"
+if [ -n "$LINE" ]; then
+    step 1 "Done"
+    stop_line finish
+    {
+        echo "Knit$(sed 's/^/ /' "$DATA/release/VERSION" 2>/dev/null) is installed. Open Knit on your phone and tap this computer to pair."
+        echo "In a terminal: $TRY"
+    } >/dev/tty
+fi
