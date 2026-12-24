@@ -344,12 +344,12 @@ fn card() -> egui::Frame {
     egui::Frame::new().fill(CARD).stroke(Stroke::new(1.0, LINE)).corner_radius(16)
 }
 
-/// A rounded pill: text with an optional dot or icon on the left; one that `click`s is a switch.
+/// A rounded pill: text with an optional icon on the left; one that `click`s is a switch.
 fn pill(ui: &mut Ui, text: &str, on: bool, icon: Option<Icon>, click: bool) -> egui::Response {
     let font = if on { semibold(13.0) } else { regular(13.0) };
     let color = if on { ACCENT_TEXT } else { SOFT };
     let galley = ui.painter().layout_no_wrap(text.to_string(), font, color);
-    let lead = if on || icon.is_some() { 20.0 } else { 0.0 };
+    let lead = if icon.is_some() { 20.0 } else { 0.0 };
     let size = vec2(galley.size().x + 24.0 + lead, 30.0);
     let (rect, resp) = ui.allocate_exact_size(size, if click { Sense::click() } else { Sense::hover() });
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, text));
@@ -359,8 +359,6 @@ fn pill(ui: &mut Ui, text: &str, on: bool, icon: Option<Icon>, click: bool) -> e
     let mid = rect.left_center() + vec2(12.0, 0.0);
     if let Some(i) = icon {
         paint_icon(p, i, Rect::from_center_size(mid + vec2(6.0, 0.0), Vec2::splat(14.0)), color);
-    } else if on {
-        p.circle_filled(mid + vec2(4.0, 0.0), 4.0, ACCENT);
     }
     p.galley(pos2(mid.x + lead, rect.center().y - galley.size().y / 2.0), galley, color);
     if click { resp.on_hover_cursor(egui::CursorIcon::PointingHand) } else { resp }
@@ -614,8 +612,8 @@ impl App {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
             for d in list.iter().filter(|d| d.paired) {
-                let tip = if d.reachable { "Connected" } else { "Offline" };
-                if pill(ui, &d.name, Some(&d.id) == self.current.as_ref(), None, true).on_hover_text(tip).clicked() {
+                let name = if d.reachable { d.name.clone() } else { format!("{} · offline", d.name) };
+                if pill(ui, &name, Some(&d.id) == self.current.as_ref(), None, true).clicked() {
                     self.current = Some(d.id.clone());
                 }
             }
