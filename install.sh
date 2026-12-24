@@ -175,7 +175,8 @@ end_line() {
     fi
     exit "$status"
 }
-utf8() { case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in *[Uu][Tt][Ff]-8* | *[Uu][Tt][Ff]8*) ;; *) return 1 ;; esac; }
+# Asked of the system first: some names do not tell (en_IN is UTF-8 on Fedora).
+utf8() { [ "$(locale charmap 2>/dev/null)" != UTF-8 ] || return 0; case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in *[Uu][Tt][Ff]-8* | *[Uu][Tt][Ff]8*) ;; *) return 1 ;; esac; }
 start_line() {
     [ -t 1 ] && (: </dev/tty >/dev/tty) 2>/dev/null && have awk && have mktemp && have stty && utf8 || return 0
     [ -z "${NO_COLOR:-}" ] || return 0
@@ -194,7 +195,8 @@ start_line() {
 download() {
     rm -f "$2" "$2.head"
     step "$4" "$3" "$5" "$2"
-    curl -fsSL -D "$2.head" -o "$2" "$1" || return 1
+    # A connection that stops is given up, not waited for.
+    curl -fsSL --connect-timeout 8 --speed-limit 1 --speed-time 30 -D "$2.head" -o "$2" "$1" || return 1
     step "$5" "$3"
 }
 # sudo while the line is shown: a password is asked for with the line out of the way.
@@ -237,6 +239,7 @@ if [ "$MODE" = release ]; then
     say "downloading the latest Knit release"
     if fetch_release; then
         say "got Knit $(cat "$DATA/release/VERSION")"
+        step 0.46 "Checking your system"
     else
         say "no usable release download: building from source instead"
         MODE=source
