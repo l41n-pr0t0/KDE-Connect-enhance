@@ -71,8 +71,11 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onClips: () ->
     fun open(mode: String) = context.startActivity(
         Intent(context, ControlActivity::class.java).putExtra("mode", mode).putExtra("device", d.id).putExtra("name", d.name),
     )
-    val usb by MediaScreen.usb.collectAsState()
-    val here by MediaScreen.soundHere.collectAsState()
+    // This computer's own answers: another one without adb must not hide Mirror here.
+    val usbAll by MediaScreen.usb.collectAsState()
+    val usb = usbAll[d.id] ?: Usb()
+    val soundHere by MediaScreen.soundHere.collectAsState()
+    val here = soundHere == d.id
     val both by MediaScreen.soundBoth.collectAsState()
     val sending by PhoneSoundService.sending.collectAsState()
     var soundMenu by remember { mutableStateOf(false) }
@@ -107,8 +110,8 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onClips: () ->
             context.startActivity(Intent(context, MonitorActivity::class.java).putExtra("device", d.id))
         })
         if (has("sound")) add(Small(stringResource(R.string.sound), Icons.PHONE_SOUND, when {
-            sending == d.id -> stringResource(R.string.sound_on_computer)
             here && both -> stringResource(R.string.sound_both)
+            sending == d.id -> stringResource(R.string.sound_on_computer)
             here -> stringResource(R.string.sound_on_phone)
             else -> stringResource(R.string.off)
         }) { soundMenu = true })
@@ -122,14 +125,20 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onClips: () ->
     }
 
     // This phone's sound needs Android's consent each time; asked from here, which outlives the menu.
+    // For Both it is this delay; refused, Both still plays the computer's sound on the two.
+    var bothDelay by rememberSaveable { mutableStateOf<Int?>(null) }
+    fun withoutPhoneSound() { bothDelay?.let { MediaScreen.soundHere(d.id, true, it) } }
     val capture = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val data = r.data
-        if (r.resultCode == android.app.Activity.RESULT_OK && data != null) PhoneSoundService.start(context, d.id, r.resultCode, data)
+        if (r.resultCode == android.app.Activity.RESULT_OK && data != null) PhoneSoundService.start(context, d.id, r.resultCode, data, bothDelay)
+        else withoutPhoneSound()
     }
     fun askCapture() = capture.launch(context.getSystemService(android.media.projection.MediaProjectionManager::class.java).createScreenCaptureIntent())
-    val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) askCapture() }
-    if (soundMenu) SoundMenu(d.id, here, both, sending == d.id, onPhoneSound = {
-        if (android.os.Build.VERSION.SDK_INT < 29) Toast.makeText(context, context.getString(R.string.needs_android_10), Toast.LENGTH_SHORT).show()
+    val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) askCapture() else withoutPhoneSound() }
+    if (soundMenu) SoundMenu(d.id, here, both, sending == d.id, onPhoneSound = { delay ->
+        bothDelay = delay
+        if (android.os.Build.VERSION.SDK_INT < 29 && delay != null) withoutPhoneSound()
+        else if (android.os.Build.VERSION.SDK_INT < 29) Toast.makeText(context, context.getString(R.string.needs_android_10), Toast.LENGTH_SHORT).show()
         else if (context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) askCapture()
         else mic.launch(android.Manifest.permission.RECORD_AUDIO)
     }) { soundMenu = false }
@@ -419,22 +428,24 @@ internal fun Bar(fraction: Float, modifier: Modifier, height: Dp = 4.dp) {
 }
 
 /** Where sound plays: off, the computer's on this phone, this phone's on the computer, or the
- *  computer's on both, the computer held back to play in time with the phone. */
+ *  sound of the two on both, the computer held back to play in time with the phone.
+ *  [onPhoneSound] shares this phone's sound; with a delay, for both. */
 @Composable
-private fun SoundMenu(id: String, here: Boolean, both: Boolean, sending: Boolean, onPhoneSound: () -> Unit, onDone: () -> Unit) {
+private fun SoundMenu(id: String, here: Boolean, both: Boolean, sending: Boolean, onPhoneSound: (Int?) -> Unit, onDone: () -> Unit) {
     val context = LocalContext.current
     var delay by remember { mutableIntStateOf(Opt.int(id, "sound_delay", 250)) }
-    val current = when { sending -> 2; here && both -> 3; here -> 1; else -> 0 }
+    val current = when { here && both -> 3; sending -> 2; here -> 1; else -> 0 }
     fun pick(i: Int) {
+        if (i == 3 && current == 3 && sending) return
         if (i != 2) PhoneSoundService.stop(context)
         when (i) {
             0 -> if (here) MediaScreen.soundHere(id, false)
             1 -> MediaScreen.soundHere(id, true)
             2 -> {
                 if (here) MediaScreen.soundHere(id, false)
-                onPhoneSound()
+                onPhoneSound(null)
             }
-            3 -> MediaScreen.soundHere(id, true, delay)
+            3 -> onPhoneSound(delay)
         }
         if (i != 3) onDone()
     }

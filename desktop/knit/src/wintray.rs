@@ -13,7 +13,7 @@ use winit::event_loop::{ActiveEventLoop, EventLoop};
 use winit::window::WindowId;
 
 use crate::state::{Feature, State};
-use crate::{Writer, keep_connected, send};
+use crate::{Writer, keep_connected, send, window_lock};
 
 enum Wake {
     /// Lines from the service wait in the channel.
@@ -38,6 +38,9 @@ struct Tray {
 /// What the menu offers for the first paired phone.
 fn entries(state: &State) -> Vec<Entry> {
     let mut out = vec![("status".into(), state.summary(), false)];
+    if state.ringing {
+        out.push(("found".into(), "Stop ringing".into(), true));
+    }
     if let Some(id) = state.first_device() {
         let reachable = state.device(&id).is_some_and(|d| d.reachable);
         let cable = state.has_cable(&id);
@@ -77,7 +80,7 @@ fn menu(entries: &[Entry]) -> Result<Menu, tray_icon::menu::Error> {
 impl Tray {
     fn open_window(&mut self) {
         // shortcut: an open window is left as it is, not raised.
-        if self.window.as_mut().is_some_and(|c| c.try_wait().ok().flatten().is_none()) {
+        if window_lock().is_none() || self.window.as_mut().is_some_and(|c| c.try_wait().ok().flatten().is_none()) {
             return;
         }
         self.window = std::env::current_exe().and_then(|exe| Command::new(exe).spawn()).ok();
@@ -114,20 +117,26 @@ impl ApplicationHandler<Wake> for Tray {
     fn user_event(&mut self, _: &ActiveEventLoop, wake: Wake) {
         match wake {
             Wake::Lines => {
+                let rang = self.state.ringing;
                 let mut replies = Vec::new();
                 while let Ok(line) = self.lines.try_recv() {
                     match line {
-                        None => replies.extend(["devices".to_string(), "usb".to_string()]),
+                        None => replies.extend(["devices", "usb", "ringing"].map(String::from)),
                         Some(line) => replies.extend(self.state.apply(&line)),
                     }
                 }
                 for r in replies {
                     send(&self.writer, &r);
                 }
+                // The window has the button that stops it.
+                if self.state.ringing && !rang {
+                    self.open_window();
+                }
             }
             Wake::Click => self.open_window(),
             Wake::Menu(id) => match id.as_str() {
                 "open" => self.open_window(),
+                "found" => send(&self.writer, "found"),
                 "quit" => {
                     // Dropped first, or its picture stays until the mouse passes over it.
                     self.icon = None;
@@ -192,6 +201,9 @@ mod tests {
         let mut s = State::default();
         let ids = |s: &State| entries(s).into_iter().map(|(id, ..)| id).collect::<Vec<_>>();
         assert_eq!(ids(&s), ["status", "open", "quit"]);
+        s.apply("ringing yes");
+        assert_eq!(ids(&s), ["status", "found", "open", "quit"]);
+        s.apply("ringing no");
         s.devices.push(crate::state::Device {
             id: "a".into(),
             name: "Phone".into(),

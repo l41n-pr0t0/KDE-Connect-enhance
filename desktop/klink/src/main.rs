@@ -144,6 +144,8 @@ async fn main() {
             std::process::exit(2);
         }
     };
+    #[cfg(windows)]
+    std::thread::spawn(klink::wintoast::register);
     if let Err(e) = klink::serve::serve(args, true).await {
         eprintln!("{e}");
         std::process::exit(1);

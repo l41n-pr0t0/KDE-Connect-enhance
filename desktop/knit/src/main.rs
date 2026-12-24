@@ -46,6 +46,8 @@ fn main() -> eframe::Result {
             wintray::run();
         }
     }
+    // Held while the window is open, so that a tray knows it is.
+    let _open = window_lock();
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Knit")
@@ -147,6 +149,14 @@ struct App {
     picked: (Sender<String>, Receiver<String>),
 }
 
+/// The lock an open window holds; `None` while another one has it.
+fn window_lock() -> Option<std::fs::File> {
+    let file = data_file()?.with_file_name("window.lock");
+    std::fs::create_dir_all(file.parent()?).ok()?;
+    let f = std::fs::File::create(file).ok()?;
+    f.try_lock().ok().map(|()| f)
+}
+
 fn data_file() -> Option<std::path::PathBuf> {
     let base = std::env::var_os("XDG_CONFIG_HOME")
         .map(std::path::PathBuf::from)
@@ -184,14 +194,19 @@ impl App {
         send(&self.writer, line);
     }
 
-    fn take_lines(&mut self) {
+    fn take_lines(&mut self, ctx: &egui::Context) {
         let before = self.state.recent.len();
+        let rang = self.state.ringing;
         let mut replies = Vec::new();
         while let Ok(line) = self.lines.try_recv() {
             match line {
-                None => replies.extend(["devices", "usb", "sync-folders", "clips"].map(String::from)),
+                None => replies.extend(["devices", "usb", "sync-folders", "clips", "ringing"].map(String::from)),
                 Some(line) => replies.extend(self.state.apply(&line)),
             }
+        }
+        if self.state.ringing && !rang {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
         }
         replies.extend(self.picked.1.try_iter());
         replies.dedup();
@@ -420,8 +435,8 @@ fn when(started: u64) -> String {
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
-        self.take_lines();
         let ctx = ui.ctx().clone();
+        self.take_lines(&ctx);
         ui.painter().rect_filled(ctx.content_rect(), 0, BG);
 
         // Top bar: the side panel toggle, right-aligned.
@@ -466,6 +481,7 @@ impl eframe::App for App {
         });
 
         self.pair_dialog(&ctx);
+        self.ring_dialog(&ctx);
         if let Some(msg) = self.state.notice.clone() {
             egui::Area::new(egui::Id::unique("notice")).anchor(Align2::CENTER_BOTTOM, vec2(0.0, -24.0)).show(&ctx, |ui| {
                 card().fill(RAISED).inner_margin(egui::Margin::symmetric(16, 10)).show(ui, |ui| {
@@ -771,6 +787,31 @@ impl App {
                     });
                 }
             });
+        }
+    }
+
+    fn ring_dialog(&mut self, ctx: &egui::Context) {
+        if !self.state.ringing {
+            return;
+        }
+        let name = self.state.ringing_for.as_ref().and_then(|id| self.state.device(id)).map_or("Your phone", |d| &d.name);
+        let text = format!("{name} is looking for this computer");
+        let modal = egui::Modal::new(egui::Id::unique("ring"))
+            .backdrop_color(Color32::from_black_alpha(180))
+            .frame(card().fill(CARD).corner_radius(20).inner_margin(egui::Margin::symmetric(40, 32)))
+            .show(ctx, |ui| {
+                ui.set_width(340.0);
+                ui.vertical_centered(|ui| {
+                    ui.label(egui::RichText::new(text).font(semibold(16.0)).color(SOFT));
+                    ui.add_space(24.0);
+                    let label = egui::RichText::new("Stop ringing").font(bold(16.0)).color(Color32::BLACK);
+                    ui.add(egui::Button::new(label).fill(ACCENT).corner_radius(24).min_size(vec2(200.0, 48.0))).clicked()
+                })
+                .inner
+            });
+        if modal.inner || modal.should_close() {
+            self.send("found");
+            self.state.ringing = false;
         }
     }
 

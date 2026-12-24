@@ -108,7 +108,7 @@ class MediaScreenActivity : AppCompatActivity() {
     /** The volume keys change the computer's volume (Settings › Plugins › Media). */
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean {
         val step = when (keyCode) { android.view.KeyEvent.KEYCODE_VOLUME_UP -> 1; android.view.KeyEvent.KEYCODE_VOLUME_DOWN -> -1; else -> 0 }
-        val s = MediaScreen.sinks.value.values.let { all -> all.firstOrNull { it.default } ?: all.firstOrNull() }
+        val s = MediaScreen.sinkOf(MediaScreen.sinks.value, id)
         if (step == 0 || s == null || !Opt.bool(id, "media_volume_keys", true)) return super.onKeyDown(keyCode, event)
         val v = (s.volume + step * s.max.coerceAtLeast(1) / 20).coerceIn(0, s.max)
         Link.send("volume $id set $v ${s.name}")
@@ -418,7 +418,7 @@ private fun WavySeekBar(fraction: Float, playing: Boolean, onDrag: (Float) -> Un
 @Composable
 private fun Volume(id: String) {
     val sinks by MediaScreen.sinks.collectAsState()
-    val s = sinks.values.firstOrNull { it.default } ?: sinks.values.firstOrNull() ?: return
+    val s = MediaScreen.sinkOf(sinks, id) ?: return
     var dragging by remember { mutableStateOf<Float?>(null) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(if (s.muted) stringResource(R.string.muted) else stringResource(R.string.volume), color = if (s.muted) Accent else Muted, fontSize = 14.sp,

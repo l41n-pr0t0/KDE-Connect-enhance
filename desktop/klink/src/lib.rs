@@ -50,4 +50,4 @@ pub mod winmedia;
 #[cfg(windows)]
 pub mod winsound;
 #[cfg(windows)]
-mod wintoast;
+pub mod wintoast;

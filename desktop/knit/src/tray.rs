@@ -65,6 +65,16 @@ impl ksni::Tray for KnitTray {
     fn menu(&self) -> Vec<MenuItem<Self>> {
         let mut items: Vec<MenuItem<Self>> =
             vec![StandardItem { label: self.state.summary(), enabled: false, ..Default::default() }.into(), MenuItem::Separator];
+        if self.state.ringing {
+            items.push(
+                StandardItem {
+                    label: "Stop ringing".into(),
+                    activate: Box::new(|t: &mut Self| send(&t.writer, "found")),
+                    ..Default::default()
+                }
+                .into(),
+            );
+        }
         if let Some(id) = self.current() {
             let reachable = self.state.device(&id).is_some_and(|d| d.reachable);
             let cable = self.state.has_cable(&id);
@@ -123,7 +133,7 @@ pub fn run() -> ! {
     keep_connected(|| {}, tx, writer.clone());
     for line in rx {
         let replies = match line {
-            None => vec!["devices".to_string(), "usb".to_string()],
+            None => ["devices", "usb", "ringing"].map(String::from).to_vec(),
             Some(line) => handle.update(|t: &mut KnitTray| t.state.apply(&line)).unwrap_or_default(),
         };
         for r in replies {

@@ -57,6 +57,11 @@ expect win 'command-run'
 sleep 1
 grep -q '"a b"' "$WORK/quoted out.txt" || { echo "FAIL: the command did not run"; exit 1; }
 
+send 4 "find $W"
+expect win '^ringing yes'
+send 3 found
+expect win '^ringing no'
+
 send 4 "draw-start $W 1280 720"
 expect win 'draw-started .* overlay=windows'
 send 4 "draw-board $W background white"

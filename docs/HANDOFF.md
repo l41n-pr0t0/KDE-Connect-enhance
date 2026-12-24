@@ -6,7 +6,7 @@
 - Rules: commit as l41n-pr0t0 (no-reply email in git config), no Co-Authored-By/Claude lines, no PRs: `git pull --rebase` then push to main after each working piece.
 
 ## Test devices
-- Physical: Galaxy S24 Ultra, adb serial `RZCX121GLHD` (being unplugged; test later).
+- Physical: Galaxy S24 Ultra (being unplugged; test later).
 - Emulator: AVD `rc35` (`~/Android/Sdk/emulator/emulator -avd rc35`). Use it to continue now. Pair it with the desktop over LAN (emulator networking may need `adb reverse`/port forwards for 1716).
 
 ## Done (latest commits on main)

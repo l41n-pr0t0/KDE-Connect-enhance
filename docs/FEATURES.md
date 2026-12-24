@@ -160,7 +160,7 @@ Play sound across devices. Tap **Sound** on the computer's page and choose:
 - **Off.**
 - **Computer → phone:** the computer's sound plays on the phone, for example to listen with the phone's headphones.
 - **Phone → computer:** the phone's sound plays on the computer's speakers. While it streams, the phone's own speaker is muted.
-- **Both, in sync:** the computer's sound plays on both at once. A **Computer delay** slider (0 to 800 ms, 250 by default) holds the computer back until both play in time.
+- **Both, in sync:** what the computer or the phone plays is heard on both at once. The phone asks to share its sound each time; without it, only the computer's sound plays on both. The phone's own sound comes slightly late this way, so a video on the phone runs ahead of it. A **Computer delay** slider (0 to 800 ms, 250 by default) holds the computer back until both play in time.
 
 **Needs**
 - Linux with PipeWire, or Windows. On Windows the *Computer delay* has no effect: with *Both*, the computer plays slightly ahead of the phone.
@@ -247,7 +247,7 @@ Run commands on the computer from the phone.
 ## Find my phone and Ring computer
 
 - **Find my phone:** click **Ring** in the Knit window. The phone rings even on silent; tap **Found it** to stop.
-- **Ring computer:** the tile on the phone's device page rings the computer.
+- **Ring computer:** the tile on the phone's device page rings the computer, for 30 seconds or until **Stop ringing** in the Knit window or the tray menu.
 
 **Settings**
 - *Ringtone*: any ringtone or alarm on the phone.
@@ -308,4 +308,4 @@ Each computer also gets its own icon on the phone.
 
 The Windows version is a preview. It has pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command (Lock, no Unlock), remote input, the TV remote, presentation with the laser dot, drawing, media (titles, cover art, seeking), volume, sound both ways, mirroring, Bluetooth and the tray icon. Two features need a program of their own: the phone as a gamepad (`winget install ViGEm.ViGEmBus`, then restart Knit) and the phone's files as a drive (`winget install SSHFS-Win.SSHFS-Win`). The second monitor is Linux only. The phone hides what the computer can't do.
 
-Tested on one Windows 11 PC. With a Galaxy S24 Ultra: pairing, typing, drawing and the presentation remote. Between two copies of Knit on that PC: clipboard, files, folder sync and Run command. Not tested there yet: sound, track titles, calls, Bluetooth, mirroring, the gamepad and the phone's files as a drive.
+Tested on one Windows 11 PC. With a Galaxy S24 Ultra: pairing, typing, drawing, the presentation remote, Ping and Lock, media, Ring computer, sound both ways, mirroring and the camera. Between two copies of Knit on that PC: clipboard, files and folder sync. Not tested there yet: calls, Bluetooth, the gamepad and the phone's files as a drive.

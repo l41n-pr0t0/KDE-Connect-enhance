@@ -48,7 +48,7 @@ Knit is an open-source alternative to [KDE Connect](https://kdeconnect.kde.org/)
 - <img src="docs/icons/browse.svg" width="18" align="top"> **Folder sync**: Pick a folder on the phone and one on the computer; they stay the same whenever the two are connected.
 - <img src="docs/icons/texts.svg" width="18" align="top"> **Calls**: Calls pop up on the computer, and music pauses while you talk.
 - <img src="docs/icons/media.svg" width="18" align="top"> **Media control**: Lyrics, cover art, controls and volume for what plays on the computer.
-- <img src="docs/icons/sound.svg" width="18" align="top"> **Sound, either way**: The computer's sound on the phone, the phone's on the computer, or both playing in sync.
+- <img src="docs/icons/sound.svg" width="18" align="top"> **Sound, either way**: The computer's sound on the phone, the phone's on the computer, or both playing in sync, whichever one the sound comes from.
 - <img src="docs/icons/remote.svg" width="18" align="top"> **Remote input**: Touchpad, live keyboard, *Type and send* and a TV remote.
 - <img src="docs/icons/gamepad.svg" width="18" align="top"> **Game controller**: The phone becomes a Linux gamepad for Steam and any game.
 - <img src="docs/icons/presentation.svg" width="18" align="top"> **Presentation remote**: Next, previous, a timer and a tilt-to-aim laser pointer.

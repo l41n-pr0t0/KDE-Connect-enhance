@@ -18,4 +18,27 @@ class MediaScreenTest {
         assertEquals(mapOf("usb" to "true", "mirroring" to "false", "error" to "a b"), fields("""dev usb=true mirroring=false error="a b""""))
         assertEquals("1:05", clock(65_000))
     }
+
+    @Test
+    fun eachComputerKeepsItsOwnState() {
+        MediaScreen.onLine("usb-state laptop usb=false mirroring=false wifi=true")
+        MediaScreen.onLine("usb-state pc usb=false mirroring=false wifi=false")
+        assertEquals(Usb(wifi = true), MediaScreen.usb.value["laptop"])
+        MediaScreen.onLine("disconnected pc")
+        assertEquals(setOf("laptop"), MediaScreen.usb.value.keys)
+        val sink = { id: String, volume: Int -> """volume-sink $id "out" volume=$volume max=100 muted=false default=true description="x"""" }
+        MediaScreen.onLine(sink("laptop", 10))
+        MediaScreen.onLine(sink("pc", 90))
+        assertEquals(10, MediaScreen.sinkOf(MediaScreen.sinks.value, "laptop")?.volume)
+        MediaScreen.onLine("volume-sinks pc []")
+        assertEquals(10, MediaScreen.sinkOf(MediaScreen.sinks.value, "laptop")?.volume)
+        assertEquals(null, MediaScreen.sinkOf(MediaScreen.sinks.value, "pc"))
+    }
+
+    @Test
+    fun gainMatchesTheMediaVolume() {
+        assertEquals(1f, gainOf(-10f, -20f), 0f) // cannot be turned up
+        assertEquals(0.1f, gainOf(-20f, 0f), 0.001f)
+        assertEquals(0f, gainOf(Float.NEGATIVE_INFINITY, 0f), 0f)
+    }
 }

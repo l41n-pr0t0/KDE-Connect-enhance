@@ -8,11 +8,13 @@ use windows::UI::Notifications::{ToastNotification, ToastNotificationManager};
 use windows::core::{HSTRING, Result};
 
 /// Who the notifications are from. Windows shows none from a program it does not know, so the name
-/// is registered for this user first.
+/// is registered for this user first; the corner of the screen also takes a Start menu entry
+/// (ADR-056).
 const APP: &str = "io.github.l41n_pr0t0.klink";
 const GROUP: &str = "knit";
 
-fn register() {
+/// Done at the start of the service: Windows takes a few seconds to notice a new Start menu entry.
+pub fn register() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
         use std::os::windows::process::CommandExt;
@@ -24,6 +26,13 @@ fn register() {
             .stderr(std::process::Stdio::null())
             .creation_flags(CREATE_NO_WINDOW)
             .status();
+        // Only for a Knit with its window beside it: that is what the entry opens.
+        let window = std::env::current_exe().ok().map(|e| e.with_file_name("knit.exe")).filter(|w| w.is_file());
+        if let (Some(window), Some(menu)) = (window, klink_win::shortcut::programs())
+            && let Err(e) = klink_win::shortcut::ensure(&menu.join("Knit.lnk"), &window, APP)
+        {
+            eprintln!("Start menu entry: {e}");
+        }
     });
 }
 

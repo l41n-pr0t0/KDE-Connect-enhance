@@ -14,7 +14,7 @@ use std::collections::{HashMap, HashSet};
 use klink_protocol::NetworkPacket;
 use klink_protocol::phone::{self, CallEvent, Notification, Request, SubscriptionState, Telephony};
 
-use crate::more::{Out, Plugin, Target, json, word};
+use crate::more::{Local, LocalMsg, Out, Plugin, Target, json, word};
 
 pub fn plugins() -> Vec<Box<dyn Plugin>> {
     vec![
@@ -70,12 +70,18 @@ fn quiet(program: &str, args: &[String]) -> std::io::Result<tokio::process::Chil
 }
 
 /// Rings this computer like the desktop's `findthisdevice`: a freedesktop ring tone, looped
-/// for up to [RING_SECS] or until `found`, and a desktop notification.
+/// for up to [RING_SECS] or until `found`, and a desktop notification. `ringing yes|no` says when
+/// it starts and ends, so that the window and the tray can offer to stop it.
 #[derive(Default)]
 struct FindMyPhone {
     names: HashMap<String, String>,
     stop: Option<tokio::sync::oneshot::Sender<()>>,
+    rings: u64,
+    local: Option<Local>,
 }
+
+/// From the ring's task: ring [0] ended by itself.
+struct RingEnded(u64);
 
 impl Plugin for FindMyPhone {
     fn incoming(&self) -> &'static [&'static str] {
@@ -86,6 +92,15 @@ impl Plugin for FindMyPhone {
     }
     fn devices(&mut self, paired: &[crate::more::PairedDevice]) {
         self.names = paired.iter().map(|d| (d.id.clone(), d.name.clone())).collect();
+    }
+    fn start(&mut self, local: Local) {
+        self.local = Some(local);
+    }
+    fn local(&mut self, msg: LocalMsg) -> Out {
+        match msg.downcast::<RingEnded>() {
+            Ok(e) if e.0 == self.rings && self.stop.take().is_some() => Out::event("ringing no".into()),
+            _ => Out::default(),
+        }
     }
     fn packet(&mut self, device: &str, _np: &NetworkPacket) -> Out {
         eprint!("\x07");
@@ -100,29 +115,42 @@ impl Plugin for FindMyPhone {
             tokio::spawn(async move { child.wait().await });
         }
         // A new request restarts the ring; dropping the old sender stops the old one.
-        let (tx, mut stop) = tokio::sync::oneshot::channel();
-        self.stop = Some(tx);
+        let mut out = Out::event(format!("find-my-phone {device}"));
         if let Some((player, args)) = sound_player() {
+            let (tx, mut stop) = tokio::sync::oneshot::channel();
+            self.stop = Some(tx);
+            self.rings += 1;
+            let (ring, local) = (self.rings, self.local.clone());
+            out.events.push("ringing yes".into());
             tokio::spawn(async move {
                 let deadline = tokio::time::sleep(std::time::Duration::from_secs(RING_SECS));
                 tokio::pin!(deadline);
                 loop {
-                    let Ok(mut child) = quiet(player, &args) else { return };
+                    let Ok(mut child) = quiet(player, &args) else { break };
                     tokio::select! {
                         _ = child.wait() => {}
-                        _ = &mut deadline => return,
+                        _ = &mut deadline => break,
                         _ = &mut stop => return,
                     }
                     // A player that fails at once must not spin.
                     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
                 }
+                if let Some(l) = local {
+                    l.send(RingEnded(ring));
+                }
             });
         }
-        Out::event(format!("find-my-phone {device}"))
+        out
     }
     fn command(&mut self, w: &str, _: &str) -> Option<Result<(Target, Out), String>> {
         match w {
-            "found" => self.stop = None,
+            "found" => {
+                #[cfg(windows)]
+                crate::wintoast::remove("find");
+                if self.stop.take().is_some() {
+                    return Some(Ok((Target::Local, Out::event("ringing no".into()))));
+                }
+            }
             // The ring task drops its receiver when the ring ends by itself.
             "ringing" => {
                 let on = self.stop.as_ref().is_some_and(|s| !s.is_closed());

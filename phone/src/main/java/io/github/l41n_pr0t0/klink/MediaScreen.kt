@@ -3,7 +3,9 @@ package io.github.l41n_pr0t0.klink
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioTrack
 import android.os.Build
 import android.provider.Settings
@@ -30,24 +32,30 @@ import org.json.JSONArray
 
 /**
  * Phase 5 (ADR-044): the computer's media (players, lyrics, volume), its sound played here, and
- * the USB actions it offers (mirror, camera, the phone's sound there, Wi-Fi mirroring). The
+ * the USB actions it offers (mirror, camera, the phone's sound there, Wi-Fi mirroring). Each
+ * computer has its own (ADR-056): what one says never changes what another shows. The
  * screen is MediaScreenUi.kt; lyrics are MediaScreenLyrics.kt.
  */
 object MediaScreen {
     private var app: Context? = null
     private var pipe: File? = null
 
-    private val playersState = MutableStateFlow<Map<String, Player>>(emptyMap())
-    /** The computer's players, by name. */
-    val players: StateFlow<Map<String, Player>> = playersState
-    private val sinksState = MutableStateFlow<Map<String, Sink>>(emptyMap())
-    /** The computer's sound outputs, by name. */
-    val sinks: StateFlow<Map<String, Sink>> = sinksState
-    private val usbState = MutableStateFlow(Usb())
-    val usb: StateFlow<Usb> = usbState
-    private val soundHereState = MutableStateFlow(false)
-    /** The computer's sound is playing on this phone. */
-    val soundHere: StateFlow<Boolean> = soundHereState
+    private val playersState = MutableStateFlow<Map<Pair<String, String>, Player>>(emptyMap())
+    /** The computers' players, by computer and name. */
+    val players: StateFlow<Map<Pair<String, String>, Player>> = playersState
+    private val sinksState = MutableStateFlow<Map<Pair<String, String>, Sink>>(emptyMap())
+    /** The computers' sound outputs, by computer and name. */
+    val sinks: StateFlow<Map<Pair<String, String>, Sink>> = sinksState
+    private val usbState = MutableStateFlow<Map<String, Usb>>(emptyMap())
+    /** What each computer can mirror; none: it cannot, or has not said. */
+    val usb: StateFlow<Map<String, Usb>> = usbState
+    private val soundHereState = MutableStateFlow<String?>(null)
+    /** The computer whose sound plays on this phone, if any (one at a time). */
+    val soundHere: StateFlow<String?> = soundHereState
+
+    /** A computer's default sound output, else its first. */
+    fun sinkOf(all: Map<Pair<String, String>, Sink>, id: String): Sink? =
+        all.filterKeys { it.first == id }.values.let { mine -> mine.firstOrNull { it.default } ?: mine.firstOrNull() }
 
     fun start(context: Context) {
         app = context.applicationContext
@@ -64,34 +72,44 @@ object MediaScreen {
         when (w) {
             "link-up" -> pipe?.let { Link.send("sound-pipe ${it.path}") }
             "mpris" -> parsePlayer(rest)?.let { p ->
-                playersState.update { all -> all + (p.name to p.copy(artFile = all[p.name]?.artFile?.takeIf { _ -> all[p.name]?.artUrl == p.artUrl })) }
+                playersState.update { all ->
+                    val key = p.device to p.name
+                    all + (key to p.copy(artFile = all[key]?.takeIf { it.artUrl == p.artUrl }?.artFile))
+                }
             }
             "mpris-players" -> {
                 val names = runCatching { JSONArray(rest.substringAfter(' ')).let { a -> (0 until a.length()).map(a::getString) } }.getOrNull() ?: return
-                playersState.update { all -> all.filterKeys { it in names } }
                 val id = rest.substringBefore(' ')
+                playersState.update { all -> all.filterKeys { it.first != id || it.second in names } }
                 names.forEach { Link.send("mpris $id status $it") }
             }
             "mpris-art" -> {
                 val (player, url, path) = quoted(rest).takeIf { it.size == 3 } ?: return
-                playersState.update { all -> all[player]?.takeIf { it.artUrl == url }?.let { all + (player to it.copy(artFile = path)) } ?: all }
+                val key = rest.substringBefore(' ') to player
+                playersState.update { all -> all[key]?.takeIf { it.artUrl == url }?.let { all + (key to it.copy(artFile = path)) } ?: all }
             }
-            "volume-sink" -> parseSink(rest)?.let { s -> sinksState.update { it + (s.name to s) } }
+            "volume-sink" -> parseSink(rest)?.let { s -> sinksState.update { it + ((rest.substringBefore(' ') to s.name) to s) } }
             "volume-sinks" -> {
                 val names = runCatching { JSONArray(rest.substringAfter(' ')).let { a -> (0 until a.length()).map(a::getString) } }.getOrNull() ?: return
-                sinksState.update { all -> all.filterKeys { it in names } }
+                val id = rest.substringBefore(' ')
+                sinksState.update { all -> all.filterKeys { it.first != id || it.second in names } }
             }
             "usb-state" -> {
                 val f = fields(rest)
-                usbState.value = Usb(f["usb"] == "true", f["mirroring"] == "true", f["wifi"] == "true")
+                usbState.update { it + (rest.substringBefore(' ') to Usb(f["usb"] == "true", f["mirroring"] == "true", f["wifi"] == "true")) }
                 if (f["adb-wifi"] == "true") enableWirelessDebugging()
             }
             "sound" -> {
                 val f = fields(rest)
-                if (f["playing"] == "true") play(f["rate"]?.toIntOrNull() ?: 48000, f["channels"]?.toIntOrNull() ?: 2)
-                else soundHereState.value = false
+                val id = rest.substringBefore(' ')
+                if (f["playing"] == "true") play(id, f["rate"]?.toIntOrNull() ?: 48000, f["channels"]?.toIntOrNull() ?: 2)
+                else soundHereState.compareAndSet(id, null)
             }
-            "disconnected" -> { usbState.value = Usb(); soundHereState.value = false }
+            "disconnected" -> {
+                val id = rest.substringBefore(' ')
+                usbState.update { it - id }
+                soundHereState.compareAndSet(id, null)
+            }
         }
     }
 
@@ -99,8 +117,8 @@ object MediaScreen {
 
     /** Asks the computer; the sound buttons stop the other direction first (both would echo). */
     fun usbAction(id: String, action: String) {
-        if (action == "wifi" || action == "camera" && !usb.value.usb) enableWirelessDebugging()
-        if (action == "audio" && soundHere.value) Link.send("sound-here $id stop")
+        if (action == "wifi" || action == "camera" && usb.value[id]?.usb != true) enableWirelessDebugging()
+        if (action == "audio" && soundHere.value == id) Link.send("sound-here $id stop")
         Link.send("usb-action $id $action")
     }
 
@@ -108,28 +126,40 @@ object MediaScreen {
     /** The computer plays its sound too, held back [delayMs] to match this phone. */
     val soundBoth: StateFlow<Boolean> = bothState
 
+    /** How loud [playStream] plays while [PhoneSoundService] shares this phone's sound too; null: as media. */
+    @Volatile var gain: Float? = null
+
     fun soundHere(id: String, on: Boolean, delayMs: Int? = null) {
-        if (on && usb.value.mirroring) Link.send("usb-action $id stop")
+        if (on && usb.value[id]?.mirroring == true) Link.send("usb-action $id stop")
+        // One computer at a time: the other one gets its own sound back.
+        if (on) soundHere.value?.takeIf { it != id }?.let { Link.send("sound-here $it stop") }
         bothState.value = on && delayMs != null
         Link.send("sound-here $id ${if (!on) "stop" else if (delayMs != null) "both $delayMs" else "phone"}")
     }
 
     /** A new stream came while one plays (a switch to or from Both): read on when this one ends. */
-    @Volatile private var again = false
+    private var again = false
+    private var reading = false
 
     // ---- the computer's sound, played here ---------------------------------------------------
 
     /** Plays raw s16le PCM from the pipe until the computer stops (end of stream). */
-    private fun play(rate: Int, channels: Int) {
+    private fun play(id: String, rate: Int, channels: Int) {
         val file = pipe ?: return
-        if (soundHereState.value) { again = true; return }
-        soundHereState.value = true
+        synchronized(this) {
+            soundHereState.value = id
+            if (reading) { again = true; return }
+            reading = true
+        }
         Thread({
-            do {
-                again = false
+            while (true) {
                 try { FileInputStream(file).use { playStream(DataInputStream(it), rate, channels) } } catch (_: IOException) {}
-            } while (again)
-            soundHereState.value = false
+                synchronized(this) {
+                    if (!again) { reading = false; soundHereState.value = null }
+                    else again = false
+                    if (!reading) return@Thread
+                }
+            }
         }, "SoundHere").start()
     }
 
@@ -139,8 +169,14 @@ object MediaScreen {
         val size = maxOf(AudioTrack.getMinBufferSize(rate, mask, AudioFormat.ENCODING_PCM_16BIT), chunk * 4)
         // At most 60 ms queued: a Wi-Fi burst must not build up delay (Android 12+ can start early).
         val maxQueued = if (Build.VERSION.SDK_INT >= 31) rate * 60 / 1000L else Long.MAX_VALUE
+        // While this phone's sound is shared too its media stream is muted and captured: this must be
+        // neither, so it plays as an alarm would, at the media volume (gain) and on the media output.
+        val shared = gain != null
+        val attributes = AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+            .setUsage(if (shared) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_MEDIA)
+        if (shared && Build.VERSION.SDK_INT >= 29) attributes.setAllowedCapturePolicy(AudioAttributes.ALLOW_CAPTURE_BY_NONE)
         val track = AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+            .setAudioAttributes(attributes.build())
             .setAudioFormat(AudioFormat.Builder().setSampleRate(rate).setChannelMask(mask).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
             .setBufferSizeInBytes(size)
             .setTransferMode(AudioTrack.MODE_STREAM)
@@ -148,11 +184,16 @@ object MediaScreen {
             .build()
         val buf = ByteArray(chunk)
         var written = 0L
+        var chunks = 0
         try {
             if (Build.VERSION.SDK_INT >= 31) track.startThresholdInFrames = chunk / (2 * channels)
             track.play()
             while (true) {
                 data.readFully(buf)
+                if (shared) {
+                    gain?.let { track.setVolume(it) }
+                    if (chunks++ % 50 == 0) track.preferredDevice = mediaOutput() // headphones may come and go
+                }
                 val queued = written - (track.playbackHeadPosition.toLong() and 0xffffffffL)
                 // Behind after a Wi-Fi burst: catch up 2.5 ms per chunk, not a whole chunk at once (a click).
                 val skip = if (queued > maxQueued) rate / 400 * 2 * channels else 0
@@ -164,6 +205,22 @@ object MediaScreen {
             track.release()
         }
     }
+
+    /** Where media plays now: an alarm would also use the speaker beside headphones. */
+    fun mediaOutput(): AudioDeviceInfo? {
+        val audio = app?.getSystemService(AudioManager::class.java) ?: return null
+        if (Build.VERSION.SDK_INT >= 33) {
+            val media = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()
+            return audio.getAudioDevicesForAttributes(media).firstOrNull()
+        }
+        val all = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        return MEDIA_OUTPUTS.firstNotNullOfOrNull { type -> all.firstOrNull { it.type == type } }
+    }
+
+    private val MEDIA_OUTPUTS = listOf(
+        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+        AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
+    )
 
     /** Android 11+ Wireless debugging, which a restart turns off. Works once the computer has granted
      *  WRITE_SECURE_SETTINGS over the cable; until then the computer says to plug in once. */
