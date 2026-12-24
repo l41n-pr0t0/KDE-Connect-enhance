@@ -399,4 +399,9 @@
     <string name="folder_empty">Esta pasta está vazia.</string>
     <string name="copying_file">Copiando %1$s</string>
     <string name="folder_more">Só os primeiros %1$d são mostrados.</string>
+    <string name="received_files">Arquivos recebidos</string>
+    <string name="use_folder">Usar %1$s</string>
+    <string name="folder_missing">Não foi possível abrir %1$s. Salvo em %2$s.</string>
+    <string name="update_downloading">Baixando %1$d%%</string>
+    <string name="update_not_installed">Não foi possível instalar a atualização</string>
 </resources>

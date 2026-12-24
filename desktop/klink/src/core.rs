@@ -38,6 +38,8 @@ pub enum Command {
     /// Turns a feature on or off for a device (`feature <device> <key> on|off`).
     Feature(String, String, bool),
     Ping(String, Option<String>),
+    /// Where received files go (`downloads`), and another folder for them (`downloads-set <folder>|default`).
+    Downloads(Option<String>),
     /// A local clipboard change, sent to every paired device.
     Clip(String),
     /// A file to a device (`share <device> <path>`).
@@ -110,6 +112,8 @@ impl Command {
                 })
             }
             "queue" => Command::Queue,
+            "downloads" => Command::Downloads(None),
+            "downloads-set" => Command::Downloads(Some(crate::control::text_arg(&need("<folder>|default")?))),
             "queue-clear" => Command::QueueClear((!rest.trim().is_empty()).then(|| rest.trim().to_string())),
             "quit" | "exit" => Command::Quit,
             "help" => Command::Help,
@@ -207,7 +211,7 @@ struct Device {
 }
 
 pub struct Core {
-    downloads: PathBuf,
+    downloads: crate::downloads::Downloads,
     /// The folders the SFTP server shares, if any.
     sftp_storage: Option<Storage>,
     /// Each device's running SFTP server.
@@ -328,7 +332,7 @@ impl Core {
         let (timer_tx, timer_rx) = mpsc::unbounded_channel();
         let (local_tx, local_rx) = mpsc::unbounded_channel();
         let mut core = Core {
-            downloads,
+            downloads: crate::downloads::Downloads::new(downloads, config.dir()),
             sftp_storage,
             sftp_servers: Default::default(),
             more: more::all(),
@@ -702,7 +706,13 @@ impl Core {
                 emit(format!("share-update {id} files={number_of_files} bytes={total_payload_size}"));
             }
             Received::File => {
-                let (id, dir) = (id.to_string(), self.downloads.clone());
+                let id = id.to_string();
+                let (dir, missing) = self.downloads.folder();
+                if let Some(chosen) = missing {
+                    emit(self.downloads.line());
+                    let text = format!("{} cannot be opened. Received files are in {}.", chosen.display(), dir.display());
+                    crate::deskphone::notify("Folder not available", &text, "folder");
+                }
                 let name = np.get_string("filename", "");
                 tokio::spawn(async move {
                     match share::receive_file(np, payload, &dir).await {
@@ -1044,6 +1054,12 @@ impl Core {
                 }
                 Err(e) => emit(format!("error rename: {e}")),
             },
+            Command::Downloads(folder) => {
+                if let Some(Err(e)) = folder.map(|f| self.downloads.choose(&f)) {
+                    emit(format!("error downloads-set: {e}"));
+                }
+                emit(self.downloads.line());
+            }
             Command::Refresh => {
                 self.provider.broadcast_udp_identity_packet().await;
                 for f in &self.refreshers {
@@ -1171,7 +1187,7 @@ impl Core {
             }
             Command::More(word, rest) => self.more_command(&word, &rest),
             Command::Help => {
-                emit("commands: devices, refresh, rename <name>, connect <host[:port]>, pair|accept|reject|unpair <device>, features <device>, feature <device> <feature> on|off, ping <device> [message], clip <text>, battery <charge> <0|1>, share|share-text|share-url <device> <what> (queued while a paired device is away), queue, queue-clear [device], quit".into());
+                emit("commands: devices, refresh, rename <name>, connect <host[:port]>, pair|accept|reject|unpair <device>, features <device>, feature <device> <feature> on|off, ping <device> [message], clip <text>, battery <charge> <0|1>, share|share-text|share-url <device> <what> (queued while a paired device is away), queue, queue-clear [device], downloads, downloads-set <folder>|default (where received files go), quit".into());
                 for plugin in &self.more {
                     for usage in plugin.usage() {
                         emit(format!("commands: {usage}"));

@@ -14,11 +14,33 @@ Folder sync, clipboard pictures and history, the second monitor and the camera o
 
 **Photos and wallpaper (ADR-066)** and **the computer's files (ADR-067)** pass on the emulator: list, filters, saving, a new photo arriving, the wallpaper; folders and a copied file. On a real phone: the speed of a long list, a video, a live wallpaper, a picture of the user's own, a changed wallpaper, and that **Review** asks for *Photos and videos*.
 
+**Updating inside the app (ADR-070)** installed 0.2.0 from GitHub on the emulator, in a Fedora container and from the window on Linux. Still to try: the **Update** button on a real Windows PC, and on a real phone, also what Play Protect says to the new permission.
+
 ## Carried over
 
 - **AUR package:** `packaging/aur/` (PKGBUILD, klink.install, klink.service) was left uncommitted by an earlier session. Check it builds (`makepkg` in an Arch container), then commit. Publishing to the AUR needs the maintainer's AUR account.
 - **#16** tests on every push and pull request; **#15** received files on Android 8 and 9; **#17** volume shows on the phone at once (all labelled good first issue).
 - **Windows zip:** the release workflow builds `knit-x86_64-windows.zip` from now on; the next tag is the first release with it, so change `$Release` in `install.ps1` back to `releases/latest/download` with it. Until then `install.ps1` fetches the pre-release `windows-preview`, published by hand with the windows-preview workflow ("Run workflow").
+
+## F-Droid
+
+**On hold until 2027-06-19** (decided 2026-12-24), when Knit has been public for F-Droid's 6 months. The recipe is `packaging/fdroid/io.github.l41n_pr0t0.klink.yml`; the store text and pictures are in `fastlane/`.
+
+1. **At the release:** raise `versionCode` and `versionName` in `phone/build.gradle.kts`, add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (500 characters at most), then tag. F-Droid reads the listing from the tagged commit, and v0.2.0 does not have it.
+2. **In the recipe:** set the new version, code and full commit hash, in `Builds` and in `CurrentVersion`. After it is accepted, F-Droid picks up new `v*` tags by itself.
+3. **Submit:** fork [fdroiddata](https://gitlab.com/fdroid/fdroiddata), put the recipe in `metadata/` on a branch named `io.github.l41n_pr0t0.klink`, and open a merge request "New App: io.github.l41n_pr0t0.klink". Needs the maintainer's GitLab account.
+
+- **Updater (blocks submitting):** the in-app updater (ADR-070, `REQUEST_INSTALL_PACKAGES`) must be out of the F-Droid build. F-Droid updates the app itself, its policy limits apps that download their own updates, and GitHub's APK can't install over F-Droid's because the keys differ.
+- **Age:** [the policy](https://f-droid.org/docs/Inclusion_Policy/) asks for 6 months of public development, unless the app is shown to have users. The repo is public since 2026-12-19, so 2027-06-19 without that.
+- **License:** the recipe says GPL-3.0-only, because `russh` and other crates are Apache-2.0 only, which does not combine with GPL-2.0-only.
+- **Signing:** F-Droid signs with its own key, so the GitHub app must be uninstalled before installing F-Droid's. One shared signature needs a reproducible build (`Binaries` in the recipe), and is best settled before the first submission.
+
+## Privacy
+
+`PRIVACY.md` describes what Knit does today. Change it together with anything that stores or sends something new, and when these two are fixed:
+
+- **Linux log:** `klink` prints every event, so copied text, contacts, calls and links land in the systemd journal. `StandardOutput=null` with `StandardError=journal` in the unit stops it: `install.sh`, `flake.nix`, `packaging/aur/klink.service`.
+- **Android backup:** the manifest does not set `allowBackup`, so this phone's private key, the clipboard history and the contacts copy can go to the user's Google backup.
 
 ## Getting found
 
@@ -34,4 +56,4 @@ Folder sync, clipboard pictures and history, the second monitor and the camera o
 ## Later
 
 - **Ideas from Phone Link** (the user's, not now): making and taking calls on the computer (the sound would have to go over Bluetooth hands-free, as Android gives apps no call sound); messages, which wait for Play Protect.
-- macOS (free to build on GitHub's macOS runners), F-Droid and Flathub. A second display on Windows needs a signed virtual display driver.
+- macOS (free to build on GitHub's macOS runners) and Flathub. A second display on Windows needs a signed virtual display driver.

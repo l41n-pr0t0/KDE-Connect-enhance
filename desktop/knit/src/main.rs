@@ -182,6 +182,9 @@ struct App {
     /// The answer of the last update check, once the button was pressed.
     update: Option<Receiver<update::Checked>>,
     updates: Option<update::Checked>,
+    /// An update being installed, and why the last one was not.
+    installing: Option<Receiver<Result<(), String>>>,
+    update_error: Option<String>,
     /// Set up with this window as its owner, so that it opens in front of it.
     dialog: rfd::FileDialog,
     ask: Option<Ask>,
@@ -293,6 +296,8 @@ impl App {
             picked: channel(),
             update: None,
             updates: None,
+            installing: None,
+            update_error: None,
             dialog: rfd::FileDialog::new(),
             ask: None,
             looked: None,
@@ -317,7 +322,7 @@ impl App {
         let mut replies = Vec::new();
         while let Ok(line) = self.lines.try_recv() {
             match line {
-                None => replies.extend(["devices", "usb", "sync-folders", "clips", "command-list", "ringing"].map(String::from)),
+                None => replies.extend(["devices", "usb", "sync-folders", "clips", "command-list", "ringing", "downloads"].map(String::from)),
                 Some(line) => replies.extend(self.state.apply(&line)),
             }
         }
@@ -669,6 +674,14 @@ impl eframe::App for App {
         self.take_lines(&ctx);
         self.look_for_devices(&ctx);
         self.photos_begin(&ctx);
+        if let Some(done) = self.installing.as_ref().and_then(|i| i.try_recv().ok()) {
+            self.installing = None;
+            match done {
+                // Its first window needs the lock this one holds.
+                Ok(()) => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+                Err(e) => self.update_error = Some(e),
+            }
+        }
         ui.painter().rect_filled(ctx.content_rect(), 0, pal().bg);
         if self.state.ringing {
             if ring::screen(ui, &self.state) {
@@ -971,6 +984,7 @@ impl App {
                 let down = egui::Layout::top_down(egui::Align::Min);
                 ui.allocate_ui_with_layout(vec2(220.0, 30.0), down, |ui| field(ui, egui::TextEdit::singleline(&mut self.name)));
             });
+            self.received(ui);
             #[cfg(windows)]
             self.unlock.show(ui);
         });
@@ -983,25 +997,52 @@ impl App {
         });
     }
 
-    /// The version, and a button that looks for a newer one; nothing else does.
+    /// Where received files go.
+    fn received(&mut self, ui: &mut Ui) {
+        let Some((folder, how)) = self.state.downloads.clone() else { return };
+        let sub = if how == "missing" { format!("{folder} is not available, using Downloads") } else { folder };
+        row(ui, Icon::Folder, "Received files", &sub, |ui| {
+            if ui.add(button("Change folder", false)).clicked() {
+                self.pick_folder(ui.ctx(), "downloads-set".into());
+            }
+            if how != "default" && ui.add(button("Use Downloads", false)).clicked() {
+                self.send("downloads-set default");
+            }
+        });
+    }
+
+    /// The version, and a button that looks for a newer one; nothing else does. One found is a click away.
     fn updates(&mut self, ui: &mut Ui) {
         if let Some(checked) = self.update.as_ref().and_then(|u| u.try_recv().ok()) {
             self.update = None;
             self.updates = Some(checked);
         }
-        let checking = self.update.is_some();
+        let (checking, installing) = (self.update.is_some(), self.installing.is_some());
         let sub = match &self.updates {
             _ if checking => "Checking…".to_string(),
+            _ if installing => "Updating. Knit opens again when it is done.".into(),
+            _ if self.update_error.is_some() => format!("Couldn't update: {}", self.update_error.as_deref().unwrap_or_default()),
             None => "Checks only when you ask".into(),
             Some(Ok(None)) => "Up to date".into(),
             Some(Ok(Some(new))) => format!("{} is available", new.name),
             Some(Err(e)) => format!("Couldn't check: {e}"),
         };
-        let page = self.updates.as_ref().and_then(|u| u.as_ref().ok()?.as_ref()).map(|new| new.url.clone());
+        let new = self.updates.as_ref().and_then(|u| u.as_ref().ok()?.clone());
         row(ui, Icon::Refresh, concat!("Knit ", env!("CARGO_PKG_VERSION")), &sub, |ui| {
-            if let Some(url) = page.filter(|_| !checking) {
-                if ui.add(button("Open page", true)).clicked() {
-                    ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+            if let Some(new) = new.filter(|_| !checking) {
+                let can = update::can_install();
+                if can && ui.add_enabled(!installing, button("Update", true)).clicked() {
+                    let (tx, rx) = channel();
+                    let ctx = ui.ctx().clone();
+                    (self.installing, self.update_error) = (Some(rx), None);
+                    let new = new.clone();
+                    std::thread::spawn(move || {
+                        let _ = tx.send(update::install(&new));
+                        ctx.request_repaint();
+                    });
+                }
+                if ui.add(button(if can { "What's new" } else { "Open page" }, !can)).clicked() {
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(new.url));
                 }
             } else if ui.add_enabled(!checking, button("Check for updates", false)).clicked() {
                 let (tx, rx) = channel();

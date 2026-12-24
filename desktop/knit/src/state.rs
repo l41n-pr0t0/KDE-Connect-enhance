@@ -153,6 +153,8 @@ fn text(v: &serde_json::Value, key: &str) -> Option<String> {
 pub struct State {
     /// This computer's name, as other devices see it.
     pub me: String,
+    /// Where received files go, and `default`, `chosen` or `missing`.
+    pub downloads: Option<(String, String)>,
     /// A device that was paired just now, for the window to show.
     pub just_paired: Option<String>,
     /// The service has a new name, which it uses once it is started again.
@@ -550,6 +552,8 @@ impl State {
                 }
                 return vec!["usb".into()];
             }
+            // `downloads "<folder>" default|chosen|missing`
+            "downloads" if ws.len() >= 3 => self.downloads = Some((unquote(&ws[1]), ws[2].to_string())),
             "sync-folders" => {
                 self.folders = objects(line)
                     .iter()
@@ -764,6 +768,8 @@ mod tests {
         s.apply(r#"queued ba1c 1 file "/x/y.jpg""#);
         assert!(s.sending.is_empty() && s.notice_file.is_none());
         s.apply(r#"browse-mounted ba1c "K:\\""#);
+        s.apply(r#"downloads "C:\\My files" missing"#);
+        assert_eq!(s.downloads, Some(("C:\\My files".into(), "missing".into())));
         assert_eq!(s.open.as_deref(), Some("K:\\"));
 
         assert_eq!(s.apply("ok command-add (1 paired device(s))"), ["command-list"]);

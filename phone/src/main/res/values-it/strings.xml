@@ -399,4 +399,9 @@
     <string name="folder_empty">Questa cartella è vuota.</string>
     <string name="copying_file">Copia di %1$s</string>
     <string name="folder_more">Sono mostrati solo i primi %1$d.</string>
+    <string name="received_files">File ricevuti</string>
+    <string name="use_folder">Usa %1$s</string>
+    <string name="folder_missing">Impossibile aprire %1$s. Salvato in %2$s.</string>
+    <string name="update_downloading">Download %1$d%%</string>
+    <string name="update_not_installed">Impossibile installare l\'aggiornamento</string>
 </resources>

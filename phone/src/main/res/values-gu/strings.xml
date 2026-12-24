@@ -395,4 +395,9 @@
     <string name="folder_empty">આ ફોલ્ડર ખાલી છે.</string>
     <string name="copying_file">%1$s કૉપિ થઈ રહી છે</string>
     <string name="folder_more">ફક્ત પહેલી %1$d બતાવી છે.</string>
+    <string name="received_files">મળેલી ફાઇલો</string>
+    <string name="use_folder">%1$s વાપરો</string>
+    <string name="folder_missing">%1$s ખોલી શકાતું નથી. %2$s માં સાચવ્યું.</string>
+    <string name="update_downloading">ડાઉનલોડ થઈ રહ્યું છે %1$d%%</string>
+    <string name="update_not_installed">અપડેટ ઇન્સ્ટૉલ થઈ શક્યું નહીં</string>
 </resources>

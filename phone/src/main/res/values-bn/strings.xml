@@ -395,4 +395,9 @@
     <string name="folder_empty">এই ফোল্ডারটি খালি।</string>
     <string name="copying_file">%1$s কপি হচ্ছে</string>
     <string name="folder_more">শুধু প্রথম %1$dটি দেখানো হচ্ছে।</string>
+    <string name="received_files">প্রাপ্ত ফাইল</string>
+    <string name="use_folder">%1$s ব্যবহার করুন</string>
+    <string name="folder_missing">%1$s খোলা যাচ্ছে না। %2$s-এ রাখা হয়েছে।</string>
+    <string name="update_downloading">ডাউনলোড হচ্ছে %1$d%%</string>
+    <string name="update_not_installed">আপডেট ইনস্টল করা যায়নি</string>
 </resources>

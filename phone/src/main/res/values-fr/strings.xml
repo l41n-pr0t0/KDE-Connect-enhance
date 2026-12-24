@@ -399,4 +399,9 @@
     <string name="folder_empty">Ce dossier est vide.</string>
     <string name="copying_file">Copie de %1$s</string>
     <string name="folder_more">Seuls les %1$d premiers sont affichés.</string>
+    <string name="received_files">Fichiers reçus</string>
+    <string name="use_folder">Utiliser %1$s</string>
+    <string name="folder_missing">Impossible d\'ouvrir %1$s. Enregistré dans %2$s.</string>
+    <string name="update_downloading">Téléchargement %1$d%%</string>
+    <string name="update_not_installed">Impossible d\'installer la mise à jour</string>
 </resources>

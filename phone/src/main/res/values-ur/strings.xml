@@ -395,4 +395,9 @@
     <string name="folder_empty">یہ فولڈر خالی ہے۔</string>
     <string name="copying_file">%1$s کاپی ہو رہی ہے</string>
     <string name="folder_more">صرف پہلی %1$d دکھائی گئی ہیں۔</string>
+    <string name="received_files">موصول فائلیں</string>
+    <string name="use_folder">%1$s استعمال کریں</string>
+    <string name="folder_missing">%1$s نہیں کھل رہا۔ %2$s میں محفوظ کیا گیا۔</string>
+    <string name="update_downloading">ڈاؤن لوڈ ہو رہا ہے %1$d%%</string>
+    <string name="update_not_installed">اپ ڈیٹ انسٹال نہیں ہو سکی</string>
 </resources>

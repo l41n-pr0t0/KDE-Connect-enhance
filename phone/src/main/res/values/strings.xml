@@ -395,4 +395,9 @@
     <string name="folder_empty">This folder is empty.</string>
     <string name="copying_file">Copying %1$s</string>
     <string name="folder_more">Only the first %1$d are shown.</string>
+    <string name="received_files">Received files</string>
+    <string name="use_folder">Use %1$s</string>
+    <string name="folder_missing">%1$s can\'t be opened. Saved in %2$s.</string>
+    <string name="update_downloading">Downloading %1$d%%</string>
+    <string name="update_not_installed">The update couldn\'t be installed</string>
 </resources>

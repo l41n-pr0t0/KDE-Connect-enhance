@@ -7,7 +7,11 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Process
+import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.BackHandler
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -148,17 +152,35 @@ private fun SettingRow(name: String, value: String? = null, mono: Boolean = fals
     }
 }
 
-/** Asks GitHub for a newer Knit when tapped, and only then. With one found, a tap opens its page. */
+/** Asks GitHub for a newer Knit when tapped, and only then. With one found, a tap installs it. */
 @Composable
 private fun UpdateRow() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf<Int?>(null) }
     var found by remember { mutableStateOf<Update?>(null) }
-    SettingRow(stringResource(R.string.check_updates), found?.let { stringResource(R.string.update_found, it.version) } ?: state?.let { stringResource(it) }) {
+    var percent by remember { mutableStateOf<Int?>(null) }
+    fun install(update: Update) {
+        if (percent != null) return
+        percent = 0
+        scope.launch {
+            val app = context.applicationContext
+            val result = withContext(Dispatchers.IO) { runCatching { Updates.install(app, update) { percent = it } } }
+            percent = null
+            if (result.isFailure) Toast.makeText(context, context.getString(R.string.update_not_installed), Toast.LENGTH_LONG).show()
+        }
+    }
+    val allow = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (context.packageManager.canRequestPackageInstalls()) found?.let(::install)
+    }
+    val value = percent?.let { stringResource(R.string.update_downloading, it) }
+        ?: found?.let { stringResource(R.string.update_found, it.version) } ?: state?.let { stringResource(it) }
+    SettingRow(stringResource(R.string.check_updates), value) {
         val update = found
         if (update != null) {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.page)))
+            if (update.apk == null) context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.page)))
+            else if (context.packageManager.canRequestPackageInstalls()) install(update)
+            else allow.launch(Intent(AndroidSettings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
         } else if (state != R.string.update_checking) {
             state = R.string.update_checking
             scope.launch {
@@ -168,6 +190,20 @@ private fun UpdateRow() {
             }
         }
     }
+}
+
+/** Where files from computers go. */
+@Composable
+private fun ReceivedRows() {
+    val context = LocalContext.current
+    var folder by remember { mutableStateOf(Received.folder()) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        if (tree != null) { Received.choose(context, tree); folder = tree }
+    }
+    // The end of a long path says more than its start.
+    val name = folder?.let(Received::name)?.let { if (it.length > 24) "…" + it.takeLast(23) else it } ?: Received.USUAL
+    SettingRow(stringResource(R.string.received_files), name) { pick.launch(null) }
+    if (folder != null) SettingRow(stringResource(R.string.use_folder, Received.USUAL)) { Received.choose(context, null); folder = null }
 }
 
 @Composable
@@ -227,6 +263,7 @@ private fun MainSettings(onBack: () -> Unit, device: Device?, open: (String) -> 
         Section(stringResource(R.string.this_phone_heading))
         SettingRow(stringResource(R.string.language), Languages.chosen()?.let(Languages::name) ?: stringResource(R.string.system_default)) { open("language") }
         SettingRow(stringResource(R.string.name), phoneName(context)) { open("name") }
+        ReceivedRows()
 
         Section(stringResource(R.string.connections_heading))
         SettingRow(stringResource(R.string.add_by_ip)) { open("ip") }

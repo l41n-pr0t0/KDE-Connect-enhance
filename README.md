@@ -143,7 +143,7 @@ In a terminal, as your own user (not root):
 curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/install.sh | sh
 ```
 
-It installs Knit and the tools your distro packages, opens ports 1714-1764 in the firewall, and puts Knit in the system tray at every login. Run it again to update. What it did is in `~/.local/share/klink/install.log`. On Fedora Atomic, NixOS, Hyprland or Sway, open your system below too.
+It installs Knit and the tools your distro packages, opens ports 1714-1764 in the firewall, and puts Knit in the system tray at every login. To update, press **Update** in Knit's settings, or run it again. What it did is in `~/.local/share/klink/install.log`. On Fedora Atomic, NixOS, Hyprland or Sway, open your system below too.
 
 #### <img src="docs/icons/os/windows.svg" width="20" align="top"> Windows (preview)
 
@@ -153,7 +153,7 @@ In PowerShell, as your own user (not as administrator):
 irm https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/install.ps1 | iex
 ```
 
-It installs Knit with everything for mirroring and the camera (scrcpy and adb; the ones you already have are used instead of a download), adds it to the Start menu, starts it at sign-in, and asks once for permission to open ports 1714-1764 in the firewall: a notification tells you when, press Yes. Run it again to update.
+It installs Knit with everything for mirroring and the camera (scrcpy and adb; the ones you already have are used instead of a download), adds it to the Start menu, starts it at sign-in, and asks once for permission to open ports 1714-1764 in the firewall: a notification tells you when, press Yes. To update, press **Update** in Knit's settings, or run it again.
 
 #### More
 
@@ -305,7 +305,7 @@ cd desktop/knit && cargo build --release     # computer: the window
 phone/build.sh                               # phone
 ```
 
-Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Design decisions: [`docs/DECISIONS.md`](docs/DECISIONS.md). Security problems: [SECURITY.md](SECURITY.md).
+Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Design decisions: [`docs/DECISIONS.md`](docs/DECISIONS.md). Security problems: [SECURITY.md](SECURITY.md). Privacy policy: [PRIVACY.md](PRIVACY.md).
 
 ## Credits
 

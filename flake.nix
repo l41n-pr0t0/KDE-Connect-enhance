@@ -96,6 +96,9 @@
               after = [ "network-online.target" "graphical-session.target" ];
               serviceConfig = {
                 ExecStart = "${cfg.package}/bin/klink --control %t/klink.sock";
+                # Events go out on the control socket; printed, they would put copied text and contacts in the system log.
+                StandardOutput = "null";
+                StandardError = "journal";
                 Restart = "on-failure";
                 RestartSec = 5;
               };

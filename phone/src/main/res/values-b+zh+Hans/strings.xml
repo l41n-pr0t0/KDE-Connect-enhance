@@ -391,4 +391,9 @@
     <string name="folder_empty">此文件夹为空。</string>
     <string name="copying_file">正在复制 %1$s</string>
     <string name="folder_more">仅显示前 %1$d 项。</string>
+    <string name="received_files">接收的文件</string>
+    <string name="use_folder">使用 %1$s</string>
+    <string name="folder_missing">无法打开 %1$s。已保存到 %2$s。</string>
+    <string name="update_downloading">正在下载 %1$d%%</string>
+    <string name="update_not_installed">无法安装更新</string>
 </resources>

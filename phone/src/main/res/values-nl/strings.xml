@@ -395,4 +395,9 @@
     <string name="folder_empty">Deze map is leeg.</string>
     <string name="copying_file">%1$s wordt gekopieerd</string>
     <string name="folder_more">Alleen de eerste %1$d worden getoond.</string>
+    <string name="received_files">Ontvangen bestanden</string>
+    <string name="use_folder">%1$s gebruiken</string>
+    <string name="folder_missing">%1$s kan niet worden geopend. Opgeslagen in %2$s.</string>
+    <string name="update_downloading">Downloaden %1$d%%</string>
+    <string name="update_not_installed">De update kon niet worden geïnstalleerd</string>
 </resources>

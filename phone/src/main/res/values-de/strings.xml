@@ -395,4 +395,9 @@
     <string name="folder_empty">Dieser Ordner ist leer.</string>
     <string name="copying_file">%1$s wird kopiert</string>
     <string name="folder_more">Nur die ersten %1$d werden angezeigt.</string>
+    <string name="received_files">Empfangene Dateien</string>
+    <string name="use_folder">%1$s verwenden</string>
+    <string name="folder_missing">%1$s lässt sich nicht öffnen. Gespeichert in %2$s.</string>
+    <string name="update_downloading">Wird geladen: %1$d%%</string>
+    <string name="update_not_installed">Das Update konnte nicht installiert werden</string>
 </resources>

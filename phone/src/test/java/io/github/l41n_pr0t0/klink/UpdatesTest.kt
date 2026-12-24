@@ -13,4 +13,20 @@ class UpdatesTest {
         assertEquals(null, found("v0.2.0", "0.2.0"))
         assertEquals(null, found("v0.2.0", "0.3.0"))
     }
+
+    @Test
+    fun onlyKnitsOwnAppWithAChecksumIsInstalled() {
+        fun apk(url: String, digest: String) =
+            Updates.newer("""{"tag_name":"v0.3.0","html_url":"page","assets":[{"name":"x.zip","browser_download_url":"z"},{"name":"Knit.apk","browser_download_url":"$url",$digest}]}""", "0.2.0")?.apk
+        val own = "https://github.com/l41n-pr0t0/Knit/releases/download/v0.3.0/Knit.apk"
+        assertEquals(own, apk(own, """"digest":"sha256:ab""""))
+        assertEquals(null, apk(own, """"digest":null"""))
+        assertEquals(null, apk("https://example.com/Knit.apk", """"digest":"sha256:ab""""))
+    }
+
+    @Test
+    fun theChosenFolderHasAReadableName() {
+        assertEquals("Pictures/PC", Received.name("primary:Pictures/PC"))
+        assertEquals("1234-ABCD", Received.name("1234-ABCD:"))
+    }
 }

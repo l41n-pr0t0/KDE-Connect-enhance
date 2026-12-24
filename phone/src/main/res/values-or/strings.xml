@@ -395,4 +395,9 @@
     <string name="folder_empty">ଏହି ଫୋଲ୍ଡର ଖାଲି ଅଛି।</string>
     <string name="copying_file">%1$s କପି ହେଉଛି</string>
     <string name="folder_more">କେବଳ ପ୍ରଥମ %1$dଟି ଦେଖାଯାଉଛି।</string>
+    <string name="received_files">ମିଳିଥିବା ଫାଇଲ</string>
+    <string name="use_folder">%1$s ବ୍ୟବହାର କରନ୍ତୁ</string>
+    <string name="folder_missing">%1$s ଖୋଲିହେଉନାହିଁ। %2$s ରେ ରଖାଗଲା।</string>
+    <string name="update_downloading">ଡାଉନଲୋଡ ହେଉଛି %1$d%%</string>
+    <string name="update_not_installed">ଅପଡେଟ ଇନଷ୍ଟଲ ହୋଇପାରିଲା ନାହିଁ</string>
 </resources>

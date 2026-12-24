@@ -26,6 +26,8 @@ Every feature, what it does, how to use it, its settings and what it needs. For 
 - [Find my phone and Ring computer](#find-my-phone-and-ring-computer)
 - [Calls and contacts](#calls-and-contacts)
 - [Files](#files)
+- [Received files](#received-files)
+- [Updates](#updates)
 - [Phone status](#phone-status)
 - [The Knit window and the tray](#the-knit-window-and-the-tray)
 - [Connections](#connections)
@@ -302,6 +304,14 @@ Open the computer's lock screen from the phone. It is off until you turn it on.
 - **The phone's files on the computer:** browse the phone's storage in your file manager, over SFTP (on Windows as a drive, with `winget install SSHFS-Win.SSHFS-Win`).
 - **The computer's files on the phone:** **Computer's files** on the computer's page opens your home folder there. Tap a folder to open it, or a file to copy it to the phone's Downloads. Hidden files and everything outside the home folder stay closed, and the phone cannot change anything. Turn it off per device in the Knit window: **⋯ › Can open this computer's files**.
 
+## Received files
+
+They go to **Downloads** on the computer and **Downloads/Knit** on the phone. To choose another folder, open **Settings › Received files** on either one. If that folder is not available, such as on a drive that is not plugged in, the file goes to Downloads and a notification tells you.
+
+## Updates
+
+**Settings › Check for updates**, on the phone and in the Knit window. If there is a newer version, tap it on the phone, or press **Update** on the computer: Knit downloads it, checks it and opens again. Pairings and settings stay. Android asks once to allow Knit to install apps, and before each update. Knit never looks for updates by itself. With Nix, update as usual.
+
 ## Phone status
 
 The phone's battery, charging state and network show on the computer: in the Knit window, the tray and the Plasma widget.
@@ -312,7 +322,7 @@ The phone's battery, charging state and network show on the computer: in the Kni
 
 - **Paired** devices with their battery. Click one for its page. **Overview:** send files, a folder, photos, the clipboard or a text; mirror its screen, use its camera, hear its sound, find it, browse its files; recent activity below (click **Recent** to fold it). **Photos**, **Clipboard** and **Folders** have their own tabs, and **⋯** the rest, such as **Unpair**.
 - **Available** devices, found nearby by themselves. Click **Pair** and compare the key on both. The arrows at the top look again. **Add device** has links to the Android app and an address field for a device on another network.
-- **Settings** at the bottom has this computer's: its name, the appearance (AMOLED black, Dark, Light or the system's, and any accent colour), the commands paired phones can run, Unlock from phone on Windows, links to the project, and **Check for updates**.
+- **Settings** at the bottom has this computer's: its name, the folder for received files, the appearance (AMOLED black, Dark, Light or the system's, and any accent colour), the commands paired phones can run, Unlock from phone on Windows, links to the project, and **Check for updates**.
 
 **The tray** (Linux and Windows): one line like "Galaxy S24 · Connected · USB · 80%", plus **Open Knit**, other devices and **Quit**.
 

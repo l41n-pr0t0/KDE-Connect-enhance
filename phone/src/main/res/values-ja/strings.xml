@@ -391,4 +391,9 @@
     <string name="folder_empty">このフォルダは空です。</string>
     <string name="copying_file">%1$s をコピーしています</string>
     <string name="folder_more">最初の %1$d 件だけを表示しています。</string>
+    <string name="received_files">受信したファイル</string>
+    <string name="use_folder">%1$s を使う</string>
+    <string name="folder_missing">%1$s を開けません。%2$s に保存しました。</string>
+    <string name="update_downloading">ダウンロード中 %1$d%%</string>
+    <string name="update_not_installed">アップデートをインストールできませんでした</string>
 </resources>

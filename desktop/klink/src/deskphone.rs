@@ -584,13 +584,13 @@ pub fn call_of(np: &NetworkPacket) -> (String, String, String, bool) {
 }
 
 #[cfg(windows)]
-fn notify(title: &str, text: &str, _icon: &str) {
+pub fn notify(title: &str, text: &str, _icon: &str) {
     crate::wintoast::show("", title, text, "call");
 }
 
 /// `notify-send`, when it is installed.
 #[cfg(not(windows))]
-fn notify(title: &str, text: &str, icon: &str) {
+pub fn notify(title: &str, text: &str, icon: &str) {
     if let Ok(mut child) = std::process::Command::new("notify-send")
         .args(["--app-name=Knit", "-i", icon, title, text])
         .stdout(std::process::Stdio::null())

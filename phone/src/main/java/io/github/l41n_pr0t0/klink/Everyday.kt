@@ -20,6 +20,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import android.util.Log
 import android.webkit.MimeTypeMap
 import java.io.File
 
@@ -83,16 +84,20 @@ class Everyday(private val context: Context, private val downloads: File) {
     }
 
     /**
-     * The core writes into the app's own folder; Android 10+ moves the file to the public
-     * Downloads/Knit (keeping a shared folder's tree), so other apps and the Files app see it.
+     * The core writes into the app's own folder; from there the file moves to the folder the user
+     * chose, or, on Android 10+, to the public Downloads/Knit (keeping a shared folder's tree), so other apps and the Files app see it.
      */
     private fun received(device: String, file: File) {
         val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
         // shortcut: Android 8 and 9 keep received files in the app's folder (no MediaStore Downloads); upgrade if those phones matter.
-        val uri = if (Build.VERSION.SDK_INT >= 29) publish(file, mime) else null
+        val inside = file.parentFile?.relativeTo(downloads)?.path.orEmpty()
+        val chosen = Received.folder()
+        val there = chosen?.let { runCatching { Received.put(context, it, inside, file, mime) }.onFailure { e -> Log.w("Knit", "cannot use the chosen folder", e) }.getOrNull() }
+        val uri = there ?: if (Build.VERSION.SDK_INT >= 29) publish(file, inside, mime) else null
+        val missing = if (chosen != null && there == null) words.getString(R.string.folder_missing, Received.name(chosen), Received.USUAL) else null
         val view = Intent(Intent.ACTION_VIEW).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
             .also { if (uri != null) it.setDataAndType(uri, mime) }
-        notify(file.path.hashCode(), words.getString(R.string.file_received, file.name), null, view.takeIf { uri != null }, device)
+        notify(file.path.hashCode(), words.getString(R.string.file_received, file.name), missing, view.takeIf { uri != null }, device)
     }
 
     private var failures = 0
@@ -108,8 +113,8 @@ class Everyday(private val context: Context, private val downloads: File) {
             words.getString(if (e.sending) R.string.send_failed else R.string.receive_failed, what), failureText(words, e.code), null)
     }
 
-    private fun publish(file: File, mime: String): Uri? {
-        val folder = file.parentFile?.relativeTo(downloads)?.path.orEmpty().let { if (it.isEmpty()) "" else "/$it" }
+    private fun publish(file: File, inside: String, mime: String): Uri? {
+        val folder = if (inside.isEmpty()) "" else "/$inside"
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, file.name)
             put(MediaStore.Downloads.MIME_TYPE, mime)

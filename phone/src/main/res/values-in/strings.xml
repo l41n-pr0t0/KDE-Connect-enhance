@@ -391,4 +391,9 @@
     <string name="folder_empty">Folder ini kosong.</string>
     <string name="copying_file">Menyalin %1$s</string>
     <string name="folder_more">Hanya %1$d pertama yang ditampilkan.</string>
+    <string name="received_files">File yang diterima</string>
+    <string name="use_folder">Gunakan %1$s</string>
+    <string name="folder_missing">%1$s tidak dapat dibuka. Disimpan di %2$s.</string>
+    <string name="update_downloading">Mengunduh %1$d%%</string>
+    <string name="update_not_installed">Pembaruan tidak dapat dipasang</string>
 </resources>

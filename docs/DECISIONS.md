@@ -1102,7 +1102,7 @@ Windows opens a locked screen only for the account's password, given to it by a 
 
 ## ADR-064: Updates are looked for only when asked
 
-- **A button, nothing else.** The phone's Settings and the window's settings have **Check for updates**. Knit never looks by itself, and never downloads or installs: a newer version opens its page on GitHub.
+- **A button, nothing else.** The phone's Settings and the window's settings have **Check for updates**. Knit never looks by itself, and never downloads or installs: a newer version opens its page on GitHub. (Installing: see ADR-070.)
 - It asks GitHub for the latest release and compares version numbers. The window does it with `curl`, which Windows has and `install.sh` needs, instead of an HTTP library.
 - **Windows previews** share one version number, so a published one also carries its commit (`KNIT_COMMIT`), and the pre-release's text names the commit it was built from. Previews from before this cannot tell and say "Up to date" until a release with a higher number.
 
@@ -1141,3 +1141,17 @@ Windows opens a locked screen only for the account's password, given to it by a 
 - **The device's page has four tabs:** Overview (Send, Use), Photos, Clipboard and Folders. Rows of one height with one button each, in cards that let the wallpaper through; what is used rarely is under **⋯**.
 - **The wallpaper is behind the whole window,** not only the list, softened as in ADR-066.
 - **Photos** are under their day, by the phone's clock, with All, Camera and Screenshots; the corner box chooses several to save at once.
+
+## ADR-069: A folder of your own for received files
+
+- **One folder per machine, not per device,** in the settings of the window and of the phone app. `downloads-set <folder>|default` does the same in a terminal.
+- **It falls back, and says so:** a folder that is gone or cannot be written to (a drive that is not plugged in) is not made again. The file goes to Downloads, a notification names both folders, and the next file tries the chosen one again. On the computer many files at once give one notification a minute.
+- **On the phone the folder comes from Android's own picker** (a document tree), which takes no permission and also gives memory cards. The core still writes into the app's folder first; the app moves the file from there.
+
+## ADR-070: Updating inside the app
+
+Replaces "never downloads or installs" of ADR-064. Knit still looks only when asked, and installs only when the button is pressed.
+
+- **Android:** the APK of the latest release goes straight into Android's installer. Knit checks it against the SHA-256 GitHub lists, takes only files from its own releases, and Android accepts only the same signature. It needs `REQUEST_INSTALL_PACKAGES`; Android asks the user once to allow it and before every update. `MY_PACKAGE_REPLACED` starts the service again. Without a checksum or an APK in the release, the button opens the release's page as before.
+- **Linux and Windows:** the button runs `install.sh` or `install.ps1` from `main`, the same as the line in the README, pointed at the release that was found. They check the download, replace the programs and restart the service. On Linux the window closes and the new one opens; on Windows the installer has its own window, as it may need the administrator prompt.
+- **Only where the installer put Knit:** Nix, a build from source elsewhere, and other processors than x86_64 get the page.

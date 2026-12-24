@@ -16,6 +16,7 @@ pub mod failure;
 pub mod files;
 pub mod features;
 pub mod display;
+pub mod downloads;
 pub mod gamepad;
 pub mod input;
 #[cfg(unix)]

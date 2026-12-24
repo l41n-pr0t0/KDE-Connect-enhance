@@ -391,4 +391,9 @@
     <string name="folder_empty">이 폴더는 비어 있습니다.</string>
     <string name="copying_file">%1$s 복사 중</string>
     <string name="folder_more">처음 %1$d개만 표시됩니다.</string>
+    <string name="received_files">받은 파일</string>
+    <string name="use_folder">%1$s 사용</string>
+    <string name="folder_missing">%1$s을(를) 열 수 없습니다. %2$s에 저장했습니다.</string>
+    <string name="update_downloading">다운로드 중 %1$d%%</string>
+    <string name="update_not_installed">업데이트를 설치하지 못했습니다</string>
 </resources>

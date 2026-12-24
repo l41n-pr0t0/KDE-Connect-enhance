@@ -403,4 +403,9 @@
     <string name="folder_empty">Эта папка пуста.</string>
     <string name="copying_file">Копируется %1$s</string>
     <string name="folder_more">Показаны только первые %1$d.</string>
+    <string name="received_files">Полученные файлы</string>
+    <string name="use_folder">Использовать %1$s</string>
+    <string name="folder_missing">Не удаётся открыть %1$s. Сохранено в %2$s.</string>
+    <string name="update_downloading">Загрузка %1$d%%</string>
+    <string name="update_not_installed">Не удалось установить обновление</string>
 </resources>

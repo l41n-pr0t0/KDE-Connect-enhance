@@ -395,4 +395,9 @@
     <string name="folder_empty">हे फोल्डर रिकामे आहे.</string>
     <string name="copying_file">%1$s कॉपी होत आहे</string>
     <string name="folder_more">फक्त पहिल्या %1$d दाखवल्या आहेत.</string>
+    <string name="received_files">मिळालेल्या फाइल्स</string>
+    <string name="use_folder">%1$s वापरा</string>
+    <string name="folder_missing">%1$s उघडता येत नाही. %2$s मध्ये जतन केले.</string>
+    <string name="update_downloading">डाउनलोड होत आहे %1$d%%</string>
+    <string name="update_not_installed">अपडेट इंस्टॉल करता आले नाही</string>
 </resources>
