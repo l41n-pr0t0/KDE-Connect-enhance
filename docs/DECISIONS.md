@@ -1124,4 +1124,20 @@ Windows opens a locked screen only for the account's password, given to it by a 
 - **A page is 30 small JPEGs in one payload**, one after the other, with their lengths in the packet: a connection per picture would be slow. The next page starts after the last photo's date and id, so a new photo moves nothing. A large view is at most 2048 pixels; the original goes as an ordinary shared file, only on **Save**.
 - **Wallpaper:** Android 13 and later give the real one only to apps with All files access, and silently the default one to others, so without that access the phone sends none. The picture's hash is its key: it travels only when it changed. The user can choose another picture, or none, per computer.
 - **On the computer** they are in `photos/<device>` in the config folder, readable only by the user. Small pictures go when the service starts or after a day, the wallpaper when the phone stops sharing it or is unpaired.
-- **Readable on any picture:** the wallpaper is mixed 28 to 72 into the list's own colour, and faint text over it uses the stronger shade. A test checks 4.5:1 against the brightest and darkest pixels in every theme.
+- **Readable on any picture:** the wallpaper is mixed 28 to 72 into the window's own colour (14 to 86 in the light theme, which a dark picture turns grey), and faint text over it uses the stronger shade. A test checks 4.5:1 against the brightest and darkest pixels in every theme.
+- **A permission besides All files access:** Android refuses the wallpaper to an app without `READ_MEDIA_IMAGES`, even with All files access. The phone asks for it under **Review** on the computer's page.
+
+## ADR-067: The computer's files on the phone
+
+- **The phone asks, the computer answers** (`kdeconnect.klink.files.request` and `kdeconnect.klink.files`, `files.rs` and `ComputerFiles.kt`): the list of a folder, or one file, which then travels as an ordinary shared file to the phone's Downloads. SFTP the other way round would need a server on the computer and a client in the app, for the same screen.
+- **Only the home folder, and nothing hidden in it:** no `..`, no absolute path, no name with a leading dot (on Windows also what has the hidden or system attribute), and no link that leads out of it or to something hidden. So `.ssh`, `.config` and `AppData` stay closed. The computer checks this, not the phone. Other drives are not reachable.
+- **Read only:** the phone cannot change, delete or upload through this. Sending a file is what Share is for.
+- **On by default, a switch per device:** a paired phone can already type and run commands here, so this opens nothing new to it. **⋯ › Can open this computer's files** in the Knit window turns it off for that device, and its phone no longer shows the button.
+- A list stops at 2000 names and says so.
+
+## ADR-068: The Knit window: clean rows over the phone's wallpaper
+
+- **One look, picked by the user from a mock-up,** the same on Windows and Linux. It replaces the pills, tiles and large cards of ADR-063 and the photo strip of ADR-066.
+- **The device's page has four tabs:** Overview (Send, Use), Photos, Clipboard and Folders. Rows of one height with one button each, in cards that let the wallpaper through; what is used rarely is under **⋯**.
+- **The wallpaper is behind the whole window,** not only the list, softened as in ADR-066.
+- **Photos** are under their day, by the phone's clock, with All, Camera and Screenshots; the corner box chooses several to save at once.

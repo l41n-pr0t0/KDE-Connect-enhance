@@ -113,7 +113,7 @@ class MainActivity : AppCompatActivity() {
 private fun App() {
     var devices by remember { mutableStateOf(emptyList<Device>()) }
     var pairing by remember { mutableStateOf(PairNotice.waiting?.let { Pairing(it.id, it.key, it.name, incoming = true) }) }
-    // "device:<id>", "send:<id>", "clips:<id>", "sync:<id>", "settings[/page]" or null for home.
+    // "device:<id>", "send:<id>", "clips:<id>", "files:<id>", "sync:<id>", "settings[/page]" or null for home.
     var screen by rememberSaveable { mutableStateOf<String?>(null) }
     // The group open on home; null shows every device.
     var group by rememberSaveable { mutableStateOf<String?>(null) }
@@ -179,11 +179,13 @@ private fun App() {
                 Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
             }) { screen = "device:${d.id}" }
         } ?: run { if (devices.isNotEmpty()) home() }
+        s?.startsWith("files:") == true -> devices.find { it.id == s.substringAfter(':') && it.paired }
+            ?.let { ComputerFilesScreen(it) { screen = "device:${it.id}" } } ?: run { if (devices.isNotEmpty()) home() }
         s?.startsWith("sync:") == true -> devices.find { it.id == s.substringAfter(':') && it.paired }
             ?.let { SyncScreen(it) { screen = "send:${it.id}" } } ?: run { if (devices.isNotEmpty()) home() }
         s?.startsWith("device:") == true -> devices.find { it.id == s.substringAfter(':') && it.paired }
             ?.let { DevicePage(it, onBack = home, onSend = { screen = "send:${it.id}" },
-                onClips = { screen = "clips:${it.id}" }, onSettings = { screen = "settings@${it.id}" }) }
+                onClips = { screen = "clips:${it.id}" }, onFiles = { screen = "files:${it.id}" }, onSettings = { screen = "settings@${it.id}" }) }
             ?: run { if (devices.isNotEmpty()) home() }
         else -> HomeScreen(devices, group, { group = it }, coreError, onOpen = { screen = "device:${it.id}" }, onSettings = { screen = "settings" })
     }

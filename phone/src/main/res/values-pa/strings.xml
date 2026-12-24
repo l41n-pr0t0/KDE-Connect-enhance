@@ -391,4 +391,8 @@
     <string name="wallpaper">ਕੰਪਿਊਟਰ \'ਤੇ ਵਾਲਪੇਪਰ</string>
     <string name="wallpaper_own">ਇਸ ਫ਼ੋਨ ਦਾ</string>
     <string name="wallpaper_picked">ਕੋਈ ਤਸਵੀਰ</string>
+    <string name="computer_files">ਕੰਪਿਊਟਰ ਦੀਆਂ ਫ਼ਾਈਲਾਂ</string>
+    <string name="folder_empty">ਇਹ ਫੋਲਡਰ ਖਾਲੀ ਹੈ।</string>
+    <string name="copying_file">%1$s ਕਾਪੀ ਹੋ ਰਹੀ ਹੈ</string>
+    <string name="folder_more">ਸਿਰਫ਼ ਪਹਿਲੀਆਂ %1$d ਦਿਖਾਈਆਂ ਗਈਆਂ ਹਨ।</string>
 </resources>

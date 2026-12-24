@@ -387,4 +387,8 @@
     <string name="wallpaper">电脑上的壁纸</string>
     <string name="wallpaper_own">此手机的</string>
     <string name="wallpaper_picked">一张图片</string>
+    <string name="computer_files">电脑上的文件</string>
+    <string name="folder_empty">此文件夹为空。</string>
+    <string name="copying_file">正在复制 %1$s</string>
+    <string name="folder_more">仅显示前 %1$d 项。</string>
 </resources>

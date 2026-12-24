@@ -68,15 +68,16 @@ Copy on one, paste on the other: text, and pictures up to 32 MB.
 
 ## Photos and wallpaper
 
-The phone's photos and videos in the Knit window, and its wallpaper behind the device list.
+The phone's photos and videos in the Knit window, and its wallpaper softly behind the whole window.
 
-- **Look:** the newest ones are on the phone's page; **See all** opens the rest, newest first. Click one to see it large, and use the arrow keys to go on. A new photo shows up by itself.
-- **Save photo** or **Save video** copies the original to Downloads. Until then the computer only has small copies, which it deletes after a day.
+- **Look:** the **Photos** tab of the phone has them by day, newest first; **Camera** and **Screenshots** show only those. Click one to see it large, and use the arrow keys to go on. A new photo shows up by itself.
+- **Save:** tick the boxes in the corners and press **Save to this computer**, or press **Save photo** in the large view. The originals go to Downloads. Until then the computer only has small copies, which it deletes after a day.
+- **Copy:** with one photo ticked, **Copy** puts it on the computer's clipboard.
 - The wallpaper follows the phone's home screen. Of a live wallpaper you get its preview picture.
 
-**On the phone:** Knit needs *All files access* for both (Android 11 or later).
+**On the phone:** Knit needs *All files access* for both (Android 11 or later), and for the wallpaper also *Photos and videos*, **Allow all**. **Review** at the end of the computer's page asks for what is missing.
 
-**Settings:** per computer, in the phone's **Plugins › Photos**: the phone's own wallpaper, another picture, or none; turn the plugin off to share neither. On the computer, **Appearance** can leave the wallpaper out.
+**Settings:** per computer, in the phone's **Plugins › Photos**: the phone's own wallpaper, another picture, or none; turn the plugin off to share neither. On the computer, **Settings › Background** can leave the wallpaper out.
 
 ## Folder sync
 
@@ -299,7 +300,7 @@ Open the computer's lock screen from the phone. It is off until you turn it on.
 ## Files
 
 - **The phone's files on the computer:** browse the phone's storage in your file manager, over SFTP (on Windows as a drive, with `winget install SSHFS-Win.SSHFS-Win`).
-- **The computer's files on the phone:** the phone can open the folders the computer shares.
+- **The computer's files on the phone:** **Computer's files** on the computer's page opens your home folder there. Tap a folder to open it, or a file to copy it to the phone's Downloads. Hidden files and everything outside the home folder stay closed, and the phone cannot change anything. Turn it off per device in the Knit window: **⋯ › Can open this computer's files**.
 
 ## Phone status
 
@@ -309,9 +310,9 @@ The phone's battery, charging state and network show on the computer: in the Kni
 
 **The Knit window** has your devices on the left:
 
-- **Paired** devices with their battery. Click one for what you can do with it: send files, a folder, photos, the clipboard or a text; mirror its screen, use its camera, hear its sound, find it, browse its files; the shared clipboard list, the synced folders and recent activity (click **Recent** to fold it).
+- **Paired** devices with their battery. Click one for its page. **Overview:** send files, a folder, photos, the clipboard or a text; mirror its screen, use its camera, hear its sound, find it, browse its files; recent activity below (click **Recent** to fold it). **Photos**, **Clipboard** and **Folders** have their own tabs, and **⋯** the rest, such as **Unpair**.
 - **Available** devices, found nearby by themselves. Click **Pair** and compare the key on both. The arrows at the top look again. **Add device** has links to the Android app and an address field for a device on another network.
-- **This computer** at the bottom opens the settings: its name, the appearance (AMOLED black, Dark, Light or the system's, and any accent colour), the commands paired phones can run, Unlock from phone on Windows, links to the project, and **Check for updates**.
+- **Settings** at the bottom has this computer's: its name, the appearance (AMOLED black, Dark, Light or the system's, and any accent colour), the commands paired phones can run, Unlock from phone on Windows, links to the project, and **Check for updates**.
 
 **The tray** (Linux and Windows): one line like "Galaxy S24 · Connected · USB · 80%", plus **Open Knit**, other devices and **Quit**.
 

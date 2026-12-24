@@ -45,7 +45,7 @@ Knit is an open-source alternative to [KDE Connect](https://kdeconnect.kde.org/)
 
 - <img src="docs/icons/send.svg" width="18" align="top"> **Send files and folders**: Files, whole folders, photos or the clipboard, both ways.
 - <img src="docs/icons/clipboard.svg" width="18" align="top"> **Clipboard**: Copy text or a picture on one, paste it on the other, with a history on both.
-- <img src="docs/icons/look.svg" width="18" align="top"> **Photos and wallpaper**: The phone's photos and videos in the Knit window, to look at or save, with its wallpaper behind the devices.
+- <img src="docs/icons/look.svg" width="18" align="top"> **Photos and wallpaper**: The phone's photos and videos in the Knit window, to look at or save, with its wallpaper softly behind the window.
 - <img src="docs/icons/browse.svg" width="18" align="top"> **Folder sync**: Pick a folder on the phone and one on the computer; they stay the same whenever the two are connected.
 - <img src="docs/icons/texts.svg" width="18" align="top"> **Calls**: Calls pop up on the computer, and music pauses while you talk.
 - <img src="docs/icons/media.svg" width="18" align="top"> **Media control**: Lyrics, cover art, controls and volume for what plays on the computer.
@@ -59,7 +59,7 @@ Knit is an open-source alternative to [KDE Connect](https://kdeconnect.kde.org/)
 - <img src="docs/icons/mirror.svg" width="18" align="top"> **Screen mirroring**: Show and control the phone on the computer, over a cable or wirelessly over Wi-Fi, with one tap.
 - <img src="docs/icons/mirror.svg" width="18" align="top"> **Phone camera**: The phone's camera in a window on the computer, by cable or over Wi-Fi.
 - <img src="docs/icons/mirror.svg" width="18" align="top"> **Second monitor**: The phone as an extra screen for the computer: tap to click, two fingers to scroll.
-- <img src="docs/icons/browse.svg" width="18" align="top"> **Browse files**: The phone's storage in your file manager.
+- <img src="docs/icons/browse.svg" width="18" align="top"> **Browse files, both ways**: The phone's storage in your file manager, and the computer's home folder on the phone.
 - <img src="docs/icons/find.svg" width="18" align="top"> **Find my phone**: Ring the phone even on silent, or ring the computer from the phone.
 - <img src="docs/icons/battery.svg" width="18" align="top"> **Phone status**: The phone's charge and network on the computer and in the tray.
 - <img src="docs/icons/tray.svg" width="18" align="top"> **Tray**: Phone status, mirroring and the camera from the system tray on any desktop.

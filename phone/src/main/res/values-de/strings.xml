@@ -391,4 +391,8 @@
     <string name="wallpaper">Hintergrundbild am Computer</string>
     <string name="wallpaper_own">Vom Handy</string>
     <string name="wallpaper_picked">Ein Bild</string>
+    <string name="computer_files">Dateien des Computers</string>
+    <string name="folder_empty">Dieser Ordner ist leer.</string>
+    <string name="copying_file">%1$s wird kopiert</string>
+    <string name="folder_more">Nur die ersten %1$d werden angezeigt.</string>
 </resources>

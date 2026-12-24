@@ -26,6 +26,9 @@ pub const PACKET_TYPE_PHOTOS_REQUEST: &str = "kdeconnect.klink.photos.request";
 
 /// A page of small pictures, one large one or a wallpaper is far below this.
 const MAX_PAYLOAD: u64 = 32 * 1024 * 1024;
+/// The kinds that can be asked for alone.
+const KINDS: [&str; 2] = ["camera", "screenshots"];
+const USAGE: &str = "usage: photos <device> [camera|screenshots] [<at> <id>]";
 const KEEP: Duration = Duration::from_secs(24 * 3600);
 
 pub fn plugins() -> Vec<Box<dyn Plugin>> {
@@ -122,11 +125,14 @@ fn receive(device: &str, dir: &Path, np: &NetworkPacket, bytes: &[u8]) -> io::Re
                     save(&file, jpeg)?;
                 }
                 items.push(json!({
-                    "id": id, "at": at, "name": p["name"].as_str().unwrap_or(""), "video": p["video"] == true,
+                    "id": id, "at": at, "day": p["day"].as_i64().unwrap_or(0), "name": p["name"].as_str().unwrap_or(""), "video": p["video"] == true,
                     "file": (len > 0).then(|| file.to_string_lossy().into_owned()),
                 }));
             }
-            let mut page = json!({ "first": first, "more": np.get_boolean("more", false), "items": items });
+            let mut page = json!({
+                "first": first, "more": np.get_boolean("more", false), "items": items,
+                "only": np.get_string("only", ""), "today": np.get_long("today", 0),
+            });
             if np.has("error") {
                 page["error"] = np.get_string("error", "").into();
             }
@@ -221,23 +227,32 @@ impl Plugin for Computer {
         match w {
             "wallpaper" => Some(Ok((Target::Local, Out::event(wallpaper_line(device))))),
             "photos" if !device.is_empty() => {
+                let mut ask = json!({ "want": "page" });
+                let (only, after) = word(rest);
+                let rest = if KINDS.contains(&only) {
+                    ask["only"] = only.into();
+                    after
+                } else {
+                    rest
+                };
                 let (at, id) = word(rest);
                 match (number(at), number(id)) {
-                    (Some(at), Some(id)) => to(json!({ "want": "page", "at": at, "id": id })),
-                    _ if rest.is_empty() => to(json!({ "want": "page" })),
-                    _ => Some(Err("usage: photos <device> [<at> <id>]".into())),
+                    (Some(at), Some(id)) => (ask["at"], ask["id"]) = (at.into(), id.into()),
+                    _ if rest.is_empty() => {}
+                    _ => return Some(Err(USAGE.into())),
                 }
+                to(ask)
             }
             "photo-view" | "photo-save" => match number(rest) {
                 Some(id) => to(json!({ "want": if w == "photo-view" { "view" } else { "save" }, "id": id })),
                 None => Some(Err(format!("usage: {w} <device> <id>"))),
             },
-            "photos" => Some(Err("usage: photos <device> [<at> <id>]".into())),
+            "photos" => Some(Err(USAGE.into())),
             _ => None,
         }
     }
     fn usage(&self) -> &'static [&'static str] {
-        &["photos <device> [<at> <id>]   (the newest ones, or those before that one)", "photo-view <device> <id>", "photo-save <device> <id>", "wallpaper <device>"]
+        &["photos <device> [camera|screenshots] [<at> <id>]   (the newest ones, or those before that one)", "photo-view <device> <id>", "photo-save <device> <id>", "wallpaper <device>"]
     }
 }
 
@@ -255,11 +270,15 @@ impl Plugin for Phone {
         let want = np.get_string("want", "");
         let mut ask = json!({ "want": want });
         match want.as_str() {
-            "page" if np.has("at") => {
-                ask["at"] = np.get_long("at", 0).into();
-                ask["id"] = np.get_long("id", 0).into();
+            "page" => {
+                if np.has("at") {
+                    ask["at"] = np.get_long("at", 0).into();
+                    ask["id"] = np.get_long("id", 0).into();
+                }
+                if np.has("only") {
+                    ask["only"] = np.get_string("only", "").into();
+                }
             }
-            "page" => {}
             "view" | "save" => ask["id"] = np.get_long("id", -1).into(),
             "wallpaper" => ask["have"] = np.get_string("have", "").into(),
             _ => return Out::default(),
@@ -305,6 +324,8 @@ mod tests {
         for (line, heard) in [
             ("photos pc", r#"photos-want pc {"want":"page"}"#),
             ("photos pc 170 12", r#"photos-want pc {"want":"page","at":170,"id":12}"#),
+            ("photos pc camera", r#"photos-want pc {"want":"page","only":"camera"}"#),
+            ("photos pc screenshots 170 12", r#"photos-want pc {"want":"page","at":170,"id":12,"only":"screenshots"}"#),
             ("photo-view pc 12", r#"photos-want pc {"want":"view","id":12}"#),
             ("photo-save pc 12", r#"photos-want pc {"want":"save","id":12}"#),
         ] {

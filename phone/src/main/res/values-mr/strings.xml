@@ -391,4 +391,8 @@
     <string name="wallpaper">संगणकावर वॉलपेपर</string>
     <string name="wallpaper_own">या फोनचा</string>
     <string name="wallpaper_picked">एखादे चित्र</string>
+    <string name="computer_files">संगणकावरील फाइल्स</string>
+    <string name="folder_empty">हे फोल्डर रिकामे आहे.</string>
+    <string name="copying_file">%1$s कॉपी होत आहे</string>
+    <string name="folder_more">फक्त पहिल्या %1$d दाखवल्या आहेत.</string>
 </resources>

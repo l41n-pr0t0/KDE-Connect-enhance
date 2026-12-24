@@ -3,7 +3,7 @@
 
 use std::cell::Cell;
 
-use eframe::egui::{self, Color32, SystemTheme, Theme as EguiTheme, ViewportCommand};
+use eframe::egui::{self, Color32, Stroke, SystemTheme, Theme as EguiTheme, ViewportCommand};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Theme {
@@ -59,11 +59,11 @@ const BLACK: Palette = Palette {
     chip: rgb(0x333333),
     text: rgb(0xF2F2F2),
     soft: rgb(0xD0D0D0),
-    muted: rgb(0x8A8A8A),
+    muted: rgb(0xA39DA1),
     accent: rgb(0xE0218A),
     accent_text: rgb(0xFF8CC6),
     accent_bg: rgb(0x2A0A1B),
-    on_accent: Color32::BLACK,
+    on_accent: Color32::WHITE,
 };
 const DARK: Palette = Palette {
     bg: rgb(0x16161A),
@@ -86,7 +86,7 @@ const LIGHT: Palette = Palette {
     chip: rgb(0xCFCFD6),
     text: rgb(0x0B0B0C),
     soft: rgb(0x3A3A40),
-    muted: rgb(0x6B6B73),
+    muted: rgb(0x5C5C64),
     ..BLACK
 };
 
@@ -100,24 +100,32 @@ pub fn pal() -> Palette {
     NOW.get()
 }
 
-/// A pixel of a wallpaper behind the list on the left: mostly the list's own colour `side`, so that
-/// [over_picture]'s text reads on any picture.
-pub fn behind(side: Color32, pixel: Color32) -> Color32 {
-    side.lerp_to_gamma(pixel, 0.28)
+/// A pixel of the wallpaper behind the whole window: mostly the window's own colour `bg`, so that
+/// text reads on any picture. On it directly only `text` and `soft`; `muted` needs a [card] or the
+/// [side] under it. Less of it on a light window, which a dark picture turns grey.
+pub fn behind(bg: Color32, pixel: Color32) -> Color32 {
+    bg.lerp_to_gamma(pixel, if bg.r() > 127 { 0.14 } else { 0.28 })
 }
 
-/// While something is drawn over a wallpaper, faint text is as strong as the rest.
-pub fn over_picture(draw: impl FnOnce()) {
-    let before = NOW.get();
-    NOW.set(Palette { muted: before.soft, ..before });
-    draw();
-    NOW.set(before);
+/// A card's colour, which lets a little of the wallpaper through.
+pub fn card() -> Color32 {
+    pal().card.gamma_multiply(0.72)
 }
 
-/// Black or white, whichever reads better on `c` (WCAG contrast).
+/// The list on the left, over the wallpaper.
+pub fn side() -> Color32 {
+    pal().side.gamma_multiply(0.6)
+}
+
+/// A thin layer of the text's colour: buttons, lines and what is chosen, on any background.
+pub fn wash(amount: f32) -> Color32 {
+    pal().text.gamma_multiply(amount)
+}
+
+/// White on `c`, or black where white would not read (4.5:1, and Knit's own pink just under it).
 fn on(c: Color32) -> Color32 {
     let [r, g, b, _] = egui::Rgba::from(c).to_array();
-    if 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 { Color32::BLACK } else { Color32::WHITE }
+    if 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.19 { Color32::BLACK } else { Color32::WHITE }
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -127,7 +135,7 @@ pub struct Look {
     pub accent: Color32,
     /// The Recent list is folded up.
     pub recent_folded: bool,
-    /// The phone's wallpaper behind the devices.
+    /// The wallpaper of the chosen phone behind the window.
     pub wallpaper: bool,
 }
 
@@ -175,7 +183,22 @@ impl Look {
         v.extreme_bg_color = p.bg;
         v.override_text_color = Some(p.text);
         v.selection.bg_fill = p.accent.gamma_multiply(0.5);
+        let w = &mut v.widgets;
+        for (state, fill, line) in [(&mut w.inactive, 0.08, 0.1), (&mut w.hovered, 0.15, 0.18), (&mut w.active, 0.2, 0.25), (&mut w.open, 0.15, 0.18)] {
+            (state.bg_fill, state.weak_bg_fill) = (wash(fill), wash(fill));
+            state.bg_stroke = Stroke::new(1.0, wash(line));
+            state.corner_radius = 4.into();
+            state.expansion = 0.0;
+        }
+        // Over a card, whose colour lets the page through.
+        v.window_corner_radius = 6.into();
+        v.menu_corner_radius = 6.into();
         ctx.set_visuals_of(theme, v);
+        ctx.all_styles_mut(|s| {
+            s.spacing.interact_size.y = 30.0;
+            s.spacing.button_padding = egui::vec2(13.0, 4.0);
+            s.text_styles.insert(egui::TextStyle::Button, egui::FontId::proportional(13.0));
+        });
         ctx.send_viewport_cmd(ViewportCommand::SetTheme(match self.theme {
             Theme::System => SystemTheme::SystemDefault,
             _ if dark => SystemTheme::Dark,
@@ -227,11 +250,15 @@ mod tests {
             let [r, g, b, _] = egui::Rgba::from(c).to_array();
             0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05
         };
+        let contrast = |a: Color32, b: Color32| light(a).max(light(b)) / light(a).min(light(b));
         for p in [BLACK, DARK, LIGHT] {
+            NOW.set(p);
             for pixel in [Color32::WHITE, Color32::BLACK, Color32::RED, Color32::GREEN, Color32::BLUE] {
-                let (a, b) = (light(p.soft), light(behind(p.side, pixel)));
-                let contrast = a.max(b) / a.min(b);
-                assert!(contrast >= 4.5, "{contrast} on {pixel:?} over {:?}", p.side);
+                let wall = behind(p.bg, pixel);
+                for (what, text, on) in [("page", p.soft, wall), ("card", p.muted, wall.blend(card())), ("side", p.muted, wall.blend(side()))] {
+                    let c = contrast(text, on);
+                    assert!(c >= 4.5, "{c} on the {what} over {pixel:?} in {:?}", p.bg);
+                }
             }
         }
     }
@@ -245,7 +272,7 @@ mod tests {
         assert!(Look::from_text(r#"{"theme":"Dark"}"#).wallpaper, "kept by a version without it");
         assert_eq!(Look::from_text("not json"), Look::default());
         // Text on the accent reads on dark and bright colours.
-        assert_eq!((on(rgb(0xE0218A)), on(rgb(0x102060)), on(rgb(0xFFFF80))), (Color32::BLACK, Color32::WHITE, Color32::BLACK));
+        assert_eq!((on(rgb(0xE0218A)), on(rgb(0x102060)), on(rgb(0xFFFF80))), (Color32::WHITE, Color32::WHITE, Color32::BLACK));
         // Today's look is the first choice, unchanged.
         assert_eq!(Look::default().palette(true).bg, Color32::BLACK);
     }

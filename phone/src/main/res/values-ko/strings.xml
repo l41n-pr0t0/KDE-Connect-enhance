@@ -387,4 +387,8 @@
     <string name="wallpaper">컴퓨터의 배경화면</string>
     <string name="wallpaper_own">이 휴대전화</string>
     <string name="wallpaper_picked">사진 선택</string>
+    <string name="computer_files">컴퓨터의 파일</string>
+    <string name="folder_empty">이 폴더는 비어 있습니다.</string>
+    <string name="copying_file">%1$s 복사 중</string>
+    <string name="folder_more">처음 %1$d개만 표시됩니다.</string>
 </resources>

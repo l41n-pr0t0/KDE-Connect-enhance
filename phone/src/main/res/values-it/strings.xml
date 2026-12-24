@@ -395,4 +395,8 @@
     <string name="wallpaper">Sfondo sul computer</string>
     <string name="wallpaper_own">Del telefono</string>
     <string name="wallpaper_picked">Un\'immagine</string>
+    <string name="computer_files">File del computer</string>
+    <string name="folder_empty">Questa cartella è vuota.</string>
+    <string name="copying_file">Copia di %1$s</string>
+    <string name="folder_more">Sono mostrati solo i primi %1$d.</string>
 </resources>

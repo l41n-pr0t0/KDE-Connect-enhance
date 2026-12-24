@@ -6,8 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use eframe::egui::{self, Ui};
 
-use crate::look::pal;
-use crate::{card, caption, link, regular};
+use crate::{Icon, row, switch};
 
 #[derive(Clone, Default)]
 struct State {
@@ -51,25 +50,15 @@ impl Switch {
 
     pub fn show(&self, ui: &mut Ui) {
         let State { on, busy, problem } = self.0.lock().unwrap().clone();
-        card().inner_margin(16).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            caption(ui, "THIS COMPUTER");
-            ui.horizontal(|ui| {
-                ui.label(egui::RichText::new("Unlock from phone").font(regular(13.0)).color(pal().soft));
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if busy {
-                        ui.label(egui::RichText::new("…").font(regular(13.0)).color(pal().muted));
-                    } else if link(ui, if on { "Turn off" } else { "Turn on" }) {
-                        self.run(ui.ctx(), Some(!on));
-                    }
-                });
-            });
-            let text = match &problem {
-                Some(p) => p.as_str(),
-                None if on => "On. A paired phone that sends your Windows password opens the lock screen. The password is not kept here.",
-                None => "Off. Adds a sign-in option to the Windows lock screen; Windows asks for permission.",
-            };
-            ui.label(egui::RichText::new(text).font(regular(12.0)).color(pal().muted));
+        let text = match &problem {
+            Some(p) => p.as_str(),
+            None if on => "On. A paired phone that sends your Windows password opens the lock screen. It is not kept here.",
+            None => "Off. Experimental. Adds a sign-in option to the lock screen; Windows asks for permission.",
+        };
+        row(ui, Icon::Lock, "Unlock from phone", text, |ui| {
+            if switch(ui, "Unlock from phone", on, !busy) {
+                self.run(ui.ctx(), Some(!on));
+            }
         });
     }
 }

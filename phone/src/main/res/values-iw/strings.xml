@@ -395,4 +395,8 @@
     <string name="wallpaper">טפט במחשב</string>
     <string name="wallpaper_own">של הטלפון</string>
     <string name="wallpaper_picked">תמונה</string>
+    <string name="computer_files">קבצים במחשב</string>
+    <string name="folder_empty">התיקייה הזאת ריקה.</string>
+    <string name="copying_file">מתבצעת העתקה של %1$s</string>
+    <string name="folder_more">מוצגים רק %1$d הראשונים.</string>
 </resources>

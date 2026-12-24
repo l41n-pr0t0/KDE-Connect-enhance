@@ -64,6 +64,7 @@ object Features {
         Triple("share", R.string.share, "M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"),
         Triple("files", R.string.files, "M3 6h6l2 2h10v11H3z"),
         Triple("photos", R.string.photos, Icons.MEDIA),
+        Triple("computer-files", R.string.computer_files, Icons.COMPUTER),
         Triple("sync", R.string.folder_sync, Icons.SYNC),
         Triple("clipboard", R.string.clipboard, "M9 3h6v3H9zM7 4H5v17h14V4h-2"),
         Triple("calls", R.string.calls, "M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"),

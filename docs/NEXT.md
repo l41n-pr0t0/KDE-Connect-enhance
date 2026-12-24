@@ -12,7 +12,7 @@ Plan for the next release. Start here in a new session.
 
 Folder sync, clipboard pictures and history, the second monitor and the camera over Wi-Fi are on `main`, tested on the Android emulator only. Before the release, on a real phone: the camera and mirror over Wi-Fi, the "Knit Camera" webcam, the second monitor's delay, and the second monitor on GNOME. Also run `install.sh` on Debian and Arch and build the Nix flake, as all three now bring GStreamer.
 
-**Photos and wallpaper (ADR-066)** are tested between two computers with a stand-in for the phone app. On a real phone: the list and its speed, a video, a live wallpaper, a picture of the user's own, and that a new photo and a changed wallpaper arrive by themselves.
+**Photos and wallpaper (ADR-066)** and **the computer's files (ADR-067)** pass on the emulator: list, filters, saving, a new photo arriving, the wallpaper; folders and a copied file. On a real phone: the speed of a long list, a video, a live wallpaper, a picture of the user's own, a changed wallpaper, and that **Review** asks for *Photos and videos*.
 
 ## Carried over
 

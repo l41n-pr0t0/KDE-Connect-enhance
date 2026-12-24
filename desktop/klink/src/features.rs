@@ -25,6 +25,8 @@ pub const FEATURES: &[(&str, &[&str])] = &[
     ("share", &["kdeconnect.share"]),
     ("files", &["kdeconnect.sftp"]),
     ("photos", &["kdeconnect.klink.photos"]),
+    // This computer's files on the phone; "files" is the way round.
+    ("computer-files", &["kdeconnect.klink.files"]),
     ("sync", &["kdeconnect.klink.sync"]),
     ("clipboard", &["kdeconnect.clipboard", "kdeconnect.klink.clipboard"]),
     ("notifications", &["kdeconnect.notification"]),

@@ -1,8 +1,8 @@
 // On Windows the window opens without a console beside it.
 #![cfg_attr(windows, windows_subsystem = "windows")]
-//! Knit's window (Linux and Windows): the devices on the left, paired and nearby; for the
-//! chosen one what to send, the features it lends this computer, the clipboard and synced folders; a page
-//! that helps to pair one; and this computer's settings. It talks
+//! Knit's window (Linux and Windows), over the chosen phone's wallpaper: the devices on the left,
+//! paired and nearby; for the chosen one what to send and use, and tabs with its photos, the
+//! clipboard and synced folders; a page that helps to pair one; and this computer's settings. It talks
 //! to the klink service over its control socket, the way `klink ctl` does, but stays connected to
 //! get its events.
 
@@ -199,10 +199,18 @@ struct App {
 enum Page {
     /// The current device; without a paired one, the same as `Add`.
     Device,
-    /// All photos of the current device.
+    /// The other tabs of the current device.
     Photos,
+    Clipboard,
+    Folders,
     Add,
     Settings,
+}
+
+impl Page {
+    fn of_device(self) -> bool {
+        !matches!(self, Page::Add | Page::Settings)
+    }
 }
 
 enum Picked {
@@ -212,7 +220,7 @@ enum Picked {
     Files(String, Vec<PathBuf>, usize),
 }
 
-/// What a tile of the device page does.
+/// What a row under Use does.
 #[derive(Clone, Copy)]
 enum Use {
     Run(Feature),
@@ -415,15 +423,15 @@ fn mono(size: f32) -> FontId {
 
 /// A section's title.
 fn caption(ui: &mut Ui, text: &str) {
-    ui.label(egui::RichText::new(text).font(semibold(14.0)).color(pal().soft));
+    ui.label(egui::RichText::new(text).font(semibold(13.0)));
 }
 
 /// The title of a section that folds up. Returns true when clicked.
 fn fold(ui: &mut Ui, text: &str, folded: bool) -> bool {
-    let name = ui.painter().layout_no_wrap(text.into(), semibold(14.0), pal().soft);
+    let name = ui.painter().layout_no_wrap(text.into(), semibold(13.0), pal().text);
     let (r, resp) = ui.allocate_exact_size(vec2(name.size().x + 24.0, 24.0), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, !folded, text));
-    let ink = if resp.hovered() || resp.has_focus() { pal().accent_text } else { pal().soft };
+    let ink = if resp.hovered() || resp.has_focus() { pal().accent_text } else { pal().text };
     let c = pos2(r.right() - 8.0, r.center().y);
     let arrow = if folded { [vec2(-2.5, -5.0), vec2(2.5, 0.0), vec2(-2.5, 5.0)] } else { [vec2(-5.0, -2.5), vec2(0.0, 2.5), vec2(5.0, -2.5)] };
     ui.painter().line(arrow.map(|v| c + v).to_vec(), Stroke::new(1.8, ink));
@@ -432,37 +440,50 @@ fn fold(ui: &mut Ui, text: &str, folded: bool) -> bool {
 }
 
 fn card() -> egui::Frame {
-    egui::Frame::new().fill(pal().card).stroke(Stroke::new(1.0, pal().line)).corner_radius(16)
+    egui::Frame::new().fill(look::card()).stroke(Stroke::new(1.0, look::wash(0.09))).corner_radius(6)
 }
 
-/// A rounded pill: text with an optional icon on the left; one that `click`s is a switch.
-fn pill(ui: &mut Ui, text: &str, on: bool, icon: Option<Icon>, click: bool) -> egui::Response {
-    let font = if on { semibold(13.0) } else { regular(13.0) };
-    let color = if on { pal().accent_text } else { pal().soft };
-    let galley = ui.painter().layout_no_wrap(text.to_string(), font, color);
-    let lead = if icon.is_some() { 20.0 } else { 0.0 };
-    let size = vec2(galley.size().x + 24.0 + lead, 30.0);
-    let (rect, resp) = ui.allocate_exact_size(size, if click { Sense::click() } else { Sense::hover() });
-    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, text));
-    let p = ui.painter();
-    let fill = if on { pal().accent_bg } else if click && resp.hovered() { pal().chip } else if click { pal().raised } else { Color32::TRANSPARENT };
-    p.rect(rect, 15, fill, Stroke::new(1.0, if on { pal().accent } else { pal().chip }), StrokeKind::Inside);
-    let mid = rect.left_center() + vec2(12.0, 0.0);
-    if let Some(i) = icon {
-        paint_icon(p, i, Rect::from_center_size(mid + vec2(6.0, 0.0), Vec2::splat(14.0)), color);
-    }
-    p.galley(pos2(mid.x + lead, rect.center().y - galley.size().y / 2.0), galley, color);
-    if click { resp.on_hover_cursor(egui::CursorIcon::PointingHand) } else { resp }
+/// A card that nothing shows through, for what lies on top of the page.
+fn sheet() -> egui::Frame {
+    card().fill(pal().card)
 }
 
-/// A round icon button; returns its response.
-fn round_button(ui: &mut Ui, icon: Icon, size: f32, fill: Color32, label: &str) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
-    let resp = resp.on_hover_text(label);
-    let bg = if resp.hovered() { pal().raised } else { fill };
-    ui.painter().rect_filled(rect, size / 2.0 - 4.0, bg);
-    paint_icon(ui.painter(), icon, Rect::from_center_size(rect.center(), Vec2::splat(18.0)), pal().soft);
-    resp
+/// A card of [row]s, close under its title.
+fn rows(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
+    ui.add_space(-12.0);
+    card().show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.spacing_mut().item_spacing = vec2(8.0, 0.0);
+        add(ui);
+    });
+}
+
+/// A square switch. Returns true when clicked.
+fn switch(ui: &mut Ui, label: &str, on: bool, enabled: bool) -> bool {
+    let (r, resp) = ui.allocate_exact_size(vec2(40.0, 20.0), if enabled { Sense::click() } else { Sense::hover() });
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Switch, enabled, on, label));
+    let line = if resp.has_focus() { pal().text } else { look::wash(0.2) };
+    ui.painter().rect(r, 4, if on { pal().accent } else { look::wash(0.1) }, Stroke::new(1.0, line), StrokeKind::Inside);
+    let knob = Rect::from_center_size(pos2(if on { r.right() - 10.0 } else { r.left() + 10.0 }, r.center().y), Vec2::splat(14.0));
+    ui.painter().rect_filled(knob, 2, if on { pal().on_accent } else { pal().soft });
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+}
+
+/// A button; a `strong` one is in the accent colour.
+fn button(label: &str, strong: bool) -> egui::Button<'static> {
+    let text = egui::RichText::new(label).font(semibold(13.0));
+    let b = if strong { egui::Button::new(text.color(pal().on_accent)).fill(pal().accent) } else { egui::Button::new(text) };
+    b.min_size(vec2(72.0, 30.0))
+}
+
+/// A square icon button; returns its response.
+fn icon_button(ui: &mut Ui, icon: Icon, label: &str) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(30.0), Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    let hot = resp.hovered() || resp.has_focus();
+    ui.painter().rect_filled(rect, 4, if hot { look::wash(0.15) } else { Color32::TRANSPARENT });
+    paint_icon(ui.painter(), icon, Rect::from_center_size(rect.center(), Vec2::splat(17.0)), pal().soft);
+    resp.on_hover_text(label).on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
 // ---- Icons, drawn in strokes so they need no image files ----
@@ -472,23 +493,20 @@ enum Icon {
     Present,
     Mirror,
     Camera,
-    Wifi,
     Pen,
-    Usb,
     Bell,
-    Moon,
-    Bluetooth,
     Dots,
     Folder,
     Clip,
     File,
     Media,
     Text,
-    Files,
     Sound,
     Terminal,
     Lock,
     Plus,
+    Check,
+    Link,
     Phone,
     Sliders,
     Refresh,
@@ -527,20 +545,9 @@ fn paint_icon(p: &egui::Painter, icon: Icon, r: Rect, c: Color32) {
             rect(3.0, 7.0, 21.0, 19.0, 2.0);
             p.circle_stroke(at(12.0, 12.5), 3.5 * r.width() / 24.0, s);
         }
-        Icon::Wifi => {
-            for (rad, w) in [(10.0, 0.75), (6.5, 0.75), (3.0, 0.75)] {
-                arc(12.0, 19.0, rad, -PI / 2.0 - w, -PI / 2.0 + w);
-            }
-            p.circle_filled(at(12.0, 19.0), 1.2, c);
-        }
         Icon::Pen => {
             line(&[(4.0, 20.0), (5.0, 16.0), (16.0, 5.0), (19.0, 8.0), (8.0, 19.0), (4.0, 20.0)]);
             line(&[(14.0, 7.0), (17.0, 10.0)]);
-        }
-        Icon::Usb => {
-            line(&[(12.0, 3.0), (12.0, 21.0)]);
-            line(&[(8.0, 7.0), (12.0, 3.0), (16.0, 7.0)]);
-            line(&[(7.0, 11.0), (7.0, 14.0), (12.0, 17.0), (17.0, 14.0), (17.0, 11.0)]);
         }
         Icon::Bell => {
             line(&[(6.0, 16.0), (6.0, 10.0)]);
@@ -549,16 +556,9 @@ fn paint_icon(p: &egui::Painter, icon: Icon, r: Rect, c: Color32) {
             line(&[(3.5, 17.0), (20.5, 17.0)]);
             line(&[(10.0, 20.5), (14.0, 20.5)]);
         }
-        Icon::Moon => {
-            arc(12.0, 12.0, 8.0, 0.2 * PI, 1.8 * PI);
-            arc(16.0, 9.0, 6.0, 0.62 * PI, 1.38 * PI + 0.9);
-        }
-        Icon::Bluetooth => {
-            line(&[(7.0, 7.0), (17.0, 17.0), (12.0, 22.0), (12.0, 2.0), (17.0, 7.0), (7.0, 17.0)]);
-        }
         Icon::Dots => {
-            for y in [5.0, 12.0, 19.0] {
-                p.circle_filled(at(12.0, y), 1.8, c);
+            for x in [5.0, 12.0, 19.0] {
+                p.circle_filled(at(x, 12.0), 1.6, c);
             }
         }
         Icon::File => {
@@ -573,10 +573,6 @@ fn paint_icon(p: &egui::Painter, icon: Icon, r: Rect, c: Color32) {
             line(&[(4.0, 6.0), (20.0, 6.0)]);
             line(&[(4.0, 12.0), (20.0, 12.0)]);
             line(&[(4.0, 18.0), (13.0, 18.0)]);
-        }
-        Icon::Files => {
-            rect(6.0, 2.5, 18.0, 21.5, 2.0);
-            line(&[(9.0, 15.0), (9.0, 8.0), (11.0, 8.0), (12.0, 9.5), (15.0, 9.5), (15.0, 15.0), (9.0, 15.0)]);
         }
         Icon::Sound => {
             line(&[(4.0, 9.0), (8.0, 9.0), (13.0, 5.0), (13.0, 19.0), (8.0, 15.0), (4.0, 15.0), (4.0, 9.0)]);
@@ -605,6 +601,14 @@ fn paint_icon(p: &egui::Painter, icon: Icon, r: Rect, c: Color32) {
             line(&[(3.0, 17.0), (5.5, 17.0)]);
             line(&[(10.5, 17.0), (21.0, 17.0)]);
             p.circle_stroke(at(8.0, 17.0), 2.5 * r.width() / 24.0, s);
+        }
+        Icon::Link => {
+            line(&[(10.0, 8.0), (6.0, 8.0), (3.0, 12.0), (6.0, 16.0), (10.0, 16.0)]);
+            line(&[(14.0, 8.0), (18.0, 8.0), (21.0, 12.0), (18.0, 16.0), (14.0, 16.0)]);
+            line(&[(8.0, 12.0), (16.0, 12.0)]);
+        }
+        Icon::Check => {
+            line(&[(5.0, 12.0), (10.0, 17.0), (19.0, 7.0)]);
         }
         Icon::Plus => {
             line(&[(12.0, 5.0), (12.0, 19.0)]);
@@ -676,28 +680,31 @@ impl eframe::App for App {
 
         egui::CentralPanel::no_frame().show(ui, |ui| {
             let all = ui.max_rect();
+            self.wallpaper(ui, all);
             let (left, right) = all.split_left_right_at_x(all.left() + SIDE_WIDTH);
             self.side(&mut ui.new_child(egui::UiBuilder::new().max_rect(left)));
             let page = self.shown();
             let ui = &mut ui.new_child(egui::UiBuilder::new().max_rect(right));
             egui::ScrollArea::vertical().id_salt((page as u8, self.current.clone())).auto_shrink(false).show(ui, |ui| {
-                egui::Frame::new().inner_margin(egui::Margin { left: 24, right: 24, top: 20, bottom: 32 }).show(ui, |ui| {
+                egui::Frame::new().inner_margin(egui::Margin { left: 32, right: 32, top: 24, bottom: 32 }).show(ui, |ui| {
                     ui.spacing_mut().item_spacing = vec2(12.0, 20.0);
                     if !self.connected() {
-                        ui.label(egui::RichText::new("Starting Knit's service").font(regular(13.0)).color(pal().muted));
+                        ui.label(egui::RichText::new("Starting Knit's service").font(regular(13.0)).color(pal().soft));
+                    }
+                    if page.of_device() {
+                        self.header(ui, page);
                     }
                     match page {
                         Page::Device => {
-                            self.device_card(ui);
                             self.send_row(ui);
-                            self.tiles(ui);
-                            self.photo_strip(ui);
-                            self.clips(ui);
-                            self.folders(ui);
+                            self.uses(ui);
+                            self.clips(ui, 2);
                             self.recent(ui);
                         }
                         Page::Photos => self.photos_page(ui),
-                        Page::Add => self.add_device(ui, right.height()),
+                        Page::Clipboard => self.clips(ui, usize::MAX),
+                        Page::Folders => self.folders(ui),
+                        Page::Add => self.add_device(ui),
                         Page::Settings => self.settings(ui),
                     }
                 });
@@ -714,7 +721,7 @@ impl eframe::App for App {
         if let Some(msg) = self.state.notice.clone() {
             ctx.request_repaint_after(Duration::from_secs(1));
             egui::Area::new(egui::Id::unique("notice")).anchor(Align2::CENTER_BOTTOM, vec2(0.0, -24.0)).show(&ctx, |ui| {
-                card().fill(pal().raised).inner_margin(egui::Margin::symmetric(16, 10)).show(ui, |ui| {
+                sheet().fill(pal().raised).inner_margin(egui::Margin::symmetric(16, 10)).show(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.label(egui::RichText::new(msg).font(regular(13.0)));
                         if let Some(file) = self.state.notice_file.clone()
@@ -756,55 +763,48 @@ impl App {
 
     /// The page to show: without a paired device there is only pairing to do.
     fn shown(&self) -> Page {
-        if matches!(self.page, Page::Device | Page::Photos) && self.current.is_none() { Page::Add } else { self.page }
+        if self.page.of_device() && self.current.is_none() { Page::Add } else { self.page }
     }
 
-    /// The devices on the left, and this computer under them, over the phone's wallpaper.
+    /// The devices on the left, and the settings under them.
     fn side(&mut self, ui: &mut Ui) {
         let area = ui.max_rect();
-        ui.painter().rect_filled(area, 0, pal().side);
-        if self.wallpaper_behind(ui, area) {
-            look::over_picture(|| self.side_list(ui, area));
-        } else {
-            self.side_list(ui, area);
-        }
-    }
-
-    fn side_list(&mut self, ui: &mut Ui, area: Rect) {
-        ui.painter().vline(area.right() - 0.5, area.y_range(), Stroke::new(1.0, pal().line));
+        ui.painter().rect_filled(area, 0, look::side());
+        ui.painter().vline(area.right() - 0.5, area.y_range(), Stroke::new(1.0, look::wash(0.09)));
         let shown = self.shown();
         ui.spacing_mut().item_spacing.y = 0.0;
 
-        let (top, bottom) = area.split_top_bottom_at_y(area.bottom() - 70.0);
-        ui.painter().hline(bottom.shrink(10.0).x_range(), bottom.top(), Stroke::new(1.0, pal().line));
+        let (top, bottom) = area.split_top_bottom_at_y(area.bottom() - 65.0);
+        ui.painter().hline(bottom.shrink(8.0).x_range(), bottom.top(), Stroke::new(1.0, look::wash(0.09)));
+        let foot = &mut ui.new_child(egui::UiBuilder::new().max_rect(bottom.shrink2(vec2(8.0, 8.0))));
         let me = if self.state.me.is_empty() { "This computer" } else { &self.state.me };
-        let foot = &mut ui.new_child(egui::UiBuilder::new().max_rect(bottom.shrink2(vec2(10.0, 8.0))));
-        if side_row(foot, Icon::Present, me, "This computer", shown == Page::Settings, Some(Icon::Sliders)).on_hover_text("Settings").clicked() {
+        if side_row(foot, Icon::Sliders, "Settings", me, shown == Page::Settings, None).clicked() {
             self.name = self.state.me.clone();
             self.page = Page::Settings;
         }
 
-        let ui = &mut ui.new_child(egui::UiBuilder::new().max_rect(top.shrink2(vec2(10.0, 12.0))));
+        let ui = &mut ui.new_child(egui::UiBuilder::new().max_rect(top.shrink2(vec2(8.0, 12.0))));
         ui.horizontal(|ui| {
-            ui.set_min_height(36.0);
-            ui.add_space(8.0);
-            ui.label(egui::RichText::new("Devices").font(semibold(18.0)));
+            ui.set_min_height(30.0);
+            ui.add_space(14.0);
+            ui.label(egui::RichText::new("Devices").font(semibold(15.0)));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.add_space(6.0);
                 // Spins for a moment, as there may be nothing new to show.
                 let busy = self.looked.is_some_and(|t| t.elapsed() < Duration::from_millis(1200));
                 if busy {
-                    let (r, _) = ui.allocate_exact_size(Vec2::splat(36.0), Sense::hover());
+                    let (r, _) = ui.allocate_exact_size(Vec2::splat(30.0), Sense::hover());
                     egui::Spinner::new().color(pal().accent_text).paint_at(ui, Rect::from_center_size(r.center(), Vec2::splat(16.0)));
-                } else if round_button(ui, Icon::Refresh, 36.0, Color32::TRANSPARENT, "Look for devices").clicked() {
+                } else if icon_button(ui, Icon::Refresh, "Look for devices").clicked() {
                     self.look_now();
                 }
             });
         });
         egui::ScrollArea::vertical().id_salt("side").show(ui, |ui| {
             let heading = |ui: &mut Ui, text: &str| {
-                ui.add_space(12.0);
+                ui.add_space(14.0);
                 ui.horizontal(|ui| {
-                    ui.add_space(8.0);
+                    ui.add_space(14.0);
                     ui.label(egui::RichText::new(text).font(regular(12.0)).color(pal().muted));
                 });
                 ui.add_space(6.0);
@@ -820,7 +820,7 @@ impl App {
                     Some((charge, _)) => format!("Connected, {charge}%"),
                     None => "Connected".to_string(),
                 };
-                let on = matches!(shown, Page::Device | Page::Photos) && self.current.as_ref() == Some(&d.id);
+                let on = shown.of_device() && self.current.as_ref() == Some(&d.id);
                 if side_row(ui, kind(d), &d.name, &sub, on, None).clicked() {
                     (self.page, self.current) = (Page::Device, Some(d.id.clone()));
                 }
@@ -837,7 +837,7 @@ impl App {
             }
             if nearby.is_empty() && paired.is_empty() {
                 ui.horizontal(|ui| {
-                    ui.add_space(8.0);
+                    ui.add_space(14.0);
                     ui.add(egui::Spinner::new().size(14.0).color(pal().accent));
                     ui.label(egui::RichText::new("Looking for devices").font(regular(13.0)).color(pal().soft));
                 });
@@ -852,51 +852,62 @@ impl App {
     }
 
     /// The first start, and adding another device: what to do, and the app for the phone.
-    fn add_device(&mut self, ui: &mut Ui, height: f32) {
-        ui.spacing_mut().item_spacing.y = 10.0;
-        ui.add_space(((height - 400.0) / 2.0).max(8.0));
-        ui.vertical_centered(|ui| {
-            let (r, _) = ui.allocate_exact_size(Vec2::splat(92.0), Sense::hover());
-            egui::Image::new((self.logo.id(), r.size())).paint_at(ui, r);
-            ui.painter().rect_stroke(r, 19, Stroke::new(1.0, pal().line), StrokeKind::Outside);
-            ui.add_space(6.0);
-            let nearby = self.state.devices.iter().any(|d| d.nearby());
-            let (title, sub) = if nearby {
-                ("Pick a device to pair", "Not in the list? Open Knit on it, on the same Wi-Fi.")
-            } else {
-                ("Looking for devices", "Open Knit on the other device, on the same Wi-Fi. It shows up by itself.")
-            };
-            ui.label(egui::RichText::new(title).font(bold(28.0)));
-            ui.label(egui::RichText::new(sub).font(regular(14.0)).color(pal().muted));
-            ui.add_space(20.0);
-            let width = ui.available_width().min(460.0);
-            ui.allocate_ui_with_layout(vec2(width, 10.0), egui::Layout::top_down(egui::Align::Min), |ui| self.links(ui));
-            ui.add_space(4.0);
-            if link(ui, "Add by address") {
-                self.ask = Some(Ask::Address(String::new()));
-            }
+    fn add_device(&mut self, ui: &mut Ui) {
+        let width = ui.available_width().min(600.0);
+        ui.add_space(24.0);
+        ui.horizontal(|ui| {
+            ui.add_space((ui.available_width() - width) / 2.0);
+            ui.allocate_ui_with_layout(vec2(width, 10.0), egui::Layout::top_down(egui::Align::Min), |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                let (r, _) = ui.allocate_exact_size(Vec2::splat(52.0), Sense::hover());
+                egui::Image::new((self.logo.id(), r.size())).corner_radius(6).paint_at(ui, r);
+                ui.painter().rect_stroke(r, 6, Stroke::new(1.0, look::wash(0.15)), StrokeKind::Outside);
+                ui.add_space(20.0);
+                let first = !self.state.devices.iter().any(|d| d.paired);
+                ui.label(egui::RichText::new(if first { "Pair your first device" } else { "Add a device" }).font(semibold(26.0)));
+                ui.add_space(18.0);
+                for (n, title, sub) in [
+                    ("1", "Open Knit on the other device", "Both need to be on the same Wi-Fi."),
+                    ("2", "Press Pair in the list", "New devices show up there by themselves."),
+                    ("3", "Compare the key", "Accept when both show the same six digits."),
+                ] {
+                    let at = ui.cursor().min;
+                    ui.painter().hline(at.x..=at.x + width, at.y, Stroke::new(1.0, look::wash(0.09)));
+                    ui.add_space(14.0);
+                    ui.painter().text(ui.cursor().min, Align2::LEFT_TOP, n, semibold(13.0), pal().accent_text);
+                    ui.horizontal(|ui| {
+                        ui.add_space(36.0);
+                        ui.vertical(|ui| {
+                            ui.label(egui::RichText::new(title).font(semibold(13.0)));
+                            ui.add_space(3.0);
+                            ui.label(egui::RichText::new(sub).font(regular(13.0)).color(pal().soft));
+                        });
+                    });
+                    ui.add_space(14.0);
+                }
+                if link(ui, "Add by address") {
+                    self.ask = Some(Ask::Address(String::new()));
+                }
+                ui.add_space(22.0);
+                caption(ui, "Get Knit");
+                ui.add_space(20.0);
+                rows(ui, |ui| {
+                    self.web_row(ui, Icon::Phone, "Android app", "Releases on GitHub", RELEASES);
+                    self.web_row(ui, Icon::Present, "Windows and Linux", "How to install Knit", "https://github.com/l41n-pr0t0/Knit#readme");
+                });
+            });
         });
     }
 
-    /// Where to get Knit, and the rest of it on the web.
-    fn links(&mut self, ui: &mut Ui) {
-        card().show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.spacing_mut().item_spacing.y = 0.0;
-            for (icon, name, sub, url) in [
-                (Icon::Phone, "Android app", "Releases on GitHub", RELEASES),
-                (Icon::Present, "Windows and Linux", "How to install Knit", "https://github.com/l41n-pr0t0/Knit#readme"),
-                (Icon::Terminal, "Project page", "github.com/l41n-pr0t0/Knit", "https://github.com/l41n-pr0t0/Knit"),
-            ] {
-                row(ui, icon, name, sub, |ui| {
-                    if ui.button("Open").clicked() {
-                        ui.ctx().open_url(egui::OpenUrl::new_tab(url));
-                    }
-                    if ui.button("Copy link").clicked() {
-                        ui.ctx().copy_text(url.into());
-                        self.state.say("Link copied");
-                    }
-                });
+    /// A page on the web, to open here or to take to the other device.
+    fn web_row(&mut self, ui: &mut Ui, icon: Icon, name: &str, sub: &str, url: &str) {
+        row(ui, icon, name, sub, |ui| {
+            if ui.add(button("Open", false)).clicked() {
+                ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+            }
+            if ui.add(button("Copy link", false)).clicked() {
+                ui.ctx().copy_text(url.into());
+                self.state.say("Link copied");
             }
         });
     }
@@ -904,38 +915,40 @@ impl App {
     fn appearance(&mut self, ui: &mut Ui) {
         let mut look = self.look;
         caption(ui, "Appearance");
-        ui.add_space(-10.0);
-        card().inner_margin(16).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.spacing_mut().item_spacing = vec2(8.0, 14.0);
-            ui.horizontal_wrapped(|ui| {
-                for (theme, name) in look::THEMES {
-                    if pill(ui, name, look.theme == theme, None, true).clicked() {
-                        look.theme = theme;
+        rows(ui, |ui| {
+            row(ui, Icon::Sliders, "Theme", "AMOLED black, Dark, Light or the system's", |ui| {
+                let name = look::THEMES.iter().find(|(t, _)| *t == look.theme).map_or("", |(_, n)| n);
+                egui::ComboBox::from_id_salt("theme").width(170.0).selected_text(name).show_ui(ui, |ui| {
+                    for (theme, name) in look::THEMES {
+                        ui.selectable_value(&mut look.theme, theme, name);
                     }
+                });
+            });
+            row(ui, Icon::Media, "Background", "The wallpaper of the chosen phone, softened", |ui| {
+                if switch(ui, "Background", look.wallpaper, true) {
+                    look.wallpaper = !look.wallpaper;
                 }
             });
-            ui.horizontal(|ui| {
-                for (name, _, shade) in look::PRESETS {
+            row(ui, Icon::Pen, "Accent colour", "Used for what is chosen or running", |ui| {
+                let [r, g, b, _] = look.accent.to_array();
+                let mut own = [r, g, b];
+                ui.color_edit_button_srgb(&mut own).on_hover_text("Any colour");
+                look.accent = Color32::from_rgb(own[0], own[1], own[2]);
+                ui.add_space(4.0);
+                // From the right, as all of a row's buttons are.
+                for (name, _, shade) in look::PRESETS.into_iter().rev() {
                     let on = look.accent == shade;
-                    let (r, resp) = ui.allocate_exact_size(Vec2::splat(34.0), Sense::click());
+                    let (r, resp) = ui.allocate_exact_size(Vec2::splat(28.0), Sense::click());
                     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, name));
-                    ui.painter().circle_filled(r.center(), 12.0, shade);
+                    ui.painter().rect_filled(r.shrink(3.0), 3, shade);
                     if on || resp.hovered() || resp.has_focus() {
-                        ui.painter().circle_stroke(r.center(), 16.0, Stroke::new(2.0, if on { pal().text } else { pal().chip }));
+                        ui.painter().rect_stroke(r, 5, Stroke::new(2.0, if on { pal().text } else { look::wash(0.3) }), StrokeKind::Inside);
                     }
                     if resp.on_hover_text(name).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                         look.accent = shade;
                     }
                 }
-                ui.add_space(8.0);
-                let [r, g, b, _] = look.accent.to_array();
-                let mut own = [r, g, b];
-                ui.color_edit_button_srgb(&mut own).on_hover_text("Any colour");
-                look.accent = Color32::from_rgb(own[0], own[1], own[2]);
-                ui.label(egui::RichText::new("Any colour").font(regular(13.0)).color(pal().muted));
             });
-            ui.checkbox(&mut look.wallpaper, "The phone's wallpaper behind the devices");
         });
         if look != self.look {
             self.look = look;
@@ -946,26 +959,28 @@ impl App {
 
     /// What belongs to this computer, not to one device.
     fn settings(&mut self, ui: &mut Ui) {
-        caption(ui, "Name of this computer");
-        ui.add_space(-10.0);
-        ui.horizontal(|ui| {
-            ui.allocate_ui(vec2(360.0, 40.0), |ui| field(ui, egui::TextEdit::singleline(&mut self.name)));
-            let name = self.name.trim().to_string();
-            let new = !name.is_empty() && name != self.state.me;
-            if ui.add_enabled(new, egui::Button::new(egui::RichText::new("Save").font(semibold(13.0))).min_size(vec2(72.0, 34.0))).clicked() {
-                self.send(&format!("rename {}", serde_json::Value::from(name)));
-            }
+        ui.label(egui::RichText::new("Settings").font(semibold(24.0)));
+        caption(ui, "This computer");
+        rows(ui, |ui| {
+            row(ui, Icon::Present, "Name", "What other devices see", |ui| {
+                let name = self.name.trim().to_string();
+                let new = !name.is_empty() && name != self.state.me;
+                if ui.add_enabled(new, button("Save", new)).clicked() {
+                    self.send(&format!("rename {}", serde_json::Value::from(name)));
+                }
+                let down = egui::Layout::top_down(egui::Align::Min);
+                ui.allocate_ui_with_layout(vec2(220.0, 30.0), down, |ui| field(ui, egui::TextEdit::singleline(&mut self.name)));
+            });
+            #[cfg(windows)]
+            self.unlock.show(ui);
         });
         self.appearance(ui);
         self.commands(ui);
-        #[cfg(windows)]
-        self.unlock.show(ui);
-        caption(ui, "Links");
-        ui.add_space(-10.0);
-        self.links(ui);
-        caption(ui, "Updates");
-        ui.add_space(-10.0);
-        self.updates(ui);
+        caption(ui, "About");
+        rows(ui, |ui| {
+            self.updates(ui);
+            self.web_row(ui, Icon::Terminal, "Project page", "github.com/l41n-pr0t0/Knit", "https://github.com/l41n-pr0t0/Knit");
+        });
     }
 
     /// The version, and a button that looks for a newer one; nothing else does.
@@ -977,86 +992,89 @@ impl App {
         let checking = self.update.is_some();
         let sub = match &self.updates {
             _ if checking => "Checking…".to_string(),
-            None => "Knit checks only when you ask".into(),
+            None => "Checks only when you ask".into(),
             Some(Ok(None)) => "Up to date".into(),
             Some(Ok(Some(new))) => format!("{} is available", new.name),
             Some(Err(e)) => format!("Couldn't check: {e}"),
         };
         let page = self.updates.as_ref().and_then(|u| u.as_ref().ok()?.as_ref()).map(|new| new.url.clone());
-        card().show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            row(ui, Icon::Refresh, concat!("Knit ", env!("CARGO_PKG_VERSION")), &sub, |ui| {
-                if let Some(url) = page.filter(|_| !checking) {
-                    if ui.button("Open page").clicked() {
-                        ui.ctx().open_url(egui::OpenUrl::new_tab(url));
-                    }
-                } else if ui.add_enabled(!checking, egui::Button::new("Check for updates")).clicked() {
-                    let (tx, rx) = channel();
-                    let ctx = ui.ctx().clone();
-                    self.update = Some(rx);
-                    std::thread::spawn(move || {
-                        let _ = tx.send(update::check());
-                        ctx.request_repaint();
-                    });
+        row(ui, Icon::Refresh, concat!("Knit ", env!("CARGO_PKG_VERSION")), &sub, |ui| {
+            if let Some(url) = page.filter(|_| !checking) {
+                if ui.add(button("Open page", true)).clicked() {
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(url));
                 }
-            });
+            } else if ui.add_enabled(!checking, button("Check for updates", false)).clicked() {
+                let (tx, rx) = channel();
+                let ctx = ui.ctx().clone();
+                self.update = Some(rx);
+                std::thread::spawn(move || {
+                    let _ = tx.send(update::check());
+                    ctx.request_repaint();
+                });
+            }
         });
     }
 
-    fn device_card(&mut self, ui: &mut Ui) {
-        let dev = self.current.as_ref().and_then(|c| self.state.device(c)).cloned();
-        let phone = self.has_wallpaper(ui.ctx());
-        let margin = egui::Margin { left: if phone { 88 } else { 24 }, right: 24, top: 22, bottom: 22 };
-        let shown = card().inner_margin(margin).corner_radius(18).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            let Some(dev) = dev else { return };
-            let id = dev.id.clone();
-            let cable = self.state.has_cable(&id);
-            // The right side first: the name gets what is left.
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-                let more = round_button(ui, Icon::Dots, 40.0, Color32::TRANSPARENT, "Device options");
-                egui::Popup::menu(&more).show(|ui| {
-                    if ui.button("Unpair").clicked() {
-                        self.send(&format!("unpair {id}"));
-                    }
-                });
-                if let Some((charge, charging)) = dev.battery {
-                    let text = if charging { format!("{charge}% ⚡") } else { format!("{charge}%") };
-                    ui.add_space(4.0);
-                    ui.label(egui::RichText::new(text).font(semibold(22.0)));
-                }
-                ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                    ui.spacing_mut().item_spacing.y = 12.0;
-                    ui.add(egui::Label::new(egui::RichText::new(&dev.name).font(bold(28.0)).color(pal().text)).truncate());
-                    ui.horizontal_wrapped(|ui| {
-                        ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
-                        pill(ui, if dev.reachable { "Connected" } else { "Offline" }, dev.reachable, None, false);
-                        if dev.reachable {
-                            pill(ui, "Wi-Fi", false, Some(Icon::Wifi), false);
-                        }
-                        if let Some((kind, bars)) = &dev.signal {
-                            let bars: String = (0..4).map(|i| if i < *bars { '▮' } else { '▯' }).collect();
-                            pill(ui, &format!("{kind} {bars}"), false, None, false);
-                        }
-                        // Only the cable can switch these.
-                        if cable {
-                            pill(ui, "USB", false, Some(Icon::Usb), false);
-                            if pill(ui, "Do not disturb", self.dnd, Some(Icon::Moon), true).clicked() {
-                                self.dnd = !self.dnd;
-                                self.send(&format!("phone-set {id} dnd {}", if self.dnd { "on" } else { "off" }));
-                            }
-                            if pill(ui, "Phone's Bluetooth", self.bluetooth, Some(Icon::Bluetooth), true).clicked() {
-                                self.bluetooth = !self.bluetooth;
-                                self.send(&format!("phone-set {id} bluetooth {}", if self.bluetooth { "on" } else { "off" }));
-                            }
-                        }
-                    });
-                });
+    /// The device's name, how it is, its options, and its tabs.
+    fn header(&mut self, ui: &mut Ui, page: Page) {
+        let Some(dev) = self.current.as_ref().and_then(|c| self.state.device(c)).cloned() else { return };
+        let id = dev.id.clone();
+        let cable = self.state.has_cable(&id);
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
+            let more = icon_button(ui, Icon::Dots, "Device options");
+            egui::Popup::menu(&more).show(|ui| self.options(ui, &dev, cable));
+            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                ui.spacing_mut().item_spacing.y = 3.0;
+                ui.add(egui::Label::new(egui::RichText::new(&dev.name).font(semibold(24.0))).truncate());
+                ui.label(egui::RichText::new(about(&dev, cable)).font(regular(13.0)).color(pal().soft));
             });
         });
-        if phone {
-            let r = shown.response.rect;
-            self.wallpaper_phone(ui, Rect::from_center_size(pos2(r.left() + 48.0, r.center().y), vec2(36.0, 76.0)));
+        ui.add_space(-2.0);
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 26.0;
+            let bottom = ui.cursor().top() + 28.0;
+            ui.painter().hline(ui.max_rect().x_range(), bottom, Stroke::new(1.0, look::wash(0.09)));
+            for (to, name) in [(Page::Device, "Overview"), (Page::Photos, "Photos"), (Page::Clipboard, "Clipboard"), (Page::Folders, "Folders")] {
+                if to == Page::Photos && dev.computer {
+                    continue;
+                }
+                let on = page == to;
+                let size = ui.painter().layout_no_wrap(name.into(), semibold(13.0), pal().text).size();
+                let (r, resp) = ui.allocate_exact_size(vec2(size.x + 4.0, 29.0), Sense::click());
+                resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, on, name));
+                let hot = on || resp.hovered() || resp.has_focus();
+                let (font, ink) = (if on { semibold(13.0) } else { regular(13.0) }, if hot { pal().text } else { pal().soft });
+                ui.painter().text(pos2(r.left() + 2.0, r.top()), Align2::LEFT_TOP, name, font, ink);
+                if on {
+                    ui.painter().rect_filled(Rect::from_min_max(pos2(r.left(), bottom - 1.0), pos2(r.right(), bottom + 1.0)), 0, pal().accent);
+                }
+                if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                    self.page = to;
+                }
+            }
+        });
+    }
+
+    fn options(&mut self, ui: &mut Ui, dev: &state::Device, cable: bool) {
+        let id = &dev.id;
+        // Only the cable can switch these.
+        if cable {
+            if ui.checkbox(&mut self.dnd, "Do not disturb").clicked() {
+                self.send(&format!("phone-set {id} dnd {}", if self.dnd { "on" } else { "off" }));
+            }
+            if ui.checkbox(&mut self.bluetooth, "Phone's Bluetooth").clicked() {
+                self.send(&format!("phone-set {id} bluetooth {}", if self.bluetooth { "on" } else { "off" }));
+            }
+        }
+        if !dev.computer {
+            let mut files = !self.state.no_files.contains(id);
+            if ui.checkbox(&mut files, "Can open this computer's files").on_hover_text("Those in your home folder, without hidden ones").clicked() {
+                self.send(&format!("feature {id} computer-files {}", if files { "on" } else { "off" }));
+            }
+            ui.separator();
+        }
+        if ui.button("Unpair").clicked() {
+            self.send(&format!("unpair {id}"));
         }
     }
 
@@ -1069,10 +1087,10 @@ impl App {
             if let Some(s) = self.state.sending.get(&id) {
                 ui.label(egui::RichText::new(format!("Sending {} of {}", (s.done + 1).min(s.all), s.all)).font(semibold(12.0)).color(pal().accent_text));
             } else if can_drop() {
-                ui.label(egui::RichText::new("or drop files on this window").font(regular(12.0)).color(pal().muted));
+                ui.label(egui::RichText::new("or drop files on this window").font(regular(12.0)).color(pal().soft));
             }
         });
-        ui.add_space(-10.0);
+        ui.add_space(-12.0);
         let what = [
             (Icon::File, "Files", true),
             (Icon::Folder, "Folder", true),
@@ -1081,7 +1099,7 @@ impl App {
             (Icon::Text, "Text or link", true),
         ];
         let mut clicked = None;
-        grid(ui, &what, 104.0, 5, |ui, w, &(icon, label, on)| {
+        grid(ui, &what, 118.0, 5, |ui, w, &(icon, label, on)| {
             if send_button(ui, w, icon, label, on) {
                 clicked = Some(icon);
             }
@@ -1114,7 +1132,7 @@ impl App {
 
     /// Files dropped on the window go to the phone.
     fn drops(&mut self, ctx: &egui::Context) {
-        let Some(id) = self.current.clone().filter(|_| self.shown() == Page::Device) else { return };
+        let Some(id) = self.current.clone().filter(|_| self.shown().of_device()) else { return };
         let (over, dropped) = ctx.input(|i| (!i.raw.hovered_files.is_empty(), i.raw.dropped_files.clone()));
         let paths: Vec<PathBuf> = dropped.into_iter().map(|f| f.path().to_path_buf()).filter(|p| !p.as_os_str().is_empty()).collect();
         if !paths.is_empty() {
@@ -1125,7 +1143,7 @@ impl App {
             let r = ctx.content_rect();
             let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("drop")));
             p.rect_filled(r, 0, Color32::from_black_alpha(200));
-            p.rect_stroke(r.shrink(16.0), 18, Stroke::new(2.0, pal().accent), StrokeKind::Inside);
+            p.rect_stroke(r.shrink(16.0), 6, Stroke::new(2.0, pal().accent), StrokeKind::Inside);
             p.text(r.center(), Align2::CENTER_CENTER, format!("Drop to send to {name}"), bold(28.0), Color32::WHITE);
         }
     }
@@ -1151,7 +1169,7 @@ impl App {
         let mut line = None;
         let modal = egui::Modal::new(egui::Id::unique("ask"))
             .backdrop_color(Color32::from_black_alpha(180))
-            .frame(card().corner_radius(20).inner_margin(24))
+            .frame(sheet().inner_margin(24))
             .show(ctx, |ui| {
                 ui.set_width(460.0);
                 ui.spacing_mut().item_spacing.y = 14.0;
@@ -1214,50 +1232,67 @@ impl App {
         }
     }
 
-    fn tiles(&mut self, ui: &mut Ui) {
+    /// What the device can do here, in two columns.
+    fn uses(&mut self, ui: &mut Ui) {
         let Some(id) = self.current.clone() else { return };
         let reachable = self.state.device(&id).is_some_and(|d| d.reachable);
         let cable = self.state.has_cable(&id);
         let computer = self.state.device(&id).is_some_and(|d| d.computer);
         let live = |f| self.state.is_live(&id, f);
-        // One tile for mirroring: by the cable when there is one, else over Wi-Fi.
+        // One row for mirroring: by the cable when there is one, else over Wi-Fi.
         let mirror = if live(Feature::WifiMirror) || !cable && !live(Feature::Mirror) { Feature::WifiMirror } else { Feature::Mirror };
-        let anywhere = if cable { "USB" } else { "WI-FI" };
         let ready = cable || reachable;
-        let phone = if computer { "" } else { "The phone's storage" };
-        // What, name, what it does, a tag, and whether it can start.
-        let mut all = vec![
-            (Use::Run(mirror), "Mirror screen", "Phone screen here", anywhere, ready),
-            (Use::Run(Feature::Camera), "Camera", "Phone's camera here", anywhere, ready),
-            (Use::Find, if computer { "Find it" } else { "Find my phone" }, "Ring it, even on silent", "", reachable),
-            (Use::Run(Feature::Sound), "Phone sound", "Plays on this computer", anywhere, ready),
-            (Use::Browse, "Browse files", phone, "", reachable),
-            (Use::Run(Feature::Presentation), "Slides", "Slides from the phone", "", reachable),
-        ];
-        if computer {
+        // What, name, what it does, its button, and whether it can start.
+        let find = (Use::Find, if computer { "Find it" } else { "Find my phone" }, "Ring it, even on silent", "Ring", reachable);
+        let browse = (Use::Browse, "Browse files", "Open its storage as a folder", "Open", reachable);
+        let mut all = if computer {
             // It lends no screen, camera or sound.
-            all.retain(|(u, ..)| !matches!(u, Use::Run(_)));
-        }
+            vec![find, browse]
+        } else {
+            vec![
+                (Use::Run(mirror), "Mirror screen", "Use the phone in a window", "Start", ready),
+                (Use::Run(Feature::Camera), "Camera", "Use it as a webcam", "Start", ready),
+                (Use::Run(Feature::Sound), "Phone sound", "Play it on this computer", "Start", ready),
+                find,
+                browse,
+                (Use::Run(Feature::Presentation), "Slides", "Present from the phone", "Start", reachable),
+            ]
+        };
         // These start on the phone; here they can only be stopped.
         for f in Feature::here() {
             if matches!(f, Feature::Drawing | Feature::Monitor) && live(f) {
                 all.push((Use::Run(f), f.name(), "Started on the phone", "", true));
             }
         }
-        caption(ui, "Use");
-        ui.add_space(-10.0);
+        let laser = self.state.laser.get(&id) == Some(&true);
         let mut clicked = None;
-        grid(ui, &all, 190.0, 4, |ui, w, &(what, name, sub, tag, ready)| {
-            let (icon, on) = match what {
-                Use::Run(f) => (feature_icon(f), live(f)),
-                Use::Find => (Icon::Bell, false),
-                Use::Browse => (Icon::Files, false),
-            };
-            let sub = if on && self.state.laser.get(&id) == Some(&true) && name == "Slides" { "Laser on" } else { sub };
-            if tile(ui, w, icon, name, sub, if on { "LIVE" } else { tag }, on, ready || on) {
-                clicked = Some(what);
-            }
-        });
+        let mut show = |ui: &mut Ui, list: &[(Use, &str, &str, &str, bool)]| {
+            rows(ui, |ui| {
+                for &(what, name, sub, start, ready) in list {
+                    let (icon, on) = match what {
+                        Use::Run(f) => (feature_icon(f), live(f)),
+                        Use::Find => (Icon::Bell, false),
+                        Use::Browse => (Icon::Folder, false),
+                    };
+                    let sub = if on && laser && name == "Slides" { "Laser on" } else { sub };
+                    row(ui, icon, name, sub, |ui| {
+                        if ui.add_enabled(ready || on, button(if on { "Stop" } else { start }, on)).clicked() {
+                            clicked = Some(what);
+                        }
+                    });
+                }
+            });
+        };
+        caption(ui, "Use");
+        if ui.available_width() < 620.0 {
+            show(ui, &all);
+        } else {
+            let (left, right) = all.split_at(all.len().div_ceil(2));
+            ui.columns(2, |c| {
+                show(&mut c[0], left);
+                show(&mut c[1], right);
+            });
+        }
         match clicked {
             Some(Use::Run(f)) => self.toggle(&id, f),
             Some(Use::Find) => {
@@ -1301,13 +1336,10 @@ impl App {
         if list.is_empty() {
             return;
         }
-        ui.add_space(-10.0);
-        card().show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.spacing_mut().item_spacing.y = 0.0;
+        rows(ui, |ui| {
             for c in list {
                 row(ui, if c.locked { Icon::Lock } else { Icon::Terminal }, &c.name, &c.command, |ui| {
-                    if ui.button("✕").on_hover_text("Delete").clicked() {
+                    if ui.add(button("Remove", false)).clicked() {
                         self.send(&format!("command-remove {}", c.key));
                     }
                 });
@@ -1325,17 +1357,15 @@ impl App {
         });
         let list: Vec<_> = self.state.folders.iter().filter(|f| f.devices.contains(&id)).cloned().collect();
         if list.is_empty() {
+            ui.label(egui::RichText::new("A synced folder stays the same here and on the other device.").font(regular(13.0)).color(pal().soft));
             return;
         }
-        ui.add_space(-10.0);
-        card().show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.spacing_mut().item_spacing.y = 0.0;
+        rows(ui, |ui| {
             for f in list {
                 let status = match &f.error {
                     Some(e) => e.replace('-', " "),
                     None if f.pending > 0 => format!("Syncing · {}/{}", f.files, f.files + f.pending),
-                    None => format!("{} files · {}", f.files, f.path),
+                    None => format!("{} {} · {}", f.files, if f.files == 1 { "file" } else { "files" }, f.path),
                 };
                 row(ui, Icon::Folder, &f.name, &status, |ui| {
                     if ui.button("✕").on_hover_text("Stop syncing; the files stay").clicked() {
@@ -1357,40 +1387,42 @@ impl App {
         });
     }
 
-    fn clips(&mut self, ui: &mut Ui) {
+    /// The newest `most` things that were copied; two on the overview, all of them in their tab.
+    fn clips(&mut self, ui: &mut Ui, most: usize) {
+        let few = most < usize::MAX;
         if self.state.clips.is_empty() {
+            if !few {
+                ui.label(egui::RichText::new("What you copy on this computer or the other device shows here.").font(regular(13.0)).color(pal().soft));
+            }
             return;
         }
         ui.horizontal(|ui| {
             caption(ui, "Clipboard");
-            if link(ui, "Clear") {
+            if !few && link(ui, "Clear") {
                 self.send("clip-clear");
             }
         });
-        ui.add_space(-10.0);
-        let list = self.state.clips.clone();
+        let list: Vec<_> = self.state.clips.iter().take(most).cloned().collect();
         let current = self.current.clone().filter(|id| self.state.device(id).is_some_and(|d| d.reachable));
-        card().show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            egui::ScrollArea::vertical().id_salt("clips").max_height(260.0).show(ui, |ui| {
-                ui.spacing_mut().item_spacing.y = 0.0;
-                for c in list {
-                    let thumb = c.image.as_ref().and_then(|f| self.thumb(ui.ctx(), f));
-                    pictured_row(ui, Icon::Clip, thumb.as_ref(), &clip_line(&c), "", |ui| {
-                        if ui.button("✕").on_hover_text("Delete").clicked() {
-                            self.send(&format!("clip-delete {}", c.key));
-                        }
-                        if ui.button("Copy").clicked() {
-                            self.send(&format!("clip-use {}", c.key));
-                        }
-                        if let Some(id) = current.as_ref()
-                            && ui.button("Send").on_hover_text("Put it on the phone's clipboard").clicked()
-                        {
-                            self.send(&format!("clip-send {id} {}", c.key));
-                        }
-                    });
-                }
-            });
+        rows(ui, |ui| {
+            for c in list {
+                let thumb = c.image.as_ref().and_then(|f| self.thumb(ui.ctx(), f));
+                let icon = if c.text.as_deref().is_some_and(|t| is_link(t.trim())) { Icon::Link } else { Icon::Text };
+                pictured_row(ui, icon, thumb.as_ref(), &clip_line(&c), "", |ui| {
+                    if !few && ui.button("✕").on_hover_text("Delete").clicked() {
+                        self.send(&format!("clip-delete {}", c.key));
+                    }
+                    if ui.add(button("Copy", false)).clicked() {
+                        self.send(&format!("clip-use {}", c.key));
+                    }
+                    if !few
+                        && let Some(id) = current.as_ref()
+                        && ui.add(button("Send", false)).on_hover_text("Put it on the other device's clipboard").clicked()
+                    {
+                        self.send(&format!("clip-send {id} {}", c.key));
+                    }
+                });
+            }
         });
     }
 
@@ -1398,7 +1430,6 @@ impl App {
         if self.state.recent.is_empty() {
             return;
         }
-        ui.add_space(4.0);
         let folded = self.look.recent_folded;
         if fold(ui, "Recent", folded) {
             self.look.recent_folded = !folded;
@@ -1407,30 +1438,10 @@ impl App {
         if folded {
             return;
         }
-        ui.add_space(-10.0);
-        card().show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.spacing_mut().item_spacing.y = 0.0;
-            for (i, s) in self.state.recent.iter().take(6).enumerate() {
-                if i > 0 {
-                    let r = ui.available_rect_before_wrap();
-                    ui.painter().hline(r.x_range(), r.top(), Stroke::new(1.0, pal().line));
-                }
-                egui::Frame::new().inner_margin(egui::Margin::symmetric(16, 12)).show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        let (r, _) = ui.allocate_exact_size(Vec2::splat(34.0), Sense::hover());
-                        ui.painter().rect_filled(r, 10, pal().raised);
-                        paint_icon(ui.painter(), feature_icon(s.feature), Rect::from_center_size(r.center(), Vec2::splat(16.0)), pal().soft);
-                        ui.add_space(6.0);
-                        ui.vertical(|ui| {
-                            ui.spacing_mut().item_spacing.y = 2.0;
-                            ui.label(egui::RichText::new(s.feature.name()).font(regular(14.0)));
-                            ui.label(egui::RichText::new(when(s.started)).font(regular(12.0)).color(pal().muted));
-                        });
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            ui.label(egui::RichText::new(duration(s.secs)).font(regular(12.0)).color(pal().muted));
-                        });
-                    });
+        rows(ui, |ui| {
+            for s in self.state.recent.iter().take(6) {
+                row(ui, feature_icon(s.feature), s.feature.name(), &when(s.started), |ui| {
+                    ui.label(egui::RichText::new(duration(s.secs)).font(regular(12.0)).color(pal().muted));
                 });
             }
         });
@@ -1441,7 +1452,7 @@ impl App {
         let name = self.state.device(&id).map(|d| d.name.clone()).unwrap_or_default();
         let modal = egui::Modal::new(egui::Id::unique("pair"))
             .backdrop_color(Color32::from_black_alpha(180))
-            .frame(card().fill(pal().card).corner_radius(20).inner_margin(egui::Margin::symmetric(40, 32)))
+            .frame(sheet().inner_margin(egui::Margin::symmetric(40, 32)))
             .show(ctx, |ui| {
                 ui.set_width(340.0);
                 ui.vertical_centered(|ui| {
@@ -1455,10 +1466,10 @@ impl App {
                     ui.label(egui::RichText::new("Same key on the other device?").font(regular(15.0)).color(pal().soft));
                     ui.add_space(20.0);
                     ui.horizontal(|ui| {
-                        ui.add_space((ui.available_width() - 64.0 * 2.0 - 32.0) / 2.0);
-                        ui.spacing_mut().item_spacing.x = 32.0;
-                        let no = answer(ui, false);
-                        let yes = answer(ui, true);
+                        ui.spacing_mut().item_spacing.x = 12.0;
+                        let size = vec2((ui.available_width() - 12.0) / 2.0, 44.0);
+                        let no = ui.add_sized(size, button("Decline", false)).clicked();
+                        let yes = ui.add_sized(size, button("Pair", true)).clicked();
                         (no, yes)
                     })
                     .inner
@@ -1487,44 +1498,58 @@ fn picture(ctx: &egui::Context, name: &str, png: &[u8], options: egui::TextureOp
     ctx.load_texture(name, egui::ColorImage::from_rgba_unmultiplied(size, i.as_raw()), options)
 }
 
-const SIDE_WIDTH: f32 = 264.0;
+const SIDE_WIDTH: f32 = 252.0;
 
 /// A line of the list on the left: an icon, a name, what is up with it, and what a click does.
 fn side_row(ui: &mut Ui, icon: Icon, name: &str, sub: &str, on: bool, end: Option<Icon>) -> egui::Response {
-    let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), if sub.is_empty() { 44.0 } else { 54.0 }), Sense::click());
+    let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), if sub.is_empty() { 40.0 } else { 48.0 }), Sense::click());
     let label = if end == Some(Icon::Pair) { format!("Pair {name}") } else { name.into() };
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, &label));
     let p = ui.painter();
     let hot = resp.hovered() || resp.has_focus();
     if on || hot {
-        p.rect_filled(r, 11, if on { pal().accent_bg } else { pal().raised });
+        p.rect_filled(r, 4, look::wash(if on { 0.09 } else { 0.05 }));
     }
-    paint_icon(p, icon, Rect::from_center_size(r.left_center() + vec2(20.0, 0.0), Vec2::splat(19.0)), if on { pal().accent_text } else { pal().soft });
+    if on {
+        p.rect_filled(Rect::from_center_size(r.left_center() + vec2(1.5, 0.0), vec2(3.0, 18.0)), 1, pal().accent);
+    }
+    paint_icon(p, icon, Rect::from_center_size(r.left_center() + vec2(23.0, 0.0), Vec2::splat(18.0)), if on { pal().accent_text } else { pal().soft });
     let mut right = r.right() - 10.0;
-    match end {
-        Some(Icon::Pair) => {
-            let b = Rect::from_center_size(pos2(right - 26.0, r.center().y), vec2(52.0, 28.0));
-            p.rect_filled(b, 14, if hot { pal().accent_text } else { pal().accent });
-            p.text(b.center(), Align2::CENTER_CENTER, "Pair", semibold(13.0), pal().on_accent);
-            right = b.left() - 8.0;
-        }
-        Some(i) => {
-            paint_icon(p, i, Rect::from_center_size(pos2(right - 10.0, r.center().y), Vec2::splat(20.0)), if on { pal().accent_text } else { pal().soft });
-            right -= 28.0;
-        }
-        None => {}
+    if end == Some(Icon::Pair) {
+        let b = Rect::from_center_size(pos2(right - 24.0, r.center().y), vec2(48.0, 26.0));
+        p.rect_filled(b, 4, if hot { pal().accent.lerp_to_gamma(Color32::BLACK, 0.15) } else { pal().accent });
+        p.text(b.center(), Align2::CENTER_CENTER, "Pair", semibold(12.0), pal().on_accent);
+        right = b.left() - 8.0;
     }
-    let x = r.left() + 40.0;
-    let mut job = egui::text::LayoutJob::simple_singleline(name.into(), semibold(14.0), pal().text);
+    let x = r.left() + 44.0;
+    let mut job = egui::text::LayoutJob::simple_singleline(name.into(), semibold(13.0), pal().text);
     job.wrap = egui::text::TextWrapping::truncate_at_width(right - x);
     let name = p.layout_job(job);
     let y = r.center().y - if sub.is_empty() { name.size().y / 2.0 } else { name.size().y };
     p.galley(pos2(x, y), name, pal().text);
-    p.text(pos2(x, r.center().y + 3.0), Align2::LEFT_TOP, sub, regular(12.0), pal().muted);
+    p.text(pos2(x, r.center().y + 2.0), Align2::LEFT_TOP, sub, regular(12.0), pal().muted);
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
 const MODES: &[(&str, &str)] = &[("both", "Both ways"), ("send", "Send only"), ("backup", "Backup, deletes nothing")];
+
+/// How a device is, in one line: "Connected over Wi-Fi, 80% battery, 5G".
+fn about(d: &state::Device, cable: bool) -> String {
+    let mut parts = vec![match (d.reachable, cable) {
+        (true, false) => "Connected over Wi-Fi",
+        (true, true) => "Connected over Wi-Fi and USB",
+        (false, true) => "Connected over USB",
+        (false, false) => "Offline",
+    }
+    .to_string()];
+    if let Some((charge, charging)) = d.battery {
+        parts.push(format!("{charge}% battery{}", if charging { ", charging" } else { "" }));
+    }
+    if let Some((kind, bars)) = &d.signal {
+        parts.push(format!("{kind}, {bars} of 4 bars"));
+    }
+    parts.join(", ")
+}
 
 /// How long a message stays at the bottom of the window.
 const NOTICE_SECS: u64 = 12;
@@ -1573,7 +1598,7 @@ fn clip_line(c: &state::Clip) -> String {
 
 /// Lays `items` out in equal columns at least `min` wide.
 fn grid<T>(ui: &mut Ui, items: &[T], min: f32, most: usize, mut add: impl FnMut(&mut Ui, f32, &T)) {
-    let gap = 12.0;
+    let gap = 8.0;
     let cols = (((ui.available_width() + gap) / (min + gap)).floor() as usize).clamp(1, most);
     let w = (ui.available_width() - gap * (cols as f32 - 1.0)) / cols as f32;
     ui.vertical(|ui| {
@@ -1586,13 +1611,16 @@ fn grid<T>(ui: &mut Ui, items: &[T], min: f32, most: usize, mut add: impl FnMut(
 
 /// A wide button with an icon, for the Send row. Returns true when clicked.
 fn send_button(ui: &mut Ui, w: f32, icon: Icon, label: &str, enabled: bool) -> bool {
-    let (rect, resp) = ui.allocate_exact_size(vec2(w, 78.0), if enabled { Sense::click() } else { Sense::hover() });
+    let (rect, resp) = ui.allocate_exact_size(vec2(w, 38.0), if enabled { Sense::click() } else { Sense::hover() });
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
     let p = ui.painter();
-    p.rect(rect, 16, if resp.hovered() && enabled { pal().raised } else { pal().card }, Stroke::new(1.0, pal().line), StrokeKind::Inside);
-    let ink = if enabled { pal().text } else { pal().muted };
-    paint_icon(p, icon, Rect::from_center_size(rect.center() - vec2(0.0, 13.0), Vec2::splat(22.0)), if enabled { pal().accent_text } else { pal().muted });
-    p.text(rect.center() + vec2(0.0, 17.0), Align2::CENTER_CENTER, label, semibold(13.0), ink);
+    let hot = enabled && (resp.hovered() || resp.has_focus());
+    p.rect(rect, 4, look::wash(if hot { 0.15 } else { 0.08 }), Stroke::new(1.0, look::wash(0.1)), StrokeKind::Inside);
+    let (ink, tint) = if enabled { (pal().text, pal().accent_text) } else { (pal().muted, pal().muted) };
+    let text = p.layout_no_wrap(label.into(), semibold(13.0), ink);
+    let left = rect.center().x - (text.size().x + 25.0) / 2.0;
+    paint_icon(p, icon, Rect::from_center_size(pos2(left + 8.5, rect.center().y), Vec2::splat(17.0)), tint);
+    p.galley(pos2(left + 25.0, rect.center().y - text.size().y / 2.0), text, ink);
     resp.on_hover_cursor(if enabled { egui::CursorIcon::PointingHand } else { egui::CursorIcon::Default }).clicked()
 }
 
@@ -1601,7 +1629,7 @@ fn clip_choice(ui: &mut Ui, c: &state::Clip, thumb: Option<&egui::TextureHandle>
     let h = if thumb.is_some() { 96.0 } else { 48.0 };
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), h), Sense::click());
     let p = ui.painter().with_clip_rect(rect);
-    p.rect_filled(rect, 12, if resp.hovered() { pal().chip } else { pal().raised });
+    p.rect_filled(rect, 4, if resp.hovered() { pal().chip } else { pal().raised });
     match thumb {
         Some(t) => {
             let size = t.size_vec2() * ((h - 16.0) / t.size_vec2().y).min(1.0);
@@ -1616,15 +1644,21 @@ fn clip_choice(ui: &mut Ui, c: &state::Clip, thumb: Option<&egui::TextureHandle>
 }
 
 fn field(ui: &mut Ui, edit: egui::TextEdit) -> egui::Response {
-    let frame = egui::Frame::new().fill(pal().raised).stroke(Stroke::new(1.0, pal().chip)).corner_radius(12).inner_margin(12);
-    frame.show(ui, |ui| ui.add(edit.frame(egui::Frame::NONE).font(regular(14.0)).desired_width(f32::INFINITY))).inner
+    let frame = egui::Frame::new().fill(pal().bg.gamma_multiply(0.5)).stroke(Stroke::new(1.0, look::wash(0.2))).corner_radius(4).inner_margin(egui::Margin::symmetric(10, 6));
+    frame
+        .show(ui, |ui| {
+            // The frame's margin makes it as high as a button; without this it would come on top.
+            ui.spacing_mut().interact_size.y = 0.0;
+            ui.add(edit.frame(egui::Frame::NONE).font(regular(13.0)).desired_width(f32::INFINITY))
+        })
+        .inner
 }
 
 /// The dialog's main button. Returns true when clicked.
 fn primary(ui: &mut Ui, label: &str, enabled: bool) -> bool {
-    let text = egui::RichText::new(label).font(bold(15.0)).color(pal().on_accent);
-    let button = egui::Button::new(text).fill(pal().accent).corner_radius(22);
-    let size = vec2(ui.available_width(), 44.0);
+    let text = egui::RichText::new(label).font(semibold(13.0)).color(pal().on_accent);
+    let button = egui::Button::new(text).fill(pal().accent).corner_radius(4);
+    let size = vec2(ui.available_width(), 38.0);
     ui.add_enabled_ui(enabled, |ui| ui.add_sized(size, button)).inner.clicked()
 }
 
@@ -1638,74 +1672,39 @@ fn row(ui: &mut Ui, icon: Icon, name: &str, sub: &str, buttons: impl FnOnce(&mut
     pictured_row(ui, icon, None, name, sub, buttons);
 }
 
-/// [row] with a small picture in the icon's place, when there is one.
+/// [row] with a small picture in the icon's place, when there is one. A line parts it from the one
+/// above.
 fn pictured_row(ui: &mut Ui, icon: Icon, picture: Option<&egui::TextureHandle>, name: &str, sub: &str, buttons: impl FnOnce(&mut Ui)) {
-    egui::Frame::new().inner_margin(egui::Margin::symmetric(16, 10)).show(ui, |ui| {
-        ui.horizontal(|ui| {
-            let (r, _) = ui.allocate_exact_size(Vec2::splat(34.0), Sense::hover());
-            ui.painter().rect_filled(r, 10, pal().raised);
-            if let Some(t) = picture {
-                let size = t.size_vec2() * (34.0 / t.size_vec2().max_elem());
-                egui::Image::new((t.id(), size)).corner_radius(6).paint_at(ui, Rect::from_center_size(r.center(), size));
-            } else {
-                paint_icon(ui.painter(), icon, Rect::from_center_size(r.center(), Vec2::splat(16.0)), pal().soft);
-            }
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                buttons(ui);
-                ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                    ui.spacing_mut().item_spacing.y = 2.0;
-                    if sub.is_empty() {
-                        ui.add_space(8.0); // one line: level with the icon
-                    }
-                    ui.add(egui::Label::new(egui::RichText::new(name).font(regular(14.0))).truncate());
-                    if !sub.is_empty() {
-                        ui.add(egui::Label::new(egui::RichText::new(sub).font(regular(12.0)).color(pal().muted)).truncate());
-                    }
-                });
-            });
-        });
-    });
-}
-
-/// A feature card. Returns true when clicked.
-#[allow(clippy::too_many_arguments)]
-fn tile(ui: &mut Ui, w: f32, icon: Icon, name: &str, sub: &str, tag: &str, live: bool, enabled: bool) -> bool {
-    let h = if live { 152.0 } else { 118.0 };
-    let (rect, resp) = ui.allocate_exact_size(vec2(w, h), if enabled { Sense::click() } else { Sense::hover() });
-    let p = ui.painter();
-    let fill = if resp.hovered() && enabled { pal().raised } else { pal().card };
-    let stroke = if live { Stroke::new(1.5, pal().accent) } else { Stroke::new(1.0, pal().line) };
-    p.rect(rect, 16, fill, stroke, StrokeKind::Inside);
-    let ink = if enabled { pal().text } else { pal().muted };
-    let inner = rect.shrink(16.0);
-    paint_icon(p, icon, Rect::from_min_size(inner.min, Vec2::splat(24.0)), if enabled { pal().accent_text } else { pal().muted });
-    if !tag.is_empty() {
-        p.text(inner.right_top() + vec2(0.0, 12.0), Align2::RIGHT_CENTER, tag, mono(10.0), if live { pal().accent } else { pal().muted });
+    let top = ui.cursor().top();
+    if ui.min_rect().height() > 1.0 {
+        ui.painter().hline(ui.max_rect().x_range(), top, Stroke::new(1.0, look::wash(0.09)));
     }
-    p.text(inner.min + vec2(0.0, 40.0), Align2::LEFT_TOP, name, semibold(16.0), ink);
-    p.text(inner.min + vec2(0.0, 62.0), Align2::LEFT_TOP, sub, regular(12.0), pal().muted);
-    if live {
-        let stop = Rect::from_min_max(pos2(inner.left(), inner.bottom() - 30.0), inner.right_bottom());
-        p.rect(stop, 15, Color32::TRANSPARENT, Stroke::new(1.0, pal().chip), StrokeKind::Inside);
-        p.text(stop.center(), Align2::CENTER_CENTER, "Stop", regular(12.0), pal().text);
-    }
-    resp.on_hover_cursor(if enabled { egui::CursorIcon::PointingHand } else { egui::CursorIcon::Default }).clicked()
-}
-
-/// The pairing dialog's round ✕ and pink ✓.
-fn answer(ui: &mut Ui, yes: bool) -> bool {
-    let (r, resp) = ui.allocate_exact_size(Vec2::splat(64.0), Sense::click());
-    let p = ui.painter();
-    let c = r.center();
-    if yes {
-        p.circle_filled(c, 32.0, pal().accent);
-        let s = Stroke::new(3.0, pal().on_accent);
-        p.line(vec![c + vec2(-11.0, 1.0), c + vec2(-3.0, 9.0), c + vec2(12.0, -8.0)], s);
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 52.0), Sense::hover());
+    let inner = r.shrink2(vec2(16.0, 0.0));
+    let at = Rect::from_center_size(inner.left_center() + vec2(10.0, 0.0), Vec2::splat(20.0));
+    if let Some(t) = picture {
+        let size = t.size_vec2() * (36.0 / t.size_vec2().max_elem());
+        egui::Image::new((t.id(), size)).corner_radius(3).paint_at(ui, Rect::from_center_size(at.center(), size));
     } else {
-        p.circle(c, 31.5, if resp.hovered() { pal().raised } else { Color32::TRANSPARENT }, Stroke::new(1.0, pal().chip));
-        let s = Stroke::new(2.4, pal().text);
-        p.line_segment([c + vec2(-9.0, -9.0), c + vec2(9.0, 9.0)], s);
-        p.line_segment([c + vec2(9.0, -9.0), c + vec2(-9.0, 9.0)], s);
+        paint_icon(ui.painter(), icon, at, pal().accent_text);
     }
-    resp.on_hover_text(if yes { "Pair" } else { "Decline" }).clicked()
+    let text = Rect::from_min_max(pos2(inner.left() + 36.0, inner.top()), inner.max);
+    let ui = &mut ui.new_child(egui::UiBuilder::new().max_rect(text).layout(egui::Layout::right_to_left(egui::Align::Center)));
+    buttons(ui);
+    ui.add_space(8.0);
+    // What the buttons left; two lines, or one level with the icon.
+    let left = Rect::from_min_max(text.min, pos2(ui.cursor().right().max(text.left()), text.bottom()));
+    let line = |text: &str, font: FontId, color: Color32| {
+        let mut job = egui::text::LayoutJob::simple_singleline(text.into(), font, color);
+        job.wrap = egui::text::TextWrapping::truncate_at_width(left.width());
+        ui.painter().layout_job(job)
+    };
+    let (name, sub) = (line(name, semibold(13.0), pal().text), (!sub.is_empty()).then(|| line(sub, regular(12.0), pal().muted)));
+    let height = name.size().y + sub.as_ref().map_or(0.0, |s| s.size().y + 1.0);
+    let y = left.center().y - height / 2.0;
+    let below = y + name.size().y + 1.0;
+    ui.painter().galley(pos2(left.left(), y), name, pal().text);
+    if let Some(sub) = sub {
+        ui.painter().galley(pos2(left.left(), below), sub, pal().muted);
+    }
 }

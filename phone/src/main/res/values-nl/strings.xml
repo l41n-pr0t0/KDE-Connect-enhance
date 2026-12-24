@@ -391,4 +391,8 @@
     <string name="wallpaper">Achtergrond op de computer</string>
     <string name="wallpaper_own">Van de telefoon</string>
     <string name="wallpaper_picked">Een afbeelding</string>
+    <string name="computer_files">Bestanden van de computer</string>
+    <string name="folder_empty">Deze map is leeg.</string>
+    <string name="copying_file">%1$s wordt gekopieerd</string>
+    <string name="folder_more">Alleen de eerste %1$d worden getoond.</string>
 </resources>

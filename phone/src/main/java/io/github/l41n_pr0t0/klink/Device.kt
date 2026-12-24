@@ -65,7 +65,7 @@ private class Small(val label: String, val icon: String, val sub: String? = null
 
 /** The device page (ADR-037): name and state, Send files, three big tiles, Run command, small tiles. */
 @Composable
-fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onClips: () -> Unit, onSettings: () -> Unit) {
+fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onClips: () -> Unit, onFiles: () -> Unit, onSettings: () -> Unit) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     fun open(mode: String) = context.startActivity(
@@ -97,6 +97,7 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onClips: () ->
         // Windows only: Linux unlocks with a Run command.
         if (has("unlock") && d.id in unlocks) add(Small(stringResource(R.string.unlock), Icons.UNLOCKED) { unlocking = true })
         if (has("clipboard")) add(Small(stringResource(R.string.clipboard), Icons.CLIPBOARD, needsLink = false, onClick = onClips))
+        if (has("computer-files")) add(Small(stringResource(R.string.computer_files), Icons.FOLDER, onClick = onFiles))
         if (!has("mirror")) Unit
         else if (usb.mirroring) add(Small(stringResource(R.string.stop_mirroring), Icons.STOP) { MediaScreen.usbAction(d.id, "stop") })
         else {
@@ -265,6 +266,8 @@ private fun Permissions() {
     // Browsing this phone from the computer needs All files access (Android 11+).
     fun noFiles() = Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager()
     var files by remember { mutableStateOf(noFiles()) }
+    fun noPictures() = Sync.allowed() && !PhoneData.allowed(context, Photos.PERMISSION)
+    var pictures by remember { mutableStateOf(noPictures()) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.currentStateFlow.collect {
@@ -273,21 +276,28 @@ private fun Permissions() {
                 // Just allowed: the computers can show the photos and the wallpaper now.
                 if (files && !noFiles()) { Photos.changed("photos"); Photos.changed("wallpaper") }
                 files = noFiles()
+                pictures = noPictures()
             }
         }
     }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { data = missingData(); PhoneData.watch() }
-    // Contacts, calls (phone state and call log count as one), browsing files.
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        data = missingData()
+        PhoneData.watch()
+        if (pictures && !noPictures()) Photos.changed("wallpaper")
+        pictures = noPictures()
+    }
+    // Contacts, calls (phone state and call log count as one), browsing files, the wallpaper.
     val features = listOf(
         permission.READ_CONTACTS in data,
         permission.READ_PHONE_STATE in data || permission.READ_CALL_LOG in data,
         files,
+        pictures,
     ).count { it }
     if (features == 0) return
     Row(
         Modifier.fillMaxWidth().padding(top = 16.dp).clip(RoundedCornerShape(16.dp)).clickable {
             when {
-                data.isNotEmpty() -> ask.launch(PhoneData.PERMISSIONS)
+                data.isNotEmpty() || pictures -> ask.launch(PhoneData.PERMISSIONS + listOfNotNull(Photos.PERMISSION.takeIf { pictures }))
                 else -> context.startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}")))
             }
         }.padding(horizontal = 8.dp, vertical = 14.dp),

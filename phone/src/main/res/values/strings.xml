@@ -391,4 +391,8 @@
     <string name="wallpaper">Wallpaper on the computer</string>
     <string name="wallpaper_own">This phone\'s</string>
     <string name="wallpaper_picked">A picture</string>
+    <string name="computer_files">Computer\'s files</string>
+    <string name="folder_empty">This folder is empty.</string>
+    <string name="copying_file">Copying %1$s</string>
+    <string name="folder_more">Only the first %1$d are shown.</string>
 </resources>

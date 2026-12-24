@@ -102,6 +102,8 @@ pub struct Clip {
 pub struct Photo {
     pub id: u64,
     pub at: u64,
+    /// The day it was taken in, counted from 1970, by the phone's clock and time zone.
+    pub day: i64,
     pub name: String,
     pub video: bool,
     pub file: Option<String>,
@@ -111,6 +113,10 @@ pub struct Photo {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Album {
     pub list: Vec<Photo>,
+    /// Only `camera` or `screenshots`; empty: all of them.
+    pub only: String,
+    /// The day it is on the phone.
+    pub today: i64,
     /// There are older ones on the phone.
     pub more: bool,
     pub waiting: bool,
@@ -159,6 +165,8 @@ pub struct State {
     pub albums: HashMap<String, Album>,
     /// Devices that cannot show photos here: an older app, or turned off on the phone.
     pub no_photos: std::collections::HashSet<String>,
+    /// Devices that may not open this computer's files.
+    pub no_files: std::collections::HashSet<String>,
     /// Each device's wallpaper, as a file.
     pub wallpapers: HashMap<String, String>,
     /// The large picture asked for last: device, photo, and its file; `None`: it cannot be shown.
@@ -568,11 +576,16 @@ impl State {
                 let items = v["items"].as_array().into_iter().flatten().map(|p| Photo {
                     id: p["id"].as_u64().unwrap_or(0),
                     at: p["at"].as_u64().unwrap_or(0),
+                    day: p["day"].as_i64().unwrap_or(0),
                     name: text(p, "name").unwrap_or_default(),
                     video: p["video"] == true,
                     file: text(p, "file"),
                 });
                 let album = self.albums.entry(arg).or_default();
+                if text(&v, "only").unwrap_or_default() != album.only {
+                    return Vec::new(); // asked for before another kind was picked
+                }
+                album.today = v["today"].as_i64().unwrap_or(album.today);
                 (album.waiting, album.error) = (false, text(&v, "error"));
                 if album.error.is_none() {
                     album.page(v["first"] == true, v["more"] == true, items.collect());
@@ -584,7 +597,9 @@ impl State {
                 let album = self.albums.entry(arg).or_default();
                 (album.waiting, album.error) = (false, Some("failed".into()));
             }
-            "photos-changed" if self.albums.contains_key(&arg) => return vec![format!("photos {arg}")],
+            "photos-changed" => {
+                return self.albums.get(&arg).map(|a| format!("photos {arg} {}", a.only).trim_end().to_string()).into_iter().collect();
+            }
             "photo" if ws.len() >= 4 => {
                 self.viewed = Some((arg, ws[2].parse().unwrap_or(0), Some(unquote(&ws[3])).filter(|f| f != "-")));
             }
@@ -592,8 +607,10 @@ impl State {
                 if ws[2] == "-" { self.wallpapers.remove(&arg) } else { self.wallpapers.insert(arg, unquote(&ws[2])) };
             }
             "features" => {
-                let has = |key| field(&ws, key).is_some_and(|l| l.contains("\"photos\""));
-                if has("off") || has("missing") { self.no_photos.insert(arg) } else { self.no_photos.remove(&arg) };
+                let has = |key, feature| field(&ws, key).is_some_and(|l| l.contains(feature));
+                if has("off", "\"computer-files\"") { self.no_files.insert(arg.clone()) } else { self.no_files.remove(&arg) };
+                let photos = "\"photos\"";
+                if has("off", photos) || has("missing", photos) { self.no_photos.insert(arg) } else { self.no_photos.remove(&arg) };
             }
             "find-my-phone" | "ringing-for" => self.ringing_for = Some(arg),
             "ringing" => self.ringing = arg == "yes",
@@ -773,6 +790,13 @@ mod tests {
         let a = &s.albums["ba1c"];
         assert_eq!((a.list[0].name.as_str(), a.list[0].file.as_deref(), a.more), ("a \"b\" c.jpg", Some("/x y/7.jpg"), true));
         assert_eq!(s.apply("photos-changed ba1c"), ["photos ba1c"]);
+        s.albums.get_mut("ba1c").unwrap().only = "camera".into();
+        assert_eq!(s.apply("photos-changed ba1c"), ["photos ba1c camera"]);
+        s.apply(r#"photos ba1c {"first":true,"more":false,"items":[]}"#);
+        assert_eq!(s.albums["ba1c"].list.len(), 1, "an answer for another kind");
+        s.albums.get_mut("ba1c").unwrap().only.clear();
+        s.apply(r#"features ba1c off=["computer-files"] missing=[]"#);
+        assert!(s.no_files.contains("ba1c") && s.no_photos.is_empty());
         s.apply(r#"photo ba1c 7 "/x y/7-view.jpg""#);
         assert_eq!(s.viewed, Some(("ba1c".into(), 7, Some("/x y/7-view.jpg".into()))));
         s.apply("photo ba1c 7 -");

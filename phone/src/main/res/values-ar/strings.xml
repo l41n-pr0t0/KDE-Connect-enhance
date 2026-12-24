@@ -407,4 +407,8 @@
     <string name="wallpaper">الخلفية على الكمبيوتر</string>
     <string name="wallpaper_own">خلفية الهاتف</string>
     <string name="wallpaper_picked">صورة</string>
+    <string name="computer_files">ملفات الكمبيوتر</string>
+    <string name="folder_empty">هذا المجلد فارغ.</string>
+    <string name="copying_file">جارٍ نسخ %1$s</string>
+    <string name="folder_more">تظهر أول %1$d عناصر فقط.</string>
 </resources>

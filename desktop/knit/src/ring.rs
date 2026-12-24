@@ -33,7 +33,7 @@ pub fn screen(ui: &mut Ui, state: &State) -> bool {
     p.galley(Pos2::new(inner.center().x, top), title, pal().text);
 
     let button = Rect::from_min_max(Pos2::new(inner.left(), inner.bottom() - 64.0), inner.max);
-    let button = Rect::from_center_size(button.center(), vec2(button.width().min(400.0), 64.0));
+    let button = Rect::from_center_size(button.center(), vec2(button.width().min(400.0), 52.0));
 
     // The phone's sizes, smaller in a low window.
     let middle = Rect::from_min_max(Pos2::new(inner.left(), bottom), Pos2::new(inner.right(), button.top()));
@@ -48,7 +48,7 @@ pub fn screen(ui: &mut Ui, state: &State) -> bool {
 
     let found = ui.interact(button, ui.scope_id().with("found"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
     let fill = if found.hovered() { pal().accent.lerp_to_gamma(Color32::WHITE, 0.12) } else { pal().accent };
-    p.rect_filled(button, 32, fill);
+    p.rect_filled(button, 6, fill);
     p.text(button.center(), Align2::CENTER_CENTER, "Found it", semibold(17.0), pal().on_accent);
     found.clicked()
 }

@@ -395,4 +395,8 @@
     <string name="wallpaper">Fundo no computador</string>
     <string name="wallpaper_own">Do telemóvel</string>
     <string name="wallpaper_picked">Uma imagem</string>
+    <string name="computer_files">Ficheiros do computador</string>
+    <string name="folder_empty">Esta pasta está vazia.</string>
+    <string name="copying_file">A copiar %1$s</string>
+    <string name="folder_more">Só são mostrados os primeiros %1$d.</string>
 </resources>

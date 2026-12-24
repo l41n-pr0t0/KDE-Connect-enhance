@@ -387,4 +387,8 @@
     <string name="wallpaper">Wallpaper di komputer</string>
     <string name="wallpaper_own">Dari ponsel ini</string>
     <string name="wallpaper_picked">Sebuah gambar</string>
+    <string name="computer_files">File komputer</string>
+    <string name="folder_empty">Folder ini kosong.</string>
+    <string name="copying_file">Menyalin %1$s</string>
+    <string name="folder_more">Hanya %1$d pertama yang ditampilkan.</string>
 </resources>

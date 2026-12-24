@@ -399,4 +399,8 @@
     <string name="wallpaper">Обои на компьютере</string>
     <string name="wallpaper_own">С телефона</string>
     <string name="wallpaper_picked">Картинка</string>
+    <string name="computer_files">Файлы компьютера</string>
+    <string name="folder_empty">Эта папка пуста.</string>
+    <string name="copying_file">Копируется %1$s</string>
+    <string name="folder_more">Показаны только первые %1$d.</string>
 </resources>

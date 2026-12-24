@@ -1,5 +1,6 @@
 package io.github.l41n_pr0t0.klink
 
+import android.Manifest
 import android.app.WallpaperManager
 import android.content.ContentResolver
 import android.content.ContentUris
@@ -14,10 +15,14 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import android.util.Log
 import android.util.Size
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.MessageDigest
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import org.json.JSONArray
@@ -33,6 +38,12 @@ object Photos {
     private const val THUMB = 320
     private const val VIEW = 2048
     private const val WALLPAPER = 1600
+
+    /** What the wallpaper takes besides All files access. */
+    val PERMISSION = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
+
+    /** Where phones keep the kinds a computer can ask for alone. */
+    private val FOLDERS = mapOf("camera" to "%/DCIM/Camera/%", "screenshots" to "%/Screenshots/%")
 
     /** Which wallpaper a computer gets (`wallpaper` in its options). */
     const val OWN = 0
@@ -111,22 +122,27 @@ object Photos {
     private fun find(c: Context, id: Long) = if (Sync.allowed()) query(c, "_id = ?", listOf(id), 1).firstOrNull() else null
 
     private fun page(c: Context, device: String, ask: JSONObject) {
-        val body = JSONObject().put("kind", "page")
+        val only = ask.optString("only")
+        val body = JSONObject().put("kind", "page").put("only", only).put("today", LocalDate.now().toEpochDay())
         if (ask.has("at")) body.put("at", ask.getLong("at"))
         if (!Sync.allowed()) return push(device, body.put("error", if (Sync.possible) "no-access" else "too-old"))
         watch(c)
         val (at, id) = ask.optLong("at") to ask.optLong("id")
         // One more than a page tells whether there are more.
-        val found = if (ask.has("at")) query(c, "date_added < ? OR (date_added = ? AND _id < ?)", listOf(at, at, id), PAGE + 1)
-        else query(c, "1", emptyList(), PAGE + 1)
+        val (before, args) = if (ask.has("at")) "(date_added < ? OR (date_added = ? AND _id < ?))" to listOf(at, at, id) else "1" to emptyList()
+        val folder = FOLDERS[only]
+        val found = if (folder == null) query(c, before, args, PAGE + 1) else query(c, "$before AND _data LIKE ?", args + folder, PAGE + 1)
         val items = found.take(PAGE)
         val small = thumbs.invokeAll(items.map { i -> Callable { thumb(c, i, THUMB) } }).map { it.get() }
         val list = items.zip(small) { i, jpeg ->
-            JSONObject().put("id", i.id).put("at", i.at).put("name", i.name).put("video", i.video).put("len", jpeg?.size ?: 0)
+            JSONObject().put("id", i.id).put("at", i.at).put("day", day(i.at)).put("name", i.name).put("video", i.video).put("len", jpeg?.size ?: 0)
         }
         body.put("more", found.size > PAGE).put("items", JSONArray(list))
         push(device, body, small.filterNotNull())
     }
+
+    /** The day of a photo, by this phone's clock: the computer may be in another time zone. */
+    private fun day(at: Long) = Instant.ofEpochSecond(at).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
 
     private fun thumb(c: Context, i: Item, side: Int): ByteArray? =
         if (Build.VERSION.SDK_INT < 29) null
@@ -164,7 +180,7 @@ object Photos {
                 PICKED -> pickedFile(c, device).takeIf { it.exists() }?.readBytes()
                 else -> null
             }
-        }.getOrNull() ?: return forget(device)
+        }.onFailure { Log.w("Knit", "cannot read the wallpaper", it) }.getOrNull() ?: return forget(device)
         val key = MessageDigest.getInstance("SHA-256").digest(picture).take(16).joinToString("") { "%02x".format(it) }
         push(device, JSONObject().put("kind", "wallpaper").put("key", key), if (key == have) emptyList() else listOf(picture))
     }

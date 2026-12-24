@@ -391,4 +391,8 @@
     <string name="wallpaper">கணினியில் வால்பேப்பர்</string>
     <string name="wallpaper_own">இந்த ஃபோனுடையது</string>
     <string name="wallpaper_picked">ஒரு படம்</string>
+    <string name="computer_files">கணினியின் கோப்புகள்</string>
+    <string name="folder_empty">இந்தக் கோப்புறை காலியாக உள்ளது.</string>
+    <string name="copying_file">%1$s நகலெடுக்கப்படுகிறது</string>
+    <string name="folder_more">முதல் %1$d மட்டுமே காட்டப்படுகின்றன.</string>
 </resources>
