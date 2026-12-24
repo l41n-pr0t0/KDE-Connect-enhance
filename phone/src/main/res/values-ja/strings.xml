@@ -31,6 +31,11 @@
     <string name="pair">ペア設定</string>
     <string name="same_wifi">両方を同じ Wi-Fi に接続してください</string>
     <string name="unpair">ペア設定を解除</string>
+    <string name="groups">グループ</string>
+    <string name="new_group">新しいグループ</string>
+    <string name="rename">名前を変更</string>
+    <string name="remove_from_group">グループから外す</string>
+    <string name="group_hint">「%1$s」でデバイスを長押しし、グループにドラッグします。</string>
     <string name="plain">色なし</string>
     <string name="connected">接続済み</string>
     <string name="not_reachable">接続できません</string>

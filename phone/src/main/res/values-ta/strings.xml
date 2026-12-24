@@ -31,6 +31,11 @@
     <string name="pair">இணை</string>
     <string name="same_wifi">இரண்டையும் ஒரே வைஃபையில் வைத்திருங்கள்</string>
     <string name="unpair">இணைப்பை நீக்கு</string>
+    <string name="groups">குழுக்கள்</string>
+    <string name="new_group">புதிய குழு</string>
+    <string name="rename">பெயர் மாற்று</string>
+    <string name="remove_from_group">குழுவிலிருந்து அகற்று</string>
+    <string name="group_hint">“%1$s” என்பதில் ஒரு சாதனத்தை அழுத்திப் பிடித்து, குழுவின் மீது இழுக்கவும்.</string>
     <string name="plain">நிறமின்றி</string>
     <string name="connected">இணைக்கப்பட்டது</string>
     <string name="not_reachable">தொடர்பில் இல்லை</string>

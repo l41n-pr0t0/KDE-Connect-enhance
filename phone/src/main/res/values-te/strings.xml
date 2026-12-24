@@ -31,6 +31,11 @@
     <string name="pair">జత చేయండి</string>
     <string name="same_wifi">రెండింటినీ ఒకే Wi-Fiలో ఉంచండి</string>
     <string name="unpair">జత తీసివేయండి</string>
+    <string name="groups">గ్రూప్‌లు</string>
+    <string name="new_group">కొత్త గ్రూప్</string>
+    <string name="rename">పేరు మార్చండి</string>
+    <string name="remove_from_group">గ్రూప్ నుండి తీసివేయండి</string>
+    <string name="group_hint">“%1$s”లో పరికరాన్ని నొక్కి పట్టుకుని గ్రూప్‌పైకి లాగండి.</string>
     <string name="plain">రంగు లేదు</string>
     <string name="connected">కనెక్ట్ అయింది</string>
     <string name="not_reachable">అందుబాటులో లేదు</string>

@@ -31,6 +31,11 @@
     <string name="pair">যুক্ত করুন</string>
     <string name="same_wifi">দুটিকেই একই ওয়াই-ফাইতে রাখুন</string>
     <string name="unpair">যুক্ত করা বাতিল করুন</string>
+    <string name="groups">গ্রুপ</string>
+    <string name="new_group">নতুন গ্রুপ</string>
+    <string name="rename">নাম বদলান</string>
+    <string name="remove_from_group">গ্রুপ থেকে সরান</string>
+    <string name="group_hint">“%1$s”-এ একটি ডিভাইস চেপে ধরে কোনো গ্রুপে টেনে আনুন।</string>
     <string name="plain">রং ছাড়া</string>
     <string name="connected">সংযুক্ত</string>
     <string name="not_reachable">সংযোগের বাইরে</string>

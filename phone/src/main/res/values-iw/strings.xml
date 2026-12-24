@@ -31,6 +31,11 @@
     <string name="pair">התאמה</string>
     <string name="same_wifi">יש להשאיר את שניהם באותה רשת Wi-Fi</string>
     <string name="unpair">ביטול התאמה</string>
+    <string name="groups">קבוצות</string>
+    <string name="new_group">קבוצה חדשה</string>
+    <string name="rename">שינוי שם</string>
+    <string name="remove_from_group">הסרה מהקבוצה</string>
+    <string name="group_hint">תחת „%1$s”, לוחצים לחיצה ארוכה על מכשיר וגוררים אותו אל קבוצה.</string>
     <string name="plain">ללא צבע</string>
     <string name="connected">מחובר</string>
     <string name="not_reachable">לא זמין</string>

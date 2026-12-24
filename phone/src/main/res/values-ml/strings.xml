@@ -31,6 +31,11 @@
     <string name="pair">ജോടിയാക്കുക</string>
     <string name="same_wifi">രണ്ടും ഒരേ വൈഫൈയിൽ നിലനിർത്തുക</string>
     <string name="unpair">ജോടി മാറ്റുക</string>
+    <string name="groups">ഗ്രൂപ്പുകൾ</string>
+    <string name="new_group">പുതിയ ഗ്രൂപ്പ്</string>
+    <string name="rename">പേര് മാറ്റുക</string>
+    <string name="remove_from_group">ഗ്രൂപ്പിൽ നിന്ന് നീക്കുക</string>
+    <string name="group_hint">“%1$s” എന്നതിൽ ഒരു ഉപകരണം അമർത്തിപ്പിടിച്ച് ഗ്രൂപ്പിലേക്ക് വലിച്ചിടുക.</string>
     <string name="plain">നിറമില്ല</string>
     <string name="connected">കണക്റ്റ് ചെയ്തു</string>
     <string name="not_reachable">ലഭ്യമല്ല</string>

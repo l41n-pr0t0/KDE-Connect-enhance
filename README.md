@@ -62,7 +62,7 @@ Knit is an open-source alternative to [KDE Connect](https://kdeconnect.kde.org/)
 - <img src="docs/icons/battery.svg" width="18" align="top"> **Phone status**: The phone's charge and network on the computer and in the tray.
 - <img src="docs/icons/tray.svg" width="18" align="top"> **Tray**: Phone status, mirroring and the camera from the system tray on any desktop.
 - <img src="docs/icons/settings.svg" width="18" align="top"> **Settings per device**: Each computer gets its own plugins and settings: pointer speed, volume keys, ink, ringtone and more.
-- <img src="docs/icons/look.svg" width="18" align="top"> **Your look**: Themes, accent colours, app icons, and an icon per device.
+- <img src="docs/icons/look.svg" width="18" align="top"> **Your look**: Themes, accent colours, app icons, an icon per device, and groups to sort your devices into.
 - <img src="docs/icons/connection.svg" width="18" align="top"> **Any connection**: Wi-Fi, hotspot, Bluetooth, cable, or a relay. Paired devices only, encrypted, no account.
 
 **[Every feature in detail →](docs/FEATURES.md)**: how to use each one, its settings and what it needs.

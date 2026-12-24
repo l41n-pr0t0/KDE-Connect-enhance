@@ -31,6 +31,11 @@
     <string name="pair">Pasangkan</string>
     <string name="same_wifi">Pastikan keduanya di Wi-Fi yang sama</string>
     <string name="unpair">Lepas pasangan</string>
+    <string name="groups">Grup</string>
+    <string name="new_group">Grup baru</string>
+    <string name="rename">Ganti nama</string>
+    <string name="remove_from_group">Keluarkan dari grup</string>
+    <string name="group_hint">Di “%1$s”, tahan perangkat lalu seret ke sebuah grup.</string>
     <string name="plain">Polos</string>
     <string name="connected">Terhubung</string>
     <string name="not_reachable">Tidak terjangkau</string>

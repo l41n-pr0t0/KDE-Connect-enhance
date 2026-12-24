@@ -31,6 +31,11 @@
     <string name="pair">Koppeln</string>
     <string name="same_wifi">Beide Geräte müssen im selben WLAN sein</string>
     <string name="unpair">Entkoppeln</string>
+    <string name="groups">Gruppen</string>
+    <string name="new_group">Neue Gruppe</string>
+    <string name="rename">Umbenennen</string>
+    <string name="remove_from_group">Aus der Gruppe entfernen</string>
+    <string name="group_hint">Halte unter „%1$s“ ein Gerät gedrückt und ziehe es auf eine Gruppe.</string>
     <string name="plain">Ohne Farbe</string>
     <string name="connected">Verbunden</string>
     <string name="not_reachable">Nicht erreichbar</string>

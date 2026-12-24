@@ -31,6 +31,11 @@
     <string name="pair">페어링</string>
     <string name="same_wifi">두 기기를 같은 Wi-Fi에 연결하세요</string>
     <string name="unpair">페어링 해제</string>
+    <string name="groups">그룹</string>
+    <string name="new_group">새 그룹</string>
+    <string name="rename">이름 바꾸기</string>
+    <string name="remove_from_group">그룹에서 제거</string>
+    <string name="group_hint">‘%1$s’에서 기기를 길게 눌러 그룹으로 끌어다 놓으세요.</string>
     <string name="plain">색 없음</string>
     <string name="connected">연결됨</string>
     <string name="not_reachable">연결할 수 없음</string>

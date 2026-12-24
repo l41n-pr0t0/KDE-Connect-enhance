@@ -43,12 +43,18 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -69,6 +75,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.pow
 
 /** Pairing on screen: [incoming] waits for Accept or Reject here; otherwise the other side accepts. */
@@ -79,6 +86,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         Look.load(this)
         DeviceLook.load(this)
+        Groups.load(this)
         startForegroundService(Intent(this, KlinkService::class.java))
         val intro = savedInstanceState == null
         setContent {
@@ -97,6 +105,8 @@ private fun App() {
     var pairing by remember { mutableStateOf<Pairing?>(null) }
     // "device:<id>", "send:<id>", "clips:<id>", "sync:<id>", "settings[/page]" or null for home.
     var screen by rememberSaveable { mutableStateOf<String?>(null) }
+    // The group open on home; null shows every device.
+    var group by rememberSaveable { mutableStateOf<String?>(null) }
     var coreError by remember { mutableStateOf("") }
     val context = LocalContext.current
 
@@ -165,7 +175,7 @@ private fun App() {
             ?.let { DevicePage(it, onBack = home, onSend = { screen = "send:${it.id}" },
                 onClips = { screen = "clips:${it.id}" }, onSettings = { screen = "settings@${it.id}" }) }
             ?: run { if (devices.isNotEmpty()) home() }
-        else -> HomeScreen(devices, coreError, onOpen = { screen = "device:${it.id}" }, onSettings = { screen = "settings" })
+        else -> HomeScreen(devices, group, { group = it }, coreError, onOpen = { screen = "device:${it.id}" }, onSettings = { screen = "settings" })
     }
 }
 
@@ -177,44 +187,88 @@ internal fun Label(text: String) =
         modifier = Modifier.padding(start = 20.dp, top = 24.dp, bottom = 10.dp))
 
 @Composable
-private fun HomeScreen(devices: List<Device>, coreError: String, onOpen: (Device) -> Unit, onSettings: () -> Unit) {
+private fun HomeScreen(devices: List<Device>, open: String?, onGroup: (String?) -> Unit, coreError: String, onOpen: (Device) -> Unit, onSettings: () -> Unit) {
+    val context = LocalContext.current
     val paired = devices.filter { it.paired }
     val nearby = devices.filter { !it.paired && it.reachable }
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Knit", color = Fg, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
-            IconButton(Icons.GEAR, stringResource(R.string.settings), onSettings)
+    val group = Groups.list.find { it.id == open }
+    val drag = remember { DeviceDrag() }
+    // Naming a new group: the device dropped on New group, or "" for an empty one.
+    var naming by remember { mutableStateOf<String?>(null) }
+    val snack = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    BackHandler(group != null) { onGroup(null) }
+    // Not a function: two references to a local one count as equal, and a card would keep the one of the group open before.
+    val drop: (Device, String) -> Unit = { d, target ->
+        when (target) {
+            NEW_GROUP -> naming = d.id
+            OUT_OF_GROUP -> group?.let { Groups.put(context, it.id, d.id, false) }
+            else -> Groups.put(context, target, d.id, true)
         }
-        LazyColumn(Modifier.weight(1f)) {
-            items(paired, key = { it.id }) { DeviceCard(it, onOpen) }
-            if (nearby.isNotEmpty() || paired.isEmpty()) item { Label(stringResource(R.string.nearby_heading)) }
-            items(nearby, key = { "n" + it.id }) { d ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { Link.send("pair ${d.id}") }.padding(horizontal = 20.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Glyph(Icons.COMPUTER, Muted)
-                    Spacer(Modifier.size(16.dp))
-                    Text(d.name, color = Fg, fontSize = 17.sp, modifier = Modifier.weight(1f))
-                    Text(stringResource(R.string.pair), color = Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                }
-                HorizontalDivider(color = Line, thickness = 1.dp, modifier = Modifier.padding(start = 20.dp))
+    }
+    fun delete(g: Group) {
+        val at = Groups.list.indexOf(g)
+        Groups.save(context, Groups.list - g)
+        onGroup(null)
+        scope.launch {
+            val r = snack.showSnackbar(context.getString(R.string.deleted, g.name), context.getString(R.string.undo), duration = SnackbarDuration.Short)
+            if (r == SnackbarResult.ActionPerformed) Groups.save(context, Groups.list.toMutableList().apply { add(at.coerceAtMost(size), g) })
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Knit", color = Fg, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
+                IconButton(Icons.GEAR, stringResource(R.string.settings), onSettings)
             }
-            if (nearby.isEmpty() && paired.isEmpty()) item { Searching() }
+            if (paired.isNotEmpty() || Groups.list.isNotEmpty()) GroupChips(paired, group?.id, drag, onGroup, onNew = { naming = "" })
+            if (group != null) GroupTitle(group) { delete(group) }
+            val shown = if (group == null) paired else paired.filter { it.id in group.devices }
+            // Until a device is in a group, and in every empty one.
+            val hint = if (group == null) paired.isNotEmpty() && Groups.list.isNotEmpty() && Groups.list.all { g -> paired.none { it.id in g.devices } } else shown.isEmpty()
+            if (hint) Text(stringResource(R.string.group_hint, stringResource(R.string.all)), color = Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+            LazyColumn(Modifier.weight(1f)) {
+                items(shown, key = { it.id }) { DeviceCard(it, drag, drop, onOpen) }
+                if (group != null) return@LazyColumn
+                if (nearby.isNotEmpty() || paired.isEmpty()) item { Label(stringResource(R.string.nearby_heading)) }
+                items(nearby, key = { "n" + it.id }) { d ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { Link.send("pair ${d.id}") }.padding(horizontal = 20.dp, vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Glyph(Icons.COMPUTER, Muted)
+                        Spacer(Modifier.size(16.dp))
+                        Text(d.name, color = Fg, fontSize = 17.sp, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.pair), color = Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    HorizontalDivider(color = Line, thickness = 1.dp, modifier = Modifier.padding(start = 20.dp))
+                }
+                if (nearby.isEmpty() && paired.isEmpty()) item { Searching() }
+            }
+            if (paired.none { it.reachable }) {
+                Text(if (coreError.isEmpty()) stringResource(R.string.same_wifi) else stringResource(R.string.core_failed, coreError), color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(20.dp))
+            }
         }
-        if (paired.none { it.reachable }) {
-            Text(if (coreError.isEmpty()) stringResource(R.string.same_wifi) else stringResource(R.string.core_failed, coreError), color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(20.dp))
+        Dragged(drag, inGroup = group != null)
+        SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).padding(16.dp)) {
+            Snackbar(it, containerColor = Raised, contentColor = Fg, actionColor = Accent)
         }
+    }
+    naming?.let { device ->
+        GroupName(stringResource(R.string.new_group), onClose = { naming = null }) { Groups.add(context, it, device.ifEmpty { null }) }
     }
 }
 
-/** A paired device: icon and name on one row; ⋮ holds Icon, Colour and Unpair. */
+/** A paired device: icon and name on one row; ⋮ holds Icon, Colour, Groups and Unpair. Held, it can be dragged onto a group. */
 @Composable
-private fun DeviceCard(d: Device, onOpen: (Device) -> Unit) {
+private fun DeviceCard(d: Device, drag: DeviceDrag, onDrop: (Device, String) -> Unit, onOpen: (Device) -> Unit) {
     Row(
         Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Surface)
-            .border(1.dp, Line, RoundedCornerShape(24.dp)).clickable { onOpen(d) }.padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = 4.dp),
+            .border(1.dp, Line, RoundedCornerShape(24.dp)).clickable { onOpen(d) }.draggedDevice(d, drag, onDrop)
+            .padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(Raised), contentAlignment = Alignment.Center) {
@@ -230,7 +284,7 @@ private fun DeviceCard(d: Device, onOpen: (Device) -> Unit) {
     }
 }
 
-/** ⋮ for a paired device: Icon, Colour and Unpair. Home and the device page both show it. */
+/** ⋮ for a paired device: Icon, Colour, Groups and Unpair. Home and the device page both show it. */
 @Composable
 internal fun DeviceMenu(d: Device, onUnpair: () -> Unit = {}) {
     val context = LocalContext.current
@@ -241,10 +295,12 @@ internal fun DeviceMenu(d: Device, onUnpair: () -> Unit = {}) {
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = Raised) {
             DropdownMenuItem(text = { Text(stringResource(R.string.icon), color = Fg) }, onClick = { menu = false; pick = "icon" })
             DropdownMenuItem(text = { Text(stringResource(R.string.colour), color = Fg) }, onClick = { menu = false; pick = "colour" })
+            DropdownMenuItem(text = { Text(stringResource(R.string.groups), color = Fg) }, onClick = { menu = false; pick = "groups" })
             DropdownMenuItem(text = { Text(stringResource(R.string.unpair), color = Fg) }, onClick = { menu = false; Link.send("unpair ${d.id}"); onUnpair() })
         }
     }
-    if (pick != null) AlertDialog(
+    if (pick == "groups") DeviceGroups(d) { pick = null }
+    else if (pick != null) AlertDialog(
         onDismissRequest = { pick = null },
         containerColor = Raised,
         title = { Text(if (pick == "icon") stringResource(R.string.icon) else stringResource(R.string.colour), color = Fg) },

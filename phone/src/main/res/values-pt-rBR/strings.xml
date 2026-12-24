@@ -31,6 +31,11 @@
     <string name="pair">Parear</string>
     <string name="same_wifi">Mantenha os dois na mesma rede Wi-Fi</string>
     <string name="unpair">Desparear</string>
+    <string name="groups">Grupos</string>
+    <string name="new_group">Novo grupo</string>
+    <string name="rename">Renomear</string>
+    <string name="remove_from_group">Remover do grupo</string>
+    <string name="group_hint">Em “%1$s”, toque e segure um dispositivo e arraste-o até um grupo.</string>
     <string name="plain">Sem cor</string>
     <string name="connected">Conectado</string>
     <string name="not_reachable">Fora de alcance</string>

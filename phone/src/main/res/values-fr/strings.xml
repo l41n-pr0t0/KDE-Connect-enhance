@@ -31,6 +31,11 @@
     <string name="pair">Associer</string>
     <string name="same_wifi">Gardez les deux sur le même réseau Wi-Fi</string>
     <string name="unpair">Dissocier</string>
+    <string name="groups">Groupes</string>
+    <string name="new_group">Nouveau groupe</string>
+    <string name="rename">Renommer</string>
+    <string name="remove_from_group">Retirer du groupe</string>
+    <string name="group_hint">Dans « %1$s », appuyez longuement sur un appareil et faites-le glisser sur un groupe.</string>
     <string name="plain">Sans couleur</string>
     <string name="connected">Connecté</string>
     <string name="not_reachable">Injoignable</string>

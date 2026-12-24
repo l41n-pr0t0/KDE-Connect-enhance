@@ -31,6 +31,11 @@
     <string name="pair">ಜೋಡಿಸಿ</string>
     <string name="same_wifi">ಎರಡನ್ನೂ ಒಂದೇ ವೈ-ಫೈನಲ್ಲಿ ಇರಿಸಿ</string>
     <string name="unpair">ಜೋಡಣೆ ತೆಗೆದುಹಾಕಿ</string>
+    <string name="groups">ಗುಂಪುಗಳು</string>
+    <string name="new_group">ಹೊಸ ಗುಂಪು</string>
+    <string name="rename">ಹೆಸರು ಬದಲಿಸಿ</string>
+    <string name="remove_from_group">ಗುಂಪಿನಿಂದ ತೆಗೆದುಹಾಕಿ</string>
+    <string name="group_hint">“%1$s” ನಲ್ಲಿ ಸಾಧನವನ್ನು ಒತ್ತಿ ಹಿಡಿದು ಗುಂಪಿನ ಮೇಲೆ ಎಳೆಯಿರಿ.</string>
     <string name="plain">ಬಣ್ಣವಿಲ್ಲ</string>
     <string name="connected">ಸಂಪರ್ಕಗೊಂಡಿದೆ</string>
     <string name="not_reachable">ಸಂಪರ್ಕದಲ್ಲಿಲ್ಲ</string>

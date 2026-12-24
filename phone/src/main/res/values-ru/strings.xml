@@ -31,6 +31,11 @@
     <string name="pair">Связать</string>
     <string name="same_wifi">Оба устройства должны быть в одной сети Wi-Fi</string>
     <string name="unpair">Разорвать связь</string>
+    <string name="groups">Группы</string>
+    <string name="new_group">Новая группа</string>
+    <string name="rename">Переименовать</string>
+    <string name="remove_from_group">Убрать из группы</string>
+    <string name="group_hint">В разделе «%1$s» удерживайте устройство и перетащите его на группу.</string>
     <string name="plain">Без цвета</string>
     <string name="connected">Подключено</string>
     <string name="not_reachable">Недоступно</string>

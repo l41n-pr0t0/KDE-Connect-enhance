@@ -31,6 +31,11 @@
     <string name="pair">配对</string>
     <string name="same_wifi">请让两台设备连接同一 Wi-Fi</string>
     <string name="unpair">取消配对</string>
+    <string name="groups">分组</string>
+    <string name="new_group">新建分组</string>
+    <string name="rename">重命名</string>
+    <string name="remove_from_group">移出分组</string>
+    <string name="group_hint">在“%1$s”中长按设备，将其拖到分组上。</string>
     <string name="plain">无颜色</string>
     <string name="connected">已连接</string>
     <string name="not_reachable">无法连接</string>

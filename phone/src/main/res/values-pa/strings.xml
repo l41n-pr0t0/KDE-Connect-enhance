@@ -31,6 +31,11 @@
     <string name="pair">ਜੋੜੋ</string>
     <string name="same_wifi">ਦੋਵਾਂ ਨੂੰ ਇੱਕੋ ਵਾਈ-ਫਾਈ \'ਤੇ ਰੱਖੋ</string>
     <string name="unpair">ਜੋੜਾ ਹਟਾਓ</string>
+    <string name="groups">ਗਰੁੱਪ</string>
+    <string name="new_group">ਨਵਾਂ ਗਰੁੱਪ</string>
+    <string name="rename">ਨਾਮ ਬਦਲੋ</string>
+    <string name="remove_from_group">ਗਰੁੱਪ ਵਿੱਚੋਂ ਹਟਾਓ</string>
+    <string name="group_hint">“%1$s” ਵਿੱਚ ਕਿਸੇ ਡੀਵਾਈਸ ਨੂੰ ਦਬਾ ਕੇ ਰੱਖੋ ਅਤੇ ਗਰੁੱਪ ਉੱਤੇ ਘਸੀਟੋ।</string>
     <string name="plain">ਬਿਨਾਂ ਰੰਗ</string>
     <string name="connected">ਕਨੈਕਟ ਹੈ</string>
     <string name="not_reachable">ਪਹੁੰਚ ਤੋਂ ਬਾਹਰ</string>

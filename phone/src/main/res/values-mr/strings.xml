@@ -31,6 +31,11 @@
     <string name="pair">जोडा</string>
     <string name="same_wifi">दोन्ही एकाच वाय-फायवर ठेवा</string>
     <string name="unpair">जोडणी काढा</string>
+    <string name="groups">गट</string>
+    <string name="new_group">नवीन गट</string>
+    <string name="rename">नाव बदला</string>
+    <string name="remove_from_group">गटातून काढा</string>
+    <string name="group_hint">“%1$s” मध्ये डिव्हाइस दाबून ठेवा आणि गटावर ओढा.</string>
     <string name="plain">रंगाशिवाय</string>
     <string name="connected">कनेक्ट केलेले</string>
     <string name="not_reachable">संपर्काबाहेर</string>

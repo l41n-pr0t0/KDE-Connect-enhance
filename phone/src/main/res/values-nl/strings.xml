@@ -31,6 +31,11 @@
     <string name="pair">Koppelen</string>
     <string name="same_wifi">Houd beide op hetzelfde wifi-netwerk</string>
     <string name="unpair">Ontkoppelen</string>
+    <string name="groups">Groepen</string>
+    <string name="new_group">Nieuwe groep</string>
+    <string name="rename">Naam wijzigen</string>
+    <string name="remove_from_group">Uit groep verwijderen</string>
+    <string name="group_hint">Houd onder ‘%1$s’ een apparaat ingedrukt en sleep het naar een groep.</string>
     <string name="plain">Zonder kleur</string>
     <string name="connected">Verbonden</string>
     <string name="not_reachable">Niet bereikbaar</string>

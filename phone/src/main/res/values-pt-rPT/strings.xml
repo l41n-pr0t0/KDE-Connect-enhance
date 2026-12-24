@@ -31,6 +31,11 @@
     <string name="pair">Emparelhar</string>
     <string name="same_wifi">Mantenha ambos na mesma rede Wi-Fi</string>
     <string name="unpair">Desemparelhar</string>
+    <string name="groups">Grupos</string>
+    <string name="new_group">Novo grupo</string>
+    <string name="rename">Mudar o nome</string>
+    <string name="remove_from_group">Remover do grupo</string>
+    <string name="group_hint">Em “%1$s”, mantenha premido um dispositivo e arraste-o para um grupo.</string>
     <string name="plain">Sem cor</string>
     <string name="connected">Ligado</string>
     <string name="not_reachable">Inacessível</string>

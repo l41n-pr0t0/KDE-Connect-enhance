@@ -31,6 +31,11 @@
     <string name="pair">যোৰা লগাওক</string>
     <string name="same_wifi">দুয়োটা একেটা ৱাই-ফাইত ৰাখক</string>
     <string name="unpair">যোৰা আঁতৰাওক</string>
+    <string name="groups">গোটসমূহ</string>
+    <string name="new_group">নতুন গোট</string>
+    <string name="rename">নতুন নাম দিয়ক</string>
+    <string name="remove_from_group">গোটৰ পৰা আঁতৰাওক</string>
+    <string name="group_hint">“%1$s”-ত এটা ডিভাইচ হেঁচি ধৰি গোট এটালৈ টানি নিয়ক।</string>
     <string name="plain">ৰং নাই</string>
     <string name="connected">সংযুক্ত</string>
     <string name="not_reachable">সংযোগৰ বাহিৰত</string>

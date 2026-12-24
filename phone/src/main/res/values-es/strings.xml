@@ -31,6 +31,11 @@
     <string name="pair">Vincular</string>
     <string name="same_wifi">Usa la misma red Wi-Fi en ambos</string>
     <string name="unpair">Desvincular</string>
+    <string name="groups">Grupos</string>
+    <string name="new_group">Nuevo grupo</string>
+    <string name="rename">Cambiar nombre</string>
+    <string name="remove_from_group">Quitar del grupo</string>
+    <string name="group_hint">En «%1$s», mantén pulsado un dispositivo y arrástralo a un grupo.</string>
     <string name="plain">Sin color</string>
     <string name="connected">Conectado</string>
     <string name="not_reachable">Sin conexión</string>

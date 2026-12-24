@@ -326,7 +326,7 @@ private fun restart(context: Context) {
 }
 
 @Composable
-private fun Field(value: String, onChange: (String) -> Unit, hint: String, keyboard: KeyboardOptions = KeyboardOptions.Default) {
+internal fun Field(value: String, onChange: (String) -> Unit, hint: String, keyboard: KeyboardOptions = KeyboardOptions.Default) {
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Surface).border(1.dp, Line, RoundedCornerShape(14.dp)).padding(16.dp)) {
         if (value.isEmpty()) Text(hint, color = Muted, fontSize = 16.sp)
         BasicTextField(value, onChange, textStyle = TextStyle(color = Fg, fontSize = 16.sp), cursorBrush = SolidColor(Accent),

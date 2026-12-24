@@ -309,6 +309,12 @@ In the phone's **Settings**:
 
 Each computer also gets its own icon on the phone.
 
+**Groups:** name your own on home, such as "Linux", "Work laptop" or "Office computers".
+- **New group** makes one. Hold a device and drag it onto a group to add it, or onto **New group** to start one with it. A device can be in several.
+- Tap a group to show only its devices; **All** shows every device, as before.
+- In a group, drag a device down to **Remove from group**. The group's ⋮ renames or deletes it; its devices stay paired.
+- Without dragging: a device's ⋮ › **Groups**.
+
 ## Windows
 
 The Windows version is a preview. It has pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command (Lock, no Unlock), remote input, the TV remote, presentation with the laser dot, drawing, media (titles, cover art, seeking), volume, sound both ways, mirroring, Bluetooth and the tray icon. Two features need a program of their own: the phone as a gamepad (`winget install ViGEm.ViGEmBus`, then restart Knit) and the phone's files as a drive (`winget install SSHFS-Win.SSHFS-Win`). The second monitor is Linux only. The phone hides what the computer can't do.

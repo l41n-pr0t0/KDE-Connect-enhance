@@ -1051,6 +1051,12 @@ Found on Windows 11 26H2, where Wine had shown nothing wrong:
 
 When a phone rings the computer, Knit shows the phone's own ringing screen (`Find.kt`): who is looking, a pulsing bell, **Found it** (`knit/src/ring.rs`). An open window turns into it and comes to the front. With no window open, the tray (Windows and Linux) starts `knit --ring`, a small window above the others that goes when the ringing ends; closing it stops the ring. An open window holds a lock on `window.lock` in its settings folder, which is how the tray knows. The service's answer to `ringing` also names the device (`ringing-for`), for a window that opened after the ring began. The Plasma widget keeps its own.
 
+## ADR-058: Groups of devices on the phone's home
+
+- The user names the groups and drags devices into them, instead of a fixed filter by phone, Windows and Linux: a group can be a system, but also a place or a purpose. A device can be in several.
+- Home opens on All, the list as it was. Groups are kept on the phone (`Groups.kt`), by device id, so a renamed computer stays in its groups; so does one that is unpaired and paired again.
+- Dragging starts with a hold, as a tap opens the device. ⋮ › Groups does the same without dragging, for screen readers too.
+
 ## ADR-059: One page in the Knit window, and picking from the clipboard
 
 - **No side panel.** What it held was not found, Ring above all. The window is one page: devices, what to send, features, clipboard, commands, synced folders. What only the cable can do shows only with a cable.

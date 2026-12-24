@@ -31,6 +31,11 @@
     <string name="pair">जोड़ें</string>
     <string name="same_wifi">दोनों को एक ही वाई-फ़ाई पर रखें</string>
     <string name="unpair">जोड़ी हटाएँ</string>
+    <string name="groups">ग्रुप</string>
+    <string name="new_group">नया ग्रुप</string>
+    <string name="rename">नाम बदलें</string>
+    <string name="remove_from_group">ग्रुप से हटाएँ</string>
+    <string name="group_hint">“%1$s” में किसी डिवाइस को दबाकर रखें और खींचकर ग्रुप पर छोड़ें।</string>
     <string name="plain">बिना रंग</string>
     <string name="connected">कनेक्ट है</string>
     <string name="not_reachable">पहुँच से बाहर</string>

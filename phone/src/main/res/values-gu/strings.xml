@@ -31,6 +31,11 @@
     <string name="pair">જોડો</string>
     <string name="same_wifi">બંનેને એક જ વાઇ-ફાઇ પર રાખો</string>
     <string name="unpair">જોડાણ દૂર કરો</string>
+    <string name="groups">ગ્રૂપ</string>
+    <string name="new_group">નવું ગ્રૂપ</string>
+    <string name="rename">નામ બદલો</string>
+    <string name="remove_from_group">ગ્રૂપમાંથી કાઢો</string>
+    <string name="group_hint">“%1$s”માં ડિવાઇસને દબાવી રાખો અને ગ્રૂપ પર ખેંચો.</string>
     <string name="plain">રંગ વિના</string>
     <string name="connected">કનેક્ટ થયેલું</string>
     <string name="not_reachable">સંપર્કની બહાર</string>
