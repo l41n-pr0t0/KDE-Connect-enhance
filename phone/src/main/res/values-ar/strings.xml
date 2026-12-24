@@ -282,6 +282,11 @@
     <string name="plugins_on">%1$d مفعّلة</string>
     <string name="help_heading">المساعدة</string>
     <string name="export_logs">تصدير السجلات</string>
+    <string name="check_updates">التحقق من التحديثات</string>
+    <string name="update_checking">جارٍ التحقق…</string>
+    <string name="update_none">محدّث</string>
+    <string name="update_found">يتوفر %1$s</string>
+    <string name="update_failed">تعذّر التحقق</string>
     <string name="about">حول التطبيق</string>
     <string name="use_icon">استخدام %1$s؟</string>
     <string name="icon_restart">سيُغلق Knit لتغيير أيقونته. افتحه مجددًا من الأيقونة الجديدة.</string>

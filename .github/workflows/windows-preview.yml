@@ -29,6 +29,8 @@ jobs:
             desktop/*/target
           key: windows-preview-${{ hashFiles('desktop/*/Cargo.lock') }}
       - name: Build
+        env:
+          KNIT_COMMIT: ${{ github.sha }} # tells this preview from the next one (desktop/knit/src/update.rs)
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q mingw-w64 zip >/dev/null
@@ -80,3 +82,5 @@ jobs:
             ```powershell
             irm https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/install.ps1 | iex
             ```
+
+            Built from ${{ github.sha }}.

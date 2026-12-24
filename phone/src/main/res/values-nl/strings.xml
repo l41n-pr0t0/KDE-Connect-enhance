@@ -282,6 +282,11 @@
     <string name="plugins_on">%1$d aan</string>
     <string name="help_heading">HULP</string>
     <string name="export_logs">Logboeken exporteren</string>
+    <string name="check_updates">Controleren op updates</string>
+    <string name="update_checking">Controleren…</string>
+    <string name="update_none">Up-to-date</string>
+    <string name="update_found">%1$s is beschikbaar</string>
+    <string name="update_failed">Controleren mislukt</string>
     <string name="about">Over</string>
     <string name="use_icon">%1$s gebruiken?</string>
     <string name="icon_restart">Knit sluit om het pictogram te wijzigen. Open de app opnieuw met het nieuwe pictogram.</string>

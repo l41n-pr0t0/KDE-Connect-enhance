@@ -282,6 +282,11 @@
     <string name="plugins_on">%1$d aktiv</string>
     <string name="help_heading">HILFE</string>
     <string name="export_logs">Protokolle exportieren</string>
+    <string name="check_updates">Nach Updates suchen</string>
+    <string name="update_checking">Suche läuft…</string>
+    <string name="update_none">Aktuell</string>
+    <string name="update_found">%1$s ist verfügbar</string>
+    <string name="update_failed">Suche fehlgeschlagen</string>
     <string name="about">Über</string>
     <string name="use_icon">%1$s verwenden?</string>
     <string name="icon_restart">Knit wird geschlossen, um das Symbol zu ändern. Öffne es über das neue Symbol wieder.</string>

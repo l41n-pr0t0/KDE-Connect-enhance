@@ -282,6 +282,11 @@
     <string name="plugins_on">%1$dটা অন</string>
     <string name="help_heading">সহায়</string>
     <string name="export_logs">লগ এক্সপ\'ৰ্ট কৰক</string>
+    <string name="check_updates">আপডেট পৰীক্ষা কৰক</string>
+    <string name="update_checking">পৰীক্ষা কৰি থকা হৈছে…</string>
+    <string name="update_none">আপ-টু-ডেট</string>
+    <string name="update_found">%1$s উপলব্ধ</string>
+    <string name="update_failed">পৰীক্ষা কৰিব পৰা নগ\'ল</string>
     <string name="about">বিষয়ে</string>
     <string name="use_icon">%1$s ব্যৱহাৰ কৰিবনে?</string>
     <string name="icon_restart">আইকন সলাবলৈ Knit বন্ধ হয়। নতুন আইকনৰ পৰা আকৌ খোলক।</string>

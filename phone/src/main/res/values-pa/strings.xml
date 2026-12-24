@@ -282,6 +282,11 @@
     <string name="plugins_on">%1$d ਚਾਲੂ</string>
     <string name="help_heading">ਮਦਦ</string>
     <string name="export_logs">ਲੌਗ ਨਿਰਯਾਤ ਕਰੋ</string>
+    <string name="check_updates">ਅੱਪਡੇਟ ਦੇਖੋ</string>
+    <string name="update_checking">ਜਾਂਚ ਹੋ ਰਹੀ ਹੈ…</string>
+    <string name="update_none">ਅੱਪ ਟੂ ਡੇਟ</string>
+    <string name="update_found">%1$s ਉਪਲਬਧ ਹੈ</string>
+    <string name="update_failed">ਜਾਂਚ ਨਹੀਂ ਹੋ ਸਕੀ</string>
     <string name="about">ਬਾਰੇ</string>
     <string name="use_icon">%1$s ਵਰਤਣਾ ਹੈ?</string>
     <string name="icon_restart">ਆਈਕਨ ਬਦਲਣ ਲਈ Knit ਬੰਦ ਹੁੰਦੀ ਹੈ। ਇਸਨੂੰ ਨਵੇਂ ਆਈਕਨ ਤੋਂ ਦੁਬਾਰਾ ਖੋਲ੍ਹੋ।</string>

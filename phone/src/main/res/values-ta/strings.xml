@@ -282,6 +282,11 @@
     <string name="plugins_on">%1$d இயக்கத்தில்</string>
     <string name="help_heading">உதவி</string>
     <string name="export_logs">பதிவுகளை ஏற்றுமதி செய்</string>
+    <string name="check_updates">புதுப்பிப்பைச் சரிபார்</string>
+    <string name="update_checking">சரிபார்க்கிறது…</string>
+    <string name="update_none">சமீபத்திய பதிப்பு</string>
+    <string name="update_found">%1$s கிடைக்கிறது</string>
+    <string name="update_failed">சரிபார்க்க முடியவில்லை</string>
     <string name="about">அறிமுகம்</string>
     <string name="use_icon">%1$s ஐப் பயன்படுத்தவா?</string>
     <string name="icon_restart">ஐகானை மாற்ற Knit மூடப்படும். புதிய ஐகானிலிருந்து மீண்டும் திறக்கவும்.</string>

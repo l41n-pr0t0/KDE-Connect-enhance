@@ -282,6 +282,11 @@
     <string name="plugins_on">%1$d 個オン</string>
     <string name="help_heading">ヘルプ</string>
     <string name="export_logs">ログを書き出す</string>
+    <string name="check_updates">アップデートを確認</string>
+    <string name="update_checking">確認中…</string>
+    <string name="update_none">最新です</string>
+    <string name="update_found">%1$s を利用できます</string>
+    <string name="update_failed">確認できませんでした</string>
     <string name="about">このアプリについて</string>
     <string name="use_icon">%1$s を使いますか？</string>
     <string name="icon_restart">アイコンを変更するため Knit を終了します。新しいアイコンからもう一度開いてください。</string>

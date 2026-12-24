@@ -282,6 +282,11 @@
     <string name="plugins_on">%1$d פועלים</string>
     <string name="help_heading">עזרה</string>
     <string name="export_logs">ייצוא יומנים</string>
+    <string name="check_updates">בדיקת עדכונים</string>
+    <string name="update_checking">בבדיקה…</string>
+    <string name="update_none">מעודכן</string>
+    <string name="update_found">%1$s זמינה</string>
+    <string name="update_failed">הבדיקה נכשלה</string>
     <string name="about">מידע</string>
     <string name="use_icon">להשתמש ב-%1$s?</string>
     <string name="icon_restart">Knit תיסגר כדי להחליף את הסמל. יש לפתוח אותה שוב מהסמל החדש.</string>

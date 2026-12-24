@@ -282,6 +282,11 @@
     <string name="plugins_on">%1$d activados</string>
     <string name="help_heading">AYUDA</string>
     <string name="export_logs">Exportar registros</string>
+    <string name="check_updates">Buscar actualizaciones</string>
+    <string name="update_checking">Buscando…</string>
+    <string name="update_none">Actualizado</string>
+    <string name="update_found">%1$s disponible</string>
+    <string name="update_failed">No se pudo comprobar</string>
     <string name="about">Acerca de</string>
     <string name="use_icon">¿Usar %1$s?</string>
     <string name="icon_restart">Knit se cierra para cambiar de icono. Vuelve a abrirlo desde el nuevo.</string>

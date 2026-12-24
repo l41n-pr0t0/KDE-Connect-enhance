@@ -15,6 +15,7 @@ mod state;
 mod tray;
 #[cfg(windows)]
 mod unlock;
+mod update;
 #[cfg(windows)]
 mod wintray;
 
@@ -177,6 +178,9 @@ struct App {
     bluetooth: bool,
     /// What was picked in the system's dialogs.
     picked: (Sender<Picked>, Receiver<Picked>),
+    /// The answer of the last update check, once the button was pressed.
+    update: Option<Receiver<update::Checked>>,
+    updates: Option<update::Checked>,
     /// Set up with this window as its owner, so that it opens in front of it.
     dialog: rfd::FileDialog,
     ask: Option<Ask>,
@@ -275,6 +279,8 @@ impl App {
             dnd: false,
             bluetooth: false,
             picked: channel(),
+            update: None,
+            updates: None,
             dialog: rfd::FileDialog::new(),
             ask: None,
             looked: None,
@@ -926,7 +932,44 @@ impl App {
         caption(ui, "Links");
         ui.add_space(-10.0);
         self.links(ui);
-        ui.label(egui::RichText::new(concat!("Knit ", env!("CARGO_PKG_VERSION"))).font(regular(12.0)).color(pal().muted));
+        caption(ui, "Updates");
+        ui.add_space(-10.0);
+        self.updates(ui);
+    }
+
+    /// The version, and a button that looks for a newer one; nothing else does.
+    fn updates(&mut self, ui: &mut Ui) {
+        if let Some(checked) = self.update.as_ref().and_then(|u| u.try_recv().ok()) {
+            self.update = None;
+            self.updates = Some(checked);
+        }
+        let checking = self.update.is_some();
+        let sub = match &self.updates {
+            _ if checking => "Checking…".to_string(),
+            None => "Knit checks only when you ask".into(),
+            Some(Ok(None)) => "Up to date".into(),
+            Some(Ok(Some(new))) => format!("{} is available", new.name),
+            Some(Err(e)) => format!("Couldn't check: {e}"),
+        };
+        let page = self.updates.as_ref().and_then(|u| u.as_ref().ok()?.as_ref()).map(|new| new.url.clone());
+        card().show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            row(ui, Icon::Refresh, concat!("Knit ", env!("CARGO_PKG_VERSION")), &sub, |ui| {
+                if let Some(url) = page.filter(|_| !checking) {
+                    if ui.button("Open page").clicked() {
+                        ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+                    }
+                } else if ui.add_enabled(!checking, egui::Button::new("Check for updates")).clicked() {
+                    let (tx, rx) = channel();
+                    let ctx = ui.ctx().clone();
+                    self.update = Some(rx);
+                    std::thread::spawn(move || {
+                        let _ = tx.send(update::check());
+                        ctx.request_repaint();
+                    });
+                }
+            });
+        });
     }
 
     fn device_card(&mut self, ui: &mut Ui) {

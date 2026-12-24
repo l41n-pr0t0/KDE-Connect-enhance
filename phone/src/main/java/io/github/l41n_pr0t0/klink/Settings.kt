@@ -64,7 +64,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
 import androidx.compose.ui.draw.alpha
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
@@ -146,6 +148,28 @@ private fun SettingRow(name: String, value: String? = null, mono: Boolean = fals
     }
 }
 
+/** Asks GitHub for a newer Knit when tapped, and only then. With one found, a tap opens its page. */
+@Composable
+private fun UpdateRow() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var state by remember { mutableStateOf<Int?>(null) }
+    var found by remember { mutableStateOf<Update?>(null) }
+    SettingRow(stringResource(R.string.check_updates), found?.let { stringResource(R.string.update_found, it.version) } ?: state?.let { stringResource(it) }) {
+        val update = found
+        if (update != null) {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.page)))
+        } else if (state != R.string.update_checking) {
+            state = R.string.update_checking
+            scope.launch {
+                val result = withContext(Dispatchers.IO) { runCatching { Updates.check(Updates.installed(context)) } }
+                found = result.getOrNull()
+                state = if (result.isSuccess) R.string.update_none else R.string.update_failed
+            }
+        }
+    }
+}
+
 @Composable
 private fun MainSettings(onBack: () -> Unit, device: Device?, open: (String) -> Unit) {
     val context = LocalContext.current
@@ -216,7 +240,8 @@ private fun MainSettings(onBack: () -> Unit, device: Device?, open: (String) -> 
 
         Section(stringResource(R.string.help_heading))
         SettingRow(stringResource(R.string.export_logs)) { exportLogs(context) }
-        SettingRow(stringResource(R.string.about), "0.2.0", mono = true) { open("about") }
+        UpdateRow()
+        SettingRow(stringResource(R.string.about), remember { Updates.installed(context) }, mono = true) { open("about") }
         HorizontalDivider(color = Line, thickness = 1.dp)
     }
 
@@ -445,7 +470,7 @@ private fun AboutPage(onBack: () -> Unit) {
             }
             Spacer(Modifier.height(16.dp))
             Text("Knit", color = Fg, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            Text("0.2.0", color = Muted, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
+            Text(remember { Updates.installed(context) }, color = Muted, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
         }
         Section(stringResource(R.string.credits_heading))
         SettingRow("Harshul Kala", stringResource(R.string.maintainer), onClick = null)

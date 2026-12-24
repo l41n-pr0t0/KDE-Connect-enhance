@@ -282,6 +282,11 @@
     <string name="plugins_on">%1$d ఆన్</string>
     <string name="help_heading">సహాయం</string>
     <string name="export_logs">లాగ్‌లను ఎగుమతి చేయండి</string>
+    <string name="check_updates">అప్‌డేట్ కోసం చూడండి</string>
+    <string name="update_checking">చూస్తోంది…</string>
+    <string name="update_none">తాజాగా ఉంది</string>
+    <string name="update_found">%1$s అందుబాటులో ఉంది</string>
+    <string name="update_failed">చూడలేకపోయింది</string>
     <string name="about">పరిచయం</string>
     <string name="use_icon">%1$s వాడాలా?</string>
     <string name="icon_restart">చిహ్నాన్ని మార్చడానికి Knit మూసుకుంటుంది. కొత్త చిహ్నం నుండి మళ్లీ తెరవండి.</string>

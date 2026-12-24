@@ -298,7 +298,7 @@ The phone's battery, charging state and network show on the computer: in the Kni
 
 - **Paired** devices with their battery. Click one for what you can do with it: send files, a folder, photos, the clipboard or a text; mirror its screen, use its camera, hear its sound, find it, browse its files; the shared clipboard list and the synced folders.
 - **Available** devices, found nearby by themselves. Click **Pair** and compare the key on both. The arrows at the top look again. **Add device** has links to the Android app and an address field for a device on another network.
-- **This computer** at the bottom opens the settings: its name, the appearance (AMOLED black, Dark, Light or the system's, and any accent colour), the commands paired phones can run, Unlock from phone on Windows, and links to the project.
+- **This computer** at the bottom opens the settings: its name, the appearance (AMOLED black, Dark, Light or the system's, and any accent colour), the commands paired phones can run, Unlock from phone on Windows, links to the project, and **Check for updates**.
 
 **The tray** (Linux and Windows): one line like "Galaxy S24 · Connected · USB · 80%", plus **Open Knit**, other devices and **Quit**.
 
@@ -325,6 +325,8 @@ In the phone's **Settings**:
 - **Accent colour:** five presets, or **Any colour** (hue, saturation, brightness or a hex code).
 - **Name:** how this phone shows on your computers.
 - **Plugins:** the plugins page as a grid or a list.
+
+**Check for updates** is in the phone's Settings and in the Knit window's settings. Knit asks GitHub only when you press it, never by itself. If there is a newer version, it opens the page to get it from.
 
 Each computer also gets its own icon on the phone.
 

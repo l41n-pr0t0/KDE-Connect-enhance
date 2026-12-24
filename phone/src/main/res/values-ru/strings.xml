@@ -282,6 +282,11 @@
     <string name="plugins_on">Включено: %1$d</string>
     <string name="help_heading">СПРАВКА</string>
     <string name="export_logs">Экспортировать журналы</string>
+    <string name="check_updates">Проверить обновления</string>
+    <string name="update_checking">Проверка…</string>
+    <string name="update_none">Последняя версия</string>
+    <string name="update_found">Доступна %1$s</string>
+    <string name="update_failed">Не удалось проверить</string>
     <string name="about">О приложении</string>
     <string name="use_icon">Использовать %1$s?</string>
     <string name="icon_restart">Knit закроется, чтобы сменить значок. Откройте его снова с нового значка.</string>

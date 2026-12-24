@@ -282,6 +282,11 @@
     <string name="plugins_on">%1$d aktif</string>
     <string name="help_heading">BANTUAN</string>
     <string name="export_logs">Ekspor log</string>
+    <string name="check_updates">Periksa pembaruan</string>
+    <string name="update_checking">Memeriksa…</string>
+    <string name="update_none">Sudah terbaru</string>
+    <string name="update_found">%1$s tersedia</string>
+    <string name="update_failed">Gagal memeriksa</string>
     <string name="about">Tentang</string>
     <string name="use_icon">Gunakan %1$s?</string>
     <string name="icon_restart">Knit akan ditutup untuk mengganti ikonnya. Buka lagi dari ikon yang baru.</string>

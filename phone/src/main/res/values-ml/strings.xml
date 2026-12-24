@@ -282,6 +282,11 @@
     <string name="plugins_on">%1$d ഓൺ</string>
     <string name="help_heading">സഹായം</string>
     <string name="export_logs">ലോഗുകൾ എക്സ്പോർട്ട് ചെയ്യുക</string>
+    <string name="check_updates">അപ്ഡേറ്റ് പരിശോധിക്കുക</string>
+    <string name="update_checking">പരിശോധിക്കുന്നു…</string>
+    <string name="update_none">ഏറ്റവും പുതിയത്</string>
+    <string name="update_found">%1$s ലഭ്യമാണ്</string>
+    <string name="update_failed">പരിശോധിക്കാനായില്ല</string>
     <string name="about">ആമുഖം</string>
     <string name="use_icon">%1$s ഉപയോഗിക്കണോ?</string>
     <string name="icon_restart">ഐക്കൺ മാറ്റാൻ Knit അടയും. പുതിയ ഐക്കണിൽ നിന്ന് വീണ്ടും തുറക്കുക.</string>

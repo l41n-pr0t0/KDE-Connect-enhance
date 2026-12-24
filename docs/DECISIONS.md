@@ -1099,3 +1099,9 @@ Windows opens a locked screen only for the account's password, given to it by a 
 - **Appearance** has the phone app's themes and colours (`look.rs`), kept in `look.json` by the window; AMOLED black with Barbie Pink stays the default.
 - **No QR code** for the app until the phone app can read codes; links to the releases instead.
 - **A new computer name** needs the service to start again. The window does that on Windows; systemd does on Linux.
+
+## ADR-064: Updates are looked for only when asked
+
+- **A button, nothing else.** The phone's Settings and the window's settings have **Check for updates**. Knit never looks by itself, and never downloads or installs: a newer version opens its page on GitHub.
+- It asks GitHub for the latest release and compares version numbers. The window does it with `curl`, which Windows has and `install.sh` needs, instead of an HTTP library.
+- **Windows previews** share one version number, so a published one also carries its commit (`KNIT_COMMIT`), and the pre-release's text names the commit it was built from. Previews from before this cannot tell and say "Up to date" until a release with a higher number.

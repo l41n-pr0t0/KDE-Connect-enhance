@@ -282,6 +282,11 @@
     <string name="plugins_on">%1$d ಆನ್</string>
     <string name="help_heading">ಸಹಾಯ</string>
     <string name="export_logs">ಲಾಗ್‌ಗಳನ್ನು ರಫ್ತು ಮಾಡಿ</string>
+    <string name="check_updates">ಅಪ್‌ಡೇಟ್ ಪರಿಶೀಲಿಸಿ</string>
+    <string name="update_checking">ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…</string>
+    <string name="update_none">ಅಪ್ ಟು ಡೇಟ್</string>
+    <string name="update_found">%1$s ಲಭ್ಯವಿದೆ</string>
+    <string name="update_failed">ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ</string>
     <string name="about">ಕುರಿತು</string>
     <string name="use_icon">%1$s ಬಳಸಬೇಕೇ?</string>
     <string name="icon_restart">ಐಕಾನ್ ಬದಲಿಸಲು Knit ಮುಚ್ಚುತ್ತದೆ. ಹೊಸ ಐಕಾನ್‌ನಿಂದ ಮತ್ತೆ ತೆರೆಯಿರಿ.</string>

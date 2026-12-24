@@ -282,6 +282,11 @@
     <string name="plugins_on">%1$d개 켜짐</string>
     <string name="help_heading">도움말</string>
     <string name="export_logs">로그 내보내기</string>
+    <string name="check_updates">업데이트 확인</string>
+    <string name="update_checking">확인 중…</string>
+    <string name="update_none">최신 버전</string>
+    <string name="update_found">%1$s 사용 가능</string>
+    <string name="update_failed">확인할 수 없음</string>
     <string name="about">정보</string>
     <string name="use_icon">%1$s 아이콘을 사용할까요?</string>
     <string name="icon_restart">아이콘을 바꾸기 위해 Knit이 닫힙니다. 새 아이콘으로 다시 여세요.</string>

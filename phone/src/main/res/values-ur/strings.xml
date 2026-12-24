@@ -282,6 +282,11 @@
     <string name="plugins_on">%1$d آن</string>
     <string name="help_heading">مدد</string>
     <string name="export_logs">لاگز برآمد کریں</string>
+    <string name="check_updates">اپ ڈیٹ چیک کریں</string>
+    <string name="update_checking">چیک ہو رہا ہے…</string>
+    <string name="update_none">اپ ٹو ڈیٹ</string>
+    <string name="update_found">%1$s دستیاب ہے</string>
+    <string name="update_failed">چیک نہیں ہو سکا</string>
     <string name="about">تعارف</string>
     <string name="use_icon">%1$s استعمال کریں؟</string>
     <string name="icon_restart">آئیکن بدلنے کے لیے Knit بند ہو جاتا ہے۔ اسے نئے آئیکن سے دوبارہ کھولیں۔</string>

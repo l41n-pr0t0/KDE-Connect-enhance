@@ -282,6 +282,11 @@
     <string name="plugins_on">%1$d 个已开启</string>
     <string name="help_heading">帮助</string>
     <string name="export_logs">导出日志</string>
+    <string name="check_updates">检查更新</string>
+    <string name="update_checking">正在检查…</string>
+    <string name="update_none">已是最新版本</string>
+    <string name="update_found">%1$s 可用</string>
+    <string name="update_failed">无法检查</string>
     <string name="about">关于</string>
     <string name="use_icon">使用 %1$s？</string>
     <string name="icon_restart">Knit 将关闭以更换图标。请从新图标重新打开。</string>
