@@ -42,6 +42,8 @@
     <string name="searching">正在搜索</string>
     <string name="reject">拒绝</string>
     <string name="accept">接受</string>
+    <string name="wants_to_pair">%1$s 请求配对</string>
+    <string name="compare_key">仅当另一台设备显示相同的密钥时才接受。</string>
     <string name="device_computer">电脑</string>
     <string name="device_laptop">笔记本电脑</string>
     <string name="device_tablet">平板电脑</string>
@@ -189,6 +191,7 @@
     <!-- Notifications -->
     <string name="channel_running">正在运行</string>
     <string name="channel_ping">Ping</string>
+    <string name="channel_pairing">配对</string>
     <string name="channel_received">已接收</string>
     <string name="channel_received_quiet">静音接收</string>
     <string name="text_copied">文字已复制</string>

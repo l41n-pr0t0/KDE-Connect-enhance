@@ -42,6 +42,8 @@
     <string name="searching">Zoeken</string>
     <string name="reject">Weigeren</string>
     <string name="accept">Accepteren</string>
+    <string name="wants_to_pair">%1$s wil koppelen</string>
+    <string name="compare_key">Accepteer alleen als het andere apparaat dezelfde sleutel toont.</string>
     <string name="device_computer">Computer</string>
     <string name="device_laptop">Laptop</string>
     <string name="device_tablet">Tablet</string>
@@ -189,6 +191,7 @@
     <!-- Notifications -->
     <string name="channel_running">Actief</string>
     <string name="channel_ping">Ping</string>
+    <string name="channel_pairing">Koppelen</string>
     <string name="channel_received">Ontvangen</string>
     <string name="channel_received_quiet">Stil ontvangen</string>
     <string name="text_copied">Tekst gekopieerd</string>

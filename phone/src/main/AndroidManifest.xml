@@ -178,6 +178,7 @@
         <activity android:name=".FindActivity" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleTop" />
 
         <receiver android:name=".FoundReceiver" android:exported="false" />
+        <receiver android:name=".PairAnswerReceiver" android:exported="false" />
 
         <service
             android:name=".KlinkService"

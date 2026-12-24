@@ -42,6 +42,8 @@
     <string name="searching">खोज जारी है</string>
     <string name="reject">अस्वीकार करें</string>
     <string name="accept">स्वीकार करें</string>
+    <string name="wants_to_pair">%1$s जुड़ना चाहता है</string>
+    <string name="compare_key">तभी स्वीकार करें जब दूसरे डिवाइस पर वही कुंजी दिखे।</string>
     <string name="device_computer">कंप्यूटर</string>
     <string name="device_laptop">लैपटॉप</string>
     <string name="device_tablet">टैबलेट</string>
@@ -189,6 +191,7 @@
     <!-- Notifications -->
     <string name="channel_running">चल रहा है</string>
     <string name="channel_ping">Ping</string>
+    <string name="channel_pairing">जोड़ना</string>
     <string name="channel_received">मिला</string>
     <string name="channel_received_quiet">बिना आवाज़ मिला</string>
     <string name="text_copied">टेक्स्ट कॉपी हुआ</string>

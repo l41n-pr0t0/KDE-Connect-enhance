@@ -42,6 +42,8 @@
     <string name="searching">검색 중</string>
     <string name="reject">거부</string>
     <string name="accept">수락</string>
+    <string name="wants_to_pair">%1$s에서 페어링을 요청합니다</string>
+    <string name="compare_key">다른 기기에 같은 키가 표시될 때만 수락하세요.</string>
     <string name="device_computer">컴퓨터</string>
     <string name="device_laptop">노트북</string>
     <string name="device_tablet">태블릿</string>
@@ -189,6 +191,7 @@
     <!-- Notifications -->
     <string name="channel_running">실행 중</string>
     <string name="channel_ping">Ping</string>
+    <string name="channel_pairing">페어링</string>
     <string name="channel_received">받음</string>
     <string name="channel_received_quiet">무음으로 받음</string>
     <string name="text_copied">텍스트를 복사했습니다</string>

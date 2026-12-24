@@ -42,6 +42,8 @@
     <string name="searching">Mencari</string>
     <string name="reject">Tolak</string>
     <string name="accept">Terima</string>
+    <string name="wants_to_pair">%1$s ingin dipasangkan</string>
+    <string name="compare_key">Terima hanya jika perangkat lain menampilkan kunci yang sama.</string>
     <string name="device_computer">Komputer</string>
     <string name="device_laptop">Laptop</string>
     <string name="device_tablet">Tablet</string>
@@ -189,6 +191,7 @@
     <!-- Notifications -->
     <string name="channel_running">Berjalan</string>
     <string name="channel_ping">Ping</string>
+    <string name="channel_pairing">Pemasangan</string>
     <string name="channel_received">Diterima</string>
     <string name="channel_received_quiet">Diterima tanpa suara</string>
     <string name="text_copied">Teks disalin</string>

@@ -42,6 +42,8 @@
     <string name="searching">Suche läuft</string>
     <string name="reject">Ablehnen</string>
     <string name="accept">Annehmen</string>
+    <string name="wants_to_pair">%1$s möchte koppeln</string>
+    <string name="compare_key">Nur annehmen, wenn das andere Gerät denselben Schlüssel zeigt.</string>
     <string name="device_computer">Computer</string>
     <string name="device_laptop">Laptop</string>
     <string name="device_tablet">Tablet</string>
@@ -189,6 +191,7 @@
     <!-- Notifications -->
     <string name="channel_running">Aktiv</string>
     <string name="channel_ping">Ping</string>
+    <string name="channel_pairing">Koppeln</string>
     <string name="channel_received">Empfangen</string>
     <string name="channel_received_quiet">Lautlos empfangen</string>
     <string name="text_copied">Text kopiert</string>

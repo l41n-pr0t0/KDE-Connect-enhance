@@ -42,6 +42,8 @@
     <string name="searching">מתבצע חיפוש</string>
     <string name="reject">דחייה</string>
     <string name="accept">אישור</string>
+    <string name="wants_to_pair">%1$s מבקש התאמה</string>
+    <string name="compare_key">יש לאשר רק אם המכשיר השני מציג את אותו מפתח.</string>
     <string name="device_computer">מחשב</string>
     <string name="device_laptop">מחשב נייד</string>
     <string name="device_tablet">טאבלט</string>
@@ -189,6 +191,7 @@
     <!-- Notifications -->
     <string name="channel_running">פועל</string>
     <string name="channel_ping">Ping</string>
+    <string name="channel_pairing">התאמה</string>
     <string name="channel_received">התקבל</string>
     <string name="channel_received_quiet">התקבל בשקט</string>
     <string name="text_copied">הטקסט הועתק</string>

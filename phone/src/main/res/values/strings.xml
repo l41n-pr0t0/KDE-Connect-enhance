@@ -42,6 +42,8 @@
     <string name="searching">Searching</string>
     <string name="reject">Reject</string>
     <string name="accept">Accept</string>
+    <string name="wants_to_pair">%1$s wants to pair</string>
+    <string name="compare_key">Accept only if the other device shows the same key.</string>
     <string name="device_computer">Computer</string>
     <string name="device_laptop">Laptop</string>
     <string name="device_tablet">Tablet</string>
@@ -189,6 +191,7 @@
     <!-- Notifications -->
     <string name="channel_running">Running</string>
     <string name="channel_ping">Ping</string>
+    <string name="channel_pairing">Pairing</string>
     <string name="channel_received">Received</string>
     <string name="channel_received_quiet">Received quietly</string>
     <string name="text_copied">Text copied</string>

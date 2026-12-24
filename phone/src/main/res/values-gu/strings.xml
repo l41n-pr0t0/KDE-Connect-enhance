@@ -42,6 +42,8 @@
     <string name="searching">શોધી રહ્યું છે</string>
     <string name="reject">નકારો</string>
     <string name="accept">સ્વીકારો</string>
+    <string name="wants_to_pair">%1$s જોડાવા માંગે છે</string>
+    <string name="compare_key">બીજું ડિવાઇસ એ જ કી બતાવે તો જ સ્વીકારો.</string>
     <string name="device_computer">કમ્પ્યુટર</string>
     <string name="device_laptop">લેપટોપ</string>
     <string name="device_tablet">ટૅબ્લેટ</string>
@@ -189,6 +191,7 @@
     <!-- Notifications -->
     <string name="channel_running">ચાલુ છે</string>
     <string name="channel_ping">Ping</string>
+    <string name="channel_pairing">જોડાણ</string>
     <string name="channel_received">મળ્યું</string>
     <string name="channel_received_quiet">અવાજ વિના મળ્યું</string>
     <string name="text_copied">ટેક્સ્ટ કૉપિ થયું</string>

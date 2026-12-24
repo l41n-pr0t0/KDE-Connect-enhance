@@ -265,6 +265,8 @@ Android 8 or later.
 5. Keep the phone on the same Wi-Fi as the computer. Your computer shows up in the list: tap it.
 6. Accept on the computer (a notification, or the Knit window). Both show the same six-digit key.
 
+If the computer asks first, the phone shows it, as a notification when Knit is not open: check that the key is the same, then **Accept**.
+
 That's it. Each feature asks for its own permission the first time you use it (microphone for sound, and so on).
 
 To check that the APK is ours, run `apksigner verify --print-certs` on it. The certificate's SHA-256 is:

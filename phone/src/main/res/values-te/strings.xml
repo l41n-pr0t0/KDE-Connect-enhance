@@ -42,6 +42,8 @@
     <string name="searching">వెతుకుతోంది</string>
     <string name="reject">తిరస్కరించండి</string>
     <string name="accept">అంగీకరించండి</string>
+    <string name="wants_to_pair">%1$s జత కావాలనుకుంటోంది</string>
+    <string name="compare_key">మరో పరికరంలో ఇదే కీ కనిపిస్తేనే అంగీకరించండి.</string>
     <string name="device_computer">కంప్యూటర్</string>
     <string name="device_laptop">ల్యాప్‌టాప్</string>
     <string name="device_tablet">టాబ్లెట్</string>
@@ -189,6 +191,7 @@
     <!-- Notifications -->
     <string name="channel_running">అమలవుతోంది</string>
     <string name="channel_ping">Ping</string>
+    <string name="channel_pairing">జత చేయడం</string>
     <string name="channel_received">అందినవి</string>
     <string name="channel_received_quiet">నిశ్శబ్దంగా అందినవి</string>
     <string name="text_copied">వచనం కాపీ అయింది</string>

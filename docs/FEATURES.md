@@ -315,7 +315,7 @@ The phone's battery, charging state and network show on the computer: in the Kni
 - **Add device by IP:** Settings › Connections, for networks that block discovery. Saved addresses can be removed with a swipe, with Undo.
 - **Relay:** when the phone and computer are not on the same network, connect through your own relay server. See [No shared Wi-Fi](../README.md#set-up) in the README.
 
-**Security:** only paired devices connect. Pairing shows the same six-digit key on both sides, and everything is encrypted with TLS. No account and no cloud.
+**Security:** only paired devices connect. Pairing shows the same six-digit key on both sides. A request that reaches the phone while Knit is not open comes as a notification with the key, **Accept** and **Reject**; Accept works only once the phone is unlocked. Everything is encrypted with TLS. No account and no cloud.
 
 ## Your look
 

@@ -42,6 +42,8 @@
     <string name="searching">Recherche</string>
     <string name="reject">Refuser</string>
     <string name="accept">Accepter</string>
+    <string name="wants_to_pair">%1$s souhaite s\'associer</string>
+    <string name="compare_key">N\'acceptez que si l\'autre appareil affiche la même clé.</string>
     <string name="device_computer">Ordinateur</string>
     <string name="device_laptop">Ordinateur portable</string>
     <string name="device_tablet">Tablette</string>
@@ -189,6 +191,7 @@
     <!-- Notifications -->
     <string name="channel_running">En cours d\'exécution</string>
     <string name="channel_ping">Ping</string>
+    <string name="channel_pairing">Association</string>
     <string name="channel_received">Reçu</string>
     <string name="channel_received_quiet">Reçu en silence</string>
     <string name="text_copied">Texte copié</string>

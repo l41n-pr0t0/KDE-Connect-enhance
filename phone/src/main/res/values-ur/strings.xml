@@ -42,6 +42,8 @@
     <string name="searching">تلاش جاری ہے</string>
     <string name="reject">مسترد کریں</string>
     <string name="accept">قبول کریں</string>
+    <string name="wants_to_pair">%1$s جڑنا چاہتا ہے</string>
+    <string name="compare_key">صرف تب قبول کریں جب دوسرا آلہ وہی کلید دکھائے۔</string>
     <string name="device_computer">کمپیوٹر</string>
     <string name="device_laptop">لیپ ٹاپ</string>
     <string name="device_tablet">ٹیبلیٹ</string>
@@ -189,6 +191,7 @@
     <!-- Notifications -->
     <string name="channel_running">چل رہا ہے</string>
     <string name="channel_ping">Ping</string>
+    <string name="channel_pairing">جوڑنا</string>
     <string name="channel_received">موصول</string>
     <string name="channel_received_quiet">خاموشی سے موصول</string>
     <string name="text_copied">متن کاپی ہو گیا</string>

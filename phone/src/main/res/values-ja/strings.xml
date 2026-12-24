@@ -42,6 +42,8 @@
     <string name="searching">検索中</string>
     <string name="reject">拒否</string>
     <string name="accept">承認</string>
+    <string name="wants_to_pair">%1$s がペア設定を求めています</string>
+    <string name="compare_key">相手のデバイスに同じキーが表示されている場合のみ承認してください。</string>
     <string name="device_computer">パソコン</string>
     <string name="device_laptop">ノートパソコン</string>
     <string name="device_tablet">タブレット</string>
@@ -189,6 +191,7 @@
     <!-- Notifications -->
     <string name="channel_running">実行中</string>
     <string name="channel_ping">Ping</string>
+    <string name="channel_pairing">ペア設定</string>
     <string name="channel_received">受信</string>
     <string name="channel_received_quiet">受信（通知音なし）</string>
     <string name="text_copied">テキストをコピーしました</string>

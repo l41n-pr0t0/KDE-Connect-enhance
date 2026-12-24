@@ -42,6 +42,8 @@
     <string name="searching">തിരയുന്നു</string>
     <string name="reject">നിരസിക്കുക</string>
     <string name="accept">സ്വീകരിക്കുക</string>
+    <string name="wants_to_pair">%1$s ജോടിയാകാൻ ആഗ്രഹിക്കുന്നു</string>
+    <string name="compare_key">മറ്റേ ഉപകരണം ഇതേ കീ കാണിക്കുന്നെങ്കിൽ മാത്രം സ്വീകരിക്കുക.</string>
     <string name="device_computer">കമ്പ്യൂട്ടർ</string>
     <string name="device_laptop">ലാപ്ടോപ്പ്</string>
     <string name="device_tablet">ടാബ്‌ലെറ്റ്</string>
@@ -189,6 +191,7 @@
     <!-- Notifications -->
     <string name="channel_running">പ്രവർത്തിക്കുന്നു</string>
     <string name="channel_ping">Ping</string>
+    <string name="channel_pairing">ജോടിയാക്കൽ</string>
     <string name="channel_received">ലഭിച്ചവ</string>
     <string name="channel_received_quiet">നിശബ്ദമായി ലഭിച്ചവ</string>
     <string name="text_copied">ടെക്സ്റ്റ് പകർത്തി</string>

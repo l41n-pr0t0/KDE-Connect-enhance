@@ -42,6 +42,8 @@
     <string name="searching">Поиск</string>
     <string name="reject">Отклонить</string>
     <string name="accept">Принять</string>
+    <string name="wants_to_pair">%1$s запрашивает связывание</string>
+    <string name="compare_key">Принимайте, только если на другом устройстве тот же ключ.</string>
     <string name="device_computer">Компьютер</string>
     <string name="device_laptop">Ноутбук</string>
     <string name="device_tablet">Планшет</string>
@@ -189,6 +191,7 @@
     <!-- Notifications -->
     <string name="channel_running">Работает</string>
     <string name="channel_ping">Ping</string>
+    <string name="channel_pairing">Связывание</string>
     <string name="channel_received">Получено</string>
     <string name="channel_received_quiet">Получено без звука</string>
     <string name="text_copied">Текст скопирован</string>

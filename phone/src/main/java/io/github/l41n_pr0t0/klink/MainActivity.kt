@@ -97,12 +97,22 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
+
+    override fun onStart() { super.onStart(); started++ }
+
+    override fun onStop() { started--; super.onStop() }
+
+    companion object {
+        @Volatile private var started = 0
+        /** Knit shows a pairing request itself then. */
+        val onScreen get() = started > 0
+    }
 }
 
 @Composable
 private fun App() {
     var devices by remember { mutableStateOf(emptyList<Device>()) }
-    var pairing by remember { mutableStateOf<Pairing?>(null) }
+    var pairing by remember { mutableStateOf(PairNotice.waiting?.let { Pairing(it.id, it.key, it.name, incoming = true) }) }
     // "device:<id>", "send:<id>", "clips:<id>", "sync:<id>", "settings[/page]" or null for home.
     var screen by rememberSaveable { mutableStateOf<String?>(null) }
     // The group open on home; null shows every device.

@@ -42,6 +42,8 @@
     <string name="searching">ਖੋਜ ਜਾਰੀ ਹੈ</string>
     <string name="reject">ਅਸਵੀਕਾਰ ਕਰੋ</string>
     <string name="accept">ਸਵੀਕਾਰ ਕਰੋ</string>
+    <string name="wants_to_pair">%1$s ਜੁੜਨਾ ਚਾਹੁੰਦਾ ਹੈ</string>
+    <string name="compare_key">ਤਾਂ ਹੀ ਸਵੀਕਾਰ ਕਰੋ ਜੇ ਦੂਜਾ ਡੀਵਾਈਸ ਉਹੀ ਕੁੰਜੀ ਦਿਖਾਵੇ।</string>
     <string name="device_computer">ਕੰਪਿਊਟਰ</string>
     <string name="device_laptop">ਲੈਪਟਾਪ</string>
     <string name="device_tablet">ਟੈਬਲੈੱਟ</string>
@@ -189,6 +191,7 @@
     <!-- Notifications -->
     <string name="channel_running">ਚੱਲ ਰਿਹਾ ਹੈ</string>
     <string name="channel_ping">Ping</string>
+    <string name="channel_pairing">ਜੋੜਨਾ</string>
     <string name="channel_received">ਮਿਲਿਆ</string>
     <string name="channel_received_quiet">ਬਿਨਾਂ ਅਵਾਜ਼ ਮਿਲਿਆ</string>
     <string name="text_copied">ਲਿਖਤ ਕਾਪੀ ਹੋਈ</string>

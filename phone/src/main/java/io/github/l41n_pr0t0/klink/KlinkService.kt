@@ -32,6 +32,7 @@ class KlinkService : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL_RUNNING, localized().getString(R.string.channel_running), NotificationManager.IMPORTANCE_MIN))
         nm.createNotificationChannel(NotificationChannel(CHANNEL_PING, localized().getString(R.string.channel_ping), NotificationManager.IMPORTANCE_HIGH))
+        PairNotice.createChannel(this)
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val running = Notification.Builder(this, CHANNEL_RUNNING)
             .setSmallIcon(R.drawable.ic_notification)
@@ -64,6 +65,7 @@ class KlinkService : Service() {
             Link.events.collect { line ->
                 val e = parseEvent(line)
                 everyday.on(e)
+                PairNotice.on(this@KlinkService, e)
                 Control.onLine(line); PhoneData.onLine(line); MediaScreen.onLine(line); Features.onLine(line); Board.onLine(line); Sync.onLine(line); Unlock.onLine(this@KlinkService, line)
                 when (e) {
                     is Event.DeviceLine -> listing += e.device

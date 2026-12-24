@@ -42,6 +42,8 @@
     <string name="searching">جارٍ البحث</string>
     <string name="reject">رفض</string>
     <string name="accept">قبول</string>
+    <string name="wants_to_pair">%1$s يريد الاقتران</string>
+    <string name="compare_key">اقبل فقط إذا كان الجهاز الآخر يعرض المفتاح نفسه.</string>
     <string name="device_computer">كمبيوتر</string>
     <string name="device_laptop">كمبيوتر محمول</string>
     <string name="device_tablet">جهاز لوحي</string>
@@ -189,6 +191,7 @@
     <!-- Notifications -->
     <string name="channel_running">قيد التشغيل</string>
     <string name="channel_ping">Ping</string>
+    <string name="channel_pairing">الاقتران</string>
     <string name="channel_received">تم الاستلام</string>
     <string name="channel_received_quiet">تم الاستلام بصمت</string>
     <string name="text_copied">تم نسخ النص</string>

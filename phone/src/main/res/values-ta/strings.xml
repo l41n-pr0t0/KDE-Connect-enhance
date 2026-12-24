@@ -42,6 +42,8 @@
     <string name="searching">தேடுகிறது</string>
     <string name="reject">நிராகரி</string>
     <string name="accept">ஏற்றுக்கொள்</string>
+    <string name="wants_to_pair">%1$s இணைய விரும்புகிறது</string>
+    <string name="compare_key">மற்ற சாதனத்திலும் இதே குறியீடு காட்டப்பட்டால் மட்டும் ஏற்கவும்.</string>
     <string name="device_computer">கணினி</string>
     <string name="device_laptop">மடிக்கணினி</string>
     <string name="device_tablet">டேப்லெட்</string>
@@ -189,6 +191,7 @@
     <!-- Notifications -->
     <string name="channel_running">இயங்குகிறது</string>
     <string name="channel_ping">Ping</string>
+    <string name="channel_pairing">இணைத்தல்</string>
     <string name="channel_received">பெறப்பட்டது</string>
     <string name="channel_received_quiet">ஒலியின்றிப் பெறப்பட்டது</string>
     <string name="text_copied">உரை நகலெடுக்கப்பட்டது</string>
