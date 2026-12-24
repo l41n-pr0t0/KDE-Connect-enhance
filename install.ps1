@@ -215,23 +215,56 @@ function Get-Sha256($File) {
 }
 
 # Downloads piece by piece, so the line shows how far it is: from $From to $To of the whole install.
-function Get-Checked($Url, $File, $Sha256, $From, $To) {
-    $Request = [Net.WebRequest]::Create($Url)
-    $Request.UserAgent = 'Knit'
-    $Response = $Request.GetResponse()
+function Save-Stream($In, $Length, $File, $From, $To) {
+    $Out = [IO.File]::Create($File)
     try {
-        $In = $Response.GetResponseStream()
-        $Out = [IO.File]::Create($File)
-        try {
-            $Buffer = New-Object byte[] 262144
-            $Got = 0
-            while (($Read = $In.Read($Buffer, 0, $Buffer.Length)) -gt 0) {
-                $Out.Write($Buffer, 0, $Read)
-                $Got += $Read
-                if ($Animated -and $Response.ContentLength -gt 0) { [KnitLine]::Progress($From + ($To - $From) * $Got / $Response.ContentLength) }
-            }
-        } finally { $Out.Dispose() }
-    } finally { $Response.Close() }
+        $Buffer = New-Object byte[] 262144
+        $Got = 0
+        while (($Read = $In.Read($Buffer, 0, $Buffer.Length)) -gt 0) {
+            $Out.Write($Buffer, 0, $Read)
+            $Got += $Read
+            if ($Length -is [scriptblock]) { $Length = & $Length }
+            if ($Animated -and $Length -gt 0) { [KnitLine]::Progress($From + ($To - $From) * [Math]::Min(1.0, $Got / $Length)) }
+        }
+    } finally { $Out.Dispose() }
+}
+
+# With Windows' own curl: GitHub's downloads have four addresses, and where one does not answer, .NET waits 21
+# seconds for it before each file, curl 4 at most. False when curl is missing or fails (behind a proxy, for example).
+function Get-WithCurl($Url, $File, $SumUrl, $From, $To) {
+    $Curl = Get-Command curl.exe -CommandType Application -ErrorAction Ignore | Select-Object -First 1
+    if (-not $Curl) { return $false }
+    $Info = New-Object Diagnostics.ProcessStartInfo $Curl.Path
+    $Info.Arguments = "-fsSL --connect-timeout 8 --speed-limit 1 --speed-time 30 -D `"$File.head`" " +
+                      $(if ($SumUrl) { "-o `"$File.sha256`" `"$SumUrl`" " }) + "-o - `"$Url`""
+    $Info.UseShellExecute = $false
+    $Info.CreateNoWindow = $true
+    $Info.RedirectStandardOutput = $Info.RedirectStandardError = $true
+    $Process = $null
+    try {
+        $Process = [Diagnostics.Process]::Start($Info)
+        # The last length is this file's: the ones before it belong to redirects and the checksum.
+        Save-Stream $Process.StandardOutput.BaseStream {
+            $Lengths = @(if (Test-Path "$File.head") { Select-String '^content-length: *(\d+)' "$File.head" })
+            if ($Lengths) { [long]$Lengths[-1].Matches[0].Groups[1].Value } else { 0 }
+        } $File $From $To
+        $Process.WaitForExit()
+        return $Process.ExitCode -eq 0
+    } catch { return $false }
+    finally { if ($Process) { if (-not $Process.HasExited) { $Process.Kill() }; $Process.Dispose() } }
+}
+
+# Downloads a file and checks it, against $Url.sha256 when no checksum is given.
+function Get-Checked($Url, $File, $Sha256, $From, $To) {
+    $SumUrl = if (-not $Sha256) { "$Url.sha256" }
+    if (-not (Get-WithCurl $Url $File $SumUrl $From $To)) {
+        if ($SumUrl) { Invoke-WebRequest $SumUrl -OutFile "$File.sha256" -UseBasicParsing }
+        $Request = [Net.WebRequest]::Create($Url)
+        $Request.UserAgent = 'Knit'
+        $Response = $Request.GetResponse()
+        try { Save-Stream $Response.GetResponseStream() $Response.ContentLength $File $From $To } finally { $Response.Close() }
+    }
+    if ($SumUrl) { $Sha256 = ((Get-Content "$File.sha256" -Raw).Trim() -split '\s+')[0] }
     if ((Get-Sha256 $File) -ne $Sha256.ToUpper()) { throw "$Url does not match its checksum" }
 }
 
@@ -294,9 +327,7 @@ try {
     New-Item -ItemType Directory -Force $Tmp, $Dir | Out-Null
 
     Write-Step 'Downloading Knit' 0
-    Invoke-WebRequest "$Release/knit-x86_64-windows.zip.sha256" -OutFile "$Tmp\knit.sha256" -UseBasicParsing
-    $Sha = ((Get-Content "$Tmp\knit.sha256" -Raw).Trim() -split '\s+')[0]
-    Get-Checked "$Release/knit-x86_64-windows.zip" "$Tmp\knit.zip" $Sha 0 0.5
+    Get-Checked "$Release/knit-x86_64-windows.zip" "$Tmp\knit.zip" '' 0 0.5
     Write-Step 'Installing Knit' 0.5
     Expand-Archive "$Tmp\knit.zip" $Tmp -Force
 
