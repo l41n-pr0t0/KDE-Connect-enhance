@@ -9,6 +9,7 @@ $ScrcpyVersion = '5.2'
 $ScrcpySha256 = 'f5f70ed1f7fa09577f1b6d79743623bfd52f325c5e4d3c37eec6771d8234e0fa'
 $Dir = Join-Path $env:LOCALAPPDATA 'Programs\Knit'
 $Tmp = Join-Path $env:TEMP 'knit-install'
+$Elevated = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 $Notes = New-Object System.Collections.Generic.List[string]
 
 # The loading animation. Windows without colour, small windows and pipes get plain lines instead.
@@ -252,6 +253,42 @@ function Find-Scrcpy {
     }
 }
 
+# Runs a command as administrator. Windows asks for permission first, except in an administrator window.
+function Invoke-Elevated($Command, $Text, $Done, $Why) {
+    $Notice = $null
+    if (-not $Elevated) {
+        Write-Step $Text $Done -Important
+        $Notice = Show-Notification "Press Yes when Windows asks. $Why"
+        Start-Sleep 3  # time to read it before the prompt covers the screen
+    }
+    try { Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', $Command }
+    finally { if ($Notice) { $Notice.Dispose() } }
+}
+
+# Whether a program in Knit's folder still runs, also one that runs as administrator: a normal window can
+# neither see its path nor stop it.
+function Test-InUse {
+    foreach ($File in Get-ChildItem $Dir -Recurse -Include *.exe, *.dll -ErrorAction SilentlyContinue) {
+        try { [IO.File]::Open($File.FullName, 'Open', 'ReadWrite', 'None').Dispose() }
+        catch { if ($_.Exception.InnerException -is [IO.IOException]) { return $true } }
+    }
+    $false
+}
+function Wait-NotInUse { for ($i = 0; $i -lt 10 -and (Test-InUse); $i++) { Start-Sleep -Milliseconds 300 } }
+
+# adb keeps running after Knit and would hold its folder.
+$StopCommand = "Get-Process klink, knit, klink-relay, scrcpy, adb -ErrorAction SilentlyContinue | " +
+               "Where-Object { `$_.Path -like '$($Dir.Replace("'", "''"))\*' } | Stop-Process -Force -ErrorAction SilentlyContinue"
+function Stop-Knit {
+    Invoke-Expression $StopCommand
+    Wait-NotInUse
+    if ((Test-InUse) -and -not $Elevated) {
+        try { Invoke-Elevated $StopCommand 'Press Yes to close the running Knit' 0.5 'Knit runs as administrator and has to close for the update.' } catch { }
+        Wait-NotInUse
+        Write-Step 'Installing Knit' 0.52
+    }
+}
+
 try {
     Remove-Item $Tmp -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force $Tmp, $Dir | Out-Null
@@ -264,9 +301,12 @@ try {
     Expand-Archive "$Tmp\knit.zip" $Tmp -Force
 
     # An update replaces running programs: stop Knit's own first.
-    Get-Process klink, knit, klink-relay, scrcpy, adb -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Dir\*" } | Stop-Process -Force -ErrorAction SilentlyContinue
-    Start-Sleep -Milliseconds 500
-    Copy-Item "$Tmp\knit-x86_64-windows\*" $Dir -Recurse -Force
+    Stop-Knit
+    try { Copy-Item "$Tmp\knit-x86_64-windows\*" $Dir -Recurse -Force }
+    catch {
+        if (Test-InUse) { throw 'Knit is still running, so it was not updated. Restart Windows and run this again.' }
+        throw
+    }
 
     # The lock screen's add-on (Unlock from phone) is off until it is turned on in Knit. One that is on has its
     # own copy, updated here (Windows asks for permission).
@@ -315,24 +355,29 @@ try {
 
     # Phones find and reach the computer on ports 1714-1764, TCP and UDP, for klink.exe only.
     if (-not (Get-NetFirewallRule -DisplayName 'Knit (TCP)' -ErrorAction SilentlyContinue)) {
-        $Notice = $null
-        # An administrator window gets no prompt from Windows, so there is nothing to accept.
-        if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-            Write-Step 'Press Yes to let your phone connect' 0.95 -Important
-            $Notice = Show-Notification 'Press Yes when Windows asks. It lets your phone find this computer.'
-            Start-Sleep 3  # time to read it before the prompt covers the screen
-        }
         $Rules = "New-NetFirewallRule -DisplayName 'Knit (TCP)' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 1714-1764 -Program '$Dir\klink.exe' | Out-Null; " +
                  "New-NetFirewallRule -DisplayName 'Knit (UDP)' -Direction Inbound -Action Allow -Protocol UDP -LocalPort 1714-1764 -Program '$Dir\klink.exe' | Out-Null"
-        try { Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', $Rules }
+        try { Invoke-Elevated $Rules 'Press Yes to let your phone connect' 0.95 'It lets your phone find this computer.' }
         catch { $Notes.Add('Your phone may not find this computer: the firewall permission was not given. Run this again and press Yes.') }
-        if ($Notice) { $Notice.Dispose() }
     }
 
     Remove-Item $Tmp -Recurse -Force -ErrorAction SilentlyContinue
     if ($Animated) { [KnitLine]::Step('Starting Knit', [string]$Takeovers['Starting Knit'], $false); [KnitLine]::Finish() }
-    Start-Process "$Dir\knit.exe" -ArgumentList '--tray'
-    Start-Process "$Dir\knit.exe"
+    # Always as the normal user: from an administrator window the desktop starts it, as Knit running as
+    # administrator could not be closed or updated from a normal window later.
+    $Started = $false
+    if ($Elevated) {
+        Start-Process explorer.exe -ArgumentList "`"$Startup\Knit.lnk`""
+        for ($i = 0; $i -lt 20 -and -not $Started; $i++) {
+            Start-Sleep -Milliseconds 300
+            $Started = [bool](Get-Process knit -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Dir\*" })
+        }
+        if ($Started) { Start-Process explorer.exe -ArgumentList "`"$Programs\Knit.lnk`"" }
+    }
+    if (-not $Started) {
+        Start-Process "$Dir\knit.exe" -ArgumentList '--tray'
+        Start-Process "$Dir\knit.exe"
+    }
 } finally { if ($Animated) { [KnitLine]::Close() } }
 $Notes | ForEach-Object { Write-Warning $_ }
 if (-not (Test-Path "$env:ProgramFiles\SSHFS-Win\bin\sshfs.exe")) { Write-Host 'To open the phone''s files as a drive: winget install SSHFS-Win.SSHFS-Win' }

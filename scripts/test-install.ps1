@@ -32,6 +32,9 @@ try {
         Check "${Round}: knit is the terminal command" ((Get-Command knit).Source -eq "$Dir\bin\knit.exe")
         $Help = (knit help) -join "`n"
         Check "${Round}: knit help lists the commands" ($LASTEXITCODE -eq 0 -and $Help -match 'commands: devices')
+        # An administrator window has the desktop start Knit, or starts it itself where there is no desktop.
+        $Parents = Get-CimInstance Win32_Process -Filter "Name = 'knit.exe'" | ForEach-Object { (Get-Process -Id $_.ParentProcessId -ErrorAction SilentlyContinue).Name }
+        Write-Host "${Round}: Knit was started by: $($Parents -join ', ')"
         & "$Dir\scrcpy\adb.exe" version
         Check "${Round}: adb starts" ($LASTEXITCODE -eq 0)
     }

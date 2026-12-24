@@ -2,9 +2,28 @@
 # Pairings and settings in %APPDATA%\klink are kept; delete that folder too to forget them.
 $ErrorActionPreference = 'Stop'
 $Dir = Join-Path $env:LOCALAPPDATA 'Programs\Knit'
+# Whether a program in Knit's folder still runs, also one that runs as administrator: a normal window can
+# neither see its path nor stop it.
+function Test-InUse {
+    foreach ($File in Get-ChildItem $Dir -Recurse -Include *.exe, *.dll -ErrorAction SilentlyContinue) {
+        try { [IO.File]::Open($File.FullName, 'Open', 'ReadWrite', 'None').Dispose() }
+        catch { if ($_.Exception.InnerException -is [IO.IOException]) { return $true } }
+    }
+    $false
+}
+function Wait-NotInUse { for ($i = 0; $i -lt 10 -and (Test-InUse); $i++) { Start-Sleep -Milliseconds 300 } }
+
 # adb keeps running after Knit and would hold its folder.
-Get-Process klink, knit, klink-relay, scrcpy, adb -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Dir\*" } | Stop-Process -Force -ErrorAction SilentlyContinue
-Start-Sleep -Milliseconds 500
+$StopCommand = "Get-Process klink, knit, klink-relay, scrcpy, adb -ErrorAction SilentlyContinue | " +
+               "Where-Object { `$_.Path -like '$($Dir.Replace("'", "''"))\*' } | Stop-Process -Force -ErrorAction SilentlyContinue"
+Invoke-Expression $StopCommand
+Wait-NotInUse
+if (Test-InUse) {
+    Write-Host 'Knit runs as administrator: press Yes when Windows asks, to close it.'
+    try { Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', $StopCommand } catch { }
+    Wait-NotInUse
+    if (Test-InUse) { throw 'Knit is still running, so it was not removed. Restart Windows and run this again.' }
+}
 # The lock screen's add-on first, while the program that takes it out is still here.
 if (Test-Path "$env:ProgramFiles\Knit\knit_unlock.dll") {
     Start-Process "$Dir\klink.exe" -ArgumentList 'unlock', 'off' -Wait -WindowStyle Hidden
