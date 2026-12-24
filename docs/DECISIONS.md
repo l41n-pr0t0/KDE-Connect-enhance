@@ -1083,3 +1083,9 @@ Windows opens a locked screen only for the account's password, given to it by a 
 - **How:** the window's program looks at its first word before anything else. An option (`--tray`, `--ring`) or nothing is for the window; the rest runs `klink` beside it (`desktop/knit/src/cli.rs`).
 - **On Windows** `knit.exe` has no console, so a terminal shows nothing it prints. A small console program of the same name, `bin\knit.exe` (`src/bin/knit-cli.rs`), runs the commands and opens the window without one. `install.ps1` puts only `bin` on the user's PATH; `uninstall.ps1` takes it off. A `.cmd` file would be simpler, but cmd reads `&` in a web address as the end of the command.
 - The release before this has no commands in `knit`: the installers look for them before they suggest any.
+
+## ADR-062: One service per user, and a window that looks for devices
+
+- **A second klink on the same `--control` path does not start** (a lock file beside it, taken before anything else). `install.ps1` opens the tray and the window at the same moment, and each started a service. The two split the network ports, the phone connected to one and the window talked to the other, so nothing nearby showed up.
+- **The window asks for a new look every 10 seconds** while no device is reachable. Without a paired device it shows only what pairing needs.
+- **`knit.exe` carries the logo** (`build.rs`, windres from MinGW). Shortcuts, search and the task bar take it from there. `assets/knit.ico` is `klink.svg` on a rounded tile, 16 to 256 pixels.

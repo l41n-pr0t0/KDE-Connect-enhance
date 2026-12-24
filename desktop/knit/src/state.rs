@@ -275,7 +275,7 @@ impl State {
     /// One line about the phone, for the tray: "Galaxy S24 · Connected · USB · 80%".
     pub fn summary(&self) -> String {
         let Some(d) = self.first_device().and_then(|id| self.device(&id)) else {
-            return "No paired phone".into();
+            return "No paired device".into();
         };
         let mut parts = vec![d.name.clone(), if d.reachable { "Connected" } else { "Offline" }.to_string()];
         if self.has_cable(&d.id) {

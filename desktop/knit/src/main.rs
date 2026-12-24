@@ -26,7 +26,7 @@ use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const BG: Color32 = Color32::from_rgb(0, 0, 0);
 const CARD: Color32 = Color32::from_rgb(0x0B, 0x0B, 0x0B);
@@ -170,6 +170,8 @@ struct App {
     /// Set up with this window as its owner, so that it opens in front of it.
     dialog: rfd::FileDialog,
     ask: Option<Ask>,
+    /// When the service was last asked to look for devices.
+    looked: Option<Instant>,
     /// Small pictures of the images in the clipboard list, by file; `None`: not readable.
     thumbs: HashMap<String, Option<egui::TextureHandle>>,
     #[cfg(windows)]
@@ -240,6 +242,7 @@ impl App {
             picked: channel(),
             dialog: rfd::FileDialog::new(),
             ask: None,
+            looked: None,
             thumbs: HashMap::new(),
             #[cfg(windows)]
             unlock: unlock::Switch::new(ctx),
@@ -576,6 +579,7 @@ impl eframe::App for App {
         let ctx = ui.ctx().clone();
         self.dialog = rfd::FileDialog::new().set_parent(frame);
         self.take_lines(&ctx);
+        self.look_for_devices(&ctx);
         ui.painter().rect_filled(ctx.content_rect(), 0, BG);
         if self.state.ringing {
             if ring::screen(ui, &self.state) {
@@ -594,6 +598,10 @@ impl eframe::App for App {
                     }
                     self.devices(ui);
                     self.device_card(ui);
+                    // The rest is for a paired device; without one there is only pairing to do.
+                    if self.current.is_none() {
+                        return;
+                    }
                     self.send_row(ui);
                     self.tiles(ui);
                     self.clips(ui);
@@ -634,6 +642,19 @@ impl eframe::App for App {
 }
 
 impl App {
+    /// Asks the service to look for devices, again and again until one is there: a phone that
+    /// joins the Wi-Fi or opens Knit shows up without anyone pressing anything.
+    fn look_for_devices(&mut self, ctx: &egui::Context) {
+        if !self.connected() || self.state.devices.iter().any(|d| d.reachable) {
+            return;
+        }
+        ctx.request_repaint_after(LOOK_EVERY);
+        if self.looked.is_none_or(|t| t.elapsed() >= LOOK_EVERY) {
+            self.looked = Some(Instant::now());
+            self.send("refresh");
+        }
+    }
+
     /// The devices to choose from, and those nearby to pair. Not shown for a single phone.
     fn devices(&mut self, ui: &mut Ui) {
         let list: Vec<_> = self.state.devices.iter().filter(|d| d.paired || d.reachable).cloned().collect();
@@ -661,8 +682,8 @@ impl App {
         card().inner_margin(egui::Margin::symmetric(24, 22)).corner_radius(18).show(ui, |ui| {
             ui.set_width(ui.available_width());
             let Some(dev) = dev else {
-                ui.label(egui::RichText::new("No paired phone").font(bold(28.0)));
-                ui.label(egui::RichText::new("Open Knit on the phone and pair it with this computer").font(regular(13.0)).color(MUTED));
+                ui.label(egui::RichText::new("No paired device").font(bold(28.0)));
+                ui.label(egui::RichText::new("Open Knit on your other device. It shows up above, ready to pair").font(regular(13.0)).color(MUTED));
                 return;
             };
             let id = dev.id.clone();
@@ -1108,6 +1129,8 @@ const MODES: &[(&str, &str)] = &[("both", "Both ways"), ("send", "Send only"), (
 
 /// How long a message stays at the bottom of the window.
 const NOTICE_SECS: u64 = 12;
+/// Between two looks for devices while none is there.
+const LOOK_EVERY: Duration = Duration::from_secs(10);
 
 const MEDIA: &[&str] = &[
     "jpg", "jpeg", "png", "gif", "webp", "heic", "heif", "avif", "bmp", "tif", "tiff", "svg", "dng", "mp4", "mov", "mkv", "webm",

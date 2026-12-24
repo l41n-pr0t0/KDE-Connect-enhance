@@ -35,6 +35,14 @@ pub struct Options {
 
 /// Runs until `quit`. With `read_stdin` commands are also read from stdin, one per line.
 pub async fn serve(o: Options, read_stdin: bool) -> Result<(), String> {
+    // Before anything is read, written or opened. The installer starts the tray and the window at
+    // the same moment, and each starts a service when none answers yet.
+    let _only = match o.control.as_deref().map(crate::control::only_one) {
+        Some(Ok(None)) => return Err("klink is already running".into()),
+        Some(Err(e)) => return Err(format!("cannot lock --control: {e}")),
+        Some(Ok(lock)) => lock,
+        None => None,
+    };
     crate::messages::set_data_dir(&o.config);
     crate::browse::set_key_file(&o.config.join("private_key.pem"));
     let mut mirror = o.mirror.clone();

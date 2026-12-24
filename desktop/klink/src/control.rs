@@ -43,6 +43,19 @@ pub fn default_path() -> PathBuf {
         .join("klink.sock")
 }
 
+/// The lock of the one service on `path`, held for as long as the file is; `None` while another
+/// service has it. Two services would share the network ports, and a device could be connected to
+/// the one that no window talks to.
+pub fn only_one(path: &Path) -> std::io::Result<Option<std::fs::File>> {
+    std::fs::create_dir_all(path.parent().unwrap_or(Path::new(".")))?;
+    let file = std::fs::File::create(path.with_extension("lock"))?;
+    match file.try_lock() {
+        Ok(()) => Ok(Some(file)),
+        Err(std::fs::TryLockError::WouldBlock) => Ok(None),
+        Err(std::fs::TryLockError::Error(e)) => Err(e),
+    }
+}
+
 /// Listens on `path` (replacing a stale socket), readable and writable only by this user, and
 /// sends the commands it reads to `commands`.
 #[cfg(unix)]
@@ -242,6 +255,17 @@ mod windows_tests {
 #[cfg(test)]
 mod one_line_tests {
     use super::*;
+
+    #[test]
+    fn a_second_service_does_not_start() {
+        let path = std::env::temp_dir().join(format!("klink-one-{}", std::process::id())).join("control");
+        let first = only_one(&path).unwrap();
+        assert!(first.is_some());
+        assert!(only_one(&path).unwrap().is_none());
+        drop(first);
+        assert!(only_one(&path).unwrap().is_some());
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
 
     fn w(s: &[&str]) -> Vec<String> {
         s.iter().map(|x| x.to_string()).collect()
