@@ -131,13 +131,39 @@ Two parts: the computer first, then the phone.
 
 ### 1. Computer
 
-One line, as your own user (not root):
+One command, for your system.
+
+#### <img src="docs/icons/os/linux.svg" width="20" align="top"> Linux
+
+In a terminal, as your own user (not root):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/install.sh | sh
 ```
 
-It installs Knit and the tools your distro packages, opens ports 1714-1764 in the firewall, and puts Knit in the system tray at every login. Run it again to update.
+It installs Knit and the tools your distro packages, opens ports 1714-1764 in the firewall, and puts Knit in the system tray at every login. Run it again to update. On Fedora Atomic, NixOS, Hyprland or Sway, open your system below too.
+
+#### <img src="docs/icons/os/windows.svg" width="20" align="top"> Windows (preview)
+
+In PowerShell, as your own user (not as administrator):
+
+```powershell
+irm https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/install.ps1 | iex
+```
+
+It installs Knit with everything for mirroring and the camera (scrcpy and adb), adds it to the Start menu, starts it at sign-in, and asks once for permission to open ports 1714-1764 in the firewall. Run it again to update.
+
+#### More
+
+<details>
+<summary><b>Windows</b>: what works, extras for the gamepad and the phone's files</summary>
+
+Knit goes into `%LOCALAPPDATA%\Programs\Knit`, with its own copy of [scrcpy](https://github.com/Genymobile/scrcpy). The programs are not signed yet.
+
+What Windows has: pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command, Unlock from phone (off until you turn it on), remote input, the TV remote, presentation with the laser dot, drawing, media (titles, cover art, seeking), volume, sound both ways, mirroring, Bluetooth and the tray icon. Two features need a program of their own: the phone as a gamepad (`winget install ViGEm.ViGEmBus`, then restart Knit) and the phone's files as a drive (`winget install SSHFS-Win.SSHFS-Win`). The second monitor is Linux only. Tested on one Windows 11 PC. With a Galaxy S24 Ultra: pairing, typing, drawing, the presentation remote, Ping and Lock, media, Ring computer, sound both ways, mirroring by cable and Wi-Fi, and the camera. Between two copies of Knit on that PC: clipboard, files, folder sync, Run command and the ringing screen. Not tested there yet: Unlock, calls, Bluetooth, the gamepad and the phone's files as a drive. Please [open an issue](https://github.com/l41n-pr0t0/Knit/issues) if something fails.
+
+Build it yourself: `sh scripts/build-windows.sh` (on Linux, with MinGW) makes `dist/knit-x86_64-windows.zip`.
+</details>
 
 <details>
 <summary><b>Fedora Atomic</b> (Silverblue, Kinoite, Bazzite)</summary>
@@ -200,22 +226,6 @@ The phone side is in [Mirroring](#mirroring) below. More in scrcpy's [documentat
 </details>
 
 <details>
-<summary><b>Windows</b> (preview)</summary>
-
-In PowerShell, as your own user (not as administrator):
-
-```powershell
-irm https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/install.ps1 | iex
-```
-
-It installs Knit into `%LOCALAPPDATA%\Programs\Knit` with [scrcpy](https://github.com/Genymobile/scrcpy) for mirroring, adds Knit to the Start menu, starts it at sign-in, and asks once for permission to open ports 1714-1764 in the firewall. Everything needed for mirroring and the camera, `adb` included, comes with it. The programs are not signed yet. Run it again to update. To remove: `irm https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/uninstall.ps1 | iex`
-
-What Windows has: pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command, Unlock from phone (off until you turn it on), remote input, the TV remote, presentation with the laser dot, drawing, media (titles, cover art, seeking), volume, sound both ways, mirroring, Bluetooth and the tray icon. Two features need a program of their own: the phone as a gamepad (`winget install ViGEm.ViGEmBus`, then restart Knit) and the phone's files as a drive (`winget install SSHFS-Win.SSHFS-Win`). The second monitor is Linux only. Tested on one Windows 11 PC. With a Galaxy S24 Ultra: pairing, typing, drawing, the presentation remote, Ping and Lock, media, Ring computer, sound both ways, mirroring by cable and Wi-Fi, and the camera. Between two copies of Knit on that PC: clipboard, files, folder sync, Run command and the ringing screen. Not tested there yet: Unlock, calls, Bluetooth, the gamepad and the phone's files as a drive. Please [open an issue](https://github.com/l41n-pr0t0/Knit/issues) if something fails.
-
-Build it yourself: `sh scripts/build-windows.sh` (on Linux, with MinGW) makes `dist/knit-x86_64-windows.zip`.
-</details>
-
-<details>
 <summary><b>No shared Wi-Fi?</b></summary>
 
 `klink ctl connect <address>` reaches a device directly, for example over a VPN. Or run a relay both can reach:
@@ -229,9 +239,19 @@ klink --relay relay.example.org --relay-group "our phrase" --relay-key SECRET
 <details>
 <summary><b>Remove</b></summary>
 
+Linux:
+
 ```sh
 curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/uninstall.sh | sh
 ```
+
+Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/uninstall.ps1 | iex
+```
+
+Your pairings and settings stay on Windows; delete `%APPDATA%\klink` to forget them too.
 </details>
 
 ### 2. Phone
