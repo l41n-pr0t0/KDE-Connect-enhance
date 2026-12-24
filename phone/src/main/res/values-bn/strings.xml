@@ -360,4 +360,21 @@
     <string name="sync_send">শুধু পাঠান</string>
     <string name="sync_backup">ব্যাকআপ, কিছুই মোছে না</string>
     <string name="change_folder">ফোল্ডার বদলান</string>
+
+    <!-- Unlocking a Windows computer -->
+    <string name="unlock">আনলক করুন</string>
+    <string name="unlock_title">%1$s আনলক করুন</string>
+    <string name="unlock_hint">আপনার Windows পাসওয়ার্ড, PIN নয়। এটি কখনও দেখানো হয় না।</string>
+    <string name="unlocking">আনলক করা হচ্ছে…</string>
+    <string name="unlock_next">পরের বার কীভাবে আনলক করবেন</string>
+    <string name="unlock_type">পাসওয়ার্ড লিখুন</string>
+    <string name="unlock_biometric">আঙুলের ছাপ বা মুখ</string>
+    <string name="unlock_biometric_detail">পাসওয়ার্ডটি এই ফোনে এনক্রিপ্ট করে রাখা হয়। কেউ এটি দেখতে পারে না, আপনিও না।</string>
+    <string name="unlock_wrong">ভুল পাসওয়ার্ড</string>
+    <string name="unlock_changed">সংরক্ষিত পাসওয়ার্ডটি আর ব্যবহার করা যাচ্ছে না। আবার লিখুন।</string>
+    <string name="unlock_not_locked">এটি লক করা নেই।</string>
+    <string name="unlock_not_ready">প্রথমে কম্পিউটারের Knit-এ Unlock from phone চালু করুন।</string>
+    <string name="unlock_wait">অনেকবার ভুল পাসওয়ার্ড দেওয়া হয়েছে। 15 মিনিট পরে আবার চেষ্টা করুন।</string>
+    <string name="unlock_locked_out">Windows কিছুক্ষণের জন্য অ্যাকাউন্টটি লক করেছে। পরে আবার চেষ্টা করুন।</string>
+    <string name="unlock_failed">Windows আনলক হয়নি। আবার চেষ্টা করুন, বা কম্পিউটারে আনলক করুন।</string>
 </resources>

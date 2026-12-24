@@ -89,7 +89,13 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onClips: () ->
     val missing = missingAll[d.id].orEmpty()
     fun has(key: String) = key !in off && key !in missing
 
+    val unlocks by Unlock.states.collectAsState()
+    var unlocking by remember(d.id) { mutableStateOf(false) }
+    if (unlocking) UnlockDialog(d) { unlocking = false }
+
     val small = buildList {
+        // Windows only: Linux unlocks with a Run command.
+        if (has("unlock") && d.id in unlocks) add(Small(stringResource(R.string.unlock), Icons.UNLOCKED) { unlocking = true })
         if (has("clipboard")) add(Small(stringResource(R.string.clipboard), Icons.CLIPBOARD, needsLink = false, onClick = onClips))
         if (!has("mirror")) Unit
         else if (usb.mirroring) add(Small(stringResource(R.string.stop_mirroring), Icons.STOP) { MediaScreen.usbAction(d.id, "stop") })

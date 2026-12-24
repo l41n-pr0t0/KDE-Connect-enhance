@@ -55,7 +55,7 @@ android {
 
 // TextsTest reads these files itself, so Gradle must rerun it when they change.
 tasks.withType<Test>().configureEach {
-    inputs.files(fileTree("src/main/res") { include("values*/strings.xml") }, "../desktop/klink/src/failure.rs")
+    inputs.files(fileTree("src/main/res") { include("values*/strings.xml") }, "../desktop/klink/src/failure.rs", "../desktop/klink/src/unlock.rs")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 

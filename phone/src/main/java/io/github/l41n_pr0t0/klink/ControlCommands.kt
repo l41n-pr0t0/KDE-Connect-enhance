@@ -57,11 +57,9 @@ import androidx.compose.foundation.gestures.detectDragGestures
 
 private const val DRAG = "M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01"
 
-private const val UNLOCKED = "M5 11h14v10H5zM7 11V7a5 5 0 0 1 9.9-1"
-
 /** A command's icon from what it does: Lock, Unlock, or any other. */
 fun commandIcon(c: RunCommand): String = when {
-    c.key == "unlock" || c.name.contains("unlock", ignoreCase = true) -> UNLOCKED
+    c.key == "unlock" || c.name.contains("unlock", ignoreCase = true) -> Icons.UNLOCKED
     c.key == "lock" || c.name.contains("lock", ignoreCase = true) -> Icons.LOCK
     else -> Icons.TERMINAL
 }

@@ -25,7 +25,8 @@ const USAGE: &str = "usage: klink [--config DIR] [--name NAME] [--downloads DIR]
 [--sftp-dir DIR]... [--sync-dir DIR] [--input auto|uinput|wtype|x11|none] [--contacts DIR] [--mirror auto|manual|off] [--adb PATH] \
 [--scrcpy PATH] [--scrcpy-arg ARG]... [--control PATH]
        klink ctl [--control PATH] <command...>
-       klink session lock|unlock";
+       klink session lock|unlock
+       klink unlock on|off|status   (Windows: unlocking from the phone)";
 
 /// Where received files go: the user's Downloads folder, which Windows lets them move.
 fn downloads(home: &std::path::Path) -> PathBuf {
@@ -117,6 +118,24 @@ async fn main() {
                     .status();
                 std::process::exit(1);
             }
+        }
+        return;
+    }
+    #[cfg(windows)]
+    if argv.get(1).map(String::as_str) == Some("unlock") {
+        let result = match argv.get(2).map(String::as_str) {
+            Some("status") => {
+                println!("{}", if klink_win::unlock::on() { "on" } else { "off" });
+                return;
+            }
+            // Asks for administrator rights and runs this same line again with them.
+            Some("on") => klink_win::unlock::set(true, "unlock on"),
+            Some("off") => klink_win::unlock::set(false, "unlock off"),
+            _ => Err(USAGE.into()),
+        };
+        if let Err(e) = result {
+            eprintln!("{e}");
+            std::process::exit(1);
         }
         return;
     }

@@ -290,6 +290,7 @@ object Icons {
     const val HOME = "M3 11l9-7 9 7M5 10v10h14V10"
     const val MIC = "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM19 11a7 7 0 0 1-14 0M12 18v3"
     const val LOCK = "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"
+    const val UNLOCKED = "M5 11h14v10H5zM7 11V7a5 5 0 0 1 9.9-1"
     const val PLAY = "M7 4l13 8-13 8z"
     const val SLIDERS = "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"
 }

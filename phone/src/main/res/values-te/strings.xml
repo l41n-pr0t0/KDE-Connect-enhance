@@ -360,4 +360,21 @@
     <string name="sync_send">పంపడం మాత్రమే</string>
     <string name="sync_backup">బ్యాకప్, ఏదీ తొలగించదు</string>
     <string name="change_folder">ఫోల్డర్ మార్చండి</string>
+
+    <!-- Unlocking a Windows computer -->
+    <string name="unlock">అన్‌లాక్ చేయండి</string>
+    <string name="unlock_title">%1$s అన్‌లాక్ చేయండి</string>
+    <string name="unlock_hint">మీ Windows పాస్‌వర్డ్, PIN కాదు. ఇది ఎప్పుడూ చూపబడదు.</string>
+    <string name="unlocking">అన్‌లాక్ అవుతోంది…</string>
+    <string name="unlock_next">తదుపరిసారి ఎలా అన్‌లాక్ చేయాలి</string>
+    <string name="unlock_type">పాస్‌వర్డ్ టైప్ చేయండి</string>
+    <string name="unlock_biometric">వేలిముద్ర లేదా ముఖం</string>
+    <string name="unlock_biometric_detail">పాస్‌వర్డ్ ఈ ఫోన్‌లో ఎన్‌క్రిప్ట్ చేసి ఉంచబడుతుంది. దాన్ని ఎవరూ చూడలేరు, మీరు కూడా.</string>
+    <string name="unlock_wrong">తప్పు పాస్‌వర్డ్</string>
+    <string name="unlock_changed">సేవ్ చేసిన పాస్‌వర్డ్ ఇక పని చేయదు. మళ్లీ టైప్ చేయండి.</string>
+    <string name="unlock_not_locked">ఇది లాక్ కాలేదు.</string>
+    <string name="unlock_not_ready">ముందుగా కంప్యూటర్‌లోని Knit లో Unlock from phone ఆన్ చేయండి.</string>
+    <string name="unlock_wait">చాలాసార్లు తప్పు పాస్‌వర్డ్ ఇచ్చారు. 15 నిమిషాల తర్వాత మళ్లీ ప్రయత్నించండి.</string>
+    <string name="unlock_locked_out">Windows ఖాతాను కొంతసేపు లాక్ చేసింది. తర్వాత ప్రయత్నించండి.</string>
+    <string name="unlock_failed">Windows అన్‌లాక్ కాలేదు. మళ్లీ ప్రయత్నించండి, లేదా కంప్యూటర్‌లో అన్‌లాక్ చేయండి.</string>
 </resources>

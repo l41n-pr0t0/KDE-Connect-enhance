@@ -376,4 +376,21 @@
     <string name="sync_send">إرسال فقط</string>
     <string name="sync_backup">نسخة احتياطية، لا تحذف شيئًا</string>
     <string name="change_folder">تغيير المجلد</string>
+
+    <!-- Unlocking a Windows computer -->
+    <string name="unlock">فتح القفل</string>
+    <string name="unlock_title">فتح قفل %1$s</string>
+    <string name="unlock_hint">كلمة مرور Windows وليس رمز PIN. لا يتم عرضها أبدًا.</string>
+    <string name="unlocking">جارٍ فتح القفل…</string>
+    <string name="unlock_next">طريقة فتح القفل في المرة القادمة</string>
+    <string name="unlock_type">كتابة كلمة المرور</string>
+    <string name="unlock_biometric">بصمة الإصبع أو الوجه</string>
+    <string name="unlock_biometric_detail">تُحفظ كلمة المرور مشفّرة على هذا الهاتف. لا يمكن لأحد رؤيتها، ولا حتى أنت.</string>
+    <string name="unlock_wrong">كلمة المرور خاطئة</string>
+    <string name="unlock_changed">لم يعد من الممكن استخدام كلمة المرور المحفوظة. اكتبها مرة أخرى.</string>
+    <string name="unlock_not_locked">الكمبيوتر غير مقفل.</string>
+    <string name="unlock_not_ready">فعّل أولًا Unlock from phone في Knit على الكمبيوتر.</string>
+    <string name="unlock_wait">محاولات خاطئة كثيرة. حاول مرة أخرى بعد 15 دقيقة.</string>
+    <string name="unlock_locked_out">قفل Windows الحساب لبعض الوقت. حاول لاحقًا.</string>
+    <string name="unlock_failed">لم يُفتح قفل Windows. حاول مرة أخرى أو افتحه من الكمبيوتر.</string>
 </resources>

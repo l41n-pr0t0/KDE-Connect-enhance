@@ -70,7 +70,7 @@ object Opt {
 }
 
 /** Features with a settings page, in the Plugins grid's order. */
-val FEATURE_PAGES = setOf("remote-input", "presentation", "drawing", "media", "share", "clipboard", "find")
+val FEATURE_PAGES = setOf("remote-input", "presentation", "drawing", "unlock", "media", "share", "clipboard", "find")
 
 /** What a plugin does and how to use it, where that is not plain from its name: (what, how). */
 private val ABOUT = mapOf(
@@ -115,6 +115,12 @@ fun FeatureSettingsPage(device: String, key: String, onBack: () -> Unit) {
                 Choice(stringResource(R.string.fingers_in_pen_mode), listOf(stringResource(R.string.move_pointer), stringResource(R.string.ignored)), if (draw.getBoolean("pen_fingers", true)) 0 else 1) {
                     draw.edit().putBoolean("pen_fingers", it == 0).apply()
                 }
+            }
+            "unlock" -> {
+                Choice(stringResource(R.string.unlock_next), listOf(stringResource(R.string.unlock_type), stringResource(R.string.unlock_biometric)),
+                    Unlock.how(device).coerceAtLeast(Unlock.TYPE)) { Unlock.setHow(context, device, it) }
+                Text(stringResource(R.string.unlock_biometric_detail), color = Muted, fontSize = 14.sp, lineHeight = 20.sp,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp))
             }
             "media" -> Switch(device, stringResource(R.string.volume_keys), "media_volume_keys", true, stringResource(R.string.volume_keys_detail))
             "share" -> Switch(device, stringResource(R.string.sound_on_file), "share_sound", true)

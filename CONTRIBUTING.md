@@ -7,6 +7,7 @@ Bug reports, testing on your distro or phone, and code are all welcome. For anyt
 | Folder | What it is |
 |---|---|
 | `desktop/klink` | The service and command line, in Rust. The phone app runs this code too. |
+| `desktop/klink-win`, `desktop/klink-unlock` | Raw Windows calls, and the add-on for the Windows lock screen, in Rust |
 | `desktop/knit` | The computer's window and tray, in Rust |
 | `desktop/widget` | The Plasma panel widget, in QML |
 | `phone` | The Android app, in Kotlin and Compose; `phone/core` connects it to `desktop/klink` |

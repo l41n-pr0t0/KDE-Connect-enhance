@@ -1,0 +1,59 @@
+# Unlocking Windows from the phone (ADR-060), on a real lock screen: a bug here can shut people out of
+# their PC, so it is tried on GitHub's throwaway Windows machines, never first on someone's own.
+name: windows-unlock
+
+on:
+  push:
+    paths:
+      - desktop/klink-unlock/**
+      - desktop/klink-win/src/unlock.rs
+      - desktop/klink/e2e/unlock.ps1
+      - .github/workflows/windows-unlock.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop/klink/target
+            desktop/klink-unlock/target
+          key: windows-unlock-${{ hashFiles('desktop/klink*/Cargo.lock') }}
+      - name: Build
+        run: |
+          sudo apt-get install -y -q mingw-w64 >/dev/null
+          rustup toolchain install stable --profile minimal --target x86_64-pc-windows-gnu
+          (cd desktop/klink-unlock && cargo +stable build --release --locked --target x86_64-pc-windows-gnu)
+          (cd desktop/klink && cargo +stable build --release --locked --bin klink --target x86_64-pc-windows-gnu)
+          mkdir out
+          cp desktop/klink/target/x86_64-pc-windows-gnu/release/klink.exe desktop/klink-unlock/target/x86_64-pc-windows-gnu/release/knit_unlock.dll out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: knit-unlock-test
+          path: out
+          retention-days: 3
+
+  unlock:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: knit-unlock-test
+          path: out
+      - name: Lock and unlock
+        shell: pwsh
+        run: desktop/klink/e2e/unlock.ps1 -Dir (Resolve-Path out)

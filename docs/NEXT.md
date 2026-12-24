@@ -9,6 +9,8 @@ Plan for the next release. Start here in a new session.
 
 ## To try on real hardware
 
+**Unlock from phone (ADR-060)** passes on Windows Server 2022 and 2025 lock screens in CI, with a local account. On a Windows 10 or 11 PC: the lock screen picture that covers the sign-in page, a Microsoft account, the PIN still being offered, and the whole way from the phone with a fingerprint. Make a restore point or keep a second administrator first.
+
 Folder sync, clipboard pictures and history, the second monitor and the camera over Wi-Fi are on `main`, tested on the Android emulator only. Before the release, on a real phone: the camera and mirror over Wi-Fi, the "Knit Camera" webcam, the second monitor's delay, and the second monitor on GNOME. Also run `install.sh` on Debian and Arch and build the Nix flake, as all three now bring GStreamer.
 
 ## Carried over

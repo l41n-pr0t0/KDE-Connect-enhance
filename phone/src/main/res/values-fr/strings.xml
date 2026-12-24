@@ -364,4 +364,21 @@
     <string name="sync_send">Envoyer seulement</string>
     <string name="sync_backup">Sauvegarde, ne supprime rien</string>
     <string name="change_folder">Changer de dossier</string>
+
+    <!-- Unlocking a Windows computer -->
+    <string name="unlock">Déverrouiller</string>
+    <string name="unlock_title">Déverrouiller %1$s</string>
+    <string name="unlock_hint">Votre mot de passe Windows, pas le code PIN. Il n\'est jamais affiché.</string>
+    <string name="unlocking">Déverrouillage…</string>
+    <string name="unlock_next">Comment déverrouiller la prochaine fois</string>
+    <string name="unlock_type">Saisir le mot de passe</string>
+    <string name="unlock_biometric">Empreinte ou visage</string>
+    <string name="unlock_biometric_detail">Le mot de passe est conservé chiffré sur ce téléphone. Personne ne peut le voir, pas même vous.</string>
+    <string name="unlock_wrong">Mot de passe incorrect</string>
+    <string name="unlock_changed">Le mot de passe enregistré n\'est plus utilisable. Saisissez-le à nouveau.</string>
+    <string name="unlock_not_locked">Il n\'est pas verrouillé.</string>
+    <string name="unlock_not_ready">Activez d\'abord Unlock from phone dans Knit sur l\'ordinateur.</string>
+    <string name="unlock_wait">Trop de mots de passe incorrects. Réessayez dans 15 minutes.</string>
+    <string name="unlock_locked_out">Windows a verrouillé le compte pour un moment. Réessayez plus tard.</string>
+    <string name="unlock_failed">Windows ne s\'est pas déverrouillé. Réessayez ou déverrouillez-le sur l\'ordinateur.</string>
 </resources>

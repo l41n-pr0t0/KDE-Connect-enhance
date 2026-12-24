@@ -7,6 +7,7 @@ pub mod clipboard;
 pub mod screen;
 pub mod shortcut;
 pub mod sound;
+pub mod unlock;
 
 /// The local time as "2026-12-24 16.05.09", for file names.
 pub fn local_stamp() -> String {

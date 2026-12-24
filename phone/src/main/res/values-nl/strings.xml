@@ -360,4 +360,21 @@
     <string name="sync_send">Alleen verzenden</string>
     <string name="sync_backup">Back-up, verwijdert niets</string>
     <string name="change_folder">Map wijzigen</string>
+
+    <!-- Unlocking a Windows computer -->
+    <string name="unlock">Ontgrendelen</string>
+    <string name="unlock_title">%1$s ontgrendelen</string>
+    <string name="unlock_hint">Je Windows-wachtwoord, niet de pincode. Het wordt nooit getoond.</string>
+    <string name="unlocking">Ontgrendelen…</string>
+    <string name="unlock_next">Hoe de volgende keer ontgrendelen</string>
+    <string name="unlock_type">Wachtwoord typen</string>
+    <string name="unlock_biometric">Vingerafdruk of gezicht</string>
+    <string name="unlock_biometric_detail">Het wachtwoord blijft versleuteld op deze telefoon. Niemand kan het bekijken, jij ook niet.</string>
+    <string name="unlock_wrong">Verkeerd wachtwoord</string>
+    <string name="unlock_changed">Het bewaarde wachtwoord werkt niet meer. Typ het opnieuw.</string>
+    <string name="unlock_not_locked">Hij is niet vergrendeld.</string>
+    <string name="unlock_not_ready">Zet eerst Unlock from phone aan in Knit op de computer.</string>
+    <string name="unlock_wait">Te veel verkeerde wachtwoorden. Probeer het over 15 minuten opnieuw.</string>
+    <string name="unlock_locked_out">Windows heeft het account een tijdje vergrendeld. Probeer het later opnieuw.</string>
+    <string name="unlock_failed">Windows is niet ontgrendeld. Probeer het opnieuw of ontgrendel op de computer.</string>
 </resources>

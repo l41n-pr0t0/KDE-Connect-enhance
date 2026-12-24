@@ -356,4 +356,21 @@
     <string name="sync_send">送信のみ</string>
     <string name="sync_backup">バックアップ（何も削除しない）</string>
     <string name="change_folder">フォルダを変更</string>
+
+    <!-- Unlocking a Windows computer -->
+    <string name="unlock">ロック解除</string>
+    <string name="unlock_title">%1$s のロックを解除</string>
+    <string name="unlock_hint">PIN ではなく Windows のパスワードです。表示されることはありません。</string>
+    <string name="unlocking">ロックを解除しています…</string>
+    <string name="unlock_next">次回のロック解除方法</string>
+    <string name="unlock_type">パスワードを入力</string>
+    <string name="unlock_biometric">指紋または顔</string>
+    <string name="unlock_biometric_detail">パスワードは暗号化してこのスマートフォンに保存されます。自分も含め、誰も見ることはできません。</string>
+    <string name="unlock_wrong">パスワードが違います</string>
+    <string name="unlock_changed">保存したパスワードは使えなくなりました。もう一度入力してください。</string>
+    <string name="unlock_not_locked">ロックされていません。</string>
+    <string name="unlock_not_ready">先にパソコンの Knit で Unlock from phone をオンにしてください。</string>
+    <string name="unlock_wait">パスワードの間違いが多すぎます。15 分後にもう一度お試しください。</string>
+    <string name="unlock_locked_out">Windows がアカウントを一時的にロックしました。後でもう一度お試しください。</string>
+    <string name="unlock_failed">Windows のロックを解除できませんでした。もう一度試すか、パソコンで解除してください。</string>
 </resources>

@@ -169,11 +169,18 @@ fn start_locker(env: &str) -> Option<&'static str> {
 /// phone asked for the owner's fingerprint or PIN). Works on any Linux desktop: logind first
 /// (KDE, GNOME, Cinnamon, XFCE, LXQt, ... on any distribution), then the desktop's own locker.
 /// Says how it did it, or why it could not.
+/// On Windows, unlocking takes the password, one line on stdin, and Knit's lock screen add-on.
 #[cfg(windows)]
 pub fn lock(unlock: bool) -> Result<String, String> {
     if unlock {
-        // Windows lets no program unlock the session.
-        return Err("Windows cannot be unlocked remotely".into());
+        let mut line = String::new();
+        std::io::stdin().read_line(&mut line).map_err(|e| e.to_string())?;
+        let end = line.trim_end_matches(['\r', '\n']).len();
+        line.truncate(end);
+        return match klink_win::unlock::unlock(line) {
+            klink_win::unlock::Outcome::Unlocked => Ok("unlocked".into()),
+            other => Err(format!("{other:?}")),
+        };
     }
     let ok = Command::new("rundll32.exe").args(["user32.dll,LockWorkStation"]).status().is_ok_and(|s| s.success());
     if ok { Ok("locked (LockWorkStation)".into()) } else { Err("LockWorkStation failed".into()) }

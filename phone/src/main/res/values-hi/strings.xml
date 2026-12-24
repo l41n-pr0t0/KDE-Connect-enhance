@@ -360,4 +360,21 @@
     <string name="sync_send">सिर्फ़ भेजें</string>
     <string name="sync_backup">बैकअप, कुछ नहीं मिटाता</string>
     <string name="change_folder">फ़ोल्डर बदलें</string>
+
+    <!-- Unlocking a Windows computer -->
+    <string name="unlock">अनलॉक करें</string>
+    <string name="unlock_title">%1$s अनलॉक करें</string>
+    <string name="unlock_hint">आपका Windows पासवर्ड, PIN नहीं। यह कभी दिखाया नहीं जाता।</string>
+    <string name="unlocking">अनलॉक हो रहा है…</string>
+    <string name="unlock_next">अगली बार कैसे अनलॉक करें</string>
+    <string name="unlock_type">पासवर्ड लिखें</string>
+    <string name="unlock_biometric">फ़िंगरप्रिंट या चेहरा</string>
+    <string name="unlock_biometric_detail">पासवर्ड इस फ़ोन में एन्क्रिप्ट करके रखा जाता है। इसे कोई नहीं देख सकता, आप भी नहीं।</string>
+    <string name="unlock_wrong">गलत पासवर्ड</string>
+    <string name="unlock_changed">सहेजा गया पासवर्ड अब इस्तेमाल नहीं हो सकता। इसे फिर से लिखें।</string>
+    <string name="unlock_not_locked">यह लॉक नहीं है।</string>
+    <string name="unlock_not_ready">पहले कंप्यूटर पर Knit में Unlock from phone चालू करें।</string>
+    <string name="unlock_wait">कई बार गलत पासवर्ड डाला गया। 15 मिनट बाद फिर कोशिश करें।</string>
+    <string name="unlock_locked_out">Windows ने खाते को कुछ समय के लिए लॉक कर दिया है। बाद में कोशिश करें।</string>
+    <string name="unlock_failed">Windows अनलॉक नहीं हुआ। फिर कोशिश करें, या कंप्यूटर पर अनलॉक करें।</string>
 </resources>

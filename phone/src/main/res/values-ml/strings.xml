@@ -360,4 +360,21 @@
     <string name="sync_send">അയയ്ക്കൽ മാത്രം</string>
     <string name="sync_backup">ബാക്കപ്പ്, ഒന്നും ഇല്ലാതാക്കില്ല</string>
     <string name="change_folder">ഫോൾഡർ മാറ്റുക</string>
+
+    <!-- Unlocking a Windows computer -->
+    <string name="unlock">അൺലോക്ക് ചെയ്യുക</string>
+    <string name="unlock_title">%1$s അൺലോക്ക് ചെയ്യുക</string>
+    <string name="unlock_hint">നിങ്ങളുടെ Windows പാസ്‌വേഡ്, PIN അല്ല. അത് ഒരിക്കലും കാണിക്കില്ല.</string>
+    <string name="unlocking">അൺലോക്ക് ചെയ്യുന്നു…</string>
+    <string name="unlock_next">അടുത്ത തവണ എങ്ങനെ അൺലോക്ക് ചെയ്യണം</string>
+    <string name="unlock_type">പാസ്‌വേഡ് ടൈപ്പ് ചെയ്യുക</string>
+    <string name="unlock_biometric">വിരലടയാളം അല്ലെങ്കിൽ മുഖം</string>
+    <string name="unlock_biometric_detail">പാസ്‌വേഡ് ഈ ഫോണിൽ എൻക്രിപ്റ്റ് ചെയ്ത് സൂക്ഷിക്കുന്നു. ആർക്കും അത് കാണാനാകില്ല, നിങ്ങൾക്കുപോലും.</string>
+    <string name="unlock_wrong">തെറ്റായ പാസ്‌വേഡ്</string>
+    <string name="unlock_changed">സംരക്ഷിച്ച പാസ്‌വേഡ് ഇനി ഉപയോഗിക്കാനാകില്ല. വീണ്ടും ടൈപ്പ് ചെയ്യുക.</string>
+    <string name="unlock_not_locked">അത് ലോക്ക് ചെയ്തിട്ടില്ല.</string>
+    <string name="unlock_not_ready">ആദ്യം കമ്പ്യൂട്ടറിലെ Knit-ൽ Unlock from phone ഓണാക്കുക.</string>
+    <string name="unlock_wait">പലതവണ തെറ്റായ പാസ്‌വേഡ് നൽകി. 15 മിനിറ്റിനു ശേഷം വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="unlock_locked_out">Windows അക്കൗണ്ട് കുറച്ചു നേരത്തേക്ക് ലോക്ക് ചെയ്തു. പിന്നീട് ശ്രമിക്കുക.</string>
+    <string name="unlock_failed">Windows അൺലോക്ക് ആയില്ല. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ കമ്പ്യൂട്ടറിൽ അൺലോക്ക് ചെയ്യുക.</string>
 </resources>

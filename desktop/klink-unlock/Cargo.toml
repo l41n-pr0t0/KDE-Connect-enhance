@@ -1,0 +1,38 @@
+[package]
+name = "klink-unlock"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.97"
+description = "Knit's sign-in option (credential provider) for the Windows lock screen: unlocks with the password the phone sent"
+license = "GPL-2.0-only OR GPL-3.0-only"
+publish = false
+
+[lib]
+name = "knit_unlock"
+crate-type = ["cdylib"]
+
+[target.'cfg(windows)'.dependencies]
+klink-win = { path = "../klink-win" }
+windows-core = "0.62.2"
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Security_Authentication_Identity",
+    "Win32_Security_Authorization",
+    "Win32_Security_Credentials",
+    "Win32_Storage_EnhancedStorage",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_IO",
+    "Win32_System_Pipes",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_PropertiesSystem",
+] }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[workspace]

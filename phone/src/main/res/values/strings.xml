@@ -360,4 +360,21 @@
     <string name="sync_send">Send only</string>
     <string name="sync_backup">Backup, deletes nothing</string>
     <string name="change_folder">Change folder</string>
+
+    <!-- Unlocking a Windows computer -->
+    <string name="unlock">Unlock</string>
+    <string name="unlock_title">Unlock %1$s</string>
+    <string name="unlock_hint">Your Windows password, not the PIN. It is never shown.</string>
+    <string name="unlocking">Unlocking…</string>
+    <string name="unlock_next">How to unlock next time</string>
+    <string name="unlock_type">Type the password</string>
+    <string name="unlock_biometric">Fingerprint or face</string>
+    <string name="unlock_biometric_detail">The password is kept encrypted on this phone. Nobody can view it, not even you.</string>
+    <string name="unlock_wrong">Wrong password</string>
+    <string name="unlock_changed">The saved password can\'t be used any more. Type it again.</string>
+    <string name="unlock_not_locked">It isn\'t locked.</string>
+    <string name="unlock_not_ready">First turn on Unlock from phone in Knit on the computer.</string>
+    <string name="unlock_wait">Too many wrong passwords. Try again in 15 minutes.</string>
+    <string name="unlock_locked_out">Windows has locked the account for a while. Try again later.</string>
+    <string name="unlock_failed">Windows didn\'t unlock. Try again, or unlock it at the computer.</string>
 </resources>
