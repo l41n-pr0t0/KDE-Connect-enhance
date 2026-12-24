@@ -3,7 +3,7 @@
 //! A click opens the window; the menu shows the phone and starts or stops what runs.
 
 use crate::state::{Feature, State};
-use crate::{Writer, keep_connected, send};
+use crate::{Writer, keep_connected, open_ring, send};
 use ksni::blocking::TrayMethods;
 use ksni::menu::{StandardItem, SubMenu};
 use ksni::{MenuItem, ToolTip};
@@ -131,6 +131,7 @@ pub fn run() -> ! {
     };
     let (tx, rx) = channel();
     keep_connected(|| {}, tx, writer.clone());
+    let mut rang = false;
     for line in rx {
         let replies = match line {
             None => ["devices", "usb", "ringing"].map(String::from).to_vec(),
@@ -139,6 +140,11 @@ pub fn run() -> ! {
         for r in replies {
             send(&writer, &r);
         }
+        let ringing = handle.update(|t: &mut KnitTray| t.state.ringing).unwrap_or(false);
+        if ringing && !rang {
+            open_ring();
+        }
+        rang = ringing;
     }
     std::process::exit(0)
 }

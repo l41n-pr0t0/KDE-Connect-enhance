@@ -502,7 +502,7 @@ impl State {
                     .map(|v| Clip { key: text(v, "key").unwrap_or_default(), text: text(v, "text"), image: text(v, "image") })
                     .collect();
             }
-            "find-my-phone" => self.ringing_for = Some(arg),
+            "find-my-phone" | "ringing-for" => self.ringing_for = Some(arg),
             "ringing" => self.ringing = arg == "yes",
             "clips-changed" => return vec!["clips".into()],
             "monitor-started" => self.start(&arg, Feature::Monitor),
@@ -516,7 +516,7 @@ impl State {
             }
             "draw-started" => self.start(&arg, Feature::Drawing),
             "draw-ended" => self.stop(&arg, Feature::Drawing),
-            "mirror-failed" | "mirror-wifi-failed" | "monitor-failed" | "input-failed" | "browse-failed" | "error" => {
+            "mirror-failed" | "mirror-wifi-failed" | "monitor-failed" | "input-failed" | "browse-failed" | "phone-set-failed" | "error" => {
                 let msg = if head == "error" { ws[1..].join(" ") } else { ws.get(2).map(|m| unquote(m)).unwrap_or_default() };
                 self.say(msg);
             }

@@ -1,9 +1,11 @@
 // On Windows the window opens without a console beside it.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 //! Knit's window (Linux and Windows): one page with the devices, what to send, the features the
-//! phone lends this computer, the clipboard, this computer's commands and synced folders. It talks to the klink service over
-//! its control socket, the way `klink ctl` does, but stays connected to get its events.
+//! phone lends this computer, the clipboard, this computer's commands and synced folders. It talks
+//! to the klink service over its control socket, the way `klink ctl` does, but stays connected to
+//! get its events.
 
+mod ring;
 mod state;
 #[cfg(target_os = "linux")]
 mod tray;
@@ -47,6 +49,9 @@ fn main() -> eframe::Result {
         if std::env::args().nth(1).as_deref() == Some("--tray") {
             wintray::run();
         }
+    }
+    if std::env::args().nth(1).as_deref() == Some("--ring") {
+        return ring::run();
     }
     // Held while the window is open, so that a tray knows it is.
     let _open = window_lock();
@@ -172,6 +177,16 @@ enum Ask {
     Command(String, String),
 }
 
+/// For a tray: the ringing screen in a window of its own, unless the open window shows it.
+pub fn open_ring() {
+    let Ok(exe) = std::env::current_exe() else { return };
+    if window_lock().is_some()
+        && let Ok(mut ring) = std::process::Command::new(exe).arg("--ring").spawn()
+    {
+        std::thread::spawn(move || ring.wait());
+    }
+}
+
 /// The lock an open window holds; `None` while another one has it.
 fn window_lock() -> Option<std::fs::File> {
     let file = data_file()?.with_file_name("window.lock");
@@ -190,14 +205,7 @@ fn data_file() -> Option<std::path::PathBuf> {
 
 impl App {
     fn new(ctx: &egui::Context) -> Self {
-        load_fonts(ctx);
-        let mut v = egui::Visuals::dark();
-        v.panel_fill = BG;
-        v.window_fill = CARD;
-        v.extreme_bg_color = BG;
-        v.override_text_color = Some(TEXT);
-        v.selection.bg_fill = ACCENT;
-        ctx.set_visuals(v);
+        look(ctx);
         let (tx, rx) = channel();
         let writer = Arc::new(Mutex::new(None));
         let ctx2 = ctx.clone();
@@ -227,9 +235,14 @@ impl App {
                 Some(line) => replies.extend(self.state.apply(&line)),
             }
         }
-        if self.state.ringing && !rang {
-            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
-            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        if self.state.ringing != rang {
+            use egui::{ViewportCommand as V, WindowLevel};
+            if self.state.ringing {
+                ctx.send_viewport_cmd(V::Minimized(false));
+                ctx.send_viewport_cmd(V::Focus);
+            }
+            // Above the others while it rings: a program in the background may not take the focus.
+            ctx.send_viewport_cmd(V::WindowLevel(if self.state.ringing { WindowLevel::AlwaysOnTop } else { WindowLevel::Normal }));
         }
         for p in self.picked.1.try_iter() {
             match p {
@@ -272,6 +285,17 @@ impl App {
             self.current = self.state.first_device();
         }
     }
+}
+
+fn look(ctx: &egui::Context) {
+    load_fonts(ctx);
+    let mut v = egui::Visuals::dark();
+    v.panel_fill = BG;
+    v.window_fill = CARD;
+    v.extreme_bg_color = BG;
+    v.override_text_color = Some(TEXT);
+    v.selection.bg_fill = ACCENT;
+    ctx.set_visuals(v);
 }
 
 fn load_fonts(ctx: &egui::Context) {
@@ -526,6 +550,13 @@ impl eframe::App for App {
         self.dialog = rfd::FileDialog::new().set_parent(frame);
         self.take_lines(&ctx);
         ui.painter().rect_filled(ctx.content_rect(), 0, BG);
+        if self.state.ringing {
+            if ring::screen(ui, &self.state) {
+                self.send("found");
+                self.state.ringing = false;
+            }
+            return;
+        }
 
         egui::CentralPanel::no_frame().show(ui, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| {
@@ -549,7 +580,6 @@ impl eframe::App for App {
         self.drops(&ctx);
         self.ask_dialog(&ctx);
         self.pair_dialog(&ctx);
-        self.ring_dialog(&ctx);
         if self.state.notice.is_some() && state::now() > self.state.notice_at + NOTICE_SECS {
             self.state.notice = None;
         }
@@ -1003,31 +1033,6 @@ impl App {
         });
     }
 
-    fn ring_dialog(&mut self, ctx: &egui::Context) {
-        if !self.state.ringing {
-            return;
-        }
-        let name = self.state.ringing_for.as_ref().and_then(|id| self.state.device(id)).map_or("Your phone", |d| &d.name);
-        let text = format!("{name} is looking for this computer");
-        let modal = egui::Modal::new(egui::Id::unique("ring"))
-            .backdrop_color(Color32::from_black_alpha(180))
-            .frame(card().fill(CARD).corner_radius(20).inner_margin(egui::Margin::symmetric(40, 32)))
-            .show(ctx, |ui| {
-                ui.set_width(340.0);
-                ui.vertical_centered(|ui| {
-                    ui.label(egui::RichText::new(text).font(semibold(16.0)).color(SOFT));
-                    ui.add_space(24.0);
-                    let label = egui::RichText::new("Stop ringing").font(bold(16.0)).color(Color32::BLACK);
-                    ui.add(egui::Button::new(label).fill(ACCENT).corner_radius(24).min_size(vec2(200.0, 48.0))).clicked()
-                })
-                .inner
-            });
-        if modal.inner || modal.should_close() {
-            self.send("found");
-            self.state.ringing = false;
-        }
-    }
-
     fn pair_dialog(&mut self, ctx: &egui::Context) {
         let Some((id, key)) = self.state.pair_request.clone() else { return };
         let name = self.state.device(&id).map(|d| d.name.clone()).unwrap_or_default();
@@ -1123,7 +1128,7 @@ fn grid<T>(ui: &mut Ui, items: &[T], min: f32, most: usize, mut add: impl FnMut(
     ui.vertical(|ui| {
         ui.spacing_mut().item_spacing = vec2(gap, gap);
         for row in items.chunks(cols) {
-            ui.horizontal(|ui| row.iter().for_each(|i| add(ui, w, i)));
+            ui.horizontal_top(|ui| row.iter().for_each(|i| add(ui, w, i)));
         }
     });
 }
@@ -1214,7 +1219,7 @@ fn pictured_row(ui: &mut Ui, icon: Icon, picture: Option<&egui::TextureHandle>, 
 /// A feature card. Returns true when clicked.
 #[allow(clippy::too_many_arguments)]
 fn tile(ui: &mut Ui, w: f32, icon: Icon, name: &str, sub: &str, tag: &str, live: bool, enabled: bool) -> bool {
-    let h = if live { 140.0 } else { 118.0 };
+    let h = if live { 152.0 } else { 118.0 };
     let (rect, resp) = ui.allocate_exact_size(vec2(w, h), if enabled { Sense::click() } else { Sense::hover() });
     let p = ui.painter();
     let fill = if resp.hovered() && enabled { Color32::from_rgb(0x12, 0x12, 0x12) } else { CARD };

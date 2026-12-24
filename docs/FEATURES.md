@@ -43,7 +43,7 @@ Send files, whole folders, photos and videos, or the clipboard, either way.
 
 You can also share from any app: tap Share and choose **Knit**. A shared link is sent too.
 
-**From the computer:** `klink ctl share <device> <file>` (also `share-text` and `share-url`). What you send while the phone is away waits and goes when it comes back.
+**From the computer:** in the Knit window, under **Send to the phone**, pick **Files**, **Folder**, **Photos and videos**, **Clipboard** or **Text or link**. On Windows and X11 you can also drop files and folders on the window. From a terminal: `klink ctl share <device> <file>` (also `share-text` and `share-url`). What you send while the phone is away waits and goes when it comes back.
 
 **Where files go**
 - On the computer: your **Downloads** folder.
@@ -56,17 +56,19 @@ You can also share from any app: tap Share and choose **Knit**. A shared link is
 Copy on one, paste on the other: text, and pictures up to 32 MB.
 
 - **Computer → phone:** automatic. Copy on the computer and paste on the phone.
-- **Phone → computer:** Android only lets an app read the clipboard while it is open, so tap the **Clipboard** tile on the computer's page to send what you copied. You can also pick **Clipboard** in Send.
+- **Phone → computer:** tap the **Clipboard** tile on the computer's page and tap what you want: what is on the phone's clipboard now, a picture from the gallery, or anything copied before. It goes on that computer's clipboard, ready to paste. **Clipboard** in Send opens the same list.
+- **Pick on the computer too:** **Clipboard** in the Knit window, or **Send** beside an entry, puts an older copy on the phone's clipboard.
+- Android shows apps only the newest copy, and only while they are open, so the list can't hold what you copied on the phone while Knit was closed, nor the keyboard's own clipboard history.
 
 **Settings:** *Skip passwords and codes* (on by default): what password managers and apps mark as sensitive is not shared.
 
-**History:** both sides keep the last 50 copies (10 of them pictures) and show the same list: on the phone under **Clipboard history**, on the computer in the Knit window. **Copy** puts one back, ✕ deletes it on both, **Clear** empties the list. What is marked as sensitive never gets in.
+**History:** both sides keep the last 50 copies (10 of them pictures) and show the same list: on the phone under **Clipboard**, on the computer in the Knit window. **Copy** puts one back, ✕ deletes it on both, **Clear** empties the list. What is marked as sensitive never gets in.
 
 ## Folder sync
 
 A folder on the phone and one on the computer that stay the same. It syncs whenever the two are connected, by itself.
 
-1. On the phone: the computer's page › **Folder sync** › **Add folder**. Or in the Knit window: **Synced folders** › **Add folder**.
+1. On the phone: the computer's page › **Send files** › **Folder sync** › **Add folder**. Or in the Knit window: **Synced folders** › **Add folder**.
 2. The other side gets a folder with the same name. **Change folder** puts it somewhere else.
 3. Each side has its own direction: **Both ways**, **Send only** (changes here go out, nothing comes in) or **Backup, deletes nothing** (new and changed files come in, nothing goes out, and what is deleted on the other side stays here). For a backup of the phone's photos, set the computer to Backup.
 
@@ -246,8 +248,8 @@ Run commands on the computer from the phone.
 
 ## Find my phone and Ring computer
 
-- **Find my phone:** click **Ring** in the Knit window. The phone rings even on silent; tap **Found it** to stop.
-- **Ring computer:** the tile on the phone's device page rings the computer, for 30 seconds or until **Stop ringing** in the Knit window or the tray menu.
+- **Find my phone:** click **Find my phone** in the Knit window. The phone rings even on silent; tap **Found it** to stop.
+- **Ring computer:** the tile on the phone's device page rings the computer, for 30 seconds or until **Found it** on the computer. The same screen as on the phone comes up there by itself, also when only the tray runs; the tray menu has **Stop ringing** too.
 
 **Settings**
 - *Ringtone*: any ringtone or alarm on the phone.
@@ -270,11 +272,14 @@ The phone's battery, charging state and network show on the computer: in the Kni
 
 ## The Knit window and the tray
 
-**The Knit window** shows your phone at a glance:
-- battery, signal and Wi-Fi;
-- quick actions: **Ring**, mirroring and the webcam, and **Slides from the phone**;
-- recent activity;
-- nearby devices to pair, plus **Pair**, **Unpair** and **Decline**.
+**The Knit window** has everything on one page:
+- your devices, when there are several, and nearby ones to **Pair**;
+- the phone's battery, signal and connection; with the cable, also its Do not disturb and Bluetooth switches;
+- **Send to the phone**: files, a folder, photos and videos, clipboard, text or link;
+- **Find my phone**, **Browse files** (the phone's storage in your file manager), mirroring, the camera, **Phone sound** (the phone's sound on the computer) and **Presentation**;
+- the clipboard, with pictures;
+- the commands the phone can run on this computer: add and delete them here;
+- synced folders and recent activity.
 
 **The tray** (Linux and Windows): one line like "Galaxy S24 · Connected · USB · 80%", plus **Open Knit**, other devices and **Quit**.
 

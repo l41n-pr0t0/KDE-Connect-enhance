@@ -77,6 +77,8 @@ struct FindMyPhone {
     names: HashMap<String, String>,
     stop: Option<tokio::sync::oneshot::Sender<()>>,
     rings: u64,
+    /// The device that made it ring last.
+    ringing_for: String,
     local: Option<Local>,
 }
 
@@ -120,6 +122,7 @@ impl Plugin for FindMyPhone {
             let (tx, mut stop) = tokio::sync::oneshot::channel();
             self.stop = Some(tx);
             self.rings += 1;
+            self.ringing_for = device.into();
             let (ring, local) = (self.rings, self.local.clone());
             out.events.push("ringing yes".into());
             tokio::spawn(async move {
@@ -154,7 +157,12 @@ impl Plugin for FindMyPhone {
             // The ring task drops its receiver when the ring ends by itself.
             "ringing" => {
                 let on = self.stop.as_ref().is_some_and(|s| !s.is_closed());
-                return Some(Ok((Target::Local, Out::event(format!("ringing {}", if on { "yes" } else { "no" })))));
+                let mut out = Out::default();
+                if on {
+                    out.events.push(format!("ringing-for {}", self.ringing_for));
+                }
+                out.events.push(format!("ringing {}", if on { "yes" } else { "no" }));
+                return Some(Ok((Target::Local, out)));
             }
             _ => return None,
         }

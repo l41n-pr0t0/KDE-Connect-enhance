@@ -1,7 +1,7 @@
 # KLINK handoff (2026-12-20)
 
 ## Where things live
-- Repo: this folder. Desktop app: `desktop/klink` (systemd --user `klink`, control with `klink ctl <cmd>`). Decisions: `docs/DECISIONS.md` (next free: **ADR-048**).
+- Repo: this folder. Desktop app: `desktop/klink` (systemd --user `klink`, control with `klink ctl <cmd>`). Decisions: `docs/DECISIONS.md` (next free: **ADR-060**).
 - Phone app (KLINK, `io.github.l41n_pr0t0.klink`) = `phone/`, our own Kotlin on the shared Rust core (ADR-044). Build: `phone/build.sh` (APK in `phone/build/outputs/apk/debug/`). App icons: `phone/branding/make-icons.py`. The old KDE-based app (`android/`) was deleted in phase 6.
 - Rules: commit as l41n-pr0t0 (no-reply email in git config), no Co-Authored-By/Claude lines, no PRs: `git pull --rebase` then push to main after each working piece.
 
