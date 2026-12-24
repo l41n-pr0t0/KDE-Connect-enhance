@@ -8,13 +8,13 @@
   <b>Your phone and your computer, as one.</b><br>
   An open-source KDE Connect alternative.<br>
   Files, clipboard, calls, media, remote control, screen mirroring and a gamepad,
-  over Wi-Fi, USB or Bluetooth. Desktop app written in Rust, for Linux, with Windows on the way.
+  over Wi-Fi, USB or Bluetooth. Desktop app written in Rust, for Linux, with a Windows preview.
 </p>
 
 <p align="center">
   <img alt="version" src="https://img.shields.io/badge/version-0.2.0-E0218A">
   <img alt="desktop" src="https://img.shields.io/badge/desktop-Linux-333">
-  <img alt="windows" src="https://img.shields.io/badge/Windows-in%20progress-555">
+  <img alt="windows" src="https://img.shields.io/badge/Windows-preview-555">
   <img alt="phone" src="https://img.shields.io/badge/phone-Android-333">
   <img alt="license" src="https://img.shields.io/badge/license-GPL-333">
 </p>
@@ -72,7 +72,7 @@ Knit is an open-source alternative to [KDE Connect](https://kdeconnect.kde.org/)
 
 - **Texts (SMS)** and **phone notifications** on the computer. They work, but Google Play Protect blocks apps with them when installed from GitHub, so they wait for an app-store release.
 - QR-code pairing.
-- **Windows.** Everything but the second monitor is written, and the phone shows only what the computer has. First tests on a Windows 11 PC are done; it comes with the next release.
+- **Windows.** Everything but the second monitor is written, and the phone shows only what the computer has. A preview is out to try, see [Set up](#1-computer); the full release comes after more testing.
 
 ## Knit and KDE Connect
 
@@ -96,7 +96,7 @@ KDE Connect is the mature choice, on more platforms and in the app stores. Knit 
 | Folder sync | **Yes** | No |
 | Clipboard pictures and history | **Yes** | No |
 | Second monitor | Yes | Yes |
-| Computer | Linux (Windows soon) | **Linux, Windows, macOS** |
+| Computer | Linux (Windows preview) | **Linux, Windows, macOS** |
 | Phone | Android | **Android, iPhone, more** |
 | Phone app from | GitHub | **Play, F-Droid, App Store** |
 
@@ -115,7 +115,7 @@ Checked in December 2026. Something wrong or out of date? Please [open an issue]
 <img src="docs/icons/os/cachyos.svg" width="36" alt="CachyOS" title="CachyOS">&nbsp;
 <img src="docs/icons/os/nixos.svg" width="36" alt="NixOS" title="NixOS">&nbsp;
 <img src="docs/icons/os/android.svg" width="36" alt="Android" title="Android 8 or later">&nbsp;
-<img src="docs/icons/os/windows.svg" width="36" alt="Windows" title="Windows: in progress">
+<img src="docs/icons/os/windows.svg" width="36" alt="Windows" title="Windows: preview">
 </p>
 
 | Platform | Supported |
@@ -123,7 +123,7 @@ Checked in December 2026. Something wrong or out of date? Please [open an issue]
 | **Linux** | Fedora (also Atomic: Silverblue, Kinoite, Bazzite), Debian, Ubuntu, Kali, Arch, CachyOS, NixOS. Other distros: build from source. |
 | **Desktops** | KDE Plasma, GNOME, XFCE, Cinnamon, Hyprland, Sway and others, on Wayland or X11. |
 | **Phone** | Android 8 or later. |
-| **Windows** | Preview: PowerShell install from the next release, see below. |
+| **Windows** | Preview: one PowerShell command, see below. |
 
 ## Set up
 
@@ -200,7 +200,7 @@ The phone side is in [Mirroring](#mirroring) below. More in scrcpy's [documentat
 </details>
 
 <details>
-<summary><b>Windows</b> (preview, from the next release)</summary>
+<summary><b>Windows</b> (preview)</summary>
 
 In PowerShell, as your own user (not as administrator):
 
@@ -208,9 +208,9 @@ In PowerShell, as your own user (not as administrator):
 irm https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/install.ps1 | iex
 ```
 
-It installs Knit into `%LOCALAPPDATA%\Programs\Knit` with [scrcpy](https://github.com/Genymobile/scrcpy) for mirroring, adds Knit to the Start menu, starts it at sign-in, and asks once for permission to open ports 1714-1764 in the firewall. Run it again to update. To remove: `irm https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/uninstall.ps1 | iex`
+It installs Knit into `%LOCALAPPDATA%\Programs\Knit` with [scrcpy](https://github.com/Genymobile/scrcpy) for mirroring, adds Knit to the Start menu, starts it at sign-in, and asks once for permission to open ports 1714-1764 in the firewall. Everything needed for mirroring and the camera, `adb` included, comes with it. The programs are not signed yet. Run it again to update. To remove: `irm https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/uninstall.ps1 | iex`
 
-What Windows has: pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command, Unlock from phone (off until you turn it on), remote input, the TV remote, presentation with the laser dot, drawing, media (titles, cover art, seeking), volume, sound both ways, mirroring, Bluetooth and the tray icon. Two features need a program of their own: the phone as a gamepad (`winget install ViGEm.ViGEmBus`, then restart Knit) and the phone's files as a drive (`winget install SSHFS-Win.SSHFS-Win`). The second monitor is Linux only. Tested on one Windows 11 PC. With a Galaxy S24 Ultra: pairing, typing, drawing and the presentation remote. Between two copies of Knit on that PC: clipboard, files, folder sync and Run command. Not tested there yet: sound, track titles, calls, Bluetooth, mirroring, the gamepad and the phone's files as a drive. Please [open an issue](https://github.com/l41n-pr0t0/Knit/issues) if something fails.
+What Windows has: pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command, Unlock from phone (off until you turn it on), remote input, the TV remote, presentation with the laser dot, drawing, media (titles, cover art, seeking), volume, sound both ways, mirroring, Bluetooth and the tray icon. Two features need a program of their own: the phone as a gamepad (`winget install ViGEm.ViGEmBus`, then restart Knit) and the phone's files as a drive (`winget install SSHFS-Win.SSHFS-Win`). The second monitor is Linux only. Tested on one Windows 11 PC. With a Galaxy S24 Ultra: pairing, typing, drawing, the presentation remote, Ping and Lock, media, Ring computer, sound both ways, mirroring by cable and Wi-Fi, and the camera. Between two copies of Knit on that PC: clipboard, files, folder sync, Run command and the ringing screen. Not tested there yet: Unlock, calls, Bluetooth, the gamepad and the phone's files as a drive. Please [open an issue](https://github.com/l41n-pr0t0/Knit/issues) if something fails.
 
 Build it yourself: `sh scripts/build-windows.sh` (on Linux, with MinGW) makes `dist/knit-x86_64-windows.zip`.
 </details>
