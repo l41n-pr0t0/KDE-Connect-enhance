@@ -12,7 +12,8 @@ DIR=$(cd "$(dirname "$0")/.." && pwd)
 BIN=${BIN:-$DIR/target/release/klink}
 EXE=${EXE:-$DIR/target/x86_64-pc-windows-gnu/release/klink.exe}
 WORK=$(mktemp -d)
-export KLINK_DISABLE_UDP_BROADCAST=1 WINEDEBUG=${WINEDEBUG:--all}
+# UTF-8, or Wine cannot open files with other letters in their names.
+export LC_ALL=C.UTF-8 KLINK_DISABLE_UDP_BROADCAST=1 WINEDEBUG=${WINEDEBUG:--all}
 cleanup() {
   echo quit >&3 2>/dev/null || true
   echo quit >&4 2>/dev/null || true
@@ -32,10 +33,10 @@ expect() { # expect <name> <regex>
 }
 id_of() { tr -d '\r' < "$WORK/$1.out" | awk '/^ready/{print $2}'; }
 
-start 3 win wine "$EXE" --config "Z:$WORK/win.cfg" --name win --downloads "Z:$WORK/win.dl" --no-bluetooth --no-mdns
+start 3 win wine "$EXE" --config "Z:$WORK/win.cfg" --name win --downloads "Z:$WORK/win.dl" --sync-dir "Z:$WORK/win.sync" --no-bluetooth --no-mdns
 expect win '^ready'
 PORT=$(tr -d '\r' < "$WORK/win.out" | awk '/^ready/{sub("tcp=","",$3); print $3}')
-start 4 phone "$BIN" --config "$WORK/phone.cfg" --name phone --downloads "$WORK/phone.dl" --no-bluetooth --no-mdns \
+start 4 phone "$BIN" --config "$WORK/phone.cfg" --name phone --downloads "$WORK/phone.dl" --sync-dir "$WORK/phone.sync" --no-bluetooth --no-mdns \
   --peer "127.0.0.1:$PORT"
 expect phone '^ready'
 W=$(id_of win); P=$(id_of phone)
@@ -81,4 +82,33 @@ expect win 'draw-ended'
 send 4 "volume $W refresh"
 send 3 "sound-phone $P"
 sleep 1
+
+# Folder sync, begun on each side: new, changed and deleted files both ways.
+old() { touch -d "$1 seconds ago" "$2"; }
+until_ok() { # until_ok <what> <command...>: up to 40 seconds
+  for _ in $(seq 400); do "${@:2}" 2>/dev/null && { echo "ok: $1"; return; }; sleep 0.1; done
+  echo "FAIL: $1"; tail -n 20 "$WORK"/*.out "$WORK"/*.err | cut -c1-600; find "$WORK"/*sync* "$WORK/from"* | head -60; exit 1
+}
+same() { diff -r -x .knit-sync "$X" "$Y" >/dev/null; }
+sync_round() {
+  until_ok "$1: the folder arrived" same
+  echo changed > "$Y/sub/b.txt"; old 20 "$Y/sub/b.txt"
+  echo changed > "$X/a ü.txt"; old 20 "$X/a ü.txt"
+  echo new > "$X/sub/new here.txt"; old 10 "$X/sub/new here.txt"
+  mkdir -p "$Y/other"; echo new > "$Y/other/new there.txt"; old 10 "$Y/other/new there.txt"
+  rm "$X/c.txt" "$Y/sub/d.txt"
+  changed() { same && [ -e "$X/other/new there.txt" ] && [ -e "$Y/sub/new here.txt" ] && [ ! -e "$Y/c.txt" ] && [ ! -e "$X/sub/d.txt" ] &&
+    [ "$(cat "$X/sub/b.txt" "$Y/a ü.txt")" = $'changed\nchanged' ]; }
+  until_ok "$1: new, changed and deleted files both ways" changed
+}
+for side in "from the computer:3:$P:Z:win:phone" "from the phone:4:$W::phone:win"; do
+  IFS=: read -r what fd device drive here there <<< "$side"
+  X="$WORK/from $here"; Y="$WORK/$there.sync/from $here"
+  mkdir -p "$X/sub"
+  for f in "a ü" sub/b c sub/d; do echo "$f" > "$X/$f.txt"; done
+  head -c 2000000 /dev/urandom > "$X/sub/blob.bin"
+  find "$X" -type f -exec touch -d "100 seconds ago" {} +
+  send "$fd" "sync-add $device \"${drive:+$drive:}$X\""
+  sync_round "$what"
+done
 echo "ok: windows"

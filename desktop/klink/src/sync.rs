@@ -515,8 +515,17 @@ fn walk(dir: &Path, prefix: &str, out: &mut Vec<(String, u64, i64)>) -> io::Resu
 }
 
 fn plain_folder(path: &Path) -> Result<PathBuf, String> {
-    let path = path.canonicalize().map_err(|e| format!("{}: {e}", path.display()))?;
+    let path = usual(path.canonicalize().map_err(|e| format!("{}: {e}", path.display()))?);
     if path.is_dir() { Ok(path) } else { Err(format!("{} is not a folder", path.display())) }
+}
+
+/// Windows gives full paths as `\\?\D:\Notes`: shown to nobody, and not taken by every program.
+fn usual(path: PathBuf) -> PathBuf {
+    match path.to_str().and_then(|p| p.strip_prefix(r"\\?\")) {
+        Some(p) if p.starts_with(r"UNC\") => PathBuf::from(format!(r"\\{}", &p[4..])),
+        Some(p) if p.as_bytes().get(1) == Some(&b':') => PathBuf::from(p),
+        _ => path,
+    }
 }
 
 enum Msg {
@@ -1522,6 +1531,15 @@ mod tests {
         assert_eq!(b.read("two.jpg").unwrap(), "two, phone");
         for s in [a, b] {
             std::fs::remove_dir_all(&s.0.f.path).unwrap();
+        }
+    }
+
+    #[test]
+    fn windows_paths_are_the_usual_ones() {
+        for (long, short) in
+            [(r"\\?\D:\My notes", r"D:\My notes"), (r"\\?\UNC\nas\share", r"\\nas\share"), ("/home/a", "/home/a")]
+        {
+            assert_eq!(usual(long.into()), PathBuf::from(short));
         }
     }
 
