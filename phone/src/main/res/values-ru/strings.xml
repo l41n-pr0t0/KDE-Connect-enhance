@@ -368,4 +368,21 @@
     <string name="sync_send">Только отправка</string>
     <string name="sync_backup">Резервная копия, ничего не удаляет</string>
     <string name="change_folder">Сменить папку</string>
+
+    <!-- Unlocking a Windows computer -->
+    <string name="unlock">Разблокировать</string>
+    <string name="unlock_title">Разблокировать %1$s</string>
+    <string name="unlock_hint">Пароль Windows, а не PIN-код. Он никогда не показывается.</string>
+    <string name="unlocking">Разблокировка…</string>
+    <string name="unlock_next">Как разблокировать в следующий раз</string>
+    <string name="unlock_type">Вводить пароль</string>
+    <string name="unlock_biometric">Отпечаток или лицо</string>
+    <string name="unlock_biometric_detail">Пароль хранится на этом телефоне в зашифрованном виде. Его никто не может увидеть, даже вы.</string>
+    <string name="unlock_wrong">Неверный пароль</string>
+    <string name="unlock_changed">Сохранённый пароль больше не подходит. Введите его снова.</string>
+    <string name="unlock_not_locked">Компьютер не заблокирован.</string>
+    <string name="unlock_not_ready">Сначала включите Unlock from phone в Knit на компьютере.</string>
+    <string name="unlock_wait">Слишком много неверных паролей. Повторите через 15 минут.</string>
+    <string name="unlock_locked_out">Windows временно заблокировала учётную запись. Повторите позже.</string>
+    <string name="unlock_failed">Windows не разблокировалась. Повторите или разблокируйте на компьютере.</string>
 </resources>

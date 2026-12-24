@@ -364,4 +364,21 @@
     <string name="sync_send">שליחה בלבד</string>
     <string name="sync_backup">גיבוי, לא מוחק דבר</string>
     <string name="change_folder">שינוי תיקייה</string>
+
+    <!-- Unlocking a Windows computer -->
+    <string name="unlock">ביטול נעילה</string>
+    <string name="unlock_title">ביטול הנעילה של %1$s</string>
+    <string name="unlock_hint">סיסמת Windows שלך, לא ה-PIN. היא אף פעם לא מוצגת.</string>
+    <string name="unlocking">הנעילה מתבטלת…</string>
+    <string name="unlock_next">איך לבטל את הנעילה בפעם הבאה</string>
+    <string name="unlock_type">הקלדת הסיסמה</string>
+    <string name="unlock_biometric">טביעת אצבע או פנים</string>
+    <string name="unlock_biometric_detail">הסיסמה נשמרת מוצפנת בטלפון הזה. אף אחד לא יכול לראות אותה, גם לא אתם.</string>
+    <string name="unlock_wrong">סיסמה שגויה</string>
+    <string name="unlock_changed">כבר אי אפשר להשתמש בסיסמה השמורה. יש להקליד אותה שוב.</string>
+    <string name="unlock_not_locked">המחשב לא נעול.</string>
+    <string name="unlock_not_ready">קודם יש להפעיל את Unlock from phone ב-Knit במחשב.</string>
+    <string name="unlock_wait">יותר מדי סיסמאות שגויות. אפשר לנסות שוב בעוד 15 דקות.</string>
+    <string name="unlock_locked_out">Windows נעלה את החשבון לזמן מה. אפשר לנסות שוב מאוחר יותר.</string>
+    <string name="unlock_failed">הנעילה של Windows לא בוטלה. אפשר לנסות שוב, או לבטל אותה במחשב.</string>
 </resources>

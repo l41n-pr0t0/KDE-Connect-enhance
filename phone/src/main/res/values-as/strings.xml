@@ -360,4 +360,21 @@
     <string name="sync_send">কেৱল পঠিয়াওক</string>
     <string name="sync_backup">বেকআপ, একো নমচে</string>
     <string name="change_folder">ফ\'ল্ডাৰ সলনি কৰক</string>
+
+    <!-- Unlocking a Windows computer -->
+    <string name="unlock">আনলক কৰক</string>
+    <string name="unlock_title">%1$s আনলক কৰক</string>
+    <string name="unlock_hint">আপোনাৰ Windows পাছৱৰ্ড, PIN নহয়। ই কেতিয়াও দেখুওৱা নহয়।</string>
+    <string name="unlocking">আনলক কৰি থকা হৈছে…</string>
+    <string name="unlock_next">পিছৰবাৰ কেনেকৈ আনলক কৰিব</string>
+    <string name="unlock_type">পাছৱৰ্ড টাইপ কৰক</string>
+    <string name="unlock_biometric">ফিংগাৰপ্ৰিণ্ট বা মুখ</string>
+    <string name="unlock_biometric_detail">পাছৱৰ্ডটো এই ফ\'নত এনক্ৰিপ্ট কৰি ৰখা হয়। কোনেও ইয়াক চাব নোৱাৰে, আপুনিও নোৱাৰে।</string>
+    <string name="unlock_wrong">ভুল পাছৱৰ্ড</string>
+    <string name="unlock_changed">ছেভ কৰা পাছৱৰ্ডটো আৰু ব্যৱহাৰ কৰিব নোৱাৰি। আকৌ টাইপ কৰক।</string>
+    <string name="unlock_not_locked">ই লক হৈ থকা নাই।</string>
+    <string name="unlock_not_ready">প্ৰথমে কম্পিউটাৰৰ Knit-ত Unlock from phone অন কৰক।</string>
+    <string name="unlock_wait">বহুতবাৰ ভুল পাছৱৰ্ড দিয়া হ\'ল। 15 মিনিট পিছত আকৌ চেষ্টা কৰক।</string>
+    <string name="unlock_locked_out">Windows-এ একাউণ্টটো কিছু সময়ৰ বাবে লক কৰিছে। পিছত চেষ্টা কৰক।</string>
+    <string name="unlock_failed">Windows আনলক নহ\'ল। আকৌ চেষ্টা কৰক, বা কম্পিউটাৰত আনলক কৰক।</string>
 </resources>

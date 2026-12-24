@@ -247,7 +247,7 @@ fn default_commands() -> Vec<CommandInfo> {
         command: format!("{me} session lock"),
         biometric: true,
     }];
-    // Windows lets no program unlock the session.
+    // Windows needs the password for it: that is `unlock.rs`, not a command.
     if !cfg!(windows) {
         list.push(CommandInfo {
             key: "unlock".into(),

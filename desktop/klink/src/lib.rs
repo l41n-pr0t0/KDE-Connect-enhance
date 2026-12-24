@@ -42,6 +42,7 @@ pub mod share;
 pub mod sound;
 pub mod sync;
 pub mod tls;
+pub mod unlock;
 pub mod videourls;
 #[cfg(all(feature = "bluetooth", windows))]
 mod winbluetooth;

@@ -364,4 +364,21 @@
     <string name="sync_send">Apenas enviar</string>
     <string name="sync_backup">Cópia de segurança, não apaga nada</string>
     <string name="change_folder">Mudar de pasta</string>
+
+    <!-- Unlocking a Windows computer -->
+    <string name="unlock">Desbloquear</string>
+    <string name="unlock_title">Desbloquear %1$s</string>
+    <string name="unlock_hint">A sua palavra-passe do Windows, não o PIN. Nunca é mostrada.</string>
+    <string name="unlocking">A desbloquear…</string>
+    <string name="unlock_next">Como desbloquear da próxima vez</string>
+    <string name="unlock_type">Escrever a palavra-passe</string>
+    <string name="unlock_biometric">Impressão digital ou rosto</string>
+    <string name="unlock_biometric_detail">A palavra-passe fica encriptada neste telemóvel. Ninguém a pode ver, nem mesmo você.</string>
+    <string name="unlock_wrong">Palavra-passe incorreta</string>
+    <string name="unlock_changed">A palavra-passe guardada já não pode ser usada. Escreva-a novamente.</string>
+    <string name="unlock_not_locked">Não está bloqueado.</string>
+    <string name="unlock_not_ready">Primeiro ative Unlock from phone no Knit no computador.</string>
+    <string name="unlock_wait">Demasiadas palavras-passe incorretas. Tente novamente dentro de 15 minutos.</string>
+    <string name="unlock_locked_out">O Windows bloqueou a conta durante algum tempo. Tente mais tarde.</string>
+    <string name="unlock_failed">O Windows não foi desbloqueado. Tente novamente ou desbloqueie no computador.</string>
 </resources>

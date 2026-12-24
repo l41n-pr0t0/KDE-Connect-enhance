@@ -360,4 +360,21 @@
     <string name="sync_send">Nur senden</string>
     <string name="sync_backup">Sicherung, löscht nichts</string>
     <string name="change_folder">Ordner ändern</string>
+
+    <!-- Unlocking a Windows computer -->
+    <string name="unlock">Entsperren</string>
+    <string name="unlock_title">%1$s entsperren</string>
+    <string name="unlock_hint">Dein Windows-Passwort, nicht die PIN. Es wird nie angezeigt.</string>
+    <string name="unlocking">Wird entsperrt…</string>
+    <string name="unlock_next">Beim nächsten Mal entsperren mit</string>
+    <string name="unlock_type">Passwort eingeben</string>
+    <string name="unlock_biometric">Fingerabdruck oder Gesicht</string>
+    <string name="unlock_biometric_detail">Das Passwort bleibt verschlüsselt auf diesem Telefon. Niemand kann es ansehen, auch du nicht.</string>
+    <string name="unlock_wrong">Falsches Passwort</string>
+    <string name="unlock_changed">Das gespeicherte Passwort ist nicht mehr nutzbar. Gib es erneut ein.</string>
+    <string name="unlock_not_locked">Der Computer ist nicht gesperrt.</string>
+    <string name="unlock_not_ready">Schalte zuerst Unlock from phone in Knit auf dem Computer ein.</string>
+    <string name="unlock_wait">Zu viele falsche Passwörter. Versuche es in 15 Minuten erneut.</string>
+    <string name="unlock_locked_out">Windows hat das Konto vorübergehend gesperrt. Versuche es später erneut.</string>
+    <string name="unlock_failed">Windows wurde nicht entsperrt. Versuche es erneut oder entsperre es am Computer.</string>
 </resources>

@@ -10,6 +10,8 @@ mod state;
 #[cfg(target_os = "linux")]
 mod tray;
 #[cfg(windows)]
+mod unlock;
+#[cfg(windows)]
 mod wintray;
 
 use eframe::egui::{
@@ -158,6 +160,8 @@ struct App {
     ask: Option<Ask>,
     /// Small pictures of the images in the clipboard list, by file; `None`: not readable.
     thumbs: HashMap<String, Option<egui::TextureHandle>>,
+    #[cfg(windows)]
+    unlock: unlock::Switch,
 }
 
 enum Picked {
@@ -214,7 +218,20 @@ impl App {
         if let Some(text) = data_file().and_then(|f| std::fs::read_to_string(f).ok()) {
             state.recent = State::recent_from_text(&text);
         }
-        App { state, lines: rx, writer, current: None, dnd: false, bluetooth: false, picked: channel(), dialog: rfd::FileDialog::new(), ask: None, thumbs: HashMap::new() }
+        App {
+            state,
+            lines: rx,
+            writer,
+            current: None,
+            dnd: false,
+            bluetooth: false,
+            picked: channel(),
+            dialog: rfd::FileDialog::new(),
+            ask: None,
+            thumbs: HashMap::new(),
+            #[cfg(windows)]
+            unlock: unlock::Switch::new(ctx),
+        }
     }
 
     fn connected(&self) -> bool {
@@ -573,6 +590,8 @@ impl eframe::App for App {
                     self.commands(ui);
                     self.folders(ui);
                     self.recent(ui);
+                    #[cfg(windows)]
+                    self.unlock.show(ui);
                 });
             });
         });

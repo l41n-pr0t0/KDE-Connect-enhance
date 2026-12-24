@@ -56,6 +56,7 @@ object Features {
         Triple("drawing", R.string.drawing_tablet, "M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"),
         Triple("gamepad", R.string.gamepad, "M6 8h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5 2l-2-2H9l-2 2a3 3 0 0 1-5-2v-1a4 4 0 0 1 4-4zM7 10v4M5 12h4"),
         Triple("run-command", R.string.run_command, "M4 5h16v14H4zM7 9l3 3-3 3M12 15h5"),
+        Triple("unlock", R.string.unlock, Icons.UNLOCKED),
         Triple("media", R.string.media, "M8 5v14l11-7z"),
         Triple("monitor", R.string.second_monitor, Icons.MONITOR),
         Triple("sound", R.string.sound, Icons.SPEAKER),

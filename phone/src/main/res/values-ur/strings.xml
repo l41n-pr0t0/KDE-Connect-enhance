@@ -360,4 +360,21 @@
     <string name="sync_send">صرف بھیجیں</string>
     <string name="sync_backup">بیک اپ، کچھ حذف نہیں کرتا</string>
     <string name="change_folder">فولڈر تبدیل کریں</string>
+
+    <!-- Unlocking a Windows computer -->
+    <string name="unlock">ان لاک کریں</string>
+    <string name="unlock_title">%1$s ان لاک کریں</string>
+    <string name="unlock_hint">آپ کا Windows پاس ورڈ، PIN نہیں۔ یہ کبھی دکھایا نہیں جاتا۔</string>
+    <string name="unlocking">ان لاک ہو رہا ہے…</string>
+    <string name="unlock_next">اگلی بار کیسے ان لاک کریں</string>
+    <string name="unlock_type">پاس ورڈ ٹائپ کریں</string>
+    <string name="unlock_biometric">فنگر پرنٹ یا چہرہ</string>
+    <string name="unlock_biometric_detail">پاس ورڈ اس فون میں خفیہ کر کے رکھا جاتا ہے۔ اسے کوئی نہیں دیکھ سکتا، آپ بھی نہیں۔</string>
+    <string name="unlock_wrong">غلط پاس ورڈ</string>
+    <string name="unlock_changed">محفوظ کیا گیا پاس ورڈ اب استعمال نہیں ہو سکتا۔ دوبارہ ٹائپ کریں۔</string>
+    <string name="unlock_not_locked">یہ لاک نہیں ہے۔</string>
+    <string name="unlock_not_ready">پہلے کمپیوٹر پر Knit میں Unlock from phone آن کریں۔</string>
+    <string name="unlock_wait">بہت بار غلط پاس ورڈ دیا گیا۔ 15 منٹ بعد دوبارہ کوشش کریں۔</string>
+    <string name="unlock_locked_out">Windows نے اکاؤنٹ کو کچھ دیر کے لیے لاک کر دیا ہے۔ بعد میں کوشش کریں۔</string>
+    <string name="unlock_failed">Windows ان لاک نہیں ہوا۔ دوبارہ کوشش کریں، یا کمپیوٹر پر ان لاک کریں۔</string>
 </resources>

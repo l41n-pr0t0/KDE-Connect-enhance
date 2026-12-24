@@ -15,6 +15,8 @@ pub const FEATURES: &[(&str, &[&str])] = &[
     ("drawing", &["kdeconnect.digitizer"]),
     ("gamepad", &["kdeconnect.klink.gamepad"]),
     ("run-command", &["kdeconnect.runcommand"]),
+    // Windows only: Linux unlocks with a Run command.
+    ("unlock", &["kdeconnect.klink.unlock"]),
     // Media's page has the volume too.
     ("media", &["kdeconnect.mpris", "kdeconnect.systemvolume"]),
     ("sound", &["kdeconnect.klink.sound"]),
@@ -154,10 +156,10 @@ mod tests {
 #[cfg(all(test, target_os = "linux"))]
 mod linux {
     #[test]
-    fn a_linux_computer_misses_nothing() {
+    fn a_linux_computer_misses_only_the_windows_unlock() {
         let (i, o) = (crate::plugins::incoming_capabilities(), crate::plugins::outgoing_capabilities());
         let caps = i.iter().chain(&o).map(String::as_str).collect();
-        assert_eq!(super::missing(Some(caps)), Vec::<&str>::new());
+        assert_eq!(super::missing(Some(caps)), ["unlock"]);
     }
 }
 

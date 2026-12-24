@@ -360,4 +360,21 @@
     <string name="sync_send">ಕಳುಹಿಸುವುದು ಮಾತ್ರ</string>
     <string name="sync_backup">ಬ್ಯಾಕಪ್, ಏನನ್ನೂ ಅಳಿಸುವುದಿಲ್ಲ</string>
     <string name="change_folder">ಫೋಲ್ಡರ್ ಬದಲಿಸಿ</string>
+
+    <!-- Unlocking a Windows computer -->
+    <string name="unlock">ಅನ್‌ಲಾಕ್ ಮಾಡಿ</string>
+    <string name="unlock_title">%1$s ಅನ್‌ಲಾಕ್ ಮಾಡಿ</string>
+    <string name="unlock_hint">ನಿಮ್ಮ Windows ಪಾಸ್‌ವರ್ಡ್, PIN ಅಲ್ಲ. ಅದನ್ನು ಎಂದಿಗೂ ತೋರಿಸುವುದಿಲ್ಲ.</string>
+    <string name="unlocking">ಅನ್‌ಲಾಕ್ ಆಗುತ್ತಿದೆ…</string>
+    <string name="unlock_next">ಮುಂದಿನ ಬಾರಿ ಹೇಗೆ ಅನ್‌ಲಾಕ್ ಮಾಡುವುದು</string>
+    <string name="unlock_type">ಪಾಸ್‌ವರ್ಡ್ ಟೈಪ್ ಮಾಡಿ</string>
+    <string name="unlock_biometric">ಬೆರಳಚ್ಚು ಅಥವಾ ಮುಖ</string>
+    <string name="unlock_biometric_detail">ಪಾಸ್‌ವರ್ಡ್ ಅನ್ನು ಈ ಫೋನ್‌ನಲ್ಲಿ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿ ಇಡಲಾಗುತ್ತದೆ. ಅದನ್ನು ಯಾರೂ ನೋಡಲಾಗದು, ನೀವೂ ಸಹ.</string>
+    <string name="unlock_wrong">ತಪ್ಪು ಪಾಸ್‌ವರ್ಡ್</string>
+    <string name="unlock_changed">ಉಳಿಸಿದ ಪಾಸ್‌ವರ್ಡ್ ಅನ್ನು ಇನ್ನು ಬಳಸಲಾಗದು. ಮತ್ತೆ ಟೈಪ್ ಮಾಡಿ.</string>
+    <string name="unlock_not_locked">ಅದು ಲಾಕ್ ಆಗಿಲ್ಲ.</string>
+    <string name="unlock_not_ready">ಮೊದಲು ಕಂಪ್ಯೂಟರ್‌ನ Knit ನಲ್ಲಿ Unlock from phone ಆನ್ ಮಾಡಿ.</string>
+    <string name="unlock_wait">ಹಲವು ಬಾರಿ ತಪ್ಪು ಪಾಸ್‌ವರ್ಡ್ ನೀಡಲಾಗಿದೆ. 15 ನಿಮಿಷಗಳ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="unlock_locked_out">Windows ಖಾತೆಯನ್ನು ಸ್ವಲ್ಪ ಸಮಯ ಲಾಕ್ ಮಾಡಿದೆ. ನಂತರ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="unlock_failed">Windows ಅನ್‌ಲಾಕ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಅನ್‌ಲಾಕ್ ಮಾಡಿ.</string>
 </resources>

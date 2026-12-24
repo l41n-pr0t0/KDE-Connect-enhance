@@ -147,6 +147,10 @@ impl Link {
         if !crate::features::allowed(&self.device_id, &np.r#type) {
             return false;
         }
+        // A password goes over TLS, to the certificate it was paired with, or not at all.
+        if self.transport == Transport::Bluetooth && np.r#type == crate::unlock::PACKET_TYPE_UNLOCK_REQUEST {
+            return false;
+        }
         match np.serialize() {
             Ok(line) => self.tx.send(LinkMsg::Send(line)).is_ok(),
             Err(_) => false,

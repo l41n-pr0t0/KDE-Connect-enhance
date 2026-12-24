@@ -360,4 +360,21 @@
     <string name="sync_send">କେବଳ ପଠାନ୍ତୁ</string>
     <string name="sync_backup">ବ୍ୟାକଅପ, କିଛି ବିଲୋପ କରେ ନାହିଁ</string>
     <string name="change_folder">ଫୋଲ୍ଡର ବଦଳାନ୍ତୁ</string>
+
+    <!-- Unlocking a Windows computer -->
+    <string name="unlock">ଅନଲକ୍ କରନ୍ତୁ</string>
+    <string name="unlock_title">%1$s ଅନଲକ୍ କରନ୍ତୁ</string>
+    <string name="unlock_hint">ଆପଣଙ୍କ Windows ପାସୱାର୍ଡ, PIN ନୁହେଁ। ଏହା କେବେ ଦେଖାଯାଏ ନାହିଁ।</string>
+    <string name="unlocking">ଅନଲକ୍ ହେଉଛି…</string>
+    <string name="unlock_next">ପରବର୍ତ୍ତୀ ଥର କିପରି ଅନଲକ୍ କରିବେ</string>
+    <string name="unlock_type">ପାସୱାର୍ଡ ଟାଇପ୍ କରନ୍ତୁ</string>
+    <string name="unlock_biometric">ଆଙ୍ଗୁଠି ଛାପ କିମ୍ବା ମୁହଁ</string>
+    <string name="unlock_biometric_detail">ପାସୱାର୍ଡ ଏହି ଫୋନରେ ଏନକ୍ରିପ୍ଟ ହୋଇ ରହେ। ଏହାକୁ କେହି ଦେଖିପାରିବେ ନାହିଁ, ଆପଣ ମଧ୍ୟ ନୁହେଁ।</string>
+    <string name="unlock_wrong">ଭୁଲ ପାସୱାର୍ଡ</string>
+    <string name="unlock_changed">ସେଭ୍ ହୋଇଥିବା ପାସୱାର୍ଡ ଆଉ ବ୍ୟବହାର ହୋଇପାରିବ ନାହିଁ। ପୁଣି ଟାଇପ୍ କରନ୍ତୁ।</string>
+    <string name="unlock_not_locked">ଏହା ଲକ୍ ହୋଇନାହିଁ।</string>
+    <string name="unlock_not_ready">ପ୍ରଥମେ କମ୍ପ୍ୟୁଟରର Knit ରେ Unlock from phone ଅନ୍ କରନ୍ତୁ।</string>
+    <string name="unlock_wait">ବହୁତ ଥର ଭୁଲ ପାସୱାର୍ଡ ଦିଆଗଲା। 15 ମିନିଟ୍ ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।</string>
+    <string name="unlock_locked_out">Windows ଆକାଉଣ୍ଟକୁ କିଛି ସମୟ ପାଇଁ ଲକ୍ କରିଛି। ପରେ ଚେଷ୍ଟା କରନ୍ତୁ।</string>
+    <string name="unlock_failed">Windows ଅନଲକ୍ ହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ, କିମ୍ବା କମ୍ପ୍ୟୁଟରରେ ଅନଲକ୍ କରନ୍ତୁ।</string>
 </resources>

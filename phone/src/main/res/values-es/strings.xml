@@ -364,4 +364,21 @@
     <string name="sync_send">Solo enviar</string>
     <string name="sync_backup">Copia de seguridad, no borra nada</string>
     <string name="change_folder">Cambiar carpeta</string>
+
+    <!-- Unlocking a Windows computer -->
+    <string name="unlock">Desbloquear</string>
+    <string name="unlock_title">Desbloquear %1$s</string>
+    <string name="unlock_hint">Tu contraseña de Windows, no el PIN. Nunca se muestra.</string>
+    <string name="unlocking">Desbloqueando…</string>
+    <string name="unlock_next">Cómo desbloquear la próxima vez</string>
+    <string name="unlock_type">Escribir la contraseña</string>
+    <string name="unlock_biometric">Huella o rostro</string>
+    <string name="unlock_biometric_detail">La contraseña se guarda cifrada en este teléfono. Nadie puede verla, ni siquiera tú.</string>
+    <string name="unlock_wrong">Contraseña incorrecta</string>
+    <string name="unlock_changed">La contraseña guardada ya no se puede usar. Escríbela de nuevo.</string>
+    <string name="unlock_not_locked">No está bloqueado.</string>
+    <string name="unlock_not_ready">Primero activa Unlock from phone en Knit en el ordenador.</string>
+    <string name="unlock_wait">Demasiadas contraseñas incorrectas. Inténtalo de nuevo en 15 minutos.</string>
+    <string name="unlock_locked_out">Windows ha bloqueado la cuenta durante un tiempo. Inténtalo más tarde.</string>
+    <string name="unlock_failed">Windows no se desbloqueó. Inténtalo de nuevo o desbloquéalo en el ordenador.</string>
 </resources>

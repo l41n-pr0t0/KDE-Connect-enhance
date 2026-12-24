@@ -585,7 +585,9 @@ impl Core {
     /// `Device.onPacketReceived`.
     fn packet_received(&mut self, id: &str, np: NetworkPacket, payload: Option<IncomingPayload>) {
         // Debugging aid: every packet received, as sent (may hold personal data, so off by default).
+        // A password never is, whatever is asked.
         if std::env::var_os("KLINK_LOG_PACKETS").is_some()
+            && np.r#type != crate::unlock::PACKET_TYPE_UNLOCK_REQUEST
             && let Ok(line) = np.serialize()
         {
             eprintln!("[packet] {id} {}", line.trim_end());

@@ -21,6 +21,7 @@ Every feature, what it does, how to use it, its settings and what it needs. For 
 - [Second monitor](#second-monitor)
 - [Gamepad](#gamepad)
 - [Run command](#run-command)
+- [Unlock a Windows computer](#unlock-a-windows-computer)
 - [Find my phone and Ring computer](#find-my-phone-and-ring-computer)
 - [Calls and contacts](#calls-and-contacts)
 - [Files](#files)
@@ -244,7 +245,27 @@ Run commands on the computer from the phone.
 - If you remove Lock, Unlock or Ping, **⋮ › Restore Lock, Unlock, Ping** brings them back.
 - The first few commands show as chips on the computer's page; **All** opens the full list.
 
-**Needs:** Unlock works on Linux only; Windows does not let apps unlock the PC. On Windows a command runs in `cmd`, as typed in a terminal.
+**Needs:** the Unlock command is for Linux; a Windows computer has its own [Unlock](#unlock-a-windows-computer). On Windows a command runs in `cmd`, as typed in a terminal.
+
+## Unlock a Windows computer
+
+Open the computer's lock screen from the phone. It is off until you turn it on.
+
+1. On the computer, open the Knit window, scroll to the end and click **Turn on** next to **Unlock from phone**. Windows asks for permission, as this adds a sign-in option to the lock screen.
+2. On the phone, tap **Unlock** on the computer's page and type your Windows password.
+3. Once the computer has opened, choose how to unlock next time: **Type the password** or **Fingerprint or face**. Each computer has its own choice; change it in the ⚙ plugins list, under **Unlock**.
+
+**Your password:**
+- The computer does not keep it. With *Type the password*, the phone doesn't either.
+- With *Fingerprint or face*, the phone keeps it encrypted, with a key that stays in the phone's secure hardware and needs your fingerprint or face every time. The phone's PIN does not open it. There is no way to show or copy it, and it is left out of backups, screenshots and logs.
+- It is deleted when you unpair the computer, choose *Type the password*, or Windows no longer accepts it. After a new fingerprint or face is added to the phone, you type it again.
+- After three wrong passwords the computer takes no more from phones for 15 minutes, so that Windows does not lock the account.
+
+**Needs:** the account's password, not the Windows PIN; an account without a password can't be unlocked this way. It opens a locked screen; after a restart, sign in at the computer first. *Fingerprint or face* needs Android 10 and a fingerprint or face that Android counts as strong. It does not work over Bluetooth.
+
+**Not tested yet:** it is tested on the lock screens of Windows Server 2022 and 2025 with a local account. Windows 10 and 11, Microsoft accounts, the switch in the Knit window and the phone's screens on a real phone are not.
+
+**If the lock screen ever misbehaves:** your password and PIN still work there. Safe Mode starts Windows without added sign-in options; there, or signed in as usual, turn it off in Knit or run `klink unlock off`.
 
 ## Find my phone and Ring computer
 
@@ -317,6 +338,6 @@ Each computer also gets its own icon on the phone.
 
 ## Windows
 
-The Windows version is a preview. It has pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command (Lock, no Unlock), remote input, the TV remote, presentation with the laser dot, drawing, media (titles, cover art, seeking), volume, sound both ways, mirroring, Bluetooth and the tray icon. Two features need a program of their own: the phone as a gamepad (`winget install ViGEm.ViGEmBus`, then restart Knit) and the phone's files as a drive (`winget install SSHFS-Win.SSHFS-Win`). The second monitor is Linux only. The phone hides what the computer can't do.
+The Windows version is a preview. It has pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command, Unlock (tested on Windows Server lock screens only, not yet on a Windows 10 or 11 PC), remote input, the TV remote, presentation with the laser dot, drawing, media (titles, cover art, seeking), volume, sound both ways, mirroring, Bluetooth and the tray icon. Two features need a program of their own: the phone as a gamepad (`winget install ViGEm.ViGEmBus`, then restart Knit) and the phone's files as a drive (`winget install SSHFS-Win.SSHFS-Win`). The second monitor is Linux only. The phone hides what the computer can't do.
 
 Tested on one Windows 11 PC. With a Galaxy S24 Ultra: pairing, typing, drawing, the presentation remote, Ping and Lock, media, Ring computer, sound both ways, mirroring and the camera. Between two copies of Knit on that PC: clipboard, files and folder sync. Not tested there yet: calls, Bluetooth, the gamepad and the phone's files as a drive.

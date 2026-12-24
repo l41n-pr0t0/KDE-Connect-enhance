@@ -28,6 +28,13 @@ Get-Process klink, knit -ErrorAction SilentlyContinue | Where-Object { $_.Path -
 Start-Sleep -Milliseconds 500
 Copy-Item "$Tmp\knit-x86_64-windows\*" $Dir -Force
 
+# The lock screen's add-on (Unlock from phone) is off until it is turned on in Knit. One that is on has its
+# own copy, updated here (Windows asks for permission).
+$AddOn = Join-Path $env:ProgramFiles 'Knit\knit_unlock.dll'
+if ((Test-Path $AddOn) -and (Get-FileHash $AddOn).Hash -ne (Get-FileHash "$Dir\knit_unlock.dll").Hash) {
+    Start-Process "$Dir\klink.exe" -ArgumentList 'unlock', 'on' -Wait -WindowStyle Hidden
+}
+
 if (-not (Test-Path "$Dir\scrcpy\scrcpy.exe") -or -not (Select-String -Quiet -SimpleMatch $ScrcpyVersion "$Dir\scrcpy\VERSION" -ErrorAction SilentlyContinue)) {
     Write-Host "Downloading scrcpy $ScrcpyVersion (mirroring and the camera)"
     Get-Checked "https://github.com/Genymobile/scrcpy/releases/download/v$ScrcpyVersion/scrcpy-win64-v$ScrcpyVersion.zip" "$Tmp\scrcpy.zip" $ScrcpySha256

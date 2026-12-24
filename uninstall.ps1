@@ -4,6 +4,11 @@ $ErrorActionPreference = 'Stop'
 $Dir = Join-Path $env:LOCALAPPDATA 'Programs\Knit'
 Get-Process klink, knit -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Dir\*" } | Stop-Process -Force
 Start-Sleep -Milliseconds 500
+# The lock screen's add-on first, while the program that takes it out is still here.
+if (Test-Path "$env:ProgramFiles\Knit\knit_unlock.dll") {
+    Start-Process "$Dir\klink.exe" -ArgumentList 'unlock', 'off' -Wait -WindowStyle Hidden
+    if (Test-Path "$env:ProgramFiles\Knit\knit_unlock.dll") { throw 'Unlock from phone is still on: run this again and accept the prompt.' }
+}
 Remove-Item "$([Environment]::GetFolderPath('Programs'))\Knit.lnk", "$([Environment]::GetFolderPath('Startup'))\Knit.lnk" -Force -ErrorAction SilentlyContinue
 Remove-Item "HKCU:\Software\Classes\AppUserModelId\io.github.l41n_pr0t0.klink" -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $Dir -Recurse -Force -ErrorAction SilentlyContinue

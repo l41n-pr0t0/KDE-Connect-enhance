@@ -16,4 +16,5 @@ Only the [latest release](https://github.com/l41n-pr0t0/Knit/releases/latest) ge
 
 - Pair only when both screens show the same key. Knit's key can't be compared with the KDE Connect app's, so use Knit on both sides.
 - A paired phone can control the computer. Unpair a phone you lose or sell.
+- *Unlock from phone* (Windows, off by default) lets a paired phone that sends your Windows password open the lock screen. The computer never stores the password; the phone does only if you choose fingerprint or face, encrypted. On a rooted phone, no app can fully protect it.
 - Download Knit only from this repository. The README has the APK's certificate fingerprint.

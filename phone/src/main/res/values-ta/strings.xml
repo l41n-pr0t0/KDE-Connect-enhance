@@ -360,4 +360,21 @@
     <string name="sync_send">அனுப்ப மட்டும்</string>
     <string name="sync_backup">காப்புப்பிரதி, எதையும் நீக்காது</string>
     <string name="change_folder">கோப்புறையை மாற்று</string>
+
+    <!-- Unlocking a Windows computer -->
+    <string name="unlock">திற</string>
+    <string name="unlock_title">%1$s-ஐத் திற</string>
+    <string name="unlock_hint">உங்கள் Windows கடவுச்சொல், PIN அல்ல. அது ஒருபோதும் காட்டப்படாது.</string>
+    <string name="unlocking">திறக்கிறது…</string>
+    <string name="unlock_next">அடுத்த முறை எப்படித் திறப்பது</string>
+    <string name="unlock_type">கடவுச்சொல்லைத் தட்டச்சு செய்</string>
+    <string name="unlock_biometric">கைரேகை அல்லது முகம்</string>
+    <string name="unlock_biometric_detail">கடவுச்சொல் இந்த ஃபோனில் குறியாக்கம் செய்து வைக்கப்படும். அதை யாரும் பார்க்க முடியாது, நீங்களும் கூட.</string>
+    <string name="unlock_wrong">தவறான கடவுச்சொல்</string>
+    <string name="unlock_changed">சேமித்த கடவுச்சொல்லை இனி பயன்படுத்த முடியாது. மீண்டும் தட்டச்சு செய்யவும்.</string>
+    <string name="unlock_not_locked">அது பூட்டப்படவில்லை.</string>
+    <string name="unlock_not_ready">முதலில் கணினியில் உள்ள Knit-இல் Unlock from phone-ஐ இயக்கவும்.</string>
+    <string name="unlock_wait">பல முறை தவறான கடவுச்சொல். 15 நிமிடங்களுக்குப் பிறகு மீண்டும் முயலவும்.</string>
+    <string name="unlock_locked_out">Windows கணக்கைச் சிறிது நேரம் பூட்டியுள்ளது. பின்னர் முயலவும்.</string>
+    <string name="unlock_failed">Windows திறக்கவில்லை. மீண்டும் முயலவும், அல்லது கணினியில் திறக்கவும்.</string>
 </resources>
