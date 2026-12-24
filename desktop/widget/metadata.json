@@ -8,7 +8,7 @@
         "Id": "io.github.l41n_pr0t0.klink",
         "License": "GPL-2.0-or-later",
         "Name": "Knit",
-        "Version": "0.2.0",
+        "Version": "0.3.0",
         "Website": "https://github.com/l41n-pr0t0/Knit"
     },
     "X-Plasma-API-Minimum-Version": "6.0"

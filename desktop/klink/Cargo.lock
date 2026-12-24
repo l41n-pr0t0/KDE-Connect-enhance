@@ -1422,7 +1422,7 @@ dependencies = [
 
 [[package]]
 name = "klink"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "arboard",
  "base64 0.22.1",
@@ -1469,7 +1469,7 @@ dependencies = [
 
 [[package]]
 name = "klink-win"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "windows 0.62.2",
 ]

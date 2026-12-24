@@ -35,7 +35,7 @@
           gui = with pkgs; [ libGL libxkbcommon wayland libx11 libxcursor libxi libxrandr ];
           crate = dir: extra: platform.buildRustPackage ({
             inherit src;
-            version = "0.2.0";
+            version = "0.3.0";
             buildAndTestSubdir = dir;
             cargoRoot = dir;
             cargoLock.lockFile = ./${dir}/Cargo.lock;
@@ -55,7 +55,7 @@
         {
           inherit klink knit;
           default = pkgs.symlinkJoin {
-            name = "knit-0.2.0";
+            name = "knit-0.3.0";
             paths = [ klink knit ];
             postBuild = ''
               install -Dm644 ${./desktop/klink.svg} $out/share/icons/hicolor/scalable/apps/klink.svg

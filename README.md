@@ -8,13 +8,13 @@
   <b>Your phone and your computer, as one.</b><br>
   An open-source KDE Connect alternative.<br>
   Files, clipboard, calls, media, remote control, screen mirroring and a gamepad,
-  over Wi-Fi, USB or Bluetooth. Desktop app written in Rust, for Linux, with a Windows preview.
+  over Wi-Fi, USB or Bluetooth. Desktop app written in Rust, for Linux and Windows.
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-0.2.0-E0218A">
+  <img alt="version" src="https://img.shields.io/badge/version-0.3.0-E0218A">
   <img alt="desktop" src="https://img.shields.io/badge/desktop-Linux-333">
-  <img alt="windows" src="https://img.shields.io/badge/Windows-preview-555">
+  <img alt="windows" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4">
   <img alt="phone" src="https://img.shields.io/badge/phone-Android-333">
   <img alt="license" src="https://img.shields.io/badge/license-GPL-333">
 </p>
@@ -73,7 +73,7 @@ Knit is an open-source alternative to [KDE Connect](https://kdeconnect.kde.org/)
 
 - **Texts (SMS)** and **phone notifications** on the computer. They work, but Google Play Protect blocks apps with them when installed from GitHub, so they wait for an app-store release.
 - QR-code pairing.
-- **Windows.** Everything but the second monitor is written, and the phone shows only what the computer has. A preview is out to try, see [Set up](#1-computer); the full release comes after more testing.
+- The second monitor on Windows.
 
 ## Knit and KDE Connect
 
@@ -98,7 +98,7 @@ KDE Connect is the mature choice, on more platforms and in the app stores. Knit 
 | Clipboard pictures and history | **Yes** | No |
 | Phone's photos in the window | **Yes** | No |
 | Second monitor | Yes | Yes |
-| Computer | Linux (Windows preview) | **Linux, Windows, macOS** |
+| Computer | Linux, Windows | **Linux, Windows, macOS** |
 | Phone | Android | **Android, iPhone, more** |
 | Phone app from | GitHub | **Play, F-Droid, App Store** |
 
@@ -117,7 +117,7 @@ Checked in December 2026. Something wrong or out of date? Please [open an issue]
 <img src="docs/icons/os/cachyos.svg" width="36" alt="CachyOS" title="CachyOS">&nbsp;
 <img src="docs/icons/os/nixos.svg" width="36" alt="NixOS" title="NixOS">&nbsp;
 <img src="docs/icons/os/android.svg" width="36" alt="Android" title="Android 8 or later">&nbsp;
-<img src="docs/icons/os/windows.svg" width="36" alt="Windows" title="Windows: preview">
+<img src="docs/icons/os/windows.svg" width="36" alt="Windows" title="Windows">
 </p>
 
 | Platform | Supported |
@@ -125,7 +125,7 @@ Checked in December 2026. Something wrong or out of date? Please [open an issue]
 | **Linux** | Fedora (also Atomic: Silverblue, Kinoite, Bazzite), Debian, Ubuntu, Kali, Arch, CachyOS, NixOS. Other distros: build from source. |
 | **Desktops** | KDE Plasma, GNOME, XFCE, Cinnamon, Hyprland, Sway and others, on Wayland or X11. |
 | **Phone** | Android 8 or later. |
-| **Windows** | Preview: one PowerShell command, see below. |
+| **Windows** | Windows 10 and 11, new in 0.3.0. Tested on Windows 11. |
 
 ## Set up
 
@@ -145,7 +145,7 @@ curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/install.sh | s
 
 It installs Knit and the tools your distro packages, opens ports 1714-1764 in the firewall, and puts Knit in the system tray at every login. To update, press **Update** in Knit's settings, or run it again. What it did is in `~/.local/share/klink/install.log`. On Fedora Atomic, NixOS, Hyprland or Sway, open your system below too.
 
-#### <img src="docs/icons/os/windows.svg" width="20" align="top"> Windows (preview)
+#### <img src="docs/icons/os/windows.svg" width="20" align="top"> Windows
 
 In PowerShell, as your own user (not as administrator):
 
@@ -295,7 +295,7 @@ knit devices       # paired and nearby devices
 knit help          # every command
 ```
 
-`knit` alone opens the window. In version 0.2.0, write `klink ctl` instead of `knit` (`klink ctl devices`); that keeps working in newer versions.
+`knit` alone opens the window. `klink ctl devices`, the way of version 0.2.0, keeps working.
 
 ## Build from source
 

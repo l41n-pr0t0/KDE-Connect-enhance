@@ -4,7 +4,7 @@ Every feature, what it does, how to use it, its settings and what it needs. For 
 
 **Where things are on the phone:** tap your computer in Knit to open its page. Each feature is a tile there. The ⚙ at the top holds that computer's plugins: turn features on or off, and open a feature's own settings. Every paired computer keeps its own settings.
 
-**On the computer:** open **Knit** from the app menu or the tray, or type `knit` and a command in a terminal (`knit help` lists every command; in version 0.2.0, `klink ctl help`).
+**On the computer:** open **Knit** from the app menu or the tray, or type `knit` and a command in a terminal (`knit help` lists every command).
 
 ## Contents
 
@@ -350,7 +350,7 @@ In the phone's **Settings**:
 - **Name:** how this phone shows on your computers.
 - **Plugins:** the plugins page as a grid or a list.
 
-**Check for updates** is in the phone's Settings and in the Knit window's settings. Knit asks GitHub only when you press it, never by itself. If there is a newer version, it opens the page to get it from.
+**Check for updates** is in the phone's Settings and in the Knit window's settings. Knit asks GitHub only when you press it, never by itself. If there is a newer version, it can install it: see [Updates](#updates).
 
 Each computer also gets its own icon on the phone.
 
@@ -362,6 +362,6 @@ Each computer also gets its own icon on the phone.
 
 ## Windows
 
-The Windows version is a preview. It has pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command, Unlock (tested on Windows Server lock screens only, not yet on a Windows 10 or 11 PC), remote input, the TV remote, presentation with the laser dot, drawing, media (titles, cover art, seeking), volume, sound both ways, mirroring, Bluetooth and the tray icon. Two features need a program of their own: the phone as a gamepad (`winget install ViGEm.ViGEmBus`, then restart Knit) and the phone's files as a drive (`winget install SSHFS-Win.SSHFS-Win`). The second monitor is Linux only. The phone hides what the computer can't do.
+The Windows version is new in 0.3.0. It has pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command, Unlock (tested on Windows Server lock screens only, not yet on a Windows 10 or 11 PC), remote input, the TV remote, presentation with the laser dot, drawing, media (titles, cover art, seeking), volume, sound both ways, mirroring, Bluetooth and the tray icon. Two features need a program of their own: the phone as a gamepad (`winget install ViGEm.ViGEmBus`, then restart Knit) and the phone's files as a drive (`winget install SSHFS-Win.SSHFS-Win`). The second monitor is Linux only. The phone hides what the computer can't do.
 
 Tested on one Windows 11 PC. With a Galaxy S24 Ultra: pairing, typing, drawing, the presentation remote, Ping and Lock, media, Ring computer, sound both ways, mirroring and the camera. Between two copies of Knit on that PC: clipboard, files and folder sync. Not tested there yet: calls, Bluetooth, the gamepad and the phone's files as a drive.

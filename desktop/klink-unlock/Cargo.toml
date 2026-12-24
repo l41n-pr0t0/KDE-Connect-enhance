@@ -1,6 +1,6 @@
 [package]
 name = "klink-unlock"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.97"
 description = "Knit's sign-in option (credential provider) for the Windows lock screen: unlocks with the password the phone sent"
