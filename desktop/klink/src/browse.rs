@@ -1,7 +1,8 @@
 //! Browse the other device's files from here (ADR-023): the desktop side of the SFTP plugin
 //! (`plugins/sftp/sftpplugin.cpp` and `mounter.cpp`), ported by reading. `browse <device>` asks
 //! the device to start its SFTP server and mounts what it answers with sshfs, using the
-//! desktop's options, in `$XDG_RUNTIME_DIR/klink/<device name>`.
+//! desktop's options, in `$XDG_RUNTIME_DIR/klink/<device name>`. On Windows SSHFS-Win mounts them as a
+//! drive.
 
 use std::collections::{HashMap, HashSet};
 use std::io::Write;
@@ -38,7 +39,32 @@ struct Browse {
 /// The mount watcher's answer: (device, mounted in time).
 struct Mounted(String, bool);
 
+#[cfg(not(windows))]
+fn sshfs() -> Command {
+    Command::new("sshfs")
+}
+
+/// SSHFS-Win's sshfs, which needs the ssh beside it.
+#[cfg(windows)]
+fn sshfs() -> Command {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let bin = std::env::var_os("ProgramFiles")
+        .map_or_else(|| PathBuf::from(r"C:\Program Files"), PathBuf::from)
+        .join(r"SSHFS-Win\bin");
+    let mut cmd = Command::new(bin.join("sshfs.exe"));
+    cmd.env("PATH", &bin).creation_flags(CREATE_NO_WINDOW);
+    cmd
+}
+
+/// The last unused drive letter, as `X:\`; the first ones are for disks and USB sticks.
+#[cfg(windows)]
+fn free_drive() -> Option<PathBuf> {
+    ('G'..='Z').rev().map(|c| PathBuf::from(format!(r"{c}:\"))).find(|d| !d.exists())
+}
+
 /// Where a device's files are mounted: its name, unless another paired device has the same one.
+#[cfg_attr(windows, allow(dead_code))]
 fn mount_point(base: &Path, paired: &[PairedDevice], id: &str) -> PathBuf {
     let name = paired.iter().find(|p| p.id == id).map_or("", |p| p.name.as_str());
     let clash = paired.iter().filter(|p| p.name == name).count() > 1;
@@ -49,6 +75,7 @@ fn mount_point(base: &Path, paired: &[PairedDevice], id: &str) -> PathBuf {
     base.join(if name == "." || name == ".." { id.to_string() } else { name })
 }
 
+#[cfg(not(windows))]
 fn base_dir() -> PathBuf {
     std::env::var_os("XDG_RUNTIME_DIR").map_or_else(std::env::temp_dir, PathBuf::from).join("klink")
 }
@@ -59,7 +86,11 @@ fn sshfs_args(np: &NetworkPacket, ip: IpAddr, mount: &Path, key: Option<&Path>) 
     let port = np.get_int_or_null("port").map(|p| p.to_string()).or_else(|| np.get_string_or_null("port"))?;
     let path = if np.has("multiPaths") { "/".to_string() } else { np.get_string_or_null("path")? };
     let host = if ip.is_ipv6() { format!("[{ip}]") } else { ip.to_string() };
-    let mut args = vec![format!("{user}@{host}:{path}"), mount.to_string_lossy().into_owned()];
+    let at = mount.to_string_lossy().into_owned();
+    // WinFsp takes `X:`, not `X:\`.
+    #[cfg(windows)]
+    let at = at.trim_end_matches('\\').to_string();
+    let mut args = vec![format!("{user}@{host}:{path}"), at];
     args.extend(["-p", &port, "-s", "-f", "-F", "/dev/null"].map(String::from));
     let mut opt = |o: String| args.extend(["-o".to_string(), o]);
     if let Some(key) = key {
@@ -67,6 +98,7 @@ fn sshfs_args(np: &NetworkPacket, ip: IpAddr, mount: &Path, key: Option<&Path>) 
     }
     opt("StrictHostKeyChecking=no".into());
     opt("UserKnownHostsFile=/dev/null".into());
+    // On Windows -1 is whoever mounts it.
     let (uid, gid) = ids();
     opt(format!("uid={uid}"));
     opt(format!("gid={gid}"));
@@ -78,14 +110,14 @@ fn sshfs_args(np: &NetworkPacket, ip: IpAddr, mount: &Path, key: Option<&Path>) 
 
 /// This process's uid and gid, from the owner of its /proc entry (unsafe code is forbidden).
 #[cfg(unix)]
-fn ids() -> (u32, u32) {
+fn ids() -> (i64, i64) {
     use std::os::unix::fs::MetadataExt;
-    std::fs::metadata("/proc/self").map_or((0, 0), |m| (m.uid(), m.gid()))
+    std::fs::metadata("/proc/self").map_or((0, 0), |m| (m.uid().into(), m.gid().into()))
 }
 
 #[cfg(not(unix))]
-fn ids() -> (u32, u32) {
-    (0, 0)
+fn ids() -> (i64, i64) {
+    (-1, -1)
 }
 
 /// The device's folders as (name, path under the mount), from `multiPaths` and `pathNames`.
@@ -100,13 +132,27 @@ fn folders(np: &NetworkPacket, mount: &Path) -> Vec<(String, PathBuf)> {
     }
 }
 
+#[cfg(windows)]
+fn is_mounted(mount: &Path) -> bool {
+    mount.is_dir()
+}
+
+#[cfg(not(windows))]
 fn is_mounted(mount: &Path) -> bool {
     let want = mount.to_string_lossy().replace('\\', "\\134").replace(' ', "\\040").replace('\t', "\\011");
     std::fs::read_to_string("/proc/self/mountinfo")
         .is_ok_and(|s| s.lines().any(|l| l.split(' ').nth(4) == Some(want.as_str())))
 }
 
+/// The drive goes with the sshfs that made it.
+#[cfg(windows)]
+fn unmount(_mount: &Path, mut child: Child) {
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
 /// `Mounter::unmount`: frees the mount point, then stops sshfs.
+#[cfg(not(windows))]
 fn unmount(mount: &Path, mut child: Child) {
     let run = |p: &str, flag: &str| {
         Command::new(p).arg(flag).arg(mount).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
@@ -140,17 +186,27 @@ impl Browse {
         }) else {
             return failed("no address for the device");
         };
+        #[cfg(not(windows))]
         let mount = mount_point(&base_dir(), &self.paired, id);
+        #[cfg(windows)]
+        let Some(mount) = free_drive() else { return failed("no free drive letter") };
         let key = KEY.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        // SSHFS-Win's ssh refuses a key whose Windows permissions it cannot read as private: the
+        // password in the phone's answer does there.
+        let key = key.filter(|_| cfg!(not(windows)));
         let Some(args) = sshfs_args(np, ip, &mount, key.as_deref()) else {
             return failed("invalid sftp packet");
         };
+        #[cfg(not(windows))]
         if let Err(e) = std::fs::create_dir_all(&mount) {
             return failed(&format!("{}: {e}", mount.display()));
         }
-        let child = Command::new("sshfs").args(&args).stdin(Stdio::piped()).stdout(Stdio::null()).spawn();
+        let child = sshfs().args(&args).stdin(Stdio::piped()).stdout(Stdio::null()).spawn();
         let mut child = match child {
             Ok(c) => c,
+            Err(e) if cfg!(windows) => {
+                return failed(&format!("cannot start sshfs: {e} (winget install SSHFS-Win.SSHFS-Win)"));
+            }
             Err(e) => return failed(&format!("cannot start sshfs: {e}")),
         };
         if let Some(mut stdin) = child.stdin.take() {

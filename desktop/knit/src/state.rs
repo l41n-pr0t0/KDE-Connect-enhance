@@ -50,7 +50,7 @@ impl Feature {
 
     /// What this computer can do; klink leaves the same out (its `more::all`, `present::plugins`).
     pub fn here() -> Vec<Feature> {
-        Self::ALL.into_iter().filter(|f| cfg!(unix) || !matches!(f, Feature::Drawing | Feature::Monitor)).collect()
+        Self::ALL.into_iter().filter(|f| cfg!(unix) || *f != Feature::Monitor).collect()
     }
 }
 
@@ -209,6 +209,21 @@ impl State {
         let mut list: Vec<_> = self.devices.iter().filter(|d| d.paired).collect();
         list.sort_by_key(|d| !d.reachable);
         list.first().map(|d| d.id.clone())
+    }
+
+    /// One line about the phone, for the tray: "Galaxy S24 · Connected · USB · 80%".
+    pub fn summary(&self) -> String {
+        let Some(d) = self.first_device().and_then(|id| self.device(&id)) else {
+            return "No paired phone".into();
+        };
+        let mut parts = vec![d.name.clone(), if d.reachable { "Connected" } else { "Offline" }.to_string()];
+        if self.has_cable(&d.id) {
+            parts.push("USB".into());
+        }
+        if let Some((charge, _)) = d.battery {
+            parts.push(format!("{charge}%"));
+        }
+        parts.join(" · ")
     }
 
     /// Starts or stops a feature on a device: the lines to send the service.

@@ -5,6 +5,7 @@
 //! On X11 (and XWayland) the window is override-redirect, so it never takes focus from the
 //! presentation, and its input region is empty, so clicks go through. With a compositor it uses
 //! a 32-bit visual and real transparency; without one it shapes the window to the drawn pixels.
+//! On Windows it is a layered window (klink-win).
 
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Mutex, OnceLock};
@@ -147,7 +148,7 @@ fn get() -> Option<&'static Shared> {
             let (ready_tx, ready_rx) = mpsc::channel();
             std::thread::Builder::new()
                 .name("overlay".into())
-                .spawn(move || match x11::Screen::open() {
+                .spawn(move || match native::Screen::open() {
                     Ok(screen) => {
                         let _ = ready_tx.send(Ok((screen.size(), screen.backend())));
                         run(screen, rx);
@@ -187,7 +188,7 @@ pub fn snapshot() -> Option<Pixmap> {
     SNAPSHOT.lock().ok()?.clone()
 }
 
-/// Something that can show a frame: the X11 window.
+/// Something that can show a frame: the X11 or Windows window.
 trait Surface {
     fn size(&self) -> (u32, u32);
     fn show(&mut self, frame: &Pixmap, dirty: Rect) -> Result<(), String>;
@@ -754,7 +755,17 @@ impl Scene {
 /// How long the pointer stays without news, as the desktop's 500 ms timer.
 const POINTER_TIMEOUT: Duration = Duration::from_millis(500);
 
+/// A screenshot of the primary monitor (what the overlay covers), as PNG whatever the file's name.
+#[cfg(windows)]
+fn screenshot(path: &std::path::Path) -> Result<(), String> {
+    let (w, h, rgba) = klink_win::screen::capture()?;
+    let size = tiny_skia::IntSize::from_wh(w, h).ok_or("no screen")?;
+    let shot = Pixmap::from_vec(rgba, size).ok_or("the screenshot failed")?;
+    shot.save_png(path).map_err(|e| e.to_string())
+}
+
 /// A screenshot of the whole desktop (what the overlay covers), with KDE's Spectacle, else grim.
+#[cfg(not(windows))]
 fn screenshot(path: &std::path::Path) -> Result<(), String> {
     let _ = std::fs::remove_file(path);
     let spectacle = std::process::Command::new("spectacle").args(["-b", "-n", "-f", "-o"]).arg(path).output();
@@ -774,7 +785,15 @@ fn temp(name: &str) -> std::path::PathBuf {
     std::env::var_os("XDG_RUNTIME_DIR").map_or_else(std::env::temp_dir, Into::into).join(name)
 }
 
+/// Pictures\Knit\Board <local time>.png in the user's folder.
+#[cfg(windows)]
+fn save_path() -> std::path::PathBuf {
+    let home = std::env::var_os("USERPROFILE").map_or_else(std::env::temp_dir, Into::into);
+    home.join(r"Pictures\Knit").join(format!("Board {}.png", klink_win::local_stamp()))
+}
+
 /// ~/Pictures/Knit/Board <local time>.png
+#[cfg(not(windows))]
 fn save_path() -> std::path::PathBuf {
     let stamp = std::process::Command::new("date")
         .arg("+%Y-%m-%d %H.%M.%S")
@@ -792,7 +811,7 @@ fn save_path() -> std::path::PathBuf {
     home.join("Pictures/Knit").join(format!("Board {stamp}.png"))
 }
 
-fn run(mut screen: x11::Screen, rx: Receiver<Msg>) {
+fn run(mut screen: native::Screen, rx: Receiver<Msg>) {
     let (w, h) = screen.size();
     let mut scene = Scene::new(w, h);
     let mut last_pointer = Instant::now();
@@ -913,6 +932,45 @@ fn publish(frame: &Pixmap) {
     }
 }
 
+#[cfg(windows)]
+mod native {
+    use super::*;
+
+    pub struct Screen(klink_win::screen::Window);
+
+    impl Screen {
+        pub fn open() -> Result<Screen, String> {
+            klink_win::screen::Window::open().map(Screen)
+        }
+        pub fn backend(&self) -> &'static str {
+            "windows"
+        }
+    }
+
+    impl Surface for Screen {
+        fn size(&self) -> (u32, u32) {
+            self.0.size()
+        }
+        fn show(&mut self, frame: &Pixmap, dirty: Rect) -> Result<(), String> {
+            let (w, h) = self.0.size();
+            let Some(r) = dirty.clamp(w, h) else { return Ok(()) };
+            self.0.show(frame.data(), (r.x0 as u32, r.y0 as u32, r.x1 as u32, r.y1 as u32))
+        }
+        fn hide(&mut self) -> Result<(), String> {
+            self.0.hide();
+            Ok(())
+        }
+        fn poll(&mut self) -> bool {
+            self.0.poll();
+            false
+        }
+    }
+}
+
+#[cfg(not(windows))]
+use x11 as native;
+
+#[cfg(not(windows))]
 mod x11 {
     use super::*;
     use x11rb::connection::Connection;

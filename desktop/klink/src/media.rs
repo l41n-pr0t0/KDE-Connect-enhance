@@ -15,7 +15,11 @@ use sha2::Digest;
 use tokio::sync::mpsc;
 
 use crate::more::{Local, LocalMsg, Out, Plugin, Target, json, word};
-use crate::mprisbus::{self, Control, Event, Snapshot};
+use crate::mprisbus::{Control, Event, Snapshot};
+#[cfg(not(windows))]
+use crate::mprisbus as players;
+#[cfg(windows)]
+use crate::winmedia as players;
 use crate::videourls;
 
 pub const PACKET_TYPE_MPRIS: &str = "kdeconnect.mpris";
@@ -657,8 +661,12 @@ fn file_url_path(url: &str) -> Option<PathBuf> {
     }
     #[cfg(unix)]
     return Some(PathBuf::from(<std::ffi::OsString as std::os::unix::ffi::OsStringExt>::from_vec(out)));
+    // file:///C:/art.png
     #[cfg(not(unix))]
-    String::from_utf8(out).ok().map(PathBuf::from)
+    String::from_utf8(out).ok().map(|s| match s.strip_prefix('/') {
+        Some(drive) if drive.as_bytes().get(1) == Some(&b':') => PathBuf::from(drive),
+        _ => PathBuf::from(s),
+    })
 }
 
 /// What the receiver does with a request; split out to be testable without a bus.
@@ -730,7 +738,7 @@ impl Plugin for MprisReceiver {
         &[PACKET_TYPE_MPRIS]
     }
     fn start(&mut self, local: Local) {
-        self.control = Some(mprisbus::spawn(move |event| {
+        self.control = Some(players::spawn(move |event| {
             local.send(event);
         }));
     }
@@ -1016,11 +1024,34 @@ impl Plugin for SystemVolume {
 /// sinks, through `pactl`.
 struct LocalSinks;
 
+/// `sendSinkList` from Windows' outputs.
+#[cfg(windows)]
+fn output_list(outputs: &[klink_win::sound::Output]) -> NetworkPacket {
+    let list = outputs
+        .iter()
+        .map(|o| {
+            let mut m = Map::new();
+            m.insert("name".into(), Value::from(o.id.as_str()));
+            m.insert("muted".into(), Value::Bool(o.muted));
+            m.insert("description".into(), Value::from(o.name.as_str()));
+            m.insert("volume".into(), Value::from((o.volume * 65536.0).round() as i64));
+            m.insert("maxVolume".into(), Value::from(65536));
+            m.insert("enabled".into(), Value::Bool(o.default));
+            Value::Object(m)
+        })
+        .collect();
+    let mut np = NetworkPacket::new(PACKET_TYPE_SYSTEMVOLUME);
+    np.set_json("sinkList", Some(Value::Array(list)));
+    np
+}
+
+#[cfg(not(windows))]
 fn pactl(args: &[&str]) -> Option<String> {
     let out = std::process::Command::new("pactl").args(args).output().ok()?;
     out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
+#[cfg(any(not(windows), test))]
 /// `sendSinkList` from `pactl -f json list sinks` and the default sink's name.
 fn local_sink_list(sinks_json: &str, default: &str) -> NetworkPacket {
     let sinks: Vec<serde_json::Value> = serde_json::from_str(sinks_json).unwrap_or_default();
@@ -1054,6 +1085,26 @@ impl Plugin for LocalSinks {
     fn outgoing(&self) -> &'static [&'static str] {
         &[PACKET_TYPE_SYSTEMVOLUME]
     }
+    #[cfg(windows)]
+    fn packet(&mut self, device: &str, np: &NetworkPacket) -> Out {
+        let id = np.get_string("name", "");
+        // shortcut: the default output stays as it is, as Windows has no public call to change it.
+        let set = || {
+            if np.has("volume") {
+                klink_win::sound::set_volume(&id, np.get_int("volume", 0) as f32 / 65536.0)?;
+            }
+            if np.has("muted") {
+                klink_win::sound::set_muted(&id, np.get_boolean("muted", false))?;
+            }
+            Ok::<_, String>(())
+        };
+        let done = if np.has("requestSinks") || id.is_empty() { Ok(()) } else { set() };
+        match done.and_then(|()| klink_win::sound::outputs()) {
+            Ok(outputs) => Out::send(output_list(&outputs)),
+            Err(e) => Out::event(format!("volume-error {device} {e}")),
+        }
+    }
+    #[cfg(not(windows))]
     fn packet(&mut self, device: &str, np: &NetworkPacket) -> Out {
         let name = np.get_string("name", "");
         if !np.has("requestSinks") {

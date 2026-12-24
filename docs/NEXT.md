@@ -4,7 +4,7 @@ Plan for the next release. Start here in a new session.
 
 ## Drawing
 
-1. **Drawing on Windows.** The board (`desktop/klink/src/overlay.rs`) draws on Linux only; Windows hides the feature (`features.rs`). Add a Windows backend: a topmost, click-through, transparent full-screen window (layered window, `WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST`) that shows the board's pixmap. Then announce the drawing packets on Windows and update the test in `features.rs` (`a_windows_computer_misses_what_needs_linux`), the README Windows box and `docs/FEATURES.md`. The presentation laser dot uses the same overlay, so it comes with it.
+1. **Test on a real Windows PC.** Drawing, sound, media, volume, gamepad, Bluetooth, browsing and the tray are written (ADR-054) but only partly run, under Wine. Unseen so far: screenshots (Snapshot, colour pick), muting this computer while its sound is on the phone, media sessions, Bluetooth, ViGEmBus, SSHFS-Win, the tray, the installer.
 2. **Backgrounds: White and Black, with a Grid toggle.** Today the ⋮ menu has Screen, White, Black, Grid, Snapshot. Change it to Screen, White, Black, Snapshot, plus a **Grid** on/off switch that draws the grid over White or Black (and is greyed out for Screen and Snapshot). Phone: `DrawBoard.kt` (the background choice and the packet it sends). Computer: `overlay.rs` (what the board paints under the ink). Keep the old `grid` value working, read as White with the grid on, for older phones.
 
 ## To try on real hardware
@@ -30,4 +30,4 @@ Folder sync, clipboard pictures and history, the second monitor and the camera o
 
 ## Later
 
-- macOS (free to build on GitHub's macOS runners), F-Droid and Flathub, Windows media titles and volume, Windows sound.
+- macOS (free to build on GitHub's macOS runners), F-Droid and Flathub. A second display on Windows needs a signed virtual display driver.

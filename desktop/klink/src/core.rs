@@ -126,17 +126,24 @@ pub fn emit(line: String) {
     crate::control::publish(&line);
 }
 
+#[cfg(unix)]
+fn is_pipe(path: &std::path::Path) -> bool {
+    std::fs::metadata(path).is_ok_and(|m| std::os::unix::fs::FileTypeExt::is_fifo(&m.file_type()))
+}
+
+/// By name only: just asking Windows about a pipe connects to it.
+#[cfg(not(unix))]
+fn is_pipe(path: &std::path::Path) -> bool {
+    path.to_string_lossy().starts_with(r"\\.\pipe\")
+}
+
 /// Writes a plugin's incoming payload to `path` (through a temporary file), then prints `done`.
 async fn save_payload(mut payload: IncomingPayload, path: PathBuf, size: i64, done: String) {
     // A named pipe (the phone's sound) is written as it arrives: no temporary file.
-    #[cfg(unix)]
-    let pipe =
-        std::fs::metadata(&path).is_ok_and(|m| std::os::unix::fs::FileTypeExt::is_fifo(&m.file_type()));
-    #[cfg(not(unix))]
-    let pipe = false;
+    let pipe = is_pipe(&path);
     let tmp = if pipe { path.clone() } else { path.with_extension("part") };
     let result = async {
-        if let Some(dir) = path.parent() {
+        if let Some(dir) = path.parent().filter(|_| !pipe) {
             tokio::fs::create_dir_all(dir).await?;
         }
         let mut out = if pipe {
@@ -892,7 +899,7 @@ impl Core {
                         .metadata()
                         .await
                         .ok()
-                        .filter(|m| m.is_file())
+                        .filter(|m| m.is_file() && !is_pipe(&path))
                         .map_or(-1, |m| i64::try_from(m.len()).unwrap_or(-1));
                     np.payload = Some(klink_protocol::Payload { payload_size: size });
                     let r#type = np.r#type.clone();

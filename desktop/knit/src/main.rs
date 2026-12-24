@@ -7,6 +7,8 @@
 mod state;
 #[cfg(target_os = "linux")]
 mod tray;
+#[cfg(windows)]
+mod wintray;
 
 use eframe::egui::{
     self, Align2, Color32, FontData, FontDefinitions, FontFamily, FontId, Rect, Sense, Shape,
@@ -35,13 +37,13 @@ fn main() -> eframe::Result {
     if std::env::args().nth(1).as_deref() == Some("--tray") {
         tray::run();
     }
-    // Windows has no service manager here: the window starts the service, and `--start-service`
-    // (run at sign-in) only does that.
+    // Windows has no service manager here: the window starts the service, and so does `--tray`
+    // (run at sign-in), which then stays in the notification area.
     #[cfg(windows)]
     {
         start_service();
-        if std::env::args().nth(1).as_deref() == Some("--start-service") {
-            return Ok(());
+        if std::env::args().nth(1).as_deref() == Some("--tray") {
+            wintray::run();
         }
     }
     let options = eframe::NativeOptions {

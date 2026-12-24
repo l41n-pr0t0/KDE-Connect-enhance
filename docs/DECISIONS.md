@@ -1017,3 +1017,15 @@ Tests: `features::windows` pins the Windows missing list, `control::windows_test
 - The finger is sent as a mouse, not as a touch screen. Plasma's portal leaves out the extra screen's position for touches, so they land on the main screen, and it refuses a position that would make up for it. Plasma also counts smooth scrolling the other way round.
 - `keepalive-time` repeats the last frame, as PipeWire sends nothing while the screen is still.
 - The camera uses the cable when there is one, else adb over Wi-Fi as the mirror does. It feeds a webcam device only when one named "Knit Camera" exists, so it never writes to a camera another program made.
+
+## ADR-054: The rest of the features on Windows
+
+Replaces the "left out" list of ADR-048 and the media keys of ADR-049. Only the second display stays Linux only: Windows needs a signed virtual display driver for it.
+
+- `desktop/klink-win` holds the raw Windows calls behind safe functions, and is the only crate with unsafe code; `klink` still forbids it. Overlay: a layered, click-through, topmost window over the primary monitor (`UpdateLayeredWindow`), fed the same frames as the X11 one. Screenshots: GDI. Sound and volume: WASAPI.
+- Sound to the phone captures the default output (loopback). "Phone only" mutes that output meanwhile, which loopback does not hear; a note in the temporary folder lets the next start unmute it if Knit was killed. With "both", this computer plays ahead of the phone by the phone's buffering. The PCM goes through a named pipe, as the core sends and saves payloads by path.
+- Media (`winmedia.rs`): the system media sessions, polled every second, behind the same events and controls as MPRIS. Volume: every active output; the default one cannot be changed (no public call).
+- Bluetooth (`winbluetooth.rs`): WinRT RFCOMM, with the links of `bluetooth.rs`.
+- Gamepad: a virtual Xbox 360 controller through ViGEmBus, announced only when that driver is there at start. Browsing the phone's files: SSHFS-Win, as a drive. Both are the user's to install; `install.ps1` says how and installs no driver.
+- Tray (`wintray.rs`): `knit --tray`, which the sign-in shortcut now runs, starts the service too.
+Checked under Wine: the unit tests, `e2e/windows.sh` (pairing, drawing, saving the board), playing and capturing sound. Not checked anywhere yet: see `docs/NEXT.md`.

@@ -31,18 +31,13 @@ pub const PACKET_TYPE_DIGITIZER_BOARD: &str = "kdeconnect.digitizer.board";
 pub const PACKET_TYPE_DIGITIZER_BOARD_STATE: &str = "kdeconnect.digitizer.board.state";
 
 pub fn plugins() -> Vec<Box<dyn Plugin>> {
-    let mut list: Vec<Box<dyn Plugin>> = vec![
+    vec![
         Box::new(RemoteInputReceiver::default()),
         Box::new(PresenterReceiver::default()),
         Box::new(PresenterRemote),
-    ];
-    // shortcut: the ink needs the overlay, which is X11/Wayland only; Windows gets drawing with
-    // a Windows overlay window.
-    if cfg!(unix) {
-        list.push(Box::new(DigitizerReceiver::default()));
-        list.push(Box::new(DigitizerRemote));
-    }
-    list
+        Box::new(DigitizerReceiver::default()),
+        Box::new(DigitizerRemote),
+    ]
 }
 
 /// The desktop's `MousepadPlugin` (Android: `MouseReceiverPlugin`).
