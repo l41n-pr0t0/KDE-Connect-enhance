@@ -25,7 +25,7 @@ Get-Checked "$Release/knit-x86_64-windows.zip" "$Tmp\knit.zip" $Sha
 Expand-Archive "$Tmp\knit.zip" $Tmp -Force
 
 # An update replaces running programs: stop Knit's own first.
-Get-Process klink, knit -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Dir\*" } | Stop-Process -Force
+Get-Process klink, knit, klink-relay, scrcpy, adb -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Dir\*" } | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 500
 Copy-Item "$Tmp\knit-x86_64-windows\*" $Dir -Force
 
