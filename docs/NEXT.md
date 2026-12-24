@@ -4,7 +4,7 @@ Plan for the next release. Start here in a new session.
 
 ## Drawing
 
-1. **Finish the test on a Windows PC.** Done on Windows 11 (ADR-055): pairing, clipboard, files, folder sync, Run command, typing, drawing with Show screen, the presentation remote with its laser, volume, the window. Still to try: sound both ways, media sessions, calls, Bluetooth, mirroring (scrcpy and adb), ViGEmBus, SSHFS-Win, `install.ps1`. Open: notifications reach the notification centre, but their pop-up was not seen.
+1. **Finish the test on a Windows PC.** Done on Windows 11 (ADR-055), with a phone: pairing, typing, drawing with Show screen, the presentation remote with its laser; between two copies on the PC only: clipboard, files, folder sync, Run command, volume. Still to try: those with a phone, sound both ways, media sessions, calls, Bluetooth, mirroring (scrcpy and adb), ViGEmBus, SSHFS-Win, `install.ps1`. Open: notifications reach the notification centre, but their pop-up was not seen.
 2. **Backgrounds: White and Black, with a Grid toggle.** Today the ⋮ menu has Screen, White, Black, Grid, Snapshot. Change it to Screen, White, Black, Snapshot, plus a **Grid** on/off switch that draws the grid over White or Black (and is greyed out for Screen and Snapshot). Phone: `DrawBoard.kt` (the background choice and the packet it sends). Computer: `overlay.rs` (what the board paints under the ink). Keep the old `grid` value working, read as White with the grid on, for older phones.
 
 ## To try on real hardware
