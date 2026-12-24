@@ -402,7 +402,7 @@ impl State {
                     .map(|v| Clip { key: text(v, "key").unwrap_or_default(), text: text(v, "text") })
                     .collect();
             }
-            "find-my-phone" => self.ringing_for = Some(arg),
+            "find-my-phone" | "ringing-for" => self.ringing_for = Some(arg),
             "ringing" => self.ringing = arg == "yes",
             "clips-changed" => return vec!["clips".into()],
             "monitor-started" => self.start(&arg, Feature::Monitor),

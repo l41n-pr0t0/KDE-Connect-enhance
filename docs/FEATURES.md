@@ -247,7 +247,7 @@ Run commands on the computer from the phone.
 ## Find my phone and Ring computer
 
 - **Find my phone:** click **Ring** in the Knit window. The phone rings even on silent; tap **Found it** to stop.
-- **Ring computer:** the tile on the phone's device page rings the computer, for 30 seconds or until **Stop ringing** in the Knit window or the tray menu.
+- **Ring computer:** the tile on the phone's device page rings the computer, for 30 seconds or until **Found it** on the computer. The same screen as on the phone comes up there by itself, also when only the tray runs; the tray menu has **Stop ringing** too.
 
 **Settings**
 - *Ringtone*: any ringtone or alarm on the phone.

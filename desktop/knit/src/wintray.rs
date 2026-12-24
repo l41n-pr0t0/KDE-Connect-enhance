@@ -13,7 +13,7 @@ use winit::event_loop::{ActiveEventLoop, EventLoop};
 use winit::window::WindowId;
 
 use crate::state::{Feature, State};
-use crate::{Writer, keep_connected, send, window_lock};
+use crate::{Writer, keep_connected, open_ring, send, window_lock};
 
 enum Wake {
     /// Lines from the service wait in the channel.
@@ -128,9 +128,8 @@ impl ApplicationHandler<Wake> for Tray {
                 for r in replies {
                     send(&self.writer, &r);
                 }
-                // The window has the button that stops it.
                 if self.state.ringing && !rang {
-                    self.open_window();
+                    open_ring();
                 }
             }
             Wake::Click => self.open_window(),
