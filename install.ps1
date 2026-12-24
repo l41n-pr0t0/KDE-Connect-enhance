@@ -3,7 +3,8 @@
 # sign-in, and firewall rules for ports 1714-1764 (one administrator prompt). Run it again to update.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$Release = 'https://github.com/l41n-pr0t0/Knit/releases/latest/download'
+# The Windows preview; releases/latest/download once a release has the Windows zip. KNIT_RELEASE is for tests.
+$Release = if ($env:KNIT_RELEASE) { $env:KNIT_RELEASE } else { 'https://github.com/l41n-pr0t0/Knit/releases/download/windows-preview' }
 $ScrcpyVersion = '5.2'
 $ScrcpySha256 = 'f5f70ed1f7fa09577f1b6d79743623bfd52f325c5e4d3c37eec6771d8234e0fa'
 $Dir = Join-Path $env:LOCALAPPDATA 'Programs\Knit'

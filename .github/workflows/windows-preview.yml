@@ -1,0 +1,82 @@
+# The Windows download before its release (install.ps1 points at it). Every change to the installer builds
+# the zip and installs it on a clean Windows machine. "Run workflow" by hand also publishes that zip as the
+# pre-release "windows-preview"; the latest release, which install.sh and the phone app use, stays as it is.
+name: windows-preview
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - install.ps1
+      - uninstall.ps1
+      - scripts/build-windows.sh
+      - scripts/test-install.ps1
+      - .github/workflows/windows-preview.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop/*/target
+          key: windows-preview-${{ hashFiles('desktop/*/Cargo.lock') }}
+      - name: Build
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q mingw-w64 zip >/dev/null
+          rustup toolchain install stable --profile minimal --target x86_64-pc-windows-gnu
+          rustup default stable
+          sh scripts/build-windows.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: knit-x86_64-windows
+          path: dist/knit-x86_64-windows.zip*
+
+  install:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: knit-x86_64-windows
+          path: site
+      - name: Install, update and remove
+        shell: powershell
+        run: scripts\test-install.ps1 site
+
+  publish:
+    if: github.event_name == 'workflow_dispatch'
+    needs: install
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: knit-x86_64-windows
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-preview
+          target_commitish: ${{ github.sha }}
+          name: Knit for Windows (preview)
+          prerelease: true
+          make_latest: false
+          files: knit-x86_64-windows.zip*
+          body: |
+            Knit for Windows, to try before its release. Expect rough edges; the programs are not signed. For Linux and the phone app, use the [latest release](https://github.com/l41n-pr0t0/Knit/releases/latest).
+
+            In PowerShell, as your own user (not as administrator):
+
+            ```powershell
+            irm https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/install.ps1 | iex
+            ```

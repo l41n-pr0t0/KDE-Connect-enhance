@@ -17,7 +17,7 @@ Folder sync, clipboard pictures and history, the second monitor and the camera o
 
 - **AUR package:** `packaging/aur/` (PKGBUILD, klink.install, klink.service) was left uncommitted by an earlier session. Check it builds (`makepkg` in an Arch container), then commit. Publishing to the AUR needs the maintainer's AUR account.
 - **#16** tests on every push and pull request; **#15** received files on Android 8 and 9; **#17** volume shows on the phone at once (all labelled good first issue).
-- **Windows zip:** the release workflow builds `knit-x86_64-windows.zip` from now on; the next tag is the first release with it, which makes `install.ps1` in the README work.
+- **Windows zip:** the release workflow builds `knit-x86_64-windows.zip` from now on; the next tag is the first release with it, so change `$Release` in `install.ps1` back to `releases/latest/download` with it. Until then `install.ps1` fetches the pre-release `windows-preview`, published by hand with the windows-preview workflow ("Run workflow").
 
 ## Getting found
 
