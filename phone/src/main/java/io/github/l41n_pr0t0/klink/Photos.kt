@@ -86,6 +86,8 @@ object Photos {
 
     fun onLine(line: String) {
         val c = app ?: return
+        // A computer that connected before the app listened has asked in vain.
+        if (line == "link-up") return changed("wallpaper")
         val (device, ask) = parseWant(line) ?: return
         io.execute {
             when (ask.optString("want")) {
