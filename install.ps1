@@ -19,15 +19,16 @@ using System.IO;
 using System.Text;
 using System.Threading;
 
-// One line: a wire that lights up as far as the install has come, with the current step beside it.
-// It erases itself. C# 5 only: Windows PowerShell 5.1 compiles this.
-public static class KnitLoading {
-    const int Length = 26;
+// A wire that lights up as far as the install has come, and under it the current step and the percentage.
+// Now and then someone takes the step's text over. It erases itself. C# 5 only: Windows PowerShell 5.1
+// compiles this. A window keeps the class it loaded first: give it a new name when its public methods change.
+public static class KnitLine {
+    const int Length = 42;
     // Older console fonts lack the heavy line.
     static readonly char wire = Environment.GetEnvironmentVariable("WT_SESSION") != null ? '\u2501' : '\u2500';
     static readonly object gate = new object();
     static double target;
-    static string text = "";
+    static string text = "", words = "";
     static bool notice;
     static volatile bool finish, stop;
     static Thread thread;
@@ -37,17 +38,17 @@ public static class KnitLoading {
 
     public static bool Start() {
         try {
-            if (Console.IsOutputRedirected || Console.WindowWidth < 72) return false;
+            if (Console.IsOutputRedirected || Console.WindowWidth < 60) return false;
             oldEncoding = Console.OutputEncoding;
             Console.OutputEncoding = new UTF8Encoding(false);
         } catch { return false; }
-        target = 0; text = ""; notice = false; finish = false; stop = false;
+        target = 0; text = ""; words = ""; phase = 0; field = ""; notice = false; finish = false; stop = false;
         thread = new Thread(Run);
         thread.IsBackground = true;
         thread.Start();
         return true;
     }
-    public static void Step(string name, bool important) { lock (gate) { text = name; notice = important; } }
+    public static void Step(string name, string takeover, bool important) { lock (gate) { text = name; words = takeover; notice = important; } }
     public static void Progress(double done) { lock (gate) target = done; }
     public static void Finish() { finish = true; thread.Join(); }
     public static void Close() {
@@ -61,10 +62,10 @@ public static class KnitLoading {
     static void Run() {
         Stream o = Console.OpenStandardOutput();
         try {
-            Send(o, "\u001b[?25l");
+            Send(o, "\u001b[?25l\n\u001b[A\r");
             Loop(o);
         } catch (Exception e) { Error = e.ToString(); }
-        try { Send(o, "\u001b[0m\r\u001b[K\u001b[?25h"); } catch { }
+        try { Send(o, "\u001b[0m\r\u001b[J\u001b[?25h"); } catch { }
     }
     static void Send(Stream o, string s) {
         byte[] b = Encoding.UTF8.GetBytes(s);
@@ -75,21 +76,48 @@ public static class KnitLoading {
     static void Loop(Stream o) {
         Stopwatch clock = Stopwatch.StartNew();
         double shown = 0, last = 0, end = -1, nextTear = 1.2, tearUntil = 0, since = 0;
-        string label = "";
+        string label = "", say = "";
+        double takeAt = 0;
+        bool final = false;
         while (!stop) {
             double t = clock.Elapsed.TotalSeconds, goal;
-            string now;
+            string now, over;
             bool bright;
-            lock (gate) { goal = finish ? 1 : target; now = text; bright = notice; }
-            if (now != label) { label = now; since = t; }
+            lock (gate) { goal = finish ? 1 : target; now = text; over = words; bright = notice; }
+            if (now != label) { label = now; since = t; takeAt = t + 1.5; }
             shown += (goal - shown) * (1 - Math.Exp(-(t - last) * 7));
             last = t;
-            if (finish && end < 0 && shown > 0.995) end = t;
+            if (finish && !final && shown > 0.995) { final = true; say = over; if (say != "") { if (phase == 0) field = label; phase = 1; } }
+            if (bright) phase = 0;  // what the user has to do stays readable
+            if (phase == 0 && !final && !bright && over != "" && t > takeAt) { say = over; field = label; phase = 1; due = t + 0.3; }
+            if (phase > 0) { Take(t, say, label, final); takeAt = t + 11; since = t - 1; }
+            if (final && end < 0 && (say == "" || phase == 5)) end = t;
             double fade = end < 0 ? 1 : Math.Max(0, 1 - (t - end) / 0.5);
             if (end >= 0 && t - end > 0.5) return;
             if (t > nextTear) { tearUntil = t + 0.2; nextTear = t + 0.9 + rnd.NextDouble() * 1.6; }
-            Draw(o, t, shown * Length, t < tearUntil || (end >= 0 && t - end < 0.15), label, bright, Math.Min(1, (t - since) / 0.35) * fade, end < 0 ? 0 : fade, fade);
+            Draw(o, t, shown * Length, t < tearUntil || (end >= 0 && t - end < 0.15), phase > 0 ? field : label, bright, Math.Min(1, (t - since) / 0.35) * fade, end < 0 ? 0 : fade, fade);
             Thread.Sleep(33);
+        }
+    }
+
+    // The takeover: the text is deleted, other words are typed as a person would, and it is put back.
+    // 1 deleting, 2 typing, 3 reading time, 4 deleting, 5 putting back; at the end it stays with the words.
+    static int phase;
+    static double due;
+    static string field = "";
+    static void Take(double t, string say, string label, bool final) {
+        if (t < due) return;
+        if (phase == 1 || phase == 4) {
+            field = field.Substring(0, Math.Max(0, field.Length - 2));
+            if (field == "") { phase = phase == 1 ? 2 : 5; due = t + 0.2; }
+        } else if (phase == 2) {
+            field = say.Substring(0, field.Length + 1);
+            due = t + 0.03 + rnd.NextDouble() * 0.07;
+            if (field == say) { phase = 3; due = t + 0.8; }
+        } else if (phase == 3) phase = final ? 5 : 4;
+        else if (!final) {
+            field = label.Substring(0, Math.Min(label.Length, field.Length + 2));
+            if (field == label) phase = 0;
         }
     }
 
@@ -112,19 +140,23 @@ public static class KnitLoading {
             Color(s, r * fade, g * fade, b * fade);
             s.Append(c);
         }
-        Percent(s, (int)Math.Min(100, head / Length * 100 + 0.5), tear, fade);
-        int room = Math.Max(0, Console.WindowWidth - Length - 10);
-        if (label.Length > room) label = label.Substring(0, room);
+        s.Append("\u001b[K\r\n ");
         double back = 40 * (1 - ink);
-        if (bright) Color(s, 255 * ink, 140 * ink + back, 198 * ink + back);  // FF8CC6
+        if (phase == 2 || phase == 3 || (phase == 4 && field != "") || (phase == 5 && surge > 0)) Color(s, 90 * fade, 240 * fade, 230 * fade);
+        else if (bright) Color(s, 255 * ink, 140 * ink + back, 198 * ink + back);  // FF8CC6
         else Color(s, 190 * ink + back, 180 * ink + back, 182 * ink + back);
-        s.Append("  ").Append(label).Append("\u001b[0m\u001b[K\u001b[?2026l");
+        s.Append(label);
+        int room = Length - 4 - label.Length;
+        if (phase > 0 && room > 0) { Color(s, 90 * fade, 240 * fade, 230 * fade); s.Append('\u2588'); room--; }  // the cursor
+        s.Append(' ', Math.Max(0, room));
+        Percent(s, (int)Math.Min(100, head / Length * 100 + 0.5), tear, fade);
+        s.Append("\u001b[0m\u001b[K\u001b[A\r\u001b[?2026l");
         if (Console.WindowWidth > Length + 4) Send(o, s.ToString());
     }
     // The number, four wide. In a glitch some of its digits are wrong, broken or in another colour.
     static void Percent(StringBuilder s, int percent, bool tear, double fade) {
         string number = (percent + "%").PadLeft(4);
-        s.Append("  \u001b[1m");
+        s.Append("\u001b[1m");
         foreach (char digit in number) {
             char c = digit;
             double r = 255, g = 140, b = 198;
@@ -144,16 +176,22 @@ public static class KnitLoading {
     static int Byte(double v) { return v <= 0 ? 0 : v >= 255 ? 255 : (int)v; }
 }
 '@
+# What someone types over a step's name while it runs. Up to 36 characters; '' for nothing.
+$Takeovers = @{
+    'Downloading Knit'   = 'your phone is looking for you'
+    'Downloading scrcpy' = 'its screen is on the way'
+    'Starting Knit'      = 'now open knit on your phone'
+}
 $Animated = $false
 if ($Host.UI.SupportsVirtualTerminal -and -not $env:NO_COLOR) {
     try {
-        if (-not ('KnitLoading' -as [type])) { Add-Type -TypeDefinition $Loading }
-        $Animated = [KnitLoading]::Start()
+        if (-not ('KnitLine' -as [type])) { Add-Type -TypeDefinition $Loading }
+        $Animated = [KnitLine]::Start()
     } catch { }
 }
 # The name of a step, and how much of the whole install is done when it starts.
 function Write-Step($Text, $Done, [switch]$Important) {
-    if ($Animated) { [KnitLoading]::Step($Text, $Important); [KnitLoading]::Progress($Done) } else { Write-Host $Text }
+    if ($Animated) { [KnitLine]::Step($Text, [string]$Takeovers[$Text], $Important); [KnitLine]::Progress($Done) } else { Write-Host $Text }
 }
 
 # A Windows notification, so the permission prompt is expected and not missed behind other windows.
@@ -189,7 +227,7 @@ function Get-Checked($Url, $File, $Sha256, $From, $To) {
             while (($Read = $In.Read($Buffer, 0, $Buffer.Length)) -gt 0) {
                 $Out.Write($Buffer, 0, $Read)
                 $Got += $Read
-                if ($Animated -and $Response.ContentLength -gt 0) { [KnitLoading]::Progress($From + ($To - $From) * $Got / $Response.ContentLength) }
+                if ($Animated -and $Response.ContentLength -gt 0) { [KnitLine]::Progress($From + ($To - $From) * $Got / $Response.ContentLength) }
             }
         } finally { $Out.Dispose() }
     } finally { $Response.Close() }
@@ -292,10 +330,10 @@ try {
     }
 
     Remove-Item $Tmp -Recurse -Force -ErrorAction SilentlyContinue
-    if ($Animated) { [KnitLoading]::Step('Starting Knit', $false); [KnitLoading]::Finish() }
+    if ($Animated) { [KnitLine]::Step('Starting Knit', [string]$Takeovers['Starting Knit'], $false); [KnitLine]::Finish() }
     Start-Process "$Dir\knit.exe" -ArgumentList '--tray'
     Start-Process "$Dir\knit.exe"
-} finally { if ($Animated) { [KnitLoading]::Close() } }
+} finally { if ($Animated) { [KnitLine]::Close() } }
 $Notes | ForEach-Object { Write-Warning $_ }
 if (-not (Test-Path "$env:ProgramFiles\SSHFS-Win\bin\sshfs.exe")) { Write-Host 'To open the phone''s files as a drive: winget install SSHFS-Win.SSHFS-Win' }
 if (-not (Get-Service ViGEmBus -ErrorAction SilentlyContinue)) { Write-Host 'To use the phone as a gamepad: winget install ViGEm.ViGEmBus, then restart Knit' }

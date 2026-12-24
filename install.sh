@@ -39,11 +39,19 @@ if [ -f /etc/NIXOS ]; then
     exit 1
 fi
 
-# The loading line (ADR-065): a wire in Knit's pink that lights up as far as the install has come, a
-# percentage that glitches, and the step. Everything else then goes to install.log; warnings are shown at
+# The loading line (ADR-065): a wire in Knit's pink that lights up as far as the install has come, and
+# under it the step and a percentage that glitches. Now and then someone takes the step's text over. Everything else then goes to install.log; warnings are shown at
 # the end. Plain lines instead without a terminal, colour or UTF-8, in a narrow window, or with NO_COLOR.
 LOG=$DATA/install.log
 AT=0
+# What someone types over a step's name while it runs. Up to 36 characters; nothing for no takeover.
+takeover() {
+    case $1 in
+        "Downloading Knit") echo "your phone is looking for you" ;;
+        "Downloading scrcpy") echo "its screen is on the way" ;;
+        "Done") echo "now open knit on your phone" ;;
+    esac
+}
 draw_line() {
     awk -v state="$LINE/state" -v shown="$AT" -v parent=$$ '
     function paint(r, g, b) { return sprintf("\033[38;2;%d;%d;%dm", r * fade, g * fade, b * fade) }
@@ -57,18 +65,38 @@ draw_line() {
         close(cmd)
         return total > 0 ? (size + 0 > total ? 1 : size / total) : 0
     }
+    # The takeover: the text is deleted, other words are typed as a person would, and it is put back.
+    # 1 deleting, 2 typing, 3 reading time, 4 deleting, 5 putting back; at the end it stays with the words.
+    function take() {
+        if (t < due) return
+        if (phase == 1 || phase == 4) {
+            field = substr(field, 1, length(field) - 2)
+            if (field == "") { phase = phase == 1 ? 2 : 5; due = t + 0.2 }
+        } else if (phase == 2) {
+            field = substr(say, 1, length(field) + 1)
+            due = t + 0.03 + rand() * 0.07
+            if (field == say) { phase = 3; due = t + 0.8 }
+        } else if (phase == 3) phase = final ? 5 : 4
+        else if (!final) {
+            field = substr(label, 1, length(field) + 2)
+            if (field == label) phase = 0
+        }
+    }
     BEGIN {
-        srand(); wide = 26; next_tear = 1.2; ended = -1; fade = 1; goal = shown
-        printf "\033[?25l\033[?7l"
+        srand(); wide = 42; next_tear = 1.2; ended = -1; fade = 1; goal = shown
+        printf "\033[?25l\033[?7l\n\033[A\r"
         for (n = 0; ; n++) {
             t = n * 0.045
             if ((getline line < state) <= 0) exit
             close(state)
             split(line, f, "|")
             if (f[3] == "") goal = f[1]; else if (n % 4 == 0) goal = f[1] + (f[2] - f[1]) * part(f[3])
-            if (f[4] != label) { label = f[4]; since = t }
+            if (f[4] != label) { label = f[4]; since = t; take_at = t + 1.5 }
             shown += (goal - shown) * 0.27
-            if (ended < 0 && f[1] >= 1 && shown > 0.995) ended = t
+            if (f[1] >= 1 && !final && shown > 0.995) { final = 1; say = f[5]; if (say != "") { if (!phase) field = label; phase = 1 } }
+            if (!phase && !final && f[5] != "" && t > take_at) { say = f[5]; field = label; phase = 1; due = t + 0.3 }
+            if (phase) { take(); take_at = t + 11; since = t - 1 }
+            if (final && ended < 0 && (say == "" || phase == 5)) ended = t
             if (ended >= 0 && t - ended > 0.5) exit
             fade = ended < 0 ? 1 : 1 - (t - ended) / 0.55
             if (t > next_tear) { tear_until = t + 0.2; next_tear = t + 0.9 + rand() * 1.6 }
@@ -90,7 +118,16 @@ draw_line() {
                 if (x == gap) { r = 90; g = 240; b = 230 } else if (x == gap_end) { r = g = b = 255 } else if (x > gap && x < gap_end) c = " "
                 out = out paint(r, g, b) c
             }
-            out = out "  \033[1m"
+            out = out "\033[K\r\n "
+            ink = (t - since) / 0.35; if (ink > 1) ink = 1
+            shown_text = phase ? field : label
+            if (phase == 2 || phase == 3 || (phase == 4 && field != "") || (phase == 5 && final)) out = out paint(90, 240, 230)
+            else out = out paint(40 + 150 * ink, 40 + 140 * ink, 40 + 142 * ink)
+            out = out shown_text
+            room = wide - 4 - length(shown_text)
+            if (phase && room > 0) { out = out paint(90, 240, 230) "█"; room-- } # the cursor
+            out = out sprintf("%" room "s", "")
+            out = out "\033[1m"
             number = sprintf("%4s", int(shown * 100 + 0.5) "%")
             for (k = 1; k <= 4; k++) {
                 c = substr(number, k, 1); r = 255; g = 140; b = 198
@@ -101,8 +138,7 @@ draw_line() {
                 }
                 out = out paint(r, g, b) c
             }
-            ink = (t - since) / 0.35; if (ink > 1) ink = 1
-            out = out "\033[22m" paint(40 + 150 * ink, 40 + 140 * ink, 40 + 142 * ink) "  " label "\033[0m\033[K"
+            out = out "\033[0m\033[K\033[A\r"
             printf "%s", out
             fflush()
             if (system("sleep 0.04 && kill -0 " parent " 2>/dev/null") != 0) exit
@@ -117,13 +153,13 @@ stop_line() {
     [ "${1:-}" = finish ] || kill "$anim" 2>/dev/null || true
     while kill -0 "$anim" 2>/dev/null; do sleep 0.05; done
     rm -f "$LINE/pid"
-    printf '\033[0m\r\033[K\033[?7h\033[?25h' >/dev/tty
+    printf '\033[0m\r\033[J\033[?7h\033[?25h' >/dev/tty
 }
 # step <done, 0 to 1> <name> [<done at the end> <file being downloaded>]
 step() {
     [ -n "$LINE" ] || return 0
     AT=$1
-    printf '%s|%s|%s|%s\n' "$1" "${3:-}" "${4:-}" "$2" >"$LINE/state.new" && mv -f "$LINE/state.new" "$LINE/state"
+    printf '%s|%s|%s|%s|%s\n' "$1" "${3:-}" "${4:-}" "$2" "$(takeover "$2")" >"$LINE/state.new" && mv -f "$LINE/state.new" "$LINE/state"
 }
 end_line() {
     status=$?
