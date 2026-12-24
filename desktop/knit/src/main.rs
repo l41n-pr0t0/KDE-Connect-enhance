@@ -413,6 +413,19 @@ fn caption(ui: &mut Ui, text: &str) {
     ui.label(egui::RichText::new(text).font(semibold(14.0)).color(pal().soft));
 }
 
+/// The title of a section that folds up. Returns true when clicked.
+fn fold(ui: &mut Ui, text: &str, folded: bool) -> bool {
+    let name = ui.painter().layout_no_wrap(text.into(), semibold(14.0), pal().soft);
+    let (r, resp) = ui.allocate_exact_size(vec2(name.size().x + 24.0, 24.0), Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, !folded, text));
+    let ink = if resp.hovered() || resp.has_focus() { pal().accent_text } else { pal().soft };
+    let c = pos2(r.right() - 8.0, r.center().y);
+    let arrow = if folded { [vec2(-2.5, -5.0), vec2(2.5, 0.0), vec2(-2.5, 5.0)] } else { [vec2(-5.0, -2.5), vec2(0.0, 2.5), vec2(5.0, -2.5)] };
+    ui.painter().line(arrow.map(|v| c + v).to_vec(), Stroke::new(1.8, ink));
+    ui.painter().galley_with_override_text_color(pos2(r.left(), r.center().y - name.size().y / 2.0), name, ink);
+    resp.on_hover_text(if folded { "Show" } else { "Hide" }).on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+}
+
 fn card() -> egui::Frame {
     egui::Frame::new().fill(pal().card).stroke(Stroke::new(1.0, pal().line)).corner_radius(16)
 }
@@ -1362,7 +1375,14 @@ impl App {
             return;
         }
         ui.add_space(4.0);
-        caption(ui, "Recent");
+        let folded = self.look.recent_folded;
+        if fold(ui, "Recent", folded) {
+            self.look.recent_folded = !folded;
+            self.look.save();
+        }
+        if folded {
+            return;
+        }
         ui.add_space(-10.0);
         card().show(ui, |ui| {
             ui.set_width(ui.available_width());

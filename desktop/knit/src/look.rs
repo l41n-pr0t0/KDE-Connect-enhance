@@ -111,11 +111,13 @@ pub struct Look {
     pub theme: Theme,
     /// The mid shade of a preset, or a colour of the user's own.
     pub accent: Color32,
+    /// The Recent list is folded up.
+    pub recent_folded: bool,
 }
 
 impl Default for Look {
     fn default() -> Self {
-        Look { theme: Theme::Black, accent: PRESETS[0].2 }
+        Look { theme: Theme::Black, accent: PRESETS[0].2, recent_folded: false }
     }
 }
 
@@ -168,7 +170,7 @@ impl Look {
 
     pub fn to_text(self) -> String {
         let [r, g, b, _] = self.accent.to_array();
-        serde_json::json!({ "theme": format!("{:?}", self.theme), "accent": format!("#{r:02X}{g:02X}{b:02X}") }).to_string()
+        serde_json::json!({ "theme": format!("{:?}", self.theme), "accent": format!("#{r:02X}{g:02X}{b:02X}"), "recent_folded": self.recent_folded }).to_string()
     }
 
     /// What is missing or unreadable is as at the first start.
@@ -178,6 +180,7 @@ impl Look {
         Look {
             theme: THEMES.into_iter().find(|(t, _)| v["theme"] == format!("{t:?}")).map_or(old.theme, |(t, _)| t),
             accent: v["accent"].as_str().and_then(|a| Color32::from_hex(a).ok()).unwrap_or(old.accent),
+            recent_folded: v["recent_folded"] == true,
         }
     }
 
@@ -204,7 +207,7 @@ mod tests {
     #[test]
     fn a_look_is_kept_and_readable() {
         for (theme, _) in THEMES {
-            let look = Look { theme, accent: PRESETS[3].2 };
+            let look = Look { theme, accent: PRESETS[3].2, recent_folded: theme == Theme::Dark };
             assert_eq!(Look::from_text(&look.to_text()), look);
         }
         assert_eq!(Look::from_text("not json"), Look::default());

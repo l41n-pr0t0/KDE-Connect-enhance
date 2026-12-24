@@ -296,7 +296,7 @@ The phone's battery, charging state and network show on the computer: in the Kni
 
 **The Knit window** has your devices on the left:
 
-- **Paired** devices with their battery. Click one for what you can do with it: send files, a folder, photos, the clipboard or a text; mirror its screen, use its camera, hear its sound, find it, browse its files; the shared clipboard list and the synced folders.
+- **Paired** devices with their battery. Click one for what you can do with it: send files, a folder, photos, the clipboard or a text; mirror its screen, use its camera, hear its sound, find it, browse its files; the shared clipboard list, the synced folders and recent activity (click **Recent** to fold it).
 - **Available** devices, found nearby by themselves. Click **Pair** and compare the key on both. The arrows at the top look again. **Add device** has links to the Android app and an address field for a device on another network.
 - **This computer** at the bottom opens the settings: its name, the appearance (AMOLED black, Dark, Light or the system's, and any accent colour), the commands paired phones can run, Unlock from phone on Windows, links to the project, and **Check for updates**.
 

@@ -31,4 +31,5 @@ Folder sync, clipboard pictures and history, the second monitor and the camera o
 
 ## Later
 
+- **Ideas from Phone Link** (the user's, not now): making and taking calls on the computer (the sound would have to go over Bluetooth hands-free, as Android gives apps no call sound); messages, which wait for Play Protect.
 - macOS (free to build on GitHub's macOS runners), F-Droid and Flathub. A second display on Windows needs a signed virtual display driver.
