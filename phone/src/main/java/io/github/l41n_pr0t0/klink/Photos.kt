@@ -185,14 +185,17 @@ object Photos {
         push(device, JSONObject().put("kind", "wallpaper").put("key", key), if (key == have) emptyList() else listOf(picture))
     }
 
-    /** The home screen's wallpaper; of a live one, its preview. */
+    /** Some live wallpapers, Samsung's among them, have only a small icon as their preview. */
+    private fun isPicture(d: Drawable) = minOf(d.intrinsicWidth, d.intrinsicHeight) >= 480
+
+    /** The home screen's wallpaper; of a live one, its preview, or none if that is only an icon. */
     private fun own(c: Context): ByteArray? {
         // Without the access Android 13 and later hand out the default wallpaper instead.
         if (!Sync.allowed()) return null
         val w = WallpaperManager.getInstance(c)
-        val live = w.wallpaperInfo?.loadThumbnail(c.packageManager)
+        val live = w.wallpaperInfo
         @Suppress("MissingPermission")
-        val picture = (live ?: w.drawable)?.let(::draw)
+        val picture = (if (live != null) live.loadThumbnail(c.packageManager)?.takeIf(::isPicture) else w.drawable)?.let(::draw)
         w.forgetLoadedWallpaper()
         return picture?.let(::jpeg)
     }

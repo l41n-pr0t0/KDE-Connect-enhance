@@ -3,7 +3,7 @@
 ## Where things live
 - Repo: this folder. Desktop app: `desktop/klink` (systemd --user `klink`, control with `klink ctl <cmd>`). Decisions: `docs/DECISIONS.md` (next free: **ADR-069**).
 - Phone app (KLINK, `io.github.l41n_pr0t0.klink`) = `phone/`, our own Kotlin on the shared Rust core (ADR-044). Build: `phone/build.sh` (APK in `phone/build/outputs/apk/debug/`). App icons: `phone/branding/make-icons.py`. The old KDE-based app (`android/`) was deleted in phase 6.
-- Rules: commit as l41n-pr0t0 (no-reply email in git config), no Co-Authored-By/Claude lines, no PRs: `git pull --rebase` then push to main after each working piece.
+- Rules: commit as l41n-pr0t0 (no-reply email in git config), no co-author lines, no PRs: `git pull --rebase` then push to main after each working piece.
 
 ## Test devices
 - Physical: Galaxy S24 Ultra (being unplugged; test later).
@@ -16,7 +16,7 @@
 - App icon: PR #12 (NavyaTs22) brought the faceted K; **K · Barbie Pink is now the default** (was Lavender). `make-icons.py` centres and shrinks the K into the round mask's safe zone (radius 33 of 108) and asserts it; the themed (monochrome) icon has no black tile. Installed on the S24.
 
 - Mirror over Wi-Fi uses Android 11+ Wireless debugging: on the first plug-in the desktop grants the app WRITE_SECURE_SETTINGS and switches it on; later the phone switches it on itself (also after a reboot) and the desktop finds the port by mDNS (`adb mdns services`). Android 10 and older keep `tcpip 5555`. Verified on the S24 (connected on a random TLS port, no pairing). The reboot-without-cable path is not verified yet.
-- UI redesign (ADR-037, mock-up https://claude.ai/artifact/EH77TBvPJjGGJ8gLgr5DQ9): every screen but Multimedia is built: device page, Drawing tablet, Presentation, Remote input, Type and send, TV remote, Run command, Send files (with folders) and Find my phone, each checked on the emulator in portrait and landscape except the TV remote (shown only for TV devices; the desktop can't pretend to be one). Emulator file transfers need `adb forward tcp:1739 tcp:1739` (and 1740-1742) besides 1716: payloads use their own port. Multimedia stays as is. Screenshots in `docs/screenshots` (taken on the rc35 emulator, not the phone).
+- UI redesign (ADR-037): every screen but Multimedia is built: device page, Drawing tablet, Presentation, Remote input, Type and send, TV remote, Run command, Send files (with folders) and Find my phone, each checked on the emulator in portrait and landscape except the TV remote (shown only for TV devices; the desktop can't pretend to be one). Emulator file transfers need `adb forward tcp:1739 tcp:1739` (and 1740-1742) besides 1716: payloads use their own port. Multimedia stays as is. Screenshots in `docs/screenshots` (taken on the rc35 emulator, not the phone).
 
 ## Remaining, in order (one section at a time, user's request)
 Tracked as GitHub issues #1–#11 (labels android / desktop / media). Close them as each lands.

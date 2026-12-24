@@ -73,7 +73,7 @@ The phone's photos and videos in the Knit window, and its wallpaper softly behin
 - **Look:** the **Photos** tab of the phone has them by day, newest first; **Camera** and **Screenshots** show only those. Click one to see it large, and use the arrow keys to go on. A new photo shows up by itself.
 - **Save:** tick the boxes in the corners and press **Save to this computer**, or press **Save photo** in the large view. The originals go to Downloads. Until then the computer only has small copies, which it deletes after a day.
 - **Copy:** with one photo ticked, **Copy** puts it on the computer's clipboard.
-- The wallpaper follows the phone's home screen. Of a live wallpaper you get its preview picture.
+- The wallpaper follows the phone's home screen. Of a live wallpaper you get its preview picture; if it only has an icon, as Samsung's do, there is none, and you can choose a picture of your own.
 
 **On the phone:** Knit needs *All files access* for both (Android 11 or later), and for the wallpaper also *Photos and videos*, **Allow all**. **Review** at the end of the computer's page asks for what is missing.
 
