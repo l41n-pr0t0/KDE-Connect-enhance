@@ -13,6 +13,17 @@ pub struct Device {
     pub battery: Option<(u8, bool)>,
     /// The first SIM's network type and bars (0–4), from the phone's connectivity report.
     pub signal: Option<(String, u8)>,
+    /// A laptop or desktop, not a phone or tablet.
+    pub computer: bool,
+    /// Another program on this same computer: not one to pair with.
+    pub here: bool,
+}
+
+impl Device {
+    /// Close by and ready to pair.
+    pub fn nearby(&self) -> bool {
+        !self.paired && self.reachable && !self.here
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -114,6 +125,12 @@ fn text(v: &serde_json::Value, key: &str) -> Option<String> {
 
 #[derive(Default)]
 pub struct State {
+    /// This computer's name, as other devices see it.
+    pub me: String,
+    /// A device that was paired just now, for the window to show.
+    pub just_paired: Option<String>,
+    /// The service has a new name, which it uses once it is started again.
+    pub restart: bool,
     pub folders: Vec<Folder>,
     pub clips: Vec<Clip>,
     pub devices: Vec<Device>,
@@ -352,12 +369,21 @@ impl State {
                         .and_then(|b| b.parse().ok())
                         .map(|b| (b, field(&ws, "charging").as_deref() == Some("true"))),
                     signal: self.device(&arg).and_then(|d| d.signal.clone()),
+                    computer: field(&ws, "type").is_some_and(|t| t == "laptop" || t == "desktop"),
+                    here: field(&ws, "here").is_some(),
                 };
                 match self.device_mut(&arg) {
                     Some(old) => *old = d,
                     None => self.devices.push(d),
                 }
             }
+            "me" => self.me = field(&ws, "name").unwrap_or_default(),
+            "renamed" => {
+                self.me = unquote(&arg);
+                self.say(format!("Other devices now see {}", self.me));
+            }
+            "restart" => self.restart = true,
+            "connecting" => self.say(format!("Connecting to {arg}")),
             "battery" => {
                 let charge = field(&ws, "charge").and_then(|c| c.parse().ok());
                 let charging = field(&ws, "charging").as_deref() == Some("true");
@@ -391,6 +417,7 @@ impl State {
             }
             "paired" => {
                 self.end_pairing(&arg);
+                self.just_paired = Some(arg);
                 return vec!["devices".into()];
             }
             "unpaired" => {
@@ -554,7 +581,16 @@ mod tests {
         assert_eq!(s.devices.len(), 2);
         let d = s.device("ba1c").unwrap();
         assert_eq!((d.name.as_str(), d.paired, d.reachable, d.battery), ("Galaxy \"S24\" Ultra", true, true, Some((80, true))));
-        assert!(!s.device("77aa").unwrap().paired);
+        assert!(s.device("77aa").unwrap().nearby() && !s.device("77aa").unwrap().computer);
+        // KDE Connect on this computer is reachable, and nothing to pair with.
+        s.apply(r#"device 0c0c NotPaired reachable v8 name="My PC" type=desktop here=true"#);
+        assert!(!s.device("0c0c").unwrap().nearby() && s.device("0c0c").unwrap().computer);
+        s.devices.pop();
+        s.apply(r#"me 11 name="My PC""#);
+        assert_eq!(s.me, "My PC");
+        s.apply(r#"renamed "Desk""#);
+        s.apply("restart klink to use the new name");
+        assert!(s.me == "Desk" && s.restart);
 
         s.apply(r#"connectivity ba1c 6="LTE"/3"#);
         s.apply("battery ba1c charge=79 charging=false threshold=0");
@@ -585,6 +621,7 @@ mod tests {
         s.apply("pair-requested 77aa key=482913");
         assert_eq!(s.pair_request, Some(("77aa".into(), "482913".into())));
         assert_eq!(s.apply("paired 77aa"), ["devices"]);
+        assert_eq!(s.just_paired.as_deref(), Some("77aa"));
         assert_eq!(s.pair_request, None);
         // The phone asks: the same dialog, gone when the phone leaves (but not when another does).
         s.apply(r#"pair-request 77aa key=482913 name="Pixel 8""#);

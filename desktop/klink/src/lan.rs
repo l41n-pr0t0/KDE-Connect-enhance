@@ -1112,6 +1112,14 @@ impl LanLinkProvider {
     }
 }
 
+/// Whether [ip] is one of this computer's own addresses.
+pub fn is_this_computer(ip: IpAddr) -> bool {
+    match ip.to_canonical() {
+        IpAddr::V4(v4) => v4.is_loopback() || local_ipv4_interfaces().iter().any(|i| i.ip == v4),
+        v6 => v6.is_loopback(),
+    }
+}
+
 /// An IPv4 address of an interface that is up, and its broadcast address.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct LocalInterface {

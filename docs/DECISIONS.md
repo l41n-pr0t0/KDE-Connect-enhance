@@ -1089,3 +1089,13 @@ Windows opens a locked screen only for the account's password, given to it by a 
 - **A second klink on the same `--control` path does not start** (a lock file beside it, taken before anything else). `install.ps1` opens the tray and the window at the same moment, and each started a service. The two split the network ports, the phone connected to one and the window talked to the other, so nothing nearby showed up.
 - **The window asks for a new look every 10 seconds** while no device is reachable. Without a paired device it shows only what pairing needs.
 - **`knit.exe` carries the logo** (`build.rs`, windres from MinGW). Shortcuts, search and the task bar take it from there. `assets/knit.ico` is `klink.svg` on a rounded tile, 16 to 256 pixels.
+
+## ADR-063: Devices on the left, and the window's appearance
+
+- **The list on the left** holds devices only, paired and nearby, with this computer at its foot (the user's pick of three designs). It replaces the one page of ADR-059: what belongs to one device is on its page, what belongs to the computer (name, commands, unlocking) is in the settings. Without a device there is only what pairing needs. A new pair opens its page at once.
+- **One Mirror tile:** the cable when there is one, else Wi-Fi. The drawing tablet and second monitor start on the phone and have a tile only while they run.
+- **A program on this same computer**, such as KDE Connect, is a device to klink but nothing to pair with: `devices` marks it `here=true` and the window leaves it out. The line also has the device's `type`.
+- **Looking for devices** by itself only while none is in use, or on the page that adds one: a new announcement makes some peers connect again. Else the button does it.
+- **Appearance** has the phone app's themes and colours (`look.rs`), kept in `look.json` by the window; AMOLED black with Barbie Pink stays the default.
+- **No QR code** for the app until the phone app can read codes; links to the releases instead.
+- **A new computer name** needs the service to start again. The window does that on Windows; systemd does on Linux.

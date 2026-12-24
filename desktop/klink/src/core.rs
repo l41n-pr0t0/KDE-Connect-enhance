@@ -1011,12 +1011,18 @@ impl Core {
                         Some((charge, charging)) => format!(" battery={charge} charging={charging}"),
                         None => String::new(),
                     };
+                    // Another program on this computer, such as KDE Connect: not one to pair with.
+                    let here = match d.address {
+                        Some(a) if d.link.is_some() && crate::lan::is_this_computer(a.ip()) => " here=true",
+                        _ => "",
+                    };
                     emit(format!(
-                        "device {id} {:?} {} v{} name={}{battery}",
+                        "device {id} {:?} {} v{} name={}{battery} type={}{here}",
                         d.pairing.state,
                         if d.link.is_some() { "reachable" } else { "unreachable" },
                         d.identity.protocol_version,
-                        json(&d.identity.name)
+                        json(&d.identity.name),
+                        d.identity.device_type.name()
                     ));
                 }
                 emit("end".into());

@@ -9,27 +9,28 @@ use std::time::{Duration, Instant};
 use eframe::egui::{self, Align2, Color32, Pos2, Rect, Sense, Shape, Stroke, Ui, vec2};
 
 use crate::state::State;
-use crate::{ACCENT, BG, TEXT, Writer, bold, keep_connected, semibold, send};
+use crate::look::{Look, pal};
+use crate::{Writer, bold, keep_connected, semibold, send};
 
 /// Fills what is left of `ui`; true when Found it was pressed.
 pub fn screen(ui: &mut Ui, state: &State) -> bool {
     let name = state.ringing_for.as_ref().and_then(|id| state.device(id)).map_or("Your phone", |d| &d.name);
     let all = ui.available_rect_before_wrap();
-    ui.painter().rect_filled(all, 0, BG);
+    ui.painter().rect_filled(all, 0, pal().bg);
     let inner = all.shrink2(vec2(24.0, 32.0));
     let p = ui.painter().clone();
 
     let mut title = egui::text::LayoutJob::simple(
         format!("{name} is looking for this computer"),
         bold(34.0),
-        TEXT,
+        pal().text,
         inner.width().min(560.0),
     );
     title.halign = egui::Align::Center;
     let title = p.layout_job(title);
     let top = inner.top() + (all.height() * 0.05).min(40.0);
     let bottom = top + title.size().y;
-    p.galley(Pos2::new(inner.center().x, top), title, TEXT);
+    p.galley(Pos2::new(inner.center().x, top), title, pal().text);
 
     let button = Rect::from_min_max(Pos2::new(inner.left(), inner.bottom() - 64.0), inner.max);
     let button = Rect::from_center_size(button.center(), vec2(button.width().min(400.0), 64.0));
@@ -39,16 +40,16 @@ pub fn screen(ui: &mut Ui, state: &State) -> bool {
     let k = (middle.height() / 340.0).min(1.0);
     let c = middle.center();
     let t = (ui.input(|i| i.time) / 2.0).fract() as f32;
-    p.circle_stroke(c, 130.0 * k, Stroke::new(1.0, ACCENT.gamma_multiply(0.2)));
-    p.circle_stroke(c, 100.0 * (0.6 + t) * k, Stroke::new(2.0, ACCENT.gamma_multiply(0.9 * (1.0 - t))));
-    p.circle(c, 60.0 * k, ACCENT.gamma_multiply(0.14), Stroke::new(1.5, ACCENT));
+    p.circle_stroke(c, 130.0 * k, Stroke::new(1.0, pal().accent.gamma_multiply(0.2)));
+    p.circle_stroke(c, 100.0 * (0.6 + t) * k, Stroke::new(2.0, pal().accent.gamma_multiply(0.9 * (1.0 - t))));
+    p.circle(c, 60.0 * k, pal().accent.gamma_multiply(0.14), Stroke::new(1.5, pal().accent));
     bell(&p, c, 44.0 * k);
     ui.ctx().request_repaint();
 
     let found = ui.interact(button, ui.scope_id().with("found"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
-    let fill = if found.hovered() { ACCENT.lerp_to_gamma(Color32::WHITE, 0.12) } else { ACCENT };
+    let fill = if found.hovered() { pal().accent.lerp_to_gamma(Color32::WHITE, 0.12) } else { pal().accent };
     p.rect_filled(button, 32, fill);
-    p.text(button.center(), Align2::CENTER_CENTER, "Found it", semibold(17.0), Color32::BLACK);
+    p.text(button.center(), Align2::CENTER_CENTER, "Found it", semibold(17.0), pal().on_accent);
     found.clicked()
 }
 
@@ -67,7 +68,7 @@ fn bell(p: &egui::Painter, center: Pos2, size: f32) {
         })
         .collect();
     let body = side.iter().rev().copied().chain(arc(12.0, 8.0, 6.0, 180.0, 360.0)).chain(side.iter().map(|(x, y)| (24.0 - x, *y)));
-    let s = Stroke::new(size / 24.0 * 2.0, ACCENT);
+    let s = Stroke::new(size / 24.0 * 2.0, pal().accent);
     p.add(Shape::closed_line(body.map(|(x, y)| at(x, y)).collect(), s));
     p.add(Shape::line(arc(12.0, 20.0, 2.0, 30.0, 150.0).map(|(x, y)| at(x, y)).collect(), s));
 }
@@ -120,7 +121,8 @@ pub fn run() -> eframe::Result {
         "Knit",
         options,
         Box::new(|cc| {
-            crate::look(&cc.egui_ctx);
+            crate::load_fonts(&cc.egui_ctx);
+            Look::load().apply(&cc.egui_ctx);
             let (tx, lines) = channel();
             let writer = Arc::new(Mutex::new(None));
             let ctx = cc.egui_ctx.clone();

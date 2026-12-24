@@ -6,7 +6,8 @@ use std::sync::{Arc, Mutex};
 
 use eframe::egui::{self, Ui};
 
-use crate::{MUTED, SOFT, card, caption, link, regular};
+use crate::look::pal;
+use crate::{card, caption, link, regular};
 
 #[derive(Clone, Default)]
 struct State {
@@ -54,10 +55,10 @@ impl Switch {
             ui.set_width(ui.available_width());
             caption(ui, "THIS COMPUTER");
             ui.horizontal(|ui| {
-                ui.label(egui::RichText::new("Unlock from phone").font(regular(13.0)).color(SOFT));
+                ui.label(egui::RichText::new("Unlock from phone").font(regular(13.0)).color(pal().soft));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if busy {
-                        ui.label(egui::RichText::new("…").font(regular(13.0)).color(MUTED));
+                        ui.label(egui::RichText::new("…").font(regular(13.0)).color(pal().muted));
                     } else if link(ui, if on { "Turn off" } else { "Turn on" }) {
                         self.run(ui.ctx(), Some(!on));
                     }
@@ -68,7 +69,7 @@ impl Switch {
                 None if on => "On. A paired phone that sends your Windows password opens the lock screen. The password is not kept here.",
                 None => "Off. Adds a sign-in option to the Windows lock screen; Windows asks for permission.",
             };
-            ui.label(egui::RichText::new(text).font(regular(12.0)).color(MUTED));
+            ui.label(egui::RichText::new(text).font(regular(12.0)).color(pal().muted));
         });
     }
 }

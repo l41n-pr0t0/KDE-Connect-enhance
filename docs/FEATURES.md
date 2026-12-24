@@ -44,7 +44,7 @@ Send files, whole folders, photos and videos, or the clipboard, either way.
 
 You can also share from any app: tap Share and choose **Knit**. A shared link is sent too.
 
-**From the computer:** in the Knit window, under **Send to the phone**, pick **Files**, **Folder**, **Photos and videos**, **Clipboard** or **Text or link**. On Windows and X11 you can also drop files and folders on the window. From a terminal: `knit share <device> <file>` (also `share-text` and `share-url`). What you send while the phone is away waits and goes when it comes back.
+**From the computer:** in the Knit window, under **Send**, pick **Files**, **Folder**, **Photos**, **Clipboard** or **Text or link**. On Windows and X11 you can also drop files and folders on the window. From a terminal: `knit share <device> <file>` (also `share-text` and `share-url`). What you send while the phone is away waits and goes when it comes back.
 
 **Where files go**
 - On the computer: your **Downloads** folder.
@@ -198,7 +198,7 @@ Show and control the phone in a window on the computer, with [scrcpy](https://gi
 - **Camera:** the phone's camera in a window on the computer, over the cable or, without one, over Wi-Fi (Android 12 and later).
 - **Stop mirroring.**
 
-The same buttons are in the Knit window: **Phone screen here**, **Wi-Fi mirror** and **Phone as webcam**.
+The same buttons are in the Knit window: **Mirror screen** (by the cable when one is plugged in, else over Wi-Fi) and **Camera**.
 
 Inside the window, the mouse and keyboard control the phone, and the phone's sound plays on the computer (Android 11 and later).
 
@@ -252,7 +252,7 @@ Run commands on the computer from the phone.
 
 Open the computer's lock screen from the phone. It is off until you turn it on.
 
-1. On the computer, open the Knit window, scroll to the end and click **Turn on** next to **Unlock from phone**. Windows asks for permission, as this adds a sign-in option to the lock screen.
+1. On the computer, open the Knit window, click the computer's name at the bottom left and click **Turn on** next to **Unlock from phone**. Windows asks for permission, as this adds a sign-in option to the lock screen.
 2. On the phone, tap **Unlock** on the computer's page and type your Windows password.
 3. Once the computer has opened, choose how to unlock next time: **Type the password** or **Fingerprint or face**. Each computer has its own choice; change it in the ⚙ plugins list, under **Unlock**.
 
@@ -294,14 +294,11 @@ The phone's battery, charging state and network show on the computer: in the Kni
 
 ## The Knit window and the tray
 
-**The Knit window** has everything on one page:
-- your devices, when there are several, and nearby ones to **Pair**;
-- the phone's battery, signal and connection; with the cable, also its Do not disturb and Bluetooth switches;
-- **Send to the phone**: files, a folder, photos and videos, clipboard, text or link;
-- **Find my phone**, **Browse files** (the phone's storage in your file manager), mirroring, the camera, **Phone sound** (the phone's sound on the computer) and **Presentation**;
-- the clipboard, with pictures;
-- the commands the phone can run on this computer: add and delete them here;
-- synced folders and recent activity.
+**The Knit window** has your devices on the left:
+
+- **Paired** devices with their battery. Click one for what you can do with it: send files, a folder, photos, the clipboard or a text; mirror its screen, use its camera, hear its sound, find it, browse its files; the shared clipboard list and the synced folders.
+- **Available** devices, found nearby by themselves. Click **Pair** and compare the key on both. The arrows at the top look again. **Add device** has links to the Android app and an address field for a device on another network.
+- **This computer** at the bottom opens the settings: its name, the appearance (AMOLED black, Dark, Light or the system's, and any accent colour), the commands paired phones can run, Unlock from phone on Windows, and links to the project.
 
 **The tray** (Linux and Windows): one line like "Galaxy S24 · Connected · USB · 80%", plus **Open Knit**, other devices and **Quit**.
 
