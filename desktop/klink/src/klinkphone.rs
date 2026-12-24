@@ -54,10 +54,16 @@ impl Plugin for PhoneSide {
         if np.r#type == BOARD {
             // The drawing board's answers; a screenshot is announced once saved (payload_to).
             return match np.get_string("action", "").as_str() {
+                // An older computer does not say what is under the ink.
                 "page" => Out::event(format!(
-                    "draw-page {device} {} {}",
+                    "draw-page {device} {} {}{}{}",
                     np.get_int("page", 1),
-                    np.get_int("pages", 1)
+                    np.get_int("pages", 1),
+                    match np.get_string("background", "").as_str() {
+                        b @ ("none" | "white" | "black" | "screen") => format!(" {b}"),
+                        _ => String::new(),
+                    },
+                    if b("grid") { " grid" } else { "" }
                 )),
                 "picked" => Out::event(format!("draw-picked {device} {}", np.get_string("color", ""))),
                 "saved" => Out::event(format!("draw-saved {device} {}", json(&np.get_string("path", "")))),
@@ -209,6 +215,19 @@ impl Plugin for PhoneSide {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn board_page_says_what_is_under_the_ink() {
+        let mut np = NetworkPacket::new(BOARD);
+        np.set_string("action", "page");
+        np.set_int("page", 1);
+        np.set_int("pages", 2);
+        let line = |np: &NetworkPacket| PhoneSide::default().packet("dev", np).events;
+        assert_eq!(line(&np), ["draw-page dev 1 2"], "an older computer");
+        np.set_string("background", "black");
+        np.set_boolean("grid", true);
+        assert_eq!(line(&np), ["draw-page dev 1 2 black grid"]);
+    }
 
     #[test]
     fn usb_and_sound() {

@@ -246,13 +246,16 @@ pub fn board_msg(np: &NetworkPacket) -> Option<Msg> {
         "save" => Msg::Save,
         "capture" => Msg::Capture,
         "pick" => Msg::Pick { x: f("x"), y: f("y") },
-        "background" => Msg::Background(match np.get_string("background", "").as_str() {
-            "white" => Background::White,
-            "black" => Background::Black,
-            "grid" => Background::Grid,
-            "screen" => Background::Screen,
-            _ => Background::None,
-        }),
+        "background" => {
+            let name = np.get_string("background", "");
+            let background = match name.as_str() {
+                "white" | "grid" => Background::White,
+                "black" => Background::Black,
+                "screen" => Background::Screen,
+                _ => Background::None,
+            };
+            Msg::Background(background, name == "grid" || np.get_boolean("grid", false))
+        }
         "page" => Msg::Page(match np.get_string("page", "").as_str() {
             "new" => PageAction::New,
             "next" => PageAction::Next,
@@ -294,10 +297,18 @@ impl Plugin for DigitizerReceiver {
         }
         let mut out = Out { device: Some(self.device.clone()), ..Out::default() };
         let np = match *r {
-            Reply::Page { page, pages } => {
+            Reply::Page { page, pages, background, grid } => {
+                let name = match background {
+                    Background::None => "none",
+                    Background::White => "white",
+                    Background::Black => "black",
+                    Background::Screen => "screen",
+                };
                 let mut np = board_state("page");
                 np.set_int("page", page as i32);
                 np.set_int("pages", pages as i32);
+                np.set_string("background", name);
+                np.set_boolean("grid", grid);
                 np
             }
             Reply::Picked(c) => {
@@ -520,7 +531,13 @@ fn board_packet(args: &str) -> Result<NetworkPacket, String> {
             np.set_string("shape", a.get(3).copied().unwrap_or("free"));
         }
         "undo" | "redo" | "clear" | "save" | "capture" => {}
-        "background" => np.set_string("background", a.get(1).copied().unwrap_or("none")),
+        "background" => {
+            let name = a.get(1).copied().unwrap_or("none");
+            let grid = name == "grid" || a.get(2) == Some(&"grid");
+            // Older computers know the grid only as a white board called "grid".
+            np.set_string("background", if grid && name == "white" { "grid" } else { name });
+            np.set_boolean("grid", grid);
+        }
         "page" => np.set_string("page", a.get(1).copied().unwrap_or("next")),
         "pick" => {
             np.set_double("x", num(1)?);
@@ -616,10 +633,34 @@ impl Plugin for DigitizerRemote {
             "draw-pen|draw-erase <device> <x> <y> [pressure]",
             "draw-hover <device> <x> <y>",
             "draw-board <device> style <#rrggbb> <size> free|line|rect|circle|arrow | undo | redo | clear | save | capture",
-            "draw-board <device> background none|white|black|grid|screen | page new|next|previous|delete | pick <x> <y>",
+            "draw-board <device> background none|screen|white [grid]|black [grid] | page new|next|previous|delete | pick <x> <y>",
             "draw-board <device> image <x> <y> <width> <file.png>   (all in pad units)",
             "draw-up <device>",
             "draw-end <device>",
         ]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn grid_goes_with_white_or_black() {
+        let sent = |args: &str| match board_msg(&board_packet(args).unwrap()) {
+            Some(Msg::Background(b, grid)) => (b, grid),
+            m => panic!("{args}: {m:?}"),
+        };
+        assert_eq!(sent("background white"), (Background::White, false));
+        assert_eq!(sent("background white grid"), (Background::White, true));
+        assert_eq!(sent("background black"), (Background::Black, false));
+        assert_eq!(sent("background black grid"), (Background::Black, true));
+        assert_eq!(sent("background screen"), (Background::Screen, false));
+        // An older computer reads only the name, and an older phone sends only "grid".
+        assert_eq!(board_packet("background white grid").unwrap().get_string("background", ""), "grid");
+        let mut old = NetworkPacket::new(PACKET_TYPE_DIGITIZER_BOARD);
+        old.set_string("action", "background");
+        old.set_string("background", "grid");
+        assert!(matches!(board_msg(&old), Some(Msg::Background(Background::White, true))));
     }
 }

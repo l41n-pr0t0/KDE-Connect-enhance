@@ -5,7 +5,6 @@ Plan for the next release. Start here in a new session.
 ## Drawing
 
 1. **Finish the test on a Windows PC.** Done on Windows 11 (ADR-055, ADR-056), with a phone: pairing, typing, drawing with Show screen, the presentation remote with its laser, Ping, Lock, media, Ring computer, sound both ways, mirroring by cable and Wi-Fi, the camera; between two copies on the PC only: clipboard, files, folder sync, volume. Still to try: those with a phone, calls, Bluetooth, ViGEmBus, SSHFS-Win, `install.ps1`. Checked on the PC with a test device: the ring with its pop-up in the corner. New in ADR-056 and not tried on a real phone yet: Both with the phone's own sound.
-2. **Backgrounds: White and Black, with a Grid toggle.** Today the ⋮ menu has Screen, White, Black, Grid, Snapshot. Change it to Screen, White, Black, Snapshot, plus a **Grid** on/off switch that draws the grid over White or Black (and is greyed out for Screen and Snapshot). Phone: `DrawBoard.kt` (the background choice and the packet it sends). Computer: `overlay.rs` (what the board paints under the ink). Keep the old `grid` value working, read as White with the grid on, for older phones.
 
 ## To try on real hardware
 

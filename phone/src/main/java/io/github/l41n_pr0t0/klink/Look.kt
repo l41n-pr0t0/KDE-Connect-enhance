@@ -348,10 +348,14 @@ fun Secondary(text: String, modifier: Modifier = Modifier, icon: String? = null,
 
 /** An on/off switch in the accent colour. */
 @Composable
-fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
+fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) = ToggleMark(on, Modifier.clickable { onChange(!on) })
+
+/** How [Toggle] looks, for a row that is itself the switch. */
+@Composable
+internal fun ToggleMark(on: Boolean, modifier: Modifier = Modifier) {
     Row(
         Modifier.size(52.dp, 32.dp).clip(RoundedCornerShape(16.dp)).background(if (on) Accent else Raised)
-            .clickable { onChange(!on) }.padding(4.dp),
+            .then(modifier).padding(4.dp),
         horizontalArrangement = if (on) Arrangement.End else Arrangement.Start,
     ) { Box(Modifier.size(24.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Color.White else Muted)) }
 }

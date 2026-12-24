@@ -39,7 +39,6 @@ pub enum Background {
     None,
     White,
     Black,
-    Grid,
     Screen,
 }
 
@@ -83,7 +82,8 @@ pub enum Msg {
     },
     Undo,
     Redo,
-    Background(Background),
+    /// What is under the ink, and whether a grid is drawn on a white or black board.
+    Background(Background, bool),
     Page(PageAction),
     /// A PNG (text written on the phone) placed at pad units, `w` wide.
     Image {
@@ -106,7 +106,13 @@ pub enum Msg {
 /// What the board tells the phone.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Reply {
-    Page { page: usize, pages: usize },
+    /// The page shown, of how many, and what is under its ink.
+    Page {
+        page: usize,
+        pages: usize,
+        background: Background,
+        grid: bool,
+    },
     Picked([u8; 3]),
     Saved(String),
     Screen(std::path::PathBuf),
@@ -258,6 +264,8 @@ struct Page {
     items: Vec<Item>,
     undone: Vec<Item>,
     background: Background,
+    /// A grid on a white or black board.
+    grid: bool,
     /// The frozen screen under a Screen background, at the overlay's size.
     shot: Option<Pixmap>,
 }
@@ -464,7 +472,8 @@ impl Scene {
     }
 
     fn page_reply(&self) {
-        reply(Reply::Page { page: self.page + 1, pages: self.pages.len() });
+        let Page { background, grid, .. } = self.pages[self.page];
+        reply(Reply::Page { page: self.page + 1, pages: self.pages.len(), background, grid });
     }
 
     /// Draws the page again from its items: after undo, redo, or a page change.
@@ -477,14 +486,15 @@ impl Scene {
         }
         self.base = match page.background {
             Background::None => None,
-            Background::White | Background::Black | Background::Grid => {
+            Background::White | Background::Black => {
                 let mut b = Pixmap::new(self.w.max(1), self.h.max(1))?;
-                if page.background == Background::Black {
-                    b.fill(Color::from_rgba8(17, 17, 17, 255));
+                let (fill, line) = if page.background == Background::Black {
+                    ([17, 17, 17], [58, 64, 74])
                 } else {
-                    b.fill(Color::WHITE);
-                }
-                if page.background == Background::Grid {
+                    ([255, 255, 255], [205, 215, 230])
+                };
+                b.fill(Color::from_rgba8(fill[0], fill[1], fill[2], 255));
+                if page.grid {
                     let step = (self.w.min(self.h) as f32 / 24.0).max(16.0);
                     let mut pb = PathBuilder::new();
                     let mut x = step;
@@ -501,7 +511,7 @@ impl Scene {
                     }
                     if let Some(path) = pb.finish() {
                         let mut p = Paint::default();
-                        p.set_color_rgba8(205, 215, 230, 255);
+                        p.set_color_rgba8(line[0], line[1], line[2], 255);
                         b.stroke_path(
                             &path,
                             &p,
@@ -594,8 +604,9 @@ impl Scene {
                     dirty = self.rebuild();
                 }
             }
-            Msg::Background(b) => {
-                self.pages[self.page].background = b;
+            Msg::Background(b, grid) => {
+                let page = &mut self.pages[self.page];
+                (page.background, page.grid) = (b, grid);
                 self.ink_shown = true;
                 dirty = self.rebuild();
             }
@@ -603,9 +614,10 @@ impl Scene {
                 self.finish();
                 match action {
                     PageAction::New => {
-                        let bg = self.pages[self.page].background;
+                        let Page { background: bg, grid, .. } = self.pages[self.page];
                         self.pages.push(Page {
                             background: if bg == Background::Screen { Background::None } else { bg },
+                            grid,
                             ..Page::default()
                         });
                         self.page = self.pages.len() - 1;
@@ -828,7 +840,7 @@ fn run(mut screen: native::Screen, rx: Receiver<Msg>) {
         for m in msgs {
             match &m {
                 Msg::Pointer { .. } => last_pointer = Instant::now(),
-                Msg::Background(Background::Screen) => {
+                Msg::Background(Background::Screen, _) => {
                     // The screen without the overlay on it.
                     if shown {
                         let _ = screen.hide();
@@ -1313,9 +1325,18 @@ mod tests {
         assert!(px(&s.ink, 100, 125)[3] > 100, "edge drawn on release");
         assert_eq!(px(&s.ink, 125, 125)[3], 0, "hollow");
         // A white board under the ink.
-        s.apply(Msg::Background(Background::White));
+        s.apply(Msg::Background(Background::White, false));
         s.compose(s.all());
         assert_eq!(px(&s.frame, 190, 190), [255, 255, 255, 255]);
+        assert_eq!(px(&s.frame, 16, 190), [255, 255, 255, 255], "no grid");
+        // The grid goes on either board, under the ink. Its first line is at 16.
+        for (board, fill) in [(Background::White, 255), (Background::Black, 17)] {
+            s.apply(Msg::Background(board, true));
+            s.compose(s.all());
+            assert_eq!(px(&s.frame, 190, 190), [fill, fill, fill, 255], "{board:?} between the lines");
+            assert_ne!(px(&s.frame, 16, 190), [fill, fill, fill, 255], "{board:?} on a line");
+            assert_eq!(px(&s.frame, 40, 20)[2], 255, "{board:?} under the ink");
+        }
         // Clear, then undo the clear.
         s.apply(Msg::InkClear);
         assert_eq!(px(&s.ink, 40, 20)[3], 0);
@@ -1326,6 +1347,7 @@ mod tests {
         assert_eq!((s.page, s.pages.len()), (1, 2));
         assert_eq!(px(&s.ink, 40, 20)[3], 0);
         assert!(s.base.is_some());
+        assert_eq!((s.pages[1].background, s.pages[1].grid), (Background::Black, true));
         s.apply(Msg::Page(PageAction::Previous));
         assert!(px(&s.ink, 40, 20)[3] > 200);
     }

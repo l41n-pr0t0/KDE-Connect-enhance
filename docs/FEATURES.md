@@ -145,7 +145,8 @@ Draw on the computer's screen with a finger or a stylus. The computer shows the 
 - **Clear** the page.
 - **Show screen:** the computer's screen on the phone, under your finger, so you can draw exactly where you mean.
 - **Full screen:** more room for the board on the phone.
-- **Background:** *Screen* (ink over whatever is on the computer), *White*, *Black*, *Grid*, or *Snapshot* (a frozen picture of the screen to draw on).
+- **Background:** *Screen* (ink over whatever is on the computer), *White*, *Black*, or *Snapshot* (a frozen picture of the screen to draw on).
+- **Grid:** on or off, on the white or the black board.
 - **Pages:** New page, Previous, Next and Delete page.
 - **Draw with:** *Finger*, or *Pen*, where only a stylus draws and fingers move the pointer.
 - **Ink on this phone:** *Fades*, *Stays* or *Hidden*.

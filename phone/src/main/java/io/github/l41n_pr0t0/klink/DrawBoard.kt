@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -53,6 +54,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -73,6 +75,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -101,6 +104,8 @@ import kotlin.math.roundToInt
 object Board {
     /** Page shown, of how many. */
     val page = MutableStateFlow(1 to 1)
+    /** What is under that page's ink on the computer, and whether it has a grid. */
+    val background = MutableSharedFlow<Pair<String, Boolean>>(extraBufferCapacity = 1)
     /** A colour taken from the computer's screen, to use next. */
     val picked = MutableSharedFlow<Int>(extraBufferCapacity = 1)
     /** The latest screenshot of the computer, and when it came. */
@@ -113,7 +118,12 @@ object Board {
         if (p.size < 3) return
         val text = { runCatching { JSONTokener(p[2]).nextValue() as String }.getOrNull() }
         when (p[0]) {
-            "draw-page" -> p[2].split(' ').mapNotNull { it.toIntOrNull() }.takeIf { it.size == 2 }?.let { page.value = it[0] to it[1] }
+            "draw-page" -> {
+                val words = p[2].split(' ')
+                words.mapNotNull { it.toIntOrNull() }.takeIf { it.size == 2 }?.let { page.value = it[0] to it[1] }
+                // An older computer leaves it out.
+                words.getOrNull(2)?.let { background.tryEmit(it to (words.getOrNull(3) == "grid")) }
+            }
             "draw-picked" -> runCatching { android.graphics.Color.parseColor(p[2].trim()) }.getOrNull()?.let { picked.tryEmit(it) }
             "draw-saved" -> messages.tryEmit(R.string.drawing_saved to "")
             "draw-failed" -> text()?.let { messages.tryEmit(R.string.drawing_failed to it) }
@@ -128,7 +138,7 @@ internal val FADE_MS = listOf(500L to R.string.half_second, 1000L to R.string.on
 private val SIZES = listOf(0.5f to "S", 1f to "M", 2f to "L", 4f to "XL")
 private val PALETTE = listOf(0xFFFFD60A, 0xFFFFFFFF, 0xFF111111, 0xFFFF453A, 0xFFFF9F0A, 0xFF30D158, 0xFF0A84FF, 0xFFBF5AF2, 0xFFFF375F).map { it.toInt() }
 private val SHAPES = listOf("free" to R.string.shape_free, "line" to R.string.shape_line, "rect" to R.string.shape_box, "circle" to R.string.shape_circle, "arrow" to R.string.shape_arrow)
-private val BACKGROUNDS = listOf("none" to R.string.background_screen, "white" to R.string.background_white, "black" to R.string.background_black, "grid" to R.string.background_grid, "screen" to R.string.background_snapshot)
+private val BACKGROUNDS = listOf("none" to R.string.background_screen, "white" to R.string.background_white, "black" to R.string.background_black, "screen" to R.string.background_snapshot)
 
 private const val ERASER = "M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21m-7.752-9.91l8.828 8.828"
 private const val UNDO = "M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"
@@ -187,6 +197,9 @@ internal fun DrawScreen(id: String, onBack: () -> Unit) {
     var shape by remember { mutableStateOf(prefs.getString("shape", "free") ?: "free") }
     var eraser by remember { mutableStateOf(false) }
     var background by remember { mutableStateOf("none") }
+    var grid by remember { mutableStateOf(false) }
+    /** A board the grid can go on; asked each time, as a tap reads it right after changing it. */
+    fun plain() = background == "white" || background == "black"
     var projected by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf<String?>(null) }
     var tapFor by remember { mutableStateOf<String?>(null) } // "text" or "pick": the next tap places it
@@ -204,6 +217,7 @@ internal fun DrawScreen(id: String, onBack: () -> Unit) {
     val keep = when (inkMode) { 0 -> FADE_MS[fadeAfter].first; 1 -> Long.MAX_VALUE; else -> 0L }
 
     fun board(args: String) = Link.send("draw-board $id $args")
+    fun ground() = board("background $background" + if (plain() && grid) " grid" else "")
     fun style() = board("style ${hex(color)} ${SIZES[size].first} $shape")
     DisposableEffect(Unit) { Board.page.value = 1 to 1; Board.screen.value = null; onDispose { Link.send("draw-end $id") } }
     DisposableEffect(full) {
@@ -215,6 +229,8 @@ internal fun DrawScreen(id: String, onBack: () -> Unit) {
         onDispose { WindowCompat.getInsetsController(window, view).show(WindowInsetsCompat.Type.systemBars()) }
     }
     LaunchedEffect(Unit) { Board.messages.collect { (text, detail) -> Toast.makeText(context, context.getString(text, detail), Toast.LENGTH_SHORT).show() } }
+    // Each page has its own.
+    LaunchedEffect(Unit) { Board.background.collect { (b, g) -> background = b; if (b == "white" || b == "black") grid = g } }
     LaunchedEffect(Unit) { Board.picked.collect { color = it; save("color", it); eraser = false; sheet = "color" } }
     // The computer's screen under the pad: a new screenshot as soon as the last one is in.
     LaunchedEffect(projected) { if (projected) board("capture") else backdrop = null }
@@ -354,12 +370,14 @@ internal fun DrawScreen(id: String, onBack: () -> Unit) {
                         val (sw, sh) = (w * s).roundToInt() to (h * s).roundToInt()
                         drawImage(img, IntOffset((img.width - sw) / 2, (img.height - sh) / 2), IntSize(sw, sh), IntOffset.Zero, IntSize(w, h))
                     }
-                    background == "white" || background == "grid" -> {
-                        drawRect(Color.White)
-                        if (background == "grid") {
+                    plain() -> {
+                        val black = background == "black"
+                        drawRect(if (black) Color(0xFF111111) else Color.White)
+                        if (grid) {
+                            val line = if (black) Color(0xFF3A404A) else Color(0xFFCDD7E6)
                             val step = min(w, h) / 12f
-                            var x = step; while (x < w) { drawLine(Color(0xFFCDD7E6), Offset(x, 0f), Offset(x, h.toFloat())); x += step }
-                            var y = step; while (y < h) { drawLine(Color(0xFFCDD7E6), Offset(0f, y), Offset(w.toFloat(), y)); y += step }
+                            var x = step; while (x < w) { drawLine(line, Offset(x, 0f), Offset(x, h.toFloat())); x += step }
+                            var y = step; while (y < h) { drawLine(line, Offset(0f, y), Offset(w.toFloat(), y)); y += step }
                         }
                     }
                     else -> {
@@ -476,11 +494,23 @@ internal fun DrawScreen(id: String, onBack: () -> Unit) {
                     Action(Icons.MONITOR, if (projected) stringResource(R.string.hide_screen) else stringResource(R.string.show_screen), Modifier.weight(1f)) { projected = !projected }
                     Action(Icons.FULLSCREEN, stringResource(R.string.full_screen), Modifier.weight(1f)) { full = !full; sheet = null }
                 }
-                Choice(stringResource(R.string.background_heading), BACKGROUNDS.map { stringResource(it.second) }, BACKGROUNDS.indexOfFirst { it.first == background }) {
-                    background = BACKGROUNDS[it].first
-                    board("background $background")
-                    // A snapshot is drawn on; show it here too.
-                    if (background == "screen") projected = true
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Choice(stringResource(R.string.background_heading), BACKGROUNDS.map { stringResource(it.second) }, BACKGROUNDS.indexOfFirst { it.first == background }) {
+                        background = BACKGROUNDS[it].first
+                        ground()
+                        // A snapshot is drawn on; show it here too.
+                        if (background == "screen") projected = true
+                    }
+                    // Over white or black; the computer's own screen takes no grid.
+                    val label = stringResource(R.string.background_grid)
+                    Row(
+                        Modifier.fillMaxWidth().alpha(if (plain()) 1f else 0.4f)
+                            .toggleable(plain() && grid, enabled = plain(), role = Role.Switch) { grid = it; ground() },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(label, color = Fg, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        ToggleMark(plain() && grid)
+                    }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.page_heading, page.first, page.second), color = Muted, fontFamily = FontFamily.Monospace, fontSize = 10.sp, letterSpacing = spacing(1.2.sp))

@@ -52,7 +52,7 @@ Knit is an open-source alternative to [KDE Connect](https://kdeconnect.kde.org/)
 - <img src="docs/icons/remote.svg" width="18" align="top"> **Remote input**: Touchpad, live keyboard, *Type and send* and a TV remote.
 - <img src="docs/icons/gamepad.svg" width="18" align="top"> **Game controller**: The phone becomes a Linux gamepad for Steam and any game.
 - <img src="docs/icons/presentation.svg" width="18" align="top"> **Presentation remote**: Next, previous, a timer and a tilt-to-aim laser pointer.
-- <img src="docs/icons/drawing.svg" width="18" align="top"> **Drawing board**: Draw on the computer's screen with a finger or stylus: colours, shapes, text, eraser, undo, pages, grid or white backgrounds, and the computer's screen on the phone. Save the board as a picture.
+- <img src="docs/icons/drawing.svg" width="18" align="top"> **Drawing board**: Draw on the computer's screen with a finger or stylus: colours, shapes, text, eraser, undo, pages, a white or black board with or without a grid, and the computer's screen on the phone. Save the board as a picture.
 - <img src="docs/icons/commands.svg" width="18" align="top"> **Run commands**: Your own commands from the phone, in the order you drag them to. Lock and Unlock ask for your fingerprint.
 - <img src="docs/icons/commands.svg" width="18" align="top"> **Unlock Windows**: Open the lock screen with your password, typed on the phone or kept there behind your fingerprint. Off until you turn it on.
 - <img src="docs/icons/mirror.svg" width="18" align="top"> **Screen mirroring**: Show and control the phone on the computer, over a cable or wirelessly over Wi-Fi, with one tap.
