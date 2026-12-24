@@ -66,7 +66,6 @@
     <string name="feature_settings">%1$s ছেটিং</string>
 
     <!-- Device page -->
-    <string name="clipboard_empty">ক্লিপব\'ৰ্ড খালী আছে</string>
     <string name="stop_mirroring">মিৰৰিং বন্ধ কৰক</string>
     <string name="over_wifi">ৱাই-ফাইৰে</string>
     <string name="camera">কেমেৰা</string>
@@ -336,9 +335,14 @@
 
     <!-- Clipboard history and folder sync -->
     <string name="clipboard_history">ক্লিপব\'ৰ্ডৰ ইতিহাস</string>
+    <string name="clip_pick">%1$s-ৰ ক্লিপব\'ৰ্ডত যি ৰাখিব বিচাৰে তাত টিপক</string>
+    <string name="clip_now">এতিয়া এই ফ\'নৰ ক্লিপব\'ৰ্ডত</string>
+    <string name="clip_picture">এখন ছবি বাছক</string>
+    <string name="clip_copy_here">এই ফ\'নত কপি কৰক</string>
     <string name="nothing_copied">এতিয়ালৈকে একো কপি কৰা হোৱা নাই</string>
     <string name="image">ছবি</string>
     <string name="folder_sync">ফ\'ল্ডাৰ ছিংক</string>
+    <string name="sync_about">এই ফ\'ন আৰু %1$s-ত এটা ফ\'ল্ডাৰ একে ৰাখক</string>
     <string name="add_folder">ফ\'ল্ডাৰ যোগ কৰক</string>
     <string name="syncing">ছিংক হৈ আছে</string>
     <string name="stop_syncing">%1$s ছিংক কৰা বন্ধ কৰিবনে?</string>

@@ -66,7 +66,6 @@
     <string name="feature_settings">%1$s ക്രമീകരണം</string>
 
     <!-- Device page -->
-    <string name="clipboard_empty">ക്ലിപ്പ്ബോർഡ് ശൂന്യമാണ്</string>
     <string name="stop_mirroring">മിററിംഗ് നിർത്തുക</string>
     <string name="over_wifi">വൈഫൈ വഴി</string>
     <string name="camera">ക്യാമറ</string>
@@ -336,9 +335,14 @@
 
     <!-- Clipboard history and folder sync -->
     <string name="clipboard_history">ക്ലിപ്പ്ബോർഡ് ചരിത്രം</string>
+    <string name="clip_pick">%1$s-ന്റെ ക്ലിപ്പ്ബോർഡിൽ വയ്ക്കേണ്ടത് ടാപ്പ് ചെയ്യുക</string>
+    <string name="clip_now">ഇപ്പോൾ ഈ ഫോണിന്റെ ക്ലിപ്പ്ബോർഡിൽ</string>
+    <string name="clip_picture">ഒരു ചിത്രം തിരഞ്ഞെടുക്കുക</string>
+    <string name="clip_copy_here">ഈ ഫോണിൽ പകർത്തുക</string>
     <string name="nothing_copied">ഇതുവരെ ഒന്നും പകർത്തിയിട്ടില്ല</string>
     <string name="image">ചിത്രം</string>
     <string name="folder_sync">ഫോൾഡർ സിങ്ക്</string>
+    <string name="sync_about">ഈ ഫോണിലും %1$s-ലും ഒരു ഫോൾഡർ ഒരുപോലെ നിലനിർത്തുക</string>
     <string name="add_folder">ഫോൾഡർ ചേർക്കുക</string>
     <string name="syncing">സിങ്ക് ചെയ്യുന്നു</string>
     <string name="stop_syncing">%1$s സിങ്ക് ചെയ്യുന്നത് നിർത്തണോ?</string>

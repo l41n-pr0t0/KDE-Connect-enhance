@@ -66,7 +66,6 @@
     <string name="feature_settings">Einstellungen für %1$s</string>
 
     <!-- Device page -->
-    <string name="clipboard_empty">Die Zwischenablage ist leer</string>
     <string name="stop_mirroring">Spiegeln beenden</string>
     <string name="over_wifi">Über WLAN</string>
     <string name="camera">Kamera</string>
@@ -336,9 +335,14 @@
 
     <!-- Clipboard history and folder sync -->
     <string name="clipboard_history">Zwischenablage-Verlauf</string>
+    <string name="clip_pick">Tippe an, was in die Zwischenablage von %1$s soll</string>
+    <string name="clip_now">Jetzt in der Zwischenablage dieses Telefons</string>
+    <string name="clip_picture">Bild auswählen</string>
+    <string name="clip_copy_here">Auf diesem Telefon kopieren</string>
     <string name="nothing_copied">Noch nichts kopiert</string>
     <string name="image">Bild</string>
     <string name="folder_sync">Ordner-Sync</string>
+    <string name="sync_about">Einen Ordner auf diesem Telefon und %1$s gleich halten</string>
     <string name="add_folder">Ordner hinzufügen</string>
     <string name="syncing">Wird synchronisiert</string>
     <string name="stop_syncing">%1$s nicht mehr synchronisieren?</string>

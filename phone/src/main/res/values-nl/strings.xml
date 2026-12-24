@@ -66,7 +66,6 @@
     <string name="feature_settings">Instellingen voor %1$s</string>
 
     <!-- Device page -->
-    <string name="clipboard_empty">Het klembord is leeg</string>
     <string name="stop_mirroring">Spiegelen stoppen</string>
     <string name="over_wifi">Via wifi</string>
     <string name="camera">Camera</string>
@@ -336,9 +335,14 @@
 
     <!-- Clipboard history and folder sync -->
     <string name="clipboard_history">Klembordgeschiedenis</string>
+    <string name="clip_pick">Tik op wat je op het klembord van %1$s wilt zetten</string>
+    <string name="clip_now">Nu op het klembord van deze telefoon</string>
+    <string name="clip_picture">Kies een afbeelding</string>
+    <string name="clip_copy_here">Kopiëren op deze telefoon</string>
     <string name="nothing_copied">Nog niets gekopieerd</string>
     <string name="image">Afbeelding</string>
     <string name="folder_sync">Mappen synchroniseren</string>
+    <string name="sync_about">Houd een map gelijk op deze telefoon en %1$s</string>
     <string name="add_folder">Map toevoegen</string>
     <string name="syncing">Synchroniseren</string>
     <string name="stop_syncing">Stoppen met synchroniseren van %1$s?</string>

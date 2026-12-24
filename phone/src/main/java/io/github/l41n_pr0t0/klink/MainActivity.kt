@@ -151,13 +151,19 @@ private fun App() {
                 exit = { screen = if (from.isEmpty()) null else "device:$from" })
         }
         s?.startsWith("send:") == true -> devices.find { it.id == s.substringAfter(':') }
-            ?.let { SendScreen(devices, onBack = { screen = "device:${it.id}" }) } ?: home()
-        s?.startsWith("clips:") == true -> ClipsScreen { screen = "device:${s.substringAfter(':')}" }
+            ?.let { SendScreen(devices, it, onSync = { screen = "sync:${it.id}" }, onBack = { screen = "device:${it.id}" }) } ?: home()
+        s?.startsWith("clips:") == true -> devices.find { it.id == s.substringAfter(':') && it.paired }?.let { d ->
+            ClipsScreen(d, onPick = {
+                if (d.reachable) it.send(d.id)
+                val text = if (d.reachable) context.getString(R.string.sending_to, d.name) else context.getString(R.string.failure_not_reachable)
+                Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+            }) { screen = "device:${d.id}" }
+        } ?: run { if (devices.isNotEmpty()) home() }
         s?.startsWith("sync:") == true -> devices.find { it.id == s.substringAfter(':') && it.paired }
-            ?.let { SyncScreen(it) { screen = "device:${it.id}" } } ?: run { if (devices.isNotEmpty()) home() }
+            ?.let { SyncScreen(it) { screen = "send:${it.id}" } } ?: run { if (devices.isNotEmpty()) home() }
         s?.startsWith("device:") == true -> devices.find { it.id == s.substringAfter(':') && it.paired }
             ?.let { DevicePage(it, onBack = home, onSend = { screen = "send:${it.id}" },
-                onClips = { screen = "clips:${it.id}" }, onSync = { screen = "sync:${it.id}" }, onSettings = { screen = "settings@${it.id}" }) }
+                onClips = { screen = "clips:${it.id}" }, onSettings = { screen = "settings@${it.id}" }) }
             ?: run { if (devices.isNotEmpty()) home() }
         else -> HomeScreen(devices, coreError, onOpen = { screen = "device:${it.id}" }, onSettings = { screen = "settings" })
     }

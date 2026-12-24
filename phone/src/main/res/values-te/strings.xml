@@ -66,7 +66,6 @@
     <string name="feature_settings">%1$s సెట్టింగ్‌లు</string>
 
     <!-- Device page -->
-    <string name="clipboard_empty">క్లిప్‌బోర్డ్ ఖాళీగా ఉంది</string>
     <string name="stop_mirroring">మిర్రరింగ్ ఆపండి</string>
     <string name="over_wifi">Wi-Fi ద్వారా</string>
     <string name="camera">కెమెరా</string>
@@ -336,9 +335,14 @@
 
     <!-- Clipboard history and folder sync -->
     <string name="clipboard_history">క్లిప్‌బోర్డ్ చరిత్ర</string>
+    <string name="clip_pick">%1$s క్లిప్‌బోర్డ్‌లో ఉంచాల్సినదాన్ని నొక్కండి</string>
+    <string name="clip_now">ఇప్పుడు ఈ ఫోన్ క్లిప్‌బోర్డ్‌లో</string>
+    <string name="clip_picture">చిత్రాన్ని ఎంచుకోండి</string>
+    <string name="clip_copy_here">ఈ ఫోన్‌లో కాపీ చేయండి</string>
     <string name="nothing_copied">ఇంకా ఏదీ కాపీ చేయలేదు</string>
     <string name="image">చిత్రం</string>
     <string name="folder_sync">ఫోల్డర్ సింక్</string>
+    <string name="sync_about">ఈ ఫోన్‌లో, %1$sలో ఒక ఫోల్డర్‌ను ఒకేలా ఉంచండి</string>
     <string name="add_folder">ఫోల్డర్ జోడించండి</string>
     <string name="syncing">సింక్ అవుతోంది</string>
     <string name="stop_syncing">%1$s సింక్ ఆపాలా?</string>

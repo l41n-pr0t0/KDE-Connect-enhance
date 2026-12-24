@@ -66,7 +66,6 @@
     <string name="feature_settings">%1$s settings</string>
 
     <!-- Device page -->
-    <string name="clipboard_empty">Clipboard is empty</string>
     <string name="stop_mirroring">Stop mirroring</string>
     <string name="over_wifi">Over Wi-Fi</string>
     <string name="camera">Camera</string>
@@ -336,9 +335,14 @@
 
     <!-- Clipboard history and folder sync -->
     <string name="clipboard_history">Clipboard history</string>
+    <string name="clip_pick">Tap what to put on %1$s\'s clipboard</string>
+    <string name="clip_now">On this phone\'s clipboard now</string>
+    <string name="clip_picture">Choose a picture</string>
+    <string name="clip_copy_here">Copy on this phone</string>
     <string name="nothing_copied">Nothing copied yet</string>
     <string name="image">Image</string>
     <string name="folder_sync">Folder sync</string>
+    <string name="sync_about">Keep a folder the same on this phone and %1$s</string>
     <string name="add_folder">Add folder</string>
     <string name="syncing">Syncing</string>
     <string name="stop_syncing">Stop syncing %1$s?</string>

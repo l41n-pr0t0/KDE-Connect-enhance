@@ -8,6 +8,8 @@ license = "GPL-2.0-or-later"
 [dependencies]
 serde_json = "1"
 eframe = { version = "0.37", features = ["glow"] }
+image = { version = "0.25", default-features = false, features = ["png"] } # pictures in the clipboard list
+rfd = "0.18" # the system's file dialogs
 
 [lints.rust]
 unsafe_code = "forbid"

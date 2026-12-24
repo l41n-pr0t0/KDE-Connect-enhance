@@ -66,7 +66,6 @@
     <string name="feature_settings">إعدادات %1$s</string>
 
     <!-- Device page -->
-    <string name="clipboard_empty">الحافظة فارغة</string>
     <string name="stop_mirroring">إيقاف عكس الشاشة</string>
     <string name="over_wifi">عبر Wi-Fi</string>
     <string name="camera">الكاميرا</string>
@@ -352,9 +351,14 @@
 
     <!-- Clipboard history and folder sync -->
     <string name="clipboard_history">سجل الحافظة</string>
+    <string name="clip_pick">انقر على ما تريد وضعه في حافظة %1$s</string>
+    <string name="clip_now">في حافظة هذا الهاتف الآن</string>
+    <string name="clip_picture">اختيار صورة</string>
+    <string name="clip_copy_here">نسخ على هذا الهاتف</string>
     <string name="nothing_copied">لم يُنسخ شيء بعد</string>
     <string name="image">صورة</string>
     <string name="folder_sync">مزامنة المجلدات</string>
+    <string name="sync_about">إبقاء مجلد متطابقًا على هذا الهاتف و%1$s</string>
     <string name="add_folder">إضافة مجلد</string>
     <string name="syncing">جارٍ المزامنة</string>
     <string name="stop_syncing">إيقاف مزامنة %1$s؟</string>

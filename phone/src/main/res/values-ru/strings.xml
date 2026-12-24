@@ -66,7 +66,6 @@
     <string name="feature_settings">%1$s: настройки</string>
 
     <!-- Device page -->
-    <string name="clipboard_empty">Буфер обмена пуст</string>
     <string name="stop_mirroring">Остановить дублирование</string>
     <string name="over_wifi">По Wi-Fi</string>
     <string name="camera">Камера</string>
@@ -344,9 +343,14 @@
 
     <!-- Clipboard history and folder sync -->
     <string name="clipboard_history">История буфера обмена</string>
+    <string name="clip_pick">Нажмите, что поместить в буфер обмена %1$s</string>
+    <string name="clip_now">Сейчас в буфере обмена телефона</string>
+    <string name="clip_picture">Выбрать изображение</string>
+    <string name="clip_copy_here">Скопировать на этом телефоне</string>
     <string name="nothing_copied">Пока ничего не скопировано</string>
     <string name="image">Изображение</string>
     <string name="folder_sync">Синхронизация папок</string>
+    <string name="sync_about">Одинаковая папка на этом телефоне и %1$s</string>
     <string name="add_folder">Добавить папку</string>
     <string name="syncing">Синхронизация</string>
     <string name="stop_syncing">Прекратить синхронизацию %1$s?</string>

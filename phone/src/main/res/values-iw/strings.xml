@@ -66,7 +66,6 @@
     <string name="feature_settings">הגדרות של %1$s</string>
 
     <!-- Device page -->
-    <string name="clipboard_empty">לוח ההעתקה ריק</string>
     <string name="stop_mirroring">הפסקת השיקוף</string>
     <string name="over_wifi">דרך Wi-Fi</string>
     <string name="camera">מצלמה</string>
@@ -340,9 +339,14 @@
 
     <!-- Clipboard history and folder sync -->
     <string name="clipboard_history">היסטוריית הלוח</string>
+    <string name="clip_pick">יש להקיש על מה שרוצים להעביר ללוח ההעתקה של %1$s</string>
+    <string name="clip_now">עכשיו בלוח ההעתקה של הטלפון</string>
+    <string name="clip_picture">בחירת תמונה</string>
+    <string name="clip_copy_here">העתקה בטלפון הזה</string>
     <string name="nothing_copied">עדיין לא הועתק דבר</string>
     <string name="image">תמונה</string>
     <string name="folder_sync">סנכרון תיקיות</string>
+    <string name="sync_about">שמירה על תיקייה זהה בטלפון הזה וב-%1$s</string>
     <string name="add_folder">הוספת תיקייה</string>
     <string name="syncing">בסנכרון</string>
     <string name="stop_syncing">להפסיק לסנכרן את %1$s?</string>

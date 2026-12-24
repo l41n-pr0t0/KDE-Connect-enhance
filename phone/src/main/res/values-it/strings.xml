@@ -66,7 +66,6 @@
     <string name="feature_settings">Impostazioni di %1$s</string>
 
     <!-- Device page -->
-    <string name="clipboard_empty">Gli appunti sono vuoti</string>
     <string name="stop_mirroring">Interrompi duplicazione</string>
     <string name="over_wifi">Tramite Wi-Fi</string>
     <string name="camera">Fotocamera</string>
@@ -340,9 +339,14 @@
 
     <!-- Clipboard history and folder sync -->
     <string name="clipboard_history">Cronologia appunti</string>
+    <string name="clip_pick">Tocca ciò che vuoi mettere negli appunti di %1$s</string>
+    <string name="clip_now">Ora negli appunti di questo telefono</string>
+    <string name="clip_picture">Scegli un\'immagine</string>
+    <string name="clip_copy_here">Copia su questo telefono</string>
     <string name="nothing_copied">Ancora niente di copiato</string>
     <string name="image">Immagine</string>
     <string name="folder_sync">Sincronizza cartelle</string>
+    <string name="sync_about">Mantieni una cartella uguale su questo telefono e %1$s</string>
     <string name="add_folder">Aggiungi cartella</string>
     <string name="syncing">Sincronizzazione</string>
     <string name="stop_syncing">Interrompere la sincronizzazione di %1$s?</string>

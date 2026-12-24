@@ -66,7 +66,6 @@
     <string name="feature_settings">%1$sの設定</string>
 
     <!-- Device page -->
-    <string name="clipboard_empty">クリップボードは空です</string>
     <string name="stop_mirroring">ミラーリングを停止</string>
     <string name="over_wifi">Wi-Fi 経由</string>
     <string name="camera">カメラ</string>
@@ -332,9 +331,14 @@
 
     <!-- Clipboard history and folder sync -->
     <string name="clipboard_history">クリップボード履歴</string>
+    <string name="clip_pick">%1$s のクリップボードに入れるものをタップ</string>
+    <string name="clip_now">このスマートフォンの現在のクリップボード</string>
+    <string name="clip_picture">画像を選ぶ</string>
+    <string name="clip_copy_here">このスマートフォンにコピー</string>
     <string name="nothing_copied">まだ何もコピーされていません</string>
     <string name="image">画像</string>
     <string name="folder_sync">フォルダ同期</string>
+    <string name="sync_about">このスマートフォンと %1$s でフォルダを同じ内容に保ちます</string>
     <string name="add_folder">フォルダを追加</string>
     <string name="syncing">同期中</string>
     <string name="stop_syncing">%1$s の同期を停止しますか？</string>

@@ -37,6 +37,7 @@ until_ok() { # until_ok <what> <command...>: up to 30 seconds
   for _ in $(seq 300); do "${@:2}" 2>/dev/null && { echo "ok: $1"; return; }; sleep 0.1; done
   fail "$1"
 }
+test_count() { [ "$(grep -c -- "$3" "$WORK/$2.out")" -eq "$1" ]; }
 id_of() { awk '/^ready/{print $2}' "$WORK/$1.out"; }
 port_of() { awk '/^ready/{sub("tcp=","",$3); print $3}' "$WORK/$1.out"; }
 
@@ -59,6 +60,15 @@ expect b "^clip-image $A \".*/b.cfg/clips/[0-9a-f]*.png\""
 cmp "$WORK/dot.png" "$WORK"/b.cfg/clips/*.png && echo "ok: the image arrived whole"
 send 3 clip-image "$WORK/a.out"
 expect a "^error clip-image: not a PNG"
+send 3 clip-send "$B" '"only for b\nagain"'
+expect b "^clipboard $A \"only for b.nagain\""
+send 3 clips
+DOT=$(grep '^clips \[' "$WORK/a.out" | tail -1 | grep -o '"image":"[^"]*"' | head -1 | grep -o '[0-9a-f]\{32\}')
+send 3 clip-send "$B" "$DOT"
+send 3 clip-send "$B" "$WORK/dot.png"
+until_ok "the same image, picked twice, arrived each time" test_count 3 b "^clip-image $A"
+send 3 clip-send "$B" 00000000000000000000000000000000
+expect a "^error clip-send: no such entry"
 echo quit >&4; sleep 1
 send 3 clip said while b was away
 send 3 clips

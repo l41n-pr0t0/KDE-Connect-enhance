@@ -65,7 +65,7 @@ private class Small(val label: String, val icon: String, val sub: String? = null
 
 /** The device page (ADR-037): name and state, Send files, three big tiles, Run command, small tiles. */
 @Composable
-fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onClips: () -> Unit, onSync: () -> Unit, onSettings: () -> Unit) {
+fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onClips: () -> Unit, onSettings: () -> Unit) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     fun open(mode: String) = context.startActivity(
@@ -80,7 +80,6 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onClips: () ->
     val sending by PhoneSoundService.sending.collectAsState()
     var soundMenu by remember { mutableStateOf(false) }
     val players by MediaScreen.players.collectAsState()
-    val synced by Sync.folders.collectAsState()
     val commands by Control.commands.collectAsState()
     LaunchedEffect(d.id, d.reachable) { if (d.reachable) Link.send("commands ${d.id}") }
     LaunchedEffect(d.id) { Link.send("features ${d.id}") }
@@ -91,14 +90,7 @@ fun DevicePage(d: Device, onBack: () -> Unit, onSend: () -> Unit, onClips: () ->
     fun has(key: String) = key !in off && key !in missing
 
     val small = buildList {
-        if (has("clipboard")) add(Small(stringResource(R.string.clipboard), Icons.CLIPBOARD) {
-            if (!Send.clipboard(context, d.id)) Toast.makeText(context, context.getString(R.string.clipboard_empty), Toast.LENGTH_SHORT).show()
-        })
-        if (has("clipboard")) add(Small(stringResource(R.string.clipboard_history), Icons.HISTORY, needsLink = false, onClick = onClips))
-        if (has("sync") && Sync.possible) {
-            val left = synced.filter { d.id in it.devices }.sumOf { it.pending }
-            add(Small(stringResource(R.string.folder_sync), Icons.SYNC, if (left > 0) stringResource(R.string.syncing) else null, needsLink = false, onClick = onSync))
-        }
+        if (has("clipboard")) add(Small(stringResource(R.string.clipboard), Icons.CLIPBOARD, needsLink = false, onClick = onClips))
         if (!has("mirror")) Unit
         else if (usb.mirroring) add(Small(stringResource(R.string.stop_mirroring), Icons.STOP) { MediaScreen.usbAction(d.id, "stop") })
         else {
@@ -301,14 +293,14 @@ private fun Permissions() {
 private sealed interface Picked {
     data class Files(val uris: List<Uri>, val label: String) : Picked
     data class Folder(val tree: Uri, val label: String) : Picked
-    data object Clipboard : Picked
+    data class Clip(val pick: ClipPick) : Picked
 }
 
 @Composable
-fun SendScreen(devices: List<Device>, onBack: () -> Unit) {
-    BackHandler(onBack = onBack)
+fun SendScreen(devices: List<Device>, from: Device, onSync: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     var picked by remember { mutableStateOf<Picked?>(null) }
+    var clips by remember { mutableStateOf(false) }
     // Files sent of the batch, per computer: the core says "sent file" for each.
     var progress by remember { mutableStateOf<Map<String, Pair<Int, Int>>>(emptyMap()) }
     /** [n] of the files for [id] will not go: the bar counts the others. */
@@ -346,9 +338,15 @@ fun SendScreen(devices: List<Device>, onBack: () -> Unit) {
                 }.start()
             }
             is Picked.Folder -> Thread { Send.folder(context, d.id, p.tree) }.start()
-            Picked.Clipboard -> if (!Send.clipboard(context)) Toast.makeText(context, context.getString(R.string.clipboard_empty), Toast.LENGTH_SHORT).show()
+            is Picked.Clip -> {
+                p.pick.send(d.id)
+                Toast.makeText(context, context.getString(R.string.sending_to, d.name), Toast.LENGTH_SHORT).show()
+            }
         }
     }
+
+    if (clips) return ClipsScreen(from, onPick = { picked = Picked.Clip(it); clips = false }) { clips = false }
+    BackHandler(onBack = onBack)
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Box(Modifier.padding(start = 0.dp)) { TopBar(stringResource(R.string.send), onBack) }
@@ -359,7 +357,33 @@ fun SendScreen(devices: List<Device>, onBack: () -> Unit) {
             Pick(stringResource(R.string.media), Icons.MEDIA, Modifier.weight(1f)) {
                 media.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
             }
-            Pick(stringResource(R.string.clipboard), Icons.CLIPBOARD, Modifier.weight(1f)) { picked = Picked.Clipboard }
+            Pick(stringResource(R.string.clipboard), Icons.CLIPBOARD, Modifier.weight(1f)) { clips = true }
+        }
+        val synced by Sync.folders.collectAsState()
+        val off by Features.off.collectAsState()
+        val missing by Features.missing.collectAsState()
+        if (Sync.possible && "sync" !in off[from.id].orEmpty() && "sync" !in missing[from.id].orEmpty()) {
+            val mine = synced.filter { from.id in it.devices }
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(18.dp)).background(Surface).border(1.dp, Line, RoundedCornerShape(18.dp))
+                    .clickable(onClick = onSync).padding(horizontal = 14.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Glyph(Icons.SYNC, Fg, 22.dp)
+                Spacer(Modifier.size(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.folder_sync), color = Fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        when {
+                            mine.any { it.pending > 0 } -> stringResource(R.string.syncing)
+                            mine.isNotEmpty() -> mine.joinToString { it.name }
+                            else -> stringResource(R.string.sync_about, from.name)
+                        },
+                        color = Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Glyph(Icons.CHEVRON, Muted, 20.dp)
+            }
         }
         picked?.let { p ->
             Row(
@@ -367,9 +391,9 @@ fun SendScreen(devices: List<Device>, onBack: () -> Unit) {
                     .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Glyph(when (p) { is Picked.Files -> Icons.FILE; is Picked.Folder -> Icons.FOLDER; Picked.Clipboard -> Icons.CLIPBOARD }, Muted, 20.dp)
+                Glyph(when (p) { is Picked.Files -> Icons.FILE; is Picked.Folder -> Icons.FOLDER; is Picked.Clip -> Icons.CLIPBOARD }, Muted, 20.dp)
                 Spacer(Modifier.size(12.dp))
-                Text(when (p) { is Picked.Files -> p.label; is Picked.Folder -> p.label; Picked.Clipboard -> stringResource(R.string.clipboard) },
+                Text(when (p) { is Picked.Files -> p.label; is Picked.Folder -> p.label; is Picked.Clip -> p.pick.label }, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     color = Fg, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 IconButton(Icons.CLOSE, stringResource(R.string.clear_selection), { picked = null })
             }

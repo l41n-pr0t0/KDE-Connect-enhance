@@ -66,7 +66,6 @@
     <string name="feature_settings">%1$s 설정</string>
 
     <!-- Device page -->
-    <string name="clipboard_empty">클립보드가 비어 있습니다</string>
     <string name="stop_mirroring">미러링 중지</string>
     <string name="over_wifi">Wi-Fi 사용</string>
     <string name="camera">카메라</string>
@@ -332,9 +331,14 @@
 
     <!-- Clipboard history and folder sync -->
     <string name="clipboard_history">클립보드 기록</string>
+    <string name="clip_pick">%1$s 클립보드에 넣을 항목을 탭하세요</string>
+    <string name="clip_now">지금 이 휴대전화의 클립보드</string>
+    <string name="clip_picture">사진 선택</string>
+    <string name="clip_copy_here">이 휴대전화에 복사</string>
     <string name="nothing_copied">아직 복사한 항목이 없습니다</string>
     <string name="image">이미지</string>
     <string name="folder_sync">폴더 동기화</string>
+    <string name="sync_about">이 휴대전화와 %1$s의 폴더를 똑같이 유지합니다</string>
     <string name="add_folder">폴더 추가</string>
     <string name="syncing">동기화 중</string>
     <string name="stop_syncing">%1$s 동기화를 중지할까요?</string>

@@ -21,6 +21,7 @@ pub enum Feature {
     Mirror,
     Camera,
     WifiMirror,
+    Sound,
     Drawing,
     Monitor,
 }
@@ -32,6 +33,7 @@ impl Feature {
             Feature::Mirror => "Mirror",
             Feature::Camera => "Camera",
             Feature::WifiMirror => "Wi-Fi mirror",
+            Feature::Sound => "Phone sound",
             Feature::Drawing => "Drawing tablet",
             Feature::Monitor => "Second monitor",
         }
@@ -39,11 +41,12 @@ impl Feature {
     fn from_name(s: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|f| f.name() == s)
     }
-    pub const ALL: [Feature; 6] = [
+    pub const ALL: [Feature; 7] = [
         Feature::Presentation,
         Feature::Mirror,
         Feature::Camera,
         Feature::WifiMirror,
+        Feature::Sound,
         Feature::Drawing,
         Feature::Monitor,
     ];
@@ -75,11 +78,29 @@ pub struct Folder {
     pub mode: String,
 }
 
-/// Something copied before (`clips`); no text: an image.
+/// Something copied before (`clips`): a text, or an image as a file.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Clip {
     pub key: String,
     pub text: Option<String>,
+    pub image: Option<String>,
+}
+
+/// A command of this computer that paired phones can run (`command-list`).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Run {
+    pub key: String,
+    pub name: String,
+    pub command: String,
+    /// The phone asks for its owner's fingerprint first.
+    pub locked: bool,
+}
+
+/// Files on their way to a device.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Sending {
+    pub done: usize,
+    pub all: usize,
 }
 
 /// The objects of a `<word> [{...}]` line.
@@ -106,6 +127,16 @@ pub struct State {
     pub pair_request: Option<(String, String)>,
     pub recent: Vec<Session>,
     pub notice: Option<String>,
+    /// When it came up; the window takes it down after a while.
+    pub notice_at: u64,
+    /// The file the notice is about, to show in its folder.
+    pub notice_file: Option<String>,
+    pub sending: HashMap<String, Sending>,
+    pub commands: Vec<Run>,
+    /// A phone's + asked for the form that adds a command.
+    pub add_command: bool,
+    /// A folder to open: the phone's files, just mounted.
+    pub open: Option<String>,
     /// This computer rings because a phone looks for it.
     pub ringing: bool,
     /// The device that made it ring.
@@ -194,6 +225,32 @@ impl State {
         self.live.contains_key(&(id.to_string(), f))
     }
 
+    pub fn say(&mut self, text: impl Into<String>) {
+        self.notice = Some(text.into());
+        self.notice_file = None;
+        self.notice_at = now();
+    }
+
+    fn name(&self, id: &str) -> String {
+        self.device(id).map_or_else(|| "the phone".into(), |d| d.name.clone())
+    }
+
+    /// `n` files go to a device now.
+    pub fn send_files(&mut self, id: &str, n: usize) {
+        self.sending.entry(id.into()).or_default().all += n;
+    }
+
+    /// One of them arrived, or (`sent` false) will not go. True once none is left.
+    fn file_done(&mut self, id: &str, sent: bool) -> bool {
+        let Some(s) = self.sending.get_mut(id) else { return true };
+        if sent { s.done += 1 } else { s.all = s.all.saturating_sub(1) }
+        let left = s.done < s.all;
+        if !left {
+            self.sending.remove(id);
+        }
+        !left
+    }
+
     fn end_pairing(&mut self, id: &str) {
         self.pair_request.take_if(|(d, _)| d == id);
     }
@@ -260,6 +317,10 @@ impl State {
                 self.mirror_kind.insert(id.into(), f);
                 vec![format!("camera {id}")]
             }
+            (Feature::Sound, false) => {
+                self.mirror_kind.insert(id.into(), f);
+                vec![format!("mirror-audio {id}")]
+            }
             (Feature::WifiMirror, false) => {
                 self.mirror_kind.insert(id.into(), f);
                 vec![format!("mirror-wifi {id}")]
@@ -269,7 +330,7 @@ impl State {
 
     fn mirror_feature(&self, serial: &str, device: &str) -> Feature {
         match self.mirror_kind.get(device) {
-            Some(Feature::Camera) => Feature::Camera,
+            Some(f @ (Feature::Camera | Feature::Sound)) => *f,
             _ if serial.contains(':') => Feature::WifiMirror,
             _ => Feature::Mirror,
         }
@@ -343,12 +404,51 @@ impl State {
                 self.end_pairing(&arg);
                 // Cancelled here: nothing to tell.
                 if ws.get(2).is_some_and(|code| code != "canceled") {
-                    self.notice = ws.get(3).map(|m| unquote(m));
+                    self.say(ws.get(3).map(|m| unquote(m)).unwrap_or_default());
                 }
             }
             // `<event> <device> <code> "<file>" "<detail>"`
             "send-failed" | "file-failed" if ws.len() >= 5 => {
-                self.notice = Some(format!("{}: {}", unquote(&ws[3]), unquote(&ws[4])));
+                if head == "send-failed" {
+                    self.file_done(&arg, false);
+                }
+                self.say(format!("{}: {}", unquote(&ws[3]), unquote(&ws[4])));
+            }
+            // `sent file <device> "<name>"`, `sent text|url <device>`
+            "sent" if arg == "file" && ws.len() >= 4 => {
+                let all = self.sending.get(&ws[2]).map_or(1, |s| s.all);
+                if self.file_done(&ws[2], true) {
+                    let what = if all > 1 { format!("{all} files") } else { unquote(&ws[3]) };
+                    self.say(format!("Sent {what} to {}", self.name(&ws[2])));
+                }
+            }
+            "sent" if matches!(arg.as_str(), "text" | "url") && ws.len() >= 3 => self.say(format!("Sent to {}", self.name(&ws[2]))),
+            "queued" if ws.len() >= 4 => {
+                self.sending.remove(&arg);
+                self.say(format!("Goes out when {} is back", self.name(&arg)));
+            }
+            // `file-received <device> <bytes> "<path>"`
+            "file-received" if ws.len() >= 4 => {
+                let path = unquote(&ws[3]);
+                let file = path.rsplit(['/', '\\']).next().unwrap_or(&path).to_string();
+                self.say(format!("Got {file} from {}", self.name(&arg)));
+                self.notice_file = Some(path);
+            }
+            "browse-mounted" if ws.len() >= 3 => self.open = Some(unquote(&ws[2])),
+            "ok" if arg == "clip-send" => self.say(format!("Now on {}'s clipboard", self.name(ws.get(2).map_or("", |w| w)))),
+            "ok" if arg.starts_with("command-") => return vec!["command-list".into()],
+            "command-removed" | "commands-restored" | "commands-reordered" => return vec!["command-list".into()],
+            "command-setup-requested" => self.add_command = true,
+            "command-list" => {
+                self.commands = objects(line)
+                    .iter()
+                    .map(|v| Run {
+                        key: text(v, "key").unwrap_or_default(),
+                        name: text(v, "name").unwrap_or_default(),
+                        command: text(v, "command").unwrap_or_default(),
+                        locked: v["biometric"] == true,
+                    })
+                    .collect();
             }
             "usb" if ws.len() >= 4 => {
                 let device = field(&ws, "device").filter(|d| d != "-");
@@ -399,7 +499,7 @@ impl State {
             "clips" => {
                 self.clips = objects(line)
                     .iter()
-                    .map(|v| Clip { key: text(v, "key").unwrap_or_default(), text: text(v, "text") })
+                    .map(|v| Clip { key: text(v, "key").unwrap_or_default(), text: text(v, "text"), image: text(v, "image") })
                     .collect();
             }
             "find-my-phone" => self.ringing_for = Some(arg),
@@ -416,9 +516,9 @@ impl State {
             }
             "draw-started" => self.start(&arg, Feature::Drawing),
             "draw-ended" => self.stop(&arg, Feature::Drawing),
-            "mirror-failed" | "mirror-wifi-failed" | "monitor-failed" | "input-failed" | "error" => {
+            "mirror-failed" | "mirror-wifi-failed" | "monitor-failed" | "input-failed" | "browse-failed" | "error" => {
                 let msg = if head == "error" { ws[1..].join(" ") } else { ws.get(2).map(|m| unquote(m)).unwrap_or_default() };
-                self.notice = Some(msg);
+                self.say(msg);
             }
             _ => {}
         }
@@ -527,6 +627,29 @@ mod tests {
         assert_eq!(s.apply("clips-changed"), ["clips"]);
         s.apply(r#"clips [{"key":"k1","at":2,"text":"a\nb"},{"key":"k2","at":1,"image":"/c/k2.png"}]"#);
         assert_eq!((s.clips[0].text.as_deref(), s.clips[1].text.as_deref()), (Some("a\nb"), None));
+        assert_eq!(s.clips[1].image.as_deref(), Some("/c/k2.png"));
+
+        // Files going out: the count, the ones that fail, and the word at the end.
+        s.send_files("ba1c", 3);
+        s.apply(r#"sent file ba1c "a.jpg""#);
+        assert_eq!(s.sending["ba1c"], Sending { done: 1, all: 3 });
+        s.apply(r#"send-failed ba1c unreadable "b.jpg" "gone""#);
+        s.apply(r#"sent file ba1c "c d.jpg""#);
+        assert!(s.sending.is_empty());
+        assert_eq!(s.notice.as_deref(), Some("Sent 2 files to Galaxy \"S24\" Ultra"));
+        s.apply(r#"file-received ba1c 12 "C:\\Users\\n\\Downloads\\x y.pdf""#);
+        assert_eq!(s.notice.as_deref(), Some("Got x y.pdf from Galaxy \"S24\" Ultra"));
+        assert_eq!(s.notice_file.as_deref(), Some(r"C:\Users\n\Downloads\x y.pdf"));
+        s.send_files("ba1c", 1);
+        s.apply(r#"queued ba1c 1 file "/x/y.jpg""#);
+        assert!(s.sending.is_empty() && s.notice_file.is_none());
+        s.apply(r#"browse-mounted ba1c "K:\\""#);
+        assert_eq!(s.open.as_deref(), Some("K:\\"));
+
+        assert_eq!(s.apply("ok command-add (1 paired device(s))"), ["command-list"]);
+        s.apply(r#"command-list [{"key":"lock","name":"Lock","command":"x lock","biometric":true},{"key":"p","name":"Ping","command":"p"}]"#);
+        assert_eq!((s.commands.len(), s.commands[0].locked, s.commands[1].locked), (2, true, false));
+
         s.apply("monitor-started ba1c");
         assert_eq!(s.toggle("ba1c", Feature::Monitor), ["monitor-stop"]);
         assert!(!s.is_live("ba1c", Feature::Monitor));

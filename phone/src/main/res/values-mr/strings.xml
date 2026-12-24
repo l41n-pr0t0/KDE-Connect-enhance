@@ -66,7 +66,6 @@
     <string name="feature_settings">%1$s सेटिंग्ज</string>
 
     <!-- Device page -->
-    <string name="clipboard_empty">क्लिपबोर्ड रिकामा आहे</string>
     <string name="stop_mirroring">मिररिंग थांबवा</string>
     <string name="over_wifi">वाय-फायवरून</string>
     <string name="camera">कॅमेरा</string>
@@ -336,9 +335,14 @@
 
     <!-- Clipboard history and folder sync -->
     <string name="clipboard_history">क्लिपबोर्ड इतिहास</string>
+    <string name="clip_pick">%1$s च्या क्लिपबोर्डवर जे ठेवायचे त्यावर टॅप करा</string>
+    <string name="clip_now">आता या फोनच्या क्लिपबोर्डवर</string>
+    <string name="clip_picture">चित्र निवडा</string>
+    <string name="clip_copy_here">या फोनवर कॉपी करा</string>
     <string name="nothing_copied">अजून काहीही कॉपी केलेले नाही</string>
     <string name="image">चित्र</string>
     <string name="folder_sync">फोल्डर सिंक</string>
+    <string name="sync_about">या फोनवर आणि %1$s वर एक फोल्डर सारखे ठेवा</string>
     <string name="add_folder">फोल्डर जोडा</string>
     <string name="syncing">सिंक होत आहे</string>
     <string name="stop_syncing">%1$s सिंक करणे थांबवायचे?</string>

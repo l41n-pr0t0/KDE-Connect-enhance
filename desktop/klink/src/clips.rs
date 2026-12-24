@@ -220,21 +220,56 @@ enum Msg {
     Received(String, String),
 }
 
-/// Keeps an image copied here: returns its key and file, or `None` when it is the current one.
-fn keep_image(png: &[u8]) -> io::Result<Option<(String, PathBuf)>> {
+/// Saves an image in the history's folder: returns its key and file.
+fn save_image(png: &[u8]) -> io::Result<(String, PathBuf)> {
     if !png.starts_with(b"\x89PNG\r\n\x1a\n") || png.len() as u64 > MAX_IMAGE {
         return Err(io::Error::other("not a PNG image of at most 32 MB"));
     }
     let key = key_of(png);
-    let mut s = state();
-    let path = s.image(&key).ok_or(io::Error::other("no config folder"))?;
-    if s.current == key {
-        return Ok(None);
-    }
+    let path = state().image(&key).ok_or(io::Error::other("no config folder"))?;
     std::fs::create_dir_all(path.parent().unwrap_or(Path::new(".")))?;
     write_private(&path, png)?;
-    s.note_image(&key, now());
+    Ok((key, path))
+}
+
+/// Keeps an image copied here: returns its key and file, or `None` when it is the current one.
+fn keep_image(png: &[u8]) -> io::Result<Option<(String, PathBuf)>> {
+    if state().current == key_of(png) {
+        return Ok(None);
+    }
+    let (key, path) = save_image(png)?;
+    state().note_image(&key, now());
     Ok(Some((key, path)))
+}
+
+/// `clip-send <device> <key | "text" | png file>`: puts one thing on that device's clipboard,
+/// also when it was sent before, and leaves this one's as it is.
+fn send_to(what: &str) -> Result<Out, String> {
+    let text_out = |text: &str| Out {
+        send: vec![crate::plugins::clipboard_packet(text)],
+        events: vec!["clips-changed".into()],
+        ..Out::default()
+    };
+    let mut s = state();
+    if what.starts_with('"') {
+        let text = crate::control::text_arg(what);
+        let current = s.current.clone();
+        s.note(&text, now());
+        s.current = current;
+        return Ok(text_out(&text));
+    }
+    if valid_key(what) {
+        let item = s.items.iter().find(|i| i.key == what && !i.gone).ok_or("clip-send: no such entry")?;
+        return match (&item.text, s.image(what)) {
+            (Some(text), _) => Ok(text_out(text)),
+            (None, Some(path)) => Ok(Out { clip: None, ..image_out(what, path) }),
+            (None, None) => Err("no config folder".into()),
+        };
+    }
+    drop(s);
+    let (key, path) = std::fs::read(what).and_then(|png| save_image(&png)).map_err(|e| format!("clip-send: {e}"))?;
+    state().put(Item { key: key.clone(), at: now(), text: None, gone: false });
+    Ok(Out { clip: None, ..image_out(&key, path) })
 }
 
 fn image_out(key: &str, path: PathBuf) -> Out {
@@ -316,6 +351,12 @@ impl Plugin for ClipsPlugin {
                 Ok(None) => local(Out::default()),
                 Err(e) => Some(Err(format!("clip-image: {e}"))),
             },
+            "clip-send" => {
+                let Some((device, what)) = rest.split_once(' ') else {
+                    return Some(Err("usage: clip-send <device> <key | \"text\" | png file>".into()));
+                };
+                Some(send_to(what.trim()).map(|out| (Target::Device(device.into()), out)))
+            }
             "clip-use" => {
                 let s = state();
                 let Some(item) = s.items.iter().find(|i| i.key == rest && !i.gone).cloned() else {
@@ -353,7 +394,7 @@ impl Plugin for ClipsPlugin {
     }
 
     fn usage(&self) -> &'static [&'static str] {
-        &["clips", "clip-image <png file>", "clip-use <key>", "clip-delete <key>", "clip-clear"]
+        &["clips", "clip-image <png file>", "clip-send <device> <key | \"text\" | png file>", "clip-use <key>", "clip-delete <key>", "clip-clear"]
     }
 
     fn start(&mut self, local: Local) {

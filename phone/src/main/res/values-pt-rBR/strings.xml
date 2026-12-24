@@ -66,7 +66,6 @@
     <string name="feature_settings">Configurações de %1$s</string>
 
     <!-- Device page -->
-    <string name="clipboard_empty">A área de transferência está vazia</string>
     <string name="stop_mirroring">Parar espelhamento</string>
     <string name="over_wifi">Por Wi-Fi</string>
     <string name="camera">Câmera</string>
@@ -340,9 +339,14 @@
 
     <!-- Clipboard history and folder sync -->
     <string name="clipboard_history">Histórico da área de transferência</string>
+    <string name="clip_pick">Toque no que vai para a área de transferência de %1$s</string>
+    <string name="clip_now">Agora na área de transferência deste celular</string>
+    <string name="clip_picture">Escolher uma imagem</string>
+    <string name="clip_copy_here">Copiar neste celular</string>
     <string name="nothing_copied">Nada copiado ainda</string>
     <string name="image">Imagem</string>
     <string name="folder_sync">Sincronizar pastas</string>
+    <string name="sync_about">Mantenha uma pasta igual neste celular e em %1$s</string>
     <string name="add_folder">Adicionar pasta</string>
     <string name="syncing">Sincronizando</string>
     <string name="stop_syncing">Parar de sincronizar %1$s?</string>

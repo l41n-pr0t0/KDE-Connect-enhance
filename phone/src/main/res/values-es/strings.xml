@@ -66,7 +66,6 @@
     <string name="feature_settings">Ajustes de %1$s</string>
 
     <!-- Device page -->
-    <string name="clipboard_empty">El portapapeles está vacío</string>
     <string name="stop_mirroring">Dejar de duplicar</string>
     <string name="over_wifi">Por Wi-Fi</string>
     <string name="camera">Cámara</string>
@@ -340,9 +339,14 @@
 
     <!-- Clipboard history and folder sync -->
     <string name="clipboard_history">Historial del portapapeles</string>
+    <string name="clip_pick">Toca lo que quieras poner en el portapapeles de %1$s</string>
+    <string name="clip_now">Ahora en el portapapeles de este teléfono</string>
+    <string name="clip_picture">Elegir una imagen</string>
+    <string name="clip_copy_here">Copiar en este teléfono</string>
     <string name="nothing_copied">Aún no se ha copiado nada</string>
     <string name="image">Imagen</string>
     <string name="folder_sync">Sincronizar carpetas</string>
+    <string name="sync_about">Mantén una carpeta igual en este teléfono y en %1$s</string>
     <string name="add_folder">Añadir carpeta</string>
     <string name="syncing">Sincronizando</string>
     <string name="stop_syncing">¿Dejar de sincronizar %1$s?</string>

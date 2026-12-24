@@ -1,7 +1,6 @@
 package io.github.l41n_pr0t0.klink
 
 import android.app.Activity
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -47,17 +46,6 @@ object Send {
         val t = text.trim()
         if (Regex("^https?://\\S+$").matches(t)) Link.send("share-url $device $t")
         else Link.send("share-text $device ${JSONObject.quote(text)}")
-    }
-
-    /** Android lets only the app in front read the clipboard, so this runs from a button. */
-    fun clipboard(context: Context, device: String? = null): Boolean {
-        val clip = context.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 } ?: return false
-        // Password managers and code apps mark what they copy as sensitive (Android 13+).
-        if (Opt.bool(device, "clip_skip_sensitive", true) && clip.description.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) return false
-        clip.getItemAt(0)?.uri?.takeIf { clip.description.hasMimeType("image/*") }?.let { Clips.sendImage(context, it); return true }
-        val text = clip.getItemAt(0)?.coerceToText(context)?.toString() ?: return false
-        Link.send("clip ${JSONObject.quote(text)}")
-        return true
     }
 
     /** Empties `outgoing/`, except what the core still has queued for a computer that is away. */
