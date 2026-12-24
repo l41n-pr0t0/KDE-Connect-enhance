@@ -1076,3 +1076,10 @@ Windows opens a locked screen only for the account's password, given to it by a 
 - **Wrong passwords:** three in a row and klink takes none for 15 minutes, as Windows locks the account after ten. LogonUI shows an OK message after a wrong one and accepts nothing until it is closed, so the DLL presses Enter.
 - **Never printed:** the packet is left out of `KLINK_LOG_PACKETS`, and no event or usage error repeats it. It is not sent over Bluetooth, which has no TLS here, and not queued for a computer that is away.
 - **Tested** by `.github/workflows/windows-unlock.yml` on GitHub's Windows Server 2022 and 2025 machines, which lock their real screen and open it again (`e2e/unlock.ps1`): right and wrong passwords, repeated rounds, a pipe made by another program, and turning it off. Not covered there: Windows 10 and 11, Microsoft accounts, the switch in the Knit window, the installer, and the phone's screens.
+
+## ADR-061: `knit` is the terminal command
+
+- `knit devices`, `knit mirror` and every other command do what `klink ctl <command>` does; `knit` alone still opens the window. `klink`, `klink ctl` and the ids stay, as the service, the Plasma widget and people's own scripts use them.
+- **How:** the window's program looks at its first word before anything else. An option (`--tray`, `--ring`) or nothing is for the window; the rest runs `klink` beside it (`desktop/knit/src/cli.rs`).
+- **On Windows** `knit.exe` has no console, so a terminal shows nothing it prints. A small console program of the same name, `bin\knit.exe` (`src/bin/knit-cli.rs`), runs the commands and opens the window without one. `install.ps1` puts only `bin` on the user's PATH; `uninstall.ps1` takes it off. A `.cmd` file would be simpler, but cmd reads `&` in a web address as the end of the command.
+- The release before this has no commands in `knit`: the installers look for them before they suggest any.

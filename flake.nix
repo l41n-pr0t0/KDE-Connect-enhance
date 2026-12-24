@@ -48,7 +48,8 @@
           };
           knit = crate "desktop/knit" {
             pname = "knit";
-            postFixup = "wrapProgram $out/bin/knit --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath gui}";
+            # knit-cli is for Windows; `knit <command>` runs klink.
+            postFixup = "rm -f $out/bin/knit-cli; wrapProgram $out/bin/knit --suffix PATH : ${klink}/bin --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath gui}";
           };
         in
         {

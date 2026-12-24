@@ -228,7 +228,7 @@ The phone side is in [Mirroring](#mirroring) below. More in scrcpy's [documentat
 <details>
 <summary><b>No shared Wi-Fi?</b></summary>
 
-`klink ctl connect <address>` reaches a device directly, for example over a VPN. Or run a relay both can reach:
+`knit connect <address>` reaches a device directly, for example over a VPN. Or run a relay both can reach:
 
 ```sh
 klink-relay --listen 0.0.0.0:1780 --key SECRET
@@ -287,9 +287,11 @@ To check that the APK is ours, run `apksigner verify --print-certs` on it. The c
 On the phone, tap your computer to open its page: every feature is a tile there, and its ⚙ holds the settings for that computer. On the computer, open **Knit** from the app menu or the tray. From a terminal:
 
 ```sh
-klink ctl devices       # paired and nearby devices
-klink ctl help          # every command
+knit devices       # paired and nearby devices
+knit help          # every command
 ```
+
+`knit` alone opens the window. In version 0.2.0, write `klink ctl` instead of `knit` (`klink ctl devices`); that keeps working in newer versions.
 
 ## Build from source
 

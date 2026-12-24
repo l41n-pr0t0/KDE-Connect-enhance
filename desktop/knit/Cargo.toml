@@ -4,6 +4,7 @@ version = "0.2.0"
 edition = "2024"
 description = "Knit's window: the phone's status and the features it lends this computer"
 license = "GPL-2.0-or-later"
+default-run = "knit"
 
 [dependencies]
 serde_json = "1"

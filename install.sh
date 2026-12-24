@@ -357,4 +357,6 @@ else
     say "no active firewalld or ufw: no firewall rules added"
 fi
 
-say "done. Try: klink ctl devices"
+# The last release's window has no commands yet.
+if grep -q 'knit <command>' "$BIN/knit" 2>/dev/null; then say "done. Try: knit devices"
+else say "done. Try: klink ctl devices"; fi

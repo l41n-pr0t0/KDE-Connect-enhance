@@ -5,6 +5,8 @@
 //! to the klink service over its control socket, the way `klink ctl` does, but stays connected to
 //! get its events.
 
+#[cfg(unix)]
+mod cli;
 mod ring;
 mod state;
 #[cfg(target_os = "linux")]
@@ -39,6 +41,16 @@ const ACCENT_TEXT: Color32 = Color32::from_rgb(0xFF, 0x8C, 0xC6);
 const ACCENT_BG: Color32 = Color32::from_rgb(0x2A, 0x0A, 0x1B);
 
 fn main() -> eframe::Result {
+    // `knit devices` and the like; on Windows bin\knit.exe (src/bin/knit-cli.rs) does this.
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        let exe = std::env::current_exe().unwrap_or_default();
+        if let Some(mut c) = cli::command(&[exe.parent().unwrap_or(Path::new("."))]) {
+            eprintln!("knit: cannot start klink: {}", c.exec());
+            std::process::exit(1);
+        }
+    }
     #[cfg(target_os = "linux")]
     if std::env::args().nth(1).as_deref() == Some("--tray") {
         tray::run();

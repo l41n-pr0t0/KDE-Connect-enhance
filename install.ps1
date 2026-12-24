@@ -27,7 +27,7 @@ Expand-Archive "$Tmp\knit.zip" $Tmp -Force
 # An update replaces running programs: stop Knit's own first.
 Get-Process klink, knit, klink-relay, scrcpy, adb -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Dir\*" } | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 500
-Copy-Item "$Tmp\knit-x86_64-windows\*" $Dir -Force
+Copy-Item "$Tmp\knit-x86_64-windows\*" $Dir -Recurse -Force
 
 # The lock screen's add-on (Unlock from phone) is off until it is turned on in Knit. One that is on has its
 # own copy, updated here (Windows asks for permission).
@@ -51,6 +51,18 @@ $Startup = [Environment]::GetFolderPath('Startup')
 $Link = $Shell.CreateShortcut("$Programs\Knit.lnk"); $Link.TargetPath = "$Dir\knit.exe"; $Link.Save()
 $Link = $Shell.CreateShortcut("$Startup\Knit.lnk"); $Link.TargetPath = "$Dir\knit.exe"; $Link.Arguments = '--tray'; $Link.Save()
 
+# `knit devices` and the like, in this terminal and new ones: Knit\bin on this user's PATH. Written through
+# the registry, as SetEnvironmentVariable would expand the %NAMES% already in it.
+if (Test-Path "$Dir\bin\knit.exe") {
+    $Key = Get-Item HKCU:\Environment
+    $UserPath = $Key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+    if (($UserPath -split ';') -notcontains "$Dir\bin") {
+        Set-ItemProperty HKCU:\Environment Path ((@($UserPath.TrimEnd(';'), "$Dir\bin") | Where-Object { $_ }) -join ';') -Type ExpandString
+        [Environment]::SetEnvironmentVariable('KNIT_PATH_CHANGED', $null, 'User') # tells Windows to read it again
+    }
+    if (($env:Path -split ';') -notcontains "$Dir\bin") { $env:Path = "$($env:Path.TrimEnd(';'));$Dir\bin" }
+}
+
 # Phones find and reach the computer on ports 1714-1764, TCP and UDP, for klink.exe only.
 if (-not (Get-NetFirewallRule -DisplayName 'Knit (TCP)' -ErrorAction SilentlyContinue)) {
     Write-Host 'Allowing Knit through the firewall (Windows asks for permission)'
@@ -66,3 +78,4 @@ Start-Process "$Dir\knit.exe"
 if (-not (Test-Path "$env:ProgramFiles\SSHFS-Win\bin\sshfs.exe")) { Write-Host 'To open the phone''s files as a drive: winget install SSHFS-Win.SSHFS-Win' }
 if (-not (Get-Service ViGEmBus -ErrorAction SilentlyContinue)) { Write-Host 'To use the phone as a gamepad: winget install ViGEm.ViGEmBus, then restart Knit' }
 Write-Host "Knit $(Get-Content "$Dir\VERSION") is installed. Open Knit on your phone and tap this computer to pair."
+if (Test-Path "$Dir\bin\knit.exe") { Write-Host 'In a terminal: knit devices, or knit help for every command.' }

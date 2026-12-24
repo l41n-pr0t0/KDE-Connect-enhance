@@ -12,6 +12,12 @@ if (Test-Path "$env:ProgramFiles\Knit\knit_unlock.dll") {
 }
 Remove-Item "$([Environment]::GetFolderPath('Programs'))\Knit.lnk", "$([Environment]::GetFolderPath('Startup'))\Knit.lnk" -Force -ErrorAction SilentlyContinue
 Remove-Item "HKCU:\Software\Classes\AppUserModelId\io.github.l41n_pr0t0.klink" -Recurse -Force -ErrorAction SilentlyContinue
+$UserPath = (Get-Item HKCU:\Environment).GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+if (($UserPath -split ';') -contains "$Dir\bin") {
+    Set-ItemProperty HKCU:\Environment Path (($UserPath -split ';' | Where-Object { $_ -ne "$Dir\bin" }) -join ';') -Type ExpandString
+    [Environment]::SetEnvironmentVariable('KNIT_PATH_CHANGED', $null, 'User') # tells Windows to read it again
+}
+$env:Path = ($env:Path -split ';' | Where-Object { $_ -ne "$Dir\bin" }) -join ';'
 Remove-Item $Dir -Recurse -Force -ErrorAction SilentlyContinue
 if (Test-Path $Dir) { Write-Warning "Some files are still in use. Restart Windows, then delete $Dir." }
 if (Get-NetFirewallRule -DisplayName 'Knit (TCP)' -ErrorAction SilentlyContinue) {

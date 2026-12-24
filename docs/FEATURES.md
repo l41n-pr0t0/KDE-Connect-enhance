@@ -4,7 +4,7 @@ Every feature, what it does, how to use it, its settings and what it needs. For 
 
 **Where things are on the phone:** tap your computer in Knit to open its page. Each feature is a tile there. The ⚙ at the top holds that computer's plugins: turn features on or off, and open a feature's own settings. Every paired computer keeps its own settings.
 
-**On the computer:** open **Knit** from the app menu or the tray, or use `klink ctl` in a terminal (`klink ctl help` lists every command).
+**On the computer:** open **Knit** from the app menu or the tray, or type `knit` and a command in a terminal (`knit help` lists every command; in version 0.2.0, `klink ctl help`).
 
 ## Contents
 
@@ -44,7 +44,7 @@ Send files, whole folders, photos and videos, or the clipboard, either way.
 
 You can also share from any app: tap Share and choose **Knit**. A shared link is sent too.
 
-**From the computer:** in the Knit window, under **Send to the phone**, pick **Files**, **Folder**, **Photos and videos**, **Clipboard** or **Text or link**. On Windows and X11 you can also drop files and folders on the window. From a terminal: `klink ctl share <device> <file>` (also `share-text` and `share-url`). What you send while the phone is away waits and goes when it comes back.
+**From the computer:** in the Knit window, under **Send to the phone**, pick **Files**, **Folder**, **Photos and videos**, **Clipboard** or **Text or link**. On Windows and X11 you can also drop files and folders on the window. From a terminal: `knit share <device> <file>` (also `share-text` and `share-url`). What you send while the phone is away waits and goes when it comes back.
 
 **Where files go**
 - On the computer: your **Downloads** folder.
@@ -307,7 +307,7 @@ The phone's battery, charging state and network show on the computer: in the Kni
 
 **The Plasma widget:** the same status and actions in the panel.
 
-**From a terminal:** `klink ctl devices` lists devices; `klink ctl help` shows every command, for example `mirror`, `mirror-wifi`, `mirror-stop` and `usb`.
+**From a terminal:** `knit devices` lists devices; `knit help` shows every command, for example `mirror`, `mirror-wifi`, `mirror-stop` and `usb`.
 
 ## Connections
 

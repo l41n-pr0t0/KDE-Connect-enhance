@@ -13,7 +13,7 @@ Bug reports, testing on your distro or phone, and code are all welcome. For anyt
 | `phone` | The Android app, in Kotlin and Compose; `phone/core` connects it to `desktop/klink` |
 | `protocol/klink-protocol` | The packet format |
 
-The app is called Knit; `klink` is its earlier name and stays in commands and ids. The reasons behind larger choices are in [docs/DECISIONS.md](docs/DECISIONS.md).
+The app is called Knit; the terminal command is `knit` too. `klink` is its earlier name and stays in ids, the service and its program. The reasons behind larger choices are in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Build and test
 

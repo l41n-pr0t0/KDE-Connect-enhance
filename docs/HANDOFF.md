@@ -1,7 +1,7 @@
 # KLINK handoff (2026-12-20)
 
 ## Where things live
-- Repo: this folder. Desktop app: `desktop/klink` (systemd --user `klink`, control with `klink ctl <cmd>`). Decisions: `docs/DECISIONS.md` (next free: **ADR-060**).
+- Repo: this folder. Desktop app: `desktop/klink` (systemd --user `klink`, control with `klink ctl <cmd>`). Decisions: `docs/DECISIONS.md` (next free: **ADR-062**).
 - Phone app (KLINK, `io.github.l41n_pr0t0.klink`) = `phone/`, our own Kotlin on the shared Rust core (ADR-044). Build: `phone/build.sh` (APK in `phone/build/outputs/apk/debug/`). App icons: `phone/branding/make-icons.py`. The old KDE-based app (`android/`) was deleted in phase 6.
 - Rules: commit as l41n-pr0t0 (no-reply email in git config), no Co-Authored-By/Claude lines, no PRs: `git pull --rebase` then push to main after each working piece.
 
@@ -60,4 +60,4 @@ Tracked as GitHub issues #1–#11 (labels android / desktop / media). Close them
 - Emulator testing: the emulator reaches the computer as 127.0.0.1, so let the computer connect (`adb forward tcp:1790 tcp:1716`, `klink ctl connect 127.0.0.1:1790`); file payloads need `adb reverse tcp:1739..1745` (computer to phone) or `adb forward` of the same ports (phone to computer). The emulator connecting to 10.0.2.2 is dropped by the per-address rate limit (the computer's own reply connection also comes from 127.0.0.1).
 - Phases 3-5 were started in parallel and paused by the user; each phase owns its own files (`Control*.kt`, `PhoneData*.kt`, `MediaScreen*.kt` and named Rust files; hooks are in KlinkService and the device screen).
   - Phase 5 not started. Already in the core: `mpris ...`, `volume ...`. Needed: phone-side plugins for `kdeconnect.klink.usb` (receive state, send requests) and `kdeconnect.klink.sound` (receive), registered only on Android; lyrics from LRCLIB in Kotlin; set XDG_CACHE_HOME to the app cache for album art.
-- Desktop to tidy: the run-commands list still has old entries (Lock/Unlock run `~/.local/bin/kdeconnect-rs`, Ping says Rust-connect); `klink ctl` panics on a closed stdout (broken pipe).
+- Desktop to tidy: the run-commands list still has old entries (Lock/Unlock run `~/.local/bin/kdeconnect-rs`, Ping says Rust-connect).

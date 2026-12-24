@@ -6,6 +6,7 @@
 //! On Windows it is loopback TCP: `PATH` is a file with the port and a token, which a client
 //! sends as its first line.
 
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::Duration;
@@ -178,7 +179,10 @@ pub async fn ctl(path: &Path, command: &str, quiet: Duration) -> std::io::Result
 async fn ctl_read(read: impl AsyncRead + Unpin, quiet: Duration) -> std::io::Result<()> {
     let mut lines = BufReader::new(read).lines();
     while let Ok(Ok(Some(line))) = tokio::time::timeout(quiet, lines.next_line()).await {
-        println!("{line}");
+        // Not println, which panics when the reader is gone (`knit help | head`).
+        if writeln!(std::io::stdout(), "{line}").is_err() {
+            break;
+        }
     }
     Ok(())
 }
