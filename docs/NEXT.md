@@ -37,10 +37,17 @@ Folder sync, clipboard pictures and history, the second monitor and the camera o
 
 ## Privacy
 
-`PRIVACY.md` describes what Knit does today. Change it together with anything that stores or sends something new, and when these two are fixed:
+`PRIVACY.md` describes what Knit does. Change it together with anything that stores or sends something new. It already describes the next release: the Linux service no longer logs events, and Android's backup takes settings only.
 
-- **Linux log:** `klink` prints every event, so copied text, contacts, calls and links land in the systemd journal. `StandardOutput=null` with `StandardError=journal` in the unit stops it: `install.sh`, `flake.nix`, `packaging/aur/klink.service`.
-- **Android backup:** the manifest does not set `allowBackup`, so this phone's private key, the clipboard history and the contacts copy can go to the user's Google backup.
+## A paid version on Google Play (idea)
+
+The plan: paid features on Play, everything free on GitHub and F-Droid. Checked 2026-12-24; not legal advice.
+
+- **GPL:** selling is allowed. The source of the paid features must be open too, and anyone may pass the app on. The KDE Connect ports belong to their authors, so Knit can't become closed source.
+- **No Play Billing Library inside Knit:** its licence is proprietary, and only all the copyright holders, KDE's authors among them, could allow that link. A separate paid "Knit Pro" key app that Knit looks for needs no such library.
+- **Before selling:** copyright notices in the files ported from KDE Connect, and Navya TS's written permission to use the logo commercially.
+- **Play build:** without the in-app updater, with a declaration for All files access, call log and contacts, and a link to the privacy policy in the app.
+- **The maintainer:** Play shows a seller's legal name and full address. See a CA about GST on Google's fee first.
 
 ## Getting found
 
