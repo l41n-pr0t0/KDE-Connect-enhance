@@ -4,7 +4,7 @@ Plan for the next release. Start here in a new session.
 
 ## Drawing
 
-1. **Test on a real Windows PC.** Drawing, sound, media, volume, gamepad, Bluetooth, browsing and the tray are written (ADR-054) but only partly run, under Wine. Unseen so far: screenshots (Snapshot, colour pick), muting this computer while its sound is on the phone, media sessions, Bluetooth, ViGEmBus, SSHFS-Win, the tray, the installer.
+1. **Finish the test on a Windows PC.** Done on Windows 11 (ADR-055): pairing, clipboard, files, folder sync, Run command, typing, drawing with Show screen, the presentation remote with its laser, volume, the window. Still to try: sound both ways, media sessions, calls, Bluetooth, mirroring (scrcpy and adb), ViGEmBus, SSHFS-Win, `install.ps1`. Open: notifications reach the notification centre, but their pop-up was not seen.
 2. **Backgrounds: White and Black, with a Grid toggle.** Today the ⋮ menu has Screen, White, Black, Grid, Snapshot. Change it to Screen, White, Black, Snapshot, plus a **Grid** on/off switch that draws the grid over White or Black (and is greyed out for Screen and Snapshot). Phone: `DrawBoard.kt` (the background choice and the packet it sends). Computer: `overlay.rs` (what the board paints under the ink). Keep the old `grid` value working, read as White with the grid on, for older phones.
 
 ## To try on real hardware

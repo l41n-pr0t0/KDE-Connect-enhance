@@ -71,7 +71,7 @@ Knit is an open-source alternative to [KDE Connect](https://kdeconnect.kde.org/)
 
 - **Texts (SMS)** and **phone notifications** on the computer. They work, but Google Play Protect blocks apps with them when installed from GitHub, so they wait for an app-store release.
 - QR-code pairing.
-- **Windows.** Everything but the second monitor is written, and the phone shows only what the computer has. Not yet tested on a Windows PC.
+- **Windows.** Everything but the second monitor is written, and the phone shows only what the computer has. First tests on a Windows 11 PC are done; it comes with the next release.
 
 ## Knit and KDE Connect
 
@@ -209,7 +209,7 @@ irm https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/install.ps1 | iex
 
 It installs Knit into `%LOCALAPPDATA%\Programs\Knit` with [scrcpy](https://github.com/Genymobile/scrcpy) for mirroring, adds Knit to the Start menu, starts it at sign-in, and asks once for permission to open ports 1714-1764 in the firewall. Run it again to update. To remove: `irm https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/uninstall.ps1 | iex`
 
-What Windows has: pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command (Lock, no Unlock), remote input, the TV remote, presentation with the laser dot, drawing, media (titles, cover art, seeking), volume, sound both ways, mirroring, Bluetooth and the tray icon. Two features need a program of their own: the phone as a gamepad (`winget install ViGEm.ViGEmBus`, then restart Knit) and the phone's files as a drive (`winget install SSHFS-Win.SSHFS-Win`). The second display is Linux only. Not yet tested on a real Windows PC: please [open an issue](https://github.com/l41n-pr0t0/Knit/issues) if something fails.
+What Windows has: pairing, clipboard, sending files, the computer's files, notifications, calls, find my phone, Run command (Lock, no Unlock), remote input, the TV remote, presentation with the laser dot, drawing, media (titles, cover art, seeking), volume, sound both ways, mirroring, Bluetooth and the tray icon. Two features need a program of their own: the phone as a gamepad (`winget install ViGEm.ViGEmBus`, then restart Knit) and the phone's files as a drive (`winget install SSHFS-Win.SSHFS-Win`). The second monitor is Linux only. Tested on one Windows 11 PC with a Galaxy S24 Ultra: pairing, clipboard, files, folder sync, Run command, typing, drawing and the presentation remote. Not tested there yet: sound, track titles, calls, Bluetooth, mirroring, the gamepad and the phone's files as a drive. Please [open an issue](https://github.com/l41n-pr0t0/Knit/issues) if something fails.
 
 Build it yourself: `sh scripts/build-windows.sh` (on Linux, with MinGW) makes `dist/knit-x86_64-windows.zip`.
 </details>
