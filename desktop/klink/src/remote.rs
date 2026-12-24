@@ -265,6 +265,24 @@ fn default_commands() -> Vec<CommandInfo> {
     list
 }
 
+/// Runs a command line as a terminal would.
+#[cfg(not(windows))]
+fn shell(command: &str) -> tokio::process::Command {
+    let mut c = tokio::process::Command::new("/bin/sh");
+    c.args(["-c", command]);
+    c
+}
+
+/// cmd reads its line itself and does not know the `\"` that `arg` writes for a quote: with /S it
+/// drops the outer quotes and takes the rest as it stands.
+#[cfg(windows)]
+fn shell(command: &str) -> tokio::process::Command {
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let mut c = tokio::process::Command::new("cmd");
+    c.raw_arg(format!("/D /S /C \"{command}\"")).creation_flags(CREATE_NO_WINDOW);
+    c
+}
+
 /// Adds back the defaults the user deleted (none with the same key or name is there); returns
 /// how many. The rest of the list and its order stay.
 fn restore_defaults(list: &mut Vec<CommandInfo>) -> usize {
@@ -352,9 +370,7 @@ impl Plugin for RunCommandHost {
             let Some(c) = self.list().iter().find(|c| c.key == key).cloned() else {
                 return Out::event(format!("error command-unknown {device} {}", json(&key)));
             };
-            let (shell, flag) = if cfg!(windows) { ("cmd", "/C") } else { ("/bin/sh", "-c") };
-            let child = tokio::process::Command::new(shell)
-                .args([flag, &c.command])
+            let child = shell(&c.command)
                 .stdin(std::process::Stdio::null())
                 .stdout(std::process::Stdio::null())
                 .stderr(std::process::Stdio::null())
@@ -712,6 +728,23 @@ mod tests {
         let events = |h: &mut RunCommandHost| h.command("command-list", "").unwrap().unwrap().1.events;
         assert_eq!(events(&mut host).last().unwrap(), "command-setup-requested dev");
         assert_eq!(events(&mut host).len(), 1);
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn a_command_keeps_its_quotes() {
+        let dir = std::env::temp_dir().join(format!("klink run {}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let out = dir.join("out file.txt");
+        let line = format!("echo \"a b\"> \"{}\"", out.display());
+        assert!(shell(&line).status().await.unwrap().success());
+        assert_eq!(std::fs::read_to_string(&out).unwrap().trim(), "\"a b\"");
+        // The shape of the Lock command: a quoted program first.
+        let program = dir.join("say hi.cmd");
+        std::fs::write(&program, "@echo hi %1> \"%~dp0hi.txt\"\r\n").unwrap();
+        assert!(shell(&format!("\"{}\" there", program.display())).status().await.unwrap().success());
+        assert_eq!(std::fs::read_to_string(dir.join("hi.txt")).unwrap().trim(), "hi there");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[cfg(windows)]

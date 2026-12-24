@@ -785,11 +785,10 @@ fn temp(name: &str) -> std::path::PathBuf {
     std::env::var_os("XDG_RUNTIME_DIR").map_or_else(std::env::temp_dir, Into::into).join(name)
 }
 
-/// Pictures\Knit\Board <local time>.png in the user's folder.
+/// Knit\Board <local time>.png in the user's Pictures folder.
 #[cfg(windows)]
 fn save_path() -> std::path::PathBuf {
-    let home = std::env::var_os("USERPROFILE").map_or_else(std::env::temp_dir, Into::into);
-    home.join(r"Pictures\Knit").join(format!("Board {}.png", klink_win::local_stamp()))
+    klink_win::pictures().unwrap_or_else(std::env::temp_dir).join("Knit").join(format!("Board {}.png", klink_win::local_stamp()))
 }
 
 /// ~/Pictures/Knit/Board <local time>.png

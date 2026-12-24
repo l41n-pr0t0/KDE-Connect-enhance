@@ -49,3 +49,5 @@ mod winbluetooth;
 pub mod winmedia;
 #[cfg(windows)]
 pub mod winsound;
+#[cfg(windows)]
+mod wintoast;

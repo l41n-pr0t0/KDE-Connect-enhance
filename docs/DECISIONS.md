@@ -1000,7 +1000,7 @@ Tests: `features::windows` pins the Windows missing list, `control::windows_test
 - `clips.rs` keeps the history: 50 entries, 10 of them pictures, in the config folder. Both sides merge their lists by time; a deletion is remembered, so it does not come back from the other side.
 - Pictures travel as PNG in a payload (`kdeconnect.klink.clipboard.image`), 32 MB at most, only to devices that announce it.
 - On Linux the computer watches its own clipboard (`wl-paste --watch`, or XFIXES on X11), so a copy goes out by itself. What a password manager marks is neither sent nor noted.
-- Shortcut: nothing watches the clipboard on Windows.
+- On Windows `watch` reads the system's count of clipboard changes every 300 ms (ADR-055).
 
 ## ADR-052: Folder sync
 
@@ -1029,3 +1029,13 @@ Replaces the "left out" list of ADR-048 and the media keys of ADR-049. Only the 
 - Gamepad: a virtual Xbox 360 controller through ViGEmBus, announced only when that driver is there at start. Browsing the phone's files: SSHFS-Win, as a drive. Both are the user's to install; `install.ps1` says how and installs no driver.
 - Tray (`wintray.rs`): `knit --tray`, which the sign-in shortcut now runs, starts the service too.
 Checked under Wine: the unit tests, `e2e/windows.sh` (pairing, drawing, saving the board), playing and capturing sound. Not checked anywhere yet: see `docs/NEXT.md`.
+
+## ADR-055: Fixes from the first test on a Windows PC
+
+Found on Windows 11 26H2, where Wine had shown nothing wrong:
+
+- Run command: `cmd` does not know the `\"` that Rust writes for a quote, so Lock and Ping did nothing. The line now goes to `cmd /D /S /C "<line>"` as it is (`raw_arg`).
+- Clipboard: `clips::watch` notices copies on Windows, text and pictures. Knit's own copies are told apart by the change count taken right after them, as a picture comes back in another encoding and would otherwise go round between the devices. What a password manager marks (`ExcludeClipboardContentFromMonitorProcessing`, `Clipboard Viewer Ignore`, `CanIncludeInClipboardHistory` or `CanUploadToCloudClipboard` of 0) is left alone.
+- Notifications: calls, Find my phone, pairing requests and the phone's notifications are Windows toasts (`wintoast.rs`), sent under the id `io.github.l41n_pr0t0.klink`, which is registered in the user's registry at the first one.
+- Folders: Pictures and Downloads are asked from Windows, as OneDrive or the user may have moved them.
+- A missing adb says what to do instead of "program not found".

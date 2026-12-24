@@ -51,11 +51,12 @@ futures = { version = "0.3", optional = true }
 # (SendInput), the clipboard, the overlay and sound, gamepads (the ViGEmBus driver).
 [target.'cfg(windows)'.dependencies]
 enigo = { version = "0.6.1", default-features = false }
-arboard = { version = "3.7", default-features = false }
+arboard = { version = "3.7", default-features = false, features = ["image-data"] }
 klink-win = { path = "../klink-win" }
 vigem-client = "0.1.4"
-# Only its safe half (WinRT): media sessions and Bluetooth.
+# Only its safe half (WinRT): media sessions, Bluetooth and notifications.
 windows = { version = "0.62.2", features = [
+    "Data_Xml_Dom",
     "Devices_Bluetooth",
     "Devices_Bluetooth_Rfcomm",
     "Devices_Enumeration",
@@ -65,6 +66,7 @@ windows = { version = "0.62.2", features = [
     "Networking",
     "Networking_Sockets",
     "Storage_Streams",
+    "UI_Notifications",
 ] }
 
 [features]

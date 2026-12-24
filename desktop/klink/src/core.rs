@@ -439,6 +439,14 @@ impl Core {
         let key = || verification_key(&self.config, device).unwrap_or_default();
         if incoming {
             emit(format!("pair-request {id} key={} name={}", key(), json(&device.identity.name)));
+            // On Linux the panel widget says so; here nothing else does while the window is closed.
+            #[cfg(windows)]
+            crate::wintoast::show(
+                "",
+                &format!("{} wants to pair", device.identity.name),
+                &format!("Key: {}. Open Knit to accept.", key()),
+                "pair",
+            );
         } else if before != PairState::Requested && device.pairing.state == PairState::Requested {
             emit(format!("pair-requested {id} key={}", key()));
         }

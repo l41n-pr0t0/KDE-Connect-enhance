@@ -90,6 +90,9 @@ impl Plugin for FindMyPhone {
     fn packet(&mut self, device: &str, _np: &NetworkPacket) -> Out {
         eprint!("\x07");
         let name = self.names.get(device).map_or(device, String::as_str);
+        #[cfg(windows)]
+        crate::wintoast::show("", &format!("{name} is looking for this computer"), "", "find");
+        #[cfg(not(windows))]
         if let Ok(mut child) = quiet(
             "notify-send",
             &["-a".into(), "Knit".into(), format!("{name} is looking for this computer")],
@@ -336,12 +339,16 @@ impl Default for ReceiveNotifications {
     }
 }
 
+/// A phone notification's title and body.
+fn popup_text(np: &NetworkPacket, app: &str, ticker: &str) -> [String; 2] {
+    let (title, text) = (np.get_string("title", ""), np.get_string("text", ""));
+    if title.is_empty() { [app.to_string(), ticker.to_string()] } else { [title, text] }
+}
+
 /// `notify-send` arguments for a phone notification: app name, title and body kept apart.
+#[cfg_attr(windows, allow(dead_code))]
 fn popup_args(np: &NetworkPacket, app: &str, ticker: &str, replace: Option<u32>) -> Vec<String> {
-    let title = np.get_string("title", "");
-    let text = np.get_string("text", "");
-    let (summary, body) =
-        if title.is_empty() { (app.to_string(), ticker.to_string()) } else { (title, text) };
+    let [summary, body] = popup_text(np, app, ticker);
     let mut a = vec!["-a".into(), app.to_string(), "-i".into(), "smartphone".into(), "-p".into()];
     if let Some(id) = replace {
         a.push("-r".into());
@@ -367,6 +374,11 @@ impl Plugin for ReceiveNotifications {
         }
         let key = np.get_string("id", "");
         if np.get_boolean("isCancel", false) {
+            #[cfg(windows)]
+            if self.popups.remove(&key).is_some() {
+                crate::wintoast::remove(&key);
+            }
+            #[cfg(not(windows))]
             if let Some(id) = self.popups.remove(&key) {
                 // shortcut: blocking CLI calls per packet; move to zbus if notification bursts lag.
                 let _ = std::process::Command::new("gdbus")
@@ -382,9 +394,17 @@ impl Plugin for ReceiveNotifications {
                 let old = self.popups.get(&key).copied();
                 // Silent = already shown on the phone (backlog on reconnect): only update a popup we own.
                 if !s.silent || old.is_some() {
+                    #[cfg(windows)]
+                    {
+                        let [summary, body] = popup_text(np, &s.app_name, &s.ticker);
+                        crate::wintoast::show(&s.app_name, &summary, &body, &key);
+                        self.popups.insert(key, 0);
+                    }
+                    #[cfg(not(windows))]
                     let out = std::process::Command::new("notify-send")
                         .args(popup_args(np, &s.app_name, &s.ticker, old))
                         .output();
+                    #[cfg(not(windows))]
                     if let Some(id) =
                         out.ok().and_then(|o| String::from_utf8_lossy(&o.stdout).trim().parse().ok())
                     {

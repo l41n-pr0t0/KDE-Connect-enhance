@@ -3,7 +3,7 @@ name = "klink-win"
 version = "0.2.0"
 edition = "2024"
 rust-version = "1.97"
-description = "Knit's raw Windows calls: the overlay window, screenshots and sound. The only unsafe code in Knit"
+description = "Knit's raw Windows calls: the overlay window, screenshots, sound and noticing copies. The only unsafe code in Knit"
 license = "GPL-2.0-only OR GPL-3.0-only"
 publish = false
 
@@ -16,10 +16,13 @@ windows = { version = "0.62.2", features = [
     "Win32_Media_Audio_Endpoints",
     "Win32_System_Com",
     "Win32_System_Com_StructuredStorage",
+    "Win32_System_DataExchange",
     "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
     "Win32_System_SystemInformation",
     "Win32_System_Variant",
     "Win32_UI_HiDpi",
+    "Win32_UI_Shell",
     "Win32_UI_Shell_PropertiesSystem",
     "Win32_UI_WindowsAndMessaging",
 ] }

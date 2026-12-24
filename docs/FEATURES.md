@@ -60,7 +60,7 @@ Copy on one, paste on the other: text, and pictures up to 32 MB.
 
 **Settings:** *Skip passwords and codes* (on by default): what password managers and apps mark as sensitive is not shared.
 
-**History:** both sides keep the last 50 copies (10 of them pictures) and show the same list: on the phone under **Clipboard history**, on the computer in the Knit window. **Copy** puts one back, ✕ deletes it on both, **Clear** empties the list. What is marked as sensitive never gets in. Copies made on a Windows computer are not noted yet.
+**History:** both sides keep the last 50 copies (10 of them pictures) and show the same list: on the phone under **Clipboard history**, on the computer in the Knit window. **Copy** puts one back, ✕ deletes it on both, **Clear** empties the list. What is marked as sensitive never gets in.
 
 ## Folder sync
 
@@ -242,7 +242,7 @@ Run commands on the computer from the phone.
 - If you remove Lock, Unlock or Ping, **⋮ › Restore Lock, Unlock, Ping** brings them back.
 - The first few commands show as chips on the computer's page; **All** opens the full list.
 
-**Needs:** Unlock works on Linux only; Windows does not let apps unlock the PC.
+**Needs:** Unlock works on Linux only; Windows does not let apps unlock the PC. On Windows a command runs in `cmd`, as typed in a terminal.
 
 ## Find my phone and Ring computer
 

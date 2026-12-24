@@ -443,12 +443,21 @@ fn emit(line: String) {
     crate::core::emit(line);
 }
 
+/// Why a helper program did not start, in words that say what to do when it is not installed.
+fn cannot_run(program: &str, e: &std::io::Error) -> String {
+    if e.kind() != std::io::ErrorKind::NotFound {
+        return format!("{program}: {e}");
+    }
+    let name = Path::new(program).file_stem().map_or(program.into(), |n| n.to_string_lossy());
+    format!("{name} is not installed. Mirroring and the camera need it: run Knit's installer again to add it")
+}
+
 fn adb(opts: &Options, serial: Option<&str>, args: &[&str]) -> Result<String, String> {
     let mut cmd = Command::new(&opts.adb);
     if let Some(s) = serial {
         cmd.args(["-s", s]);
     }
-    let out = cmd.args(args).stdin(Stdio::null()).output().map_err(|e| format!("{}: {e}", opts.adb))?;
+    let out = cmd.args(args).stdin(Stdio::null()).output().map_err(|e| cannot_run(&opts.adb, &e))?;
     if !out.status.success() {
         return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
     }
@@ -872,7 +881,8 @@ impl UsbMirror {
             match adb(&opts, None, &["connect", &serial]) {
                 Ok(o) if o.contains("connected to") => {}
                 Ok(o) | Err(o) => {
-                    let hint = if usb.is_none() {
+                    // Without adb here, a cable would not help.
+                    let hint = if usb.is_none() && !o.contains("is not installed") {
                         " (plug it in once: then Knit turns on Wireless debugging by itself)"
                     } else {
                         ""

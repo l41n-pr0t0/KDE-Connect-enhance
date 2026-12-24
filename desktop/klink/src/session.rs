@@ -49,13 +49,15 @@ pub fn watch() {
 /// Puts text on this computer's clipboard (Windows).
 #[cfg(windows)]
 pub fn set_clipboard(text: &str) -> Result<(), String> {
-    arboard::Clipboard::new().and_then(|mut c| c.set_text(text)).map_err(|e| format!("clipboard: {e}"))
+    crate::clips::own_copy(|c| c.set_text(text))
 }
 
 /// Puts a PNG file on this computer's clipboard.
 #[cfg(windows)]
-pub fn set_clipboard_image(_png: &std::path::Path) -> Result<(), String> {
-    Err("images on the clipboard need Linux for now".into())
+pub fn set_clipboard_image(png: &std::path::Path) -> Result<(), String> {
+    let png = std::fs::read(png).map_err(|e| format!("clipboard: {e}"))?;
+    let image = crate::clips::from_png(&png)?;
+    crate::clips::own_copy(|c| c.set_image(image))
 }
 
 /// Puts a PNG file on this computer's clipboard.

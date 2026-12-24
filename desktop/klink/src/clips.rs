@@ -212,8 +212,6 @@ pub fn note(text: &str) {
     }
 }
 
-// shortcut: nothing watches the clipboard on Windows, so copies there are not noted; add a watcher with the next Windows work.
-#[cfg_attr(windows, allow(dead_code))]
 enum Msg {
     /// Copied on this computer.
     Text(String),
@@ -268,8 +266,7 @@ pub fn plugins() -> Vec<Box<dyn Plugin>> {
 
 impl Plugin for ClipsPlugin {
     fn incoming(&self) -> &'static [&'static str] {
-        // shortcut: Windows shows no received images (arboard is built without them); add its image feature when Windows gets a clipboard watcher.
-        if cfg!(windows) { &[PACKET_TYPE_HISTORY] } else { &[PACKET_TYPE_HISTORY, PACKET_TYPE_IMAGE] }
+        &[PACKET_TYPE_HISTORY, PACKET_TYPE_IMAGE]
     }
     fn outgoing(&self) -> &'static [&'static str] {
         &[PACKET_TYPE_HISTORY, PACKET_TYPE_IMAGE]
@@ -360,7 +357,7 @@ impl Plugin for ClipsPlugin {
     }
 
     fn start(&mut self, local: Local) {
-        #[cfg(all(unix, not(target_os = "android")))]
+        #[cfg(not(target_os = "android"))]
         watch::start(local.clone());
         self.local = Some(local);
     }
@@ -509,6 +506,114 @@ mod watch {
         }
     }
 }
+
+/// Watching the Windows clipboard.
+#[cfg(windows)]
+mod watch {
+    use std::borrow::Cow;
+    use std::sync::Mutex;
+    use std::time::Duration;
+
+    use arboard::{Clipboard, ImageData};
+    use klink_win::clipboard;
+    use tiny_skia::{ColorU8, IntSize, Pixmap};
+
+    use super::{Local, MAX_IMAGE, Msg};
+
+    /// Windows' count of clipboard changes when Knit last put something there. Held while it does,
+    /// so the watcher never takes Knit's own copy for the user's.
+    static OWN: Mutex<u32> = Mutex::new(0);
+
+    /// Another program may hold the clipboard open for a moment.
+    fn patiently<T>(mut f: impl FnMut() -> Result<T, arboard::Error>) -> Result<T, arboard::Error> {
+        for _ in 0..10 {
+            match f() {
+                Err(arboard::Error::ClipboardOccupied) => std::thread::sleep(Duration::from_millis(30)),
+                r => return r,
+            }
+        }
+        f()
+    }
+
+    pub fn own_copy(set: impl FnOnce(&mut Clipboard) -> Result<(), arboard::Error>) -> Result<(), String> {
+        let mut own = OWN.lock().unwrap_or_else(|e| e.into_inner());
+        let done = patiently(Clipboard::new).and_then(|mut c| set(&mut c));
+        *own = clipboard::sequence();
+        done.map_err(|e| format!("clipboard: {e}"))
+    }
+
+    /// shortcut: polled, one cheap call each time; a clipboard listener needs a window of its own.
+    pub fn start(local: Local) {
+        let _ = std::thread::Builder::new().name("clipboard".into()).spawn(move || {
+            // What was there before is not a new copy.
+            let mut seen = clipboard::sequence();
+            loop {
+                std::thread::sleep(Duration::from_millis(300));
+                let own = OWN.lock().unwrap_or_else(|e| e.into_inner());
+                let now = clipboard::sequence();
+                if now == seen {
+                    continue;
+                }
+                seen = now;
+                if now == *own || clipboard::is_secret() {
+                    continue;
+                }
+                let msg = read();
+                drop(own);
+                if msg.is_some_and(|m| !local.send(m)) {
+                    return;
+                }
+            }
+        });
+    }
+
+    fn read() -> Option<Msg> {
+        let mut c = patiently(Clipboard::new).ok()?;
+        // Text first: a spreadsheet offers its cells as a picture too.
+        if let Ok(t) = patiently(|| c.get_text()) {
+            return (!t.trim().is_empty() && t.len() <= 1024 * 1024).then_some(Msg::Text(t));
+        }
+        let png = to_png(&patiently(|| c.get_image()).ok()?)?;
+        (png.len() as u64 <= MAX_IMAGE).then_some(Msg::Image(png))
+    }
+
+    fn to_png(image: &ImageData) -> Option<Vec<u8>> {
+        let size = IntSize::from_wh(image.width.try_into().ok()?, image.height.try_into().ok()?)?;
+        let mut data = image.bytes.to_vec();
+        for p in data.chunks_exact_mut(4) {
+            let c = ColorU8::from_rgba(p[0], p[1], p[2], p[3]).premultiply();
+            p.copy_from_slice(&[c.red(), c.green(), c.blue(), c.alpha()]);
+        }
+        Pixmap::from_vec(data, size)?.encode_png().ok()
+    }
+
+    pub fn from_png(png: &[u8]) -> Result<ImageData<'static>, String> {
+        let pix = Pixmap::decode_png(png).map_err(|e| format!("clipboard: {e}"))?;
+        let (width, height) = (pix.width() as usize, pix.height() as usize);
+        let bytes: Vec<u8> = pix
+            .pixels()
+            .iter()
+            .map(|p| p.demultiply())
+            .flat_map(|c| [c.red(), c.green(), c.blue(), c.alpha()])
+            .collect();
+        Ok(ImageData { width, height, bytes: Cow::Owned(bytes) })
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn pictures_survive_the_trip() {
+            let bytes = vec![255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 0, 0, 0, 0];
+            let image = ImageData { width: 2, height: 2, bytes: Cow::Owned(bytes.clone()) };
+            let back = from_png(&to_png(&image).unwrap()).unwrap();
+            assert_eq!((back.width, back.height, back.bytes.into_owned()), (2, 2, bytes));
+        }
+    }
+}
+#[cfg(windows)]
+pub(crate) use watch::{from_png, own_copy};
 
 #[derive(Debug, PartialEq, Eq)]
 #[cfg_attr(any(windows, target_os = "android"), allow(dead_code))]

@@ -27,6 +27,15 @@ const USAGE: &str = "usage: klink [--config DIR] [--name NAME] [--downloads DIR]
        klink ctl [--control PATH] <command...>
        klink session lock|unlock";
 
+/// Where received files go: the user's Downloads folder, which Windows lets them move.
+fn downloads(home: &std::path::Path) -> PathBuf {
+    #[cfg(windows)]
+    if let Some(d) = klink_win::downloads() {
+        return d;
+    }
+    home.join("Downloads")
+}
+
 fn parse_args() -> Result<Options, String> {
     let home = std::env::home_dir().unwrap_or_else(|| PathBuf::from("."));
     let config = match std::env::var_os("APPDATA") {
@@ -36,7 +45,7 @@ fn parse_args() -> Result<Options, String> {
     let mut args = Options {
         config,
         name: None,
-        downloads: home.join("Downloads"),
+        downloads: downloads(&home),
         peers: Vec::new(),
         sftp_dirs: Vec::new(),
         sync_dir: home.join("Knit"),

@@ -47,6 +47,16 @@ expect phone 'paired'
 send 4 "features $W"
 expect phone 'missing=\["gamepad","monitor"\]'
 
+# cmd keeps a command's quotes (Lock's path has them).
+send 3 "command-add Quoted | echo \"a b\"> \"Z:$WORK/quoted out.txt\""
+send 4 "commands $W"
+expect phone '"name":"Quoted"'
+KEY=$(grep -o '"key":"[^"]*","name":"Quoted"' "$WORK/phone.out" | tail -1 | cut -d'"' -f4)
+send 4 "run $W $KEY"
+expect win 'command-run'
+sleep 1
+grep -q '"a b"' "$WORK/quoted out.txt" || { echo "FAIL: the command did not run"; exit 1; }
+
 send 4 "draw-start $W 1280 720"
 expect win 'draw-started .* overlay=windows'
 send 4 "draw-board $W background white"

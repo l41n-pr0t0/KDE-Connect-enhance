@@ -5,6 +5,7 @@ $Dir = Join-Path $env:LOCALAPPDATA 'Programs\Knit'
 Get-Process klink, knit -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Dir\*" } | Stop-Process -Force
 Start-Sleep -Milliseconds 500
 Remove-Item "$([Environment]::GetFolderPath('Programs'))\Knit.lnk", "$([Environment]::GetFolderPath('Startup'))\Knit.lnk" -Force -ErrorAction SilentlyContinue
+Remove-Item "HKCU:\Software\Classes\AppUserModelId\io.github.l41n_pr0t0.klink" -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $Dir -Recurse -Force -ErrorAction SilentlyContinue
 if (Get-NetFirewallRule -DisplayName 'Knit (TCP)' -ErrorAction SilentlyContinue) {
     try { Start-Process powershell -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', "Remove-NetFirewallRule -DisplayName 'Knit (TCP)', 'Knit (UDP)'" }
