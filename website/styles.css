@@ -1073,9 +1073,10 @@ td:first-child { color: var(--ink); font-weight: 500; }
   padding-bottom: 2.25rem;
   border-bottom: 1px solid var(--border);
 }
-.footer-col h4 {
+.footer-col h4, .footer-col .footer-heading {
   font-family: var(--font-mono);
   font-size: 0.74rem;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -1156,4 +1157,13 @@ td:first-child { color: var(--ink); font-weight: 500; }
   .demo-tabs { flex-direction: row; overflow-x: auto; border-top: none; padding-bottom: 0.25rem; }
   .demo-tab { width: auto; flex-shrink: 0; border: 1px solid var(--border); border-radius: 4px; }
   .demo-tab[aria-selected="true"] { border-color: var(--rose); border-left-width: 1px; }
+}
+
+@media (pointer: coarse) {
+  .footer-col a { min-height: 44px; display: flex; align-items: center; }
+}
+
+@media (max-height: 500px) {
+  .site-header { position: static; }
+  .mobile-menu { inset: 0; padding-top: 1.5rem; }
 }
