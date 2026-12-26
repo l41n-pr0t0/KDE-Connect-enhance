@@ -87,7 +87,7 @@ object Look {
         else -> name
     }
 
-    var theme by mutableStateOf(Theme.Black)
+    var theme by mutableStateOf(Theme.Dark)
 
     /** A preset's name, or "#RRGGBB" for a colour of the user's own. */
     var accent by mutableStateOf(presets[0].first)
@@ -102,7 +102,7 @@ object Look {
         if (loaded) return
         loaded = true
         val p = prefs(context)
-        theme = Theme.entries.firstOrNull { it.name == p.getString("theme", null) } ?: Theme.Black
+        theme = Theme.entries.firstOrNull { it.name == p.getString("theme", null) } ?: Theme.Dark
         accent = p.getString("accent", null) ?: presets[0].first
         icon = AppIcon.entries.firstOrNull { it.name == p.getString("icon", null) } ?: AppIcon.K
     }

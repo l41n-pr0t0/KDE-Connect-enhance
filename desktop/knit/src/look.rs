@@ -92,7 +92,7 @@ const LIGHT: Palette = Palette {
 
 thread_local! {
     /// Only the window's own thread draws.
-    static NOW: Cell<Palette> = const { Cell::new(BLACK) };
+    static NOW: Cell<Palette> = const { Cell::new(DARK) };
 }
 
 /// The colours to draw with.
@@ -141,7 +141,7 @@ pub struct Look {
 
 impl Default for Look {
     fn default() -> Self {
-        Look { theme: Theme::Black, accent: PRESETS[0].2, recent_folded: false, wallpaper: true }
+        Look { theme: Theme::Dark, accent: PRESETS[0].2, recent_folded: false, wallpaper: true }
     }
 }
 
@@ -274,6 +274,6 @@ mod tests {
         // Text on the accent reads on dark and bright colours.
         assert_eq!((on(rgb(0xE0218A)), on(rgb(0x102060)), on(rgb(0xFFFF80))), (Color32::WHITE, Color32::WHITE, Color32::BLACK));
         // Today's look is the first choice, unchanged.
-        assert_eq!(Look::default().palette(true).bg, Color32::BLACK);
+        assert_eq!(Look::default().palette(true).bg, DARK.bg);
     }
 }
