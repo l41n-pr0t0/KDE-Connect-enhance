@@ -169,10 +169,10 @@ mod linux {
 #[cfg(all(test, windows))]
 mod windows {
     #[test]
-    fn a_windows_computer_misses_the_second_monitor_and_undriven_gamepads() {
+    fn a_windows_computer_misses_only_undriven_gamepads() {
         let (i, o) = (crate::plugins::incoming_capabilities(), crate::plugins::outgoing_capabilities());
         let caps = i.iter().chain(&o).map(String::as_str).collect();
-        let missing = if crate::gamepad::available() { vec!["monitor"] } else { vec!["gamepad", "monitor"] };
+        let missing = if crate::gamepad::available() { vec![] } else { vec!["gamepad"] };
         assert_eq!(super::missing(Some(caps)), missing);
     }
 }

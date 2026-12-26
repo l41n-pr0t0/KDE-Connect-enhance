@@ -64,7 +64,7 @@ impl Feature {
 
     /// What this computer can do; klink leaves the same out (its `more::all`, `present::plugins`).
     pub fn here() -> Vec<Feature> {
-        Self::ALL.into_iter().filter(|f| cfg!(unix) || *f != Feature::Monitor).collect()
+        Self::ALL.to_vec()
     }
 }
 

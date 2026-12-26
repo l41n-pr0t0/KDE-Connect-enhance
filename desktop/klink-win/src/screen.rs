@@ -7,17 +7,19 @@ use std::time::{Duration, Instant};
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM};
 use windows::Win32::Graphics::Gdi::{
     AC_SRC_ALPHA, AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION, BitBlt, CAPTUREBLT,
-    CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GdiFlush, GetDC, HBITMAP,
-    HDC, HGDIOBJ, ReleaseDC, SRCCOPY, SelectObject,
+    CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, EnumDisplayMonitors,
+    GdiFlush, GetDC, GetMonitorInfoW, HBITMAP, HDC, HGDIOBJ, HMONITOR, MONITORINFO, ReleaseDC, SRCCOPY,
+    SelectObject,
 };
+use windows::core::BOOL;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetThreadDpiAwarenessContext};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetSystemMetrics, HWND_TOPMOST, MSG,
     PM_REMOVE, PeekMessageW, RegisterClassW, SM_CXSCREEN, SM_CYSCREEN, SW_HIDE, SW_SHOWNOACTIVATE,
-    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos, ShowWindow, ULW_ALPHA, UPDATELAYEREDWINDOWINFO,
-    UpdateLayeredWindowIndirect, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-    WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
+    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetCursorPos, SetWindowPos, ShowWindow, ULW_ALPHA,
+    UPDATELAYEREDWINDOWINFO, UpdateLayeredWindowIndirect, WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
 };
 use windows::core::{Error, w};
 
@@ -94,6 +96,112 @@ impl Drop for Bitmap {
             let _ = DeleteObject(self.bitmap.into());
             let _ = DeleteDC(self.dc);
         }
+    }
+}
+
+/// Position and pixel size of an attached monitor (virtual or physical).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MonitorInfo {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+    pub primary: bool,
+}
+
+const MONITORINFOF_PRIMARY: u32 = 1;
+
+unsafe extern "system" fn collect_monitor(hmon: HMONITOR, _hdc: HDC, _rect: *mut RECT, data: LPARAM) -> BOOL {
+    let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+    // SAFETY: `data` points to the Vec<MonitorInfo> owned by `monitors()` for the duration of EnumDisplayMonitors.
+    unsafe {
+        if GetMonitorInfoW(hmon, &mut info).as_bool() {
+            let r = info.rcMonitor;
+            let w = (r.right - r.left).max(0) as u32;
+            let h = (r.bottom - r.top).max(0) as u32;
+            if w > 0 && h > 0 {
+                let list = &mut *(data.0 as *mut Vec<MonitorInfo>);
+                list.push(MonitorInfo {
+                    x: r.left,
+                    y: r.top,
+                    width: w,
+                    height: h,
+                    primary: info.dwFlags & MONITORINFOF_PRIMARY != 0,
+                });
+            }
+        }
+    }
+    BOOL(1)
+}
+
+/// Lists all active monitors (physical and virtual display drivers).
+pub fn monitors() -> Vec<MonitorInfo> {
+    real_pixels();
+    let mut list: Vec<MonitorInfo> = Vec::new();
+    // SAFETY: `list` lives until EnumDisplayMonitors returns.
+    unsafe {
+        let _ = EnumDisplayMonitors(None, None, Some(collect_monitor), LPARAM(&mut list as *mut _ as isize));
+    }
+    list
+}
+
+/// Moves the cursor to virtual-desktop coordinates across all monitors (including secondary/virtual ones).
+pub fn move_cursor(x: i32, y: i32) {
+    real_pixels();
+    // SAFETY: plain cursor move across virtual desktop pixel coordinates.
+    unsafe {
+        let _ = SetCursorPos(x, y);
+    }
+}
+
+/// First non-primary monitor (e.g. a Virtual Display Driver or physical second screen).
+pub fn secondary_monitor() -> Option<MonitorInfo> {
+    monitors().into_iter().find(|m| !m.primary)
+}
+
+/// Reusable BGRA capture surface for a specific monitor rectangle.
+pub struct RegionCapture {
+    bmp: Bitmap,
+    x: i32,
+    y: i32,
+    w: u32,
+    h: u32,
+}
+
+impl RegionCapture {
+    pub fn new(x: i32, y: i32, w: u32, h: u32) -> Result<Self, String> {
+        real_pixels();
+        let (w, h) = (w & !1, h & !1);
+        if w < 2 || h < 2 {
+            return Err("monitor size too small".into());
+        }
+        Ok(RegionCapture { bmp: Bitmap::new(w, h)?, x, y, w, h })
+    }
+
+    pub fn size(&self) -> (u32, u32) {
+        (self.w, self.h)
+    }
+
+    /// Captures the monitor into the internal BGRA buffer and returns it.
+    pub fn grab(&mut self) -> Result<&[u8], String> {
+        // SAFETY: screen DC is released immediately; `bmp` is sized `w x h`.
+        unsafe {
+            let screen = GetDC(None);
+            let r = BitBlt(
+                self.bmp.dc,
+                0,
+                0,
+                self.w as i32,
+                self.h as i32,
+                Some(screen),
+                self.x,
+                self.y,
+                SRCCOPY | CAPTUREBLT,
+            );
+            ReleaseDC(None, screen);
+            r.map_err(|e| format!("screenshot: {e}"))?;
+        }
+        Ok(self.bmp.bytes())
     }
 }
 
