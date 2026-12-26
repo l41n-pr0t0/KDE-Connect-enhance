@@ -65,7 +65,8 @@ fn play_phone(np: &NetworkPacket) -> Result<PathBuf, String> {
         }
     });
     tokio::spawn(async move {
-        if server.connect().await.is_err() {
+        let open = tokio::time::timeout(std::time::Duration::from_secs(10), server.connect()).await;
+        if !matches!(open, Ok(Ok(()))) {
             return;
         }
         let mut buf = vec![0; 4096];

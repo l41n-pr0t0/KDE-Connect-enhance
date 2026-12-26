@@ -38,6 +38,15 @@ struct Tray {
 /// What the menu offers for the first paired phone.
 fn entries(state: &State) -> Vec<Entry> {
     let mut out = vec![("status".into(), state.summary(), false)];
+    if let Some((id, key)) = &state.pair_request {
+        let name = state
+            .device(id)
+            .map(|d| d.name.as_str())
+            .filter(|n| !n.is_empty())
+            .unwrap_or(&state.pair_request_name);
+        let label = if name.is_empty() { format!("Pair request ({key})") } else { format!("Pair with {name} ({key})") };
+        out.push(("pair".into(), label, true));
+    }
     if state.ringing {
         out.push(("found".into(), "Stop ringing".into(), true));
     }
@@ -131,10 +140,13 @@ impl ApplicationHandler<Wake> for Tray {
                 if self.state.ringing && !rang {
                     open_ring();
                 }
+                if std::mem::take(&mut self.state.pair_focus) {
+                    self.open_window();
+                }
             }
             Wake::Click => self.open_window(),
             Wake::Menu(id) => match id.as_str() {
-                "open" => self.open_window(),
+                "open" | "pair" => self.open_window(),
                 "found" => send(&self.writer, "found"),
                 "quit" => {
                     // Dropped first, or its picture stays until the mouse passes over it.
@@ -215,5 +227,8 @@ mod tests {
         assert!(entries(&s).contains(&("Mirror".into(), "Mirror".into(), false)), "no cable");
         s.start("a", Feature::Drawing);
         assert!(entries(&s).contains(&("Drawing tablet".into(), "Stop drawing tablet".into(), true)));
+        s.apply("pair-request b key=123456 name=Pixel");
+        assert!(s.pair_focus);
+        assert!(entries(&s).contains(&("pair".into(), "Pair with Pixel (123456)".into(), true)));
     }
 }
