@@ -46,9 +46,14 @@ pub fn watch() {
     });
 }
 
-/// Puts text (with optional HTML representation) on this computer's clipboard (Windows).
+/// Puts text (with optional `HTML Format` representation) on this computer's clipboard (Windows).
 #[cfg(windows)]
-pub fn set_clipboard_html(text: &str, _html: Option<&str>) -> Result<(), String> {
+pub fn set_clipboard_html(text: &str, html: Option<&str>) -> Result<(), String> {
+    if let Some(html) = html.filter(|h| !h.is_empty())
+        && crate::clips::own_copy_html(text, html).is_ok()
+    {
+        return Ok(());
+    }
     set_clipboard(text)
 }
 

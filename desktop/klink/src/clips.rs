@@ -270,6 +270,7 @@ impl Clips {
         true
     }
 
+    #[cfg(test)]
     fn note_image(&mut self, key: &str, now: i64) {
         self.note_image_meta(key, None, None, now);
     }
@@ -1156,6 +1157,14 @@ mod watch {
         done.map_err(|e| format!("clipboard: {e}"))
     }
 
+    pub fn own_copy_html(text: &str, html: &str) -> Result<(), String> {
+        let mut own = OWN.lock().unwrap_or_else(|e| e.into_inner());
+        let encoded = super::cf_html_encode(html);
+        let seq = clipboard::write_text_and_html(text, &encoded)?;
+        *own = seq;
+        Ok(())
+    }
+
     /// shortcut: polled, one cheap call each time; a clipboard listener needs a window of its own.
     pub fn start(local: Local) {
         let _ = std::thread::Builder::new().name("clipboard".into()).spawn(move || {
@@ -1182,10 +1191,15 @@ mod watch {
     }
 
     fn read() -> Option<Msg> {
+        let files = clipboard::read_files();
+        if !files.is_empty() {
+            return Some(Msg::Files(files));
+        }
         let mut c = patiently(Clipboard::new).ok()?;
         // Text first: a spreadsheet offers its cells as a picture too.
         if let Ok(t) = patiently(|| c.get_text()) {
-            return (!t.trim().is_empty() && t.len() <= 1024 * 1024).then_some(Msg::Text(t, None));
+            let html = clipboard::read_html().and_then(|b| super::cf_html_decode(&b));
+            return (!t.trim().is_empty() && t.len() <= 1024 * 1024).then_some(Msg::Text(t, html));
         }
         let png = to_png(&patiently(|| c.get_image()).ok()?)?;
         (png.len() as u64 <= MAX_IMAGE).then_some(Msg::Image(png))
@@ -1227,7 +1241,54 @@ mod watch {
     }
 }
 #[cfg(windows)]
-pub(crate) use watch::{from_png, own_copy};
+pub(crate) use watch::{from_png, own_copy, own_copy_html};
+
+/// Encodes an HTML fragment into the Windows `HTML Format` (CF_HTML v0.9) UTF-8 byte layout.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+pub(crate) fn cf_html_encode(fragment: &str) -> Vec<u8> {
+    let prefix = "<html><body><!--StartFragment-->";
+    let suffix = "<!--EndFragment--></body></html>";
+    let header_len = "Version:0.9\r\nStartHTML:0000000000\r\nEndHTML:0000000000\r\nStartFragment:0000000000\r\nEndFragment:0000000000\r\n".len();
+    let start_html = header_len;
+    let start_frag = start_html + prefix.len();
+    let end_frag = start_frag + fragment.len();
+    let end_html = end_frag + suffix.len();
+    let mut out = format!(
+        "Version:0.9\r\nStartHTML:{start_html:010}\r\nEndHTML:{end_html:010}\r\nStartFragment:{start_frag:010}\r\nEndFragment:{end_frag:010}\r\n{prefix}{fragment}{suffix}"
+    )
+    .into_bytes();
+    out.push(0);
+    out
+}
+
+/// Extracts the HTML fragment from Windows `HTML Format` (CF_HTML) clipboard bytes.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+pub(crate) fn cf_html_decode(bytes: &[u8]) -> Option<String> {
+    let end = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
+    let raw = &bytes[..end];
+    if raw.is_empty() || raw.len() > 1024 * 1024 {
+        return None;
+    }
+    let text = std::str::from_utf8(raw).ok()?;
+    let header_offset = |name: &str| -> Option<usize> {
+        text.lines().find_map(|l| l.strip_prefix(name)?.trim().parse::<usize>().ok())
+    };
+    let slice = match (header_offset("StartFragment:"), header_offset("EndFragment:")) {
+        (Some(s), Some(e)) if s < e && e <= raw.len() => std::str::from_utf8(&raw[s..e]).ok(),
+        _ => None,
+    }
+    .or_else(|| {
+        let s = text.find("<!--StartFragment-->")? + "<!--StartFragment-->".len();
+        let e = text[s..].find("<!--EndFragment-->")? + s;
+        Some(&text[s..e])
+    })
+    .or_else(|| match (header_offset("StartHTML:"), header_offset("EndHTML:")) {
+        (Some(s), Some(e)) if s < e && e <= raw.len() => std::str::from_utf8(&raw[s..e]).ok(),
+        _ => None,
+    })?;
+    let trimmed = slice.trim();
+    (!trimmed.is_empty() && trimmed.len() <= 1024 * 1024).then(|| trimmed.to_string())
+}
 
 /// What to share of a copy, from the formats it is offered in (one per line).
 #[cfg_attr(any(windows, target_os = "android"), allow(dead_code))]
@@ -1282,6 +1343,7 @@ fn parse_file_uris(raw: &str) -> Vec<PathBuf> {
         .collect()
 }
 
+#[cfg_attr(any(windows, target_os = "android"), allow(dead_code))]
 fn kind(types: &str) -> Kind {
     let has = |f: &dyn Fn(&str) -> bool| types.lines().map(str::trim).any(f);
     if has(&|t| t == "x-kde-passwordManagerHint") {
@@ -1426,5 +1488,19 @@ mod tests {
         assert!(!manual.can_auto_send() && manual.can_receive() && !manual.can_auto_receive());
         assert_eq!(parse_clip_arg(r#""hi \"there\"" html="<b>hi</b>""#), ("hi \"there\"".into(), Some("<b>hi</b>".into())));
         assert_eq!(parse_clip_arg("plain text"), ("plain text".into(), None));
+    }
+
+    #[test]
+    fn cf_html_roundtrip_and_fallbacks() {
+        let frag = "<b>bold</b> — café";
+        let encoded = cf_html_encode(frag);
+        assert_eq!(encoded.last(), Some(&0));
+        assert_eq!(cf_html_decode(&encoded).as_deref(), Some(frag));
+        // Marker fallback without headers
+        let raw = b"<html><body><!--StartFragment--><i>hi</i><!--EndFragment--></body></html>\0";
+        assert_eq!(cf_html_decode(raw).as_deref(), Some("<i>hi</i>"));
+        // Invalid / empty safely returns None
+        assert_eq!(cf_html_decode(b""), None);
+        assert_eq!(cf_html_decode(b"StartFragment:999\r\nEndFragment:10\r\n"), None);
     }
 }
