@@ -414,9 +414,12 @@
     <string name="folder_missing">%1$s ತೆರೆಯಲಾಗುತ್ತಿಲ್ಲ. %2$s ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ.</string>
     <string name="update_downloading">ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತಿದೆ %1$d%%</string>
     <string name="update_not_installed">ಅಪ್‌ಡೇಟ್ ಸ್ಥಾಪಿಸಲಾಗಲಿಲ್ಲ</string>
-    <string name="scan_qr">Scan QR code</string>
-    <string name="scan_qr_hint">Point the camera at the QR code shown in Knit on your computer.</string>
-    <string name="qr_camera_needed">Camera permission is needed to scan the pairing QR code.</string>
-    <string name="qr_invalid">That is not a Knit pairing QR code.</string>
-    <string name="qr_connecting">Connecting…</string>
+    <string name="scan_qr">QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
+    <string name="scan_qr_hint">ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿನ Knit ನಲ್ಲಿ ತೋರಿಸುವ QR ಕೋಡ್‌ಗೆ ಕ್ಯಾಮೆರಾ ತೋರಿಸಿ.</string>
+    <string name="qr_camera_needed">ಪೇರಿಂಗ್ QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಲು ಕ್ಯಾಮೆರಾ ಅನುಮತಿ ಅಗತ್ಯವಿದೆ.</string>
+    <string name="qr_invalid">ಇದು Knit ಪೇರಿಂಗ್ QR ಕೋಡ್ ಅಲ್ಲ.</string>
+    <string name="qr_connecting">ಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ…</string>
+    <string name="relay_label">ರಿಲೇ</string>
+    <string name="relay_none">ಯಾವುದೂ ಇಲ್ಲ</string>
+    <string name="relay_clear">ಉಳಿಸಿದ ರಿಲೇ ತೆಗೆದುಹಾಕಬೇಕೇ?</string>
 </resources>

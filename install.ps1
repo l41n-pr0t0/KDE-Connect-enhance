@@ -413,5 +413,6 @@ try {
 $Notes | ForEach-Object { Write-Warning $_ }
 if (-not (Test-Path "$env:ProgramFiles\SSHFS-Win\bin\sshfs.exe")) { Write-Host 'To open the phone''s files as a drive: winget install SSHFS-Win.SSHFS-Win' }
 if (-not (Get-Service ViGEmBus -ErrorAction SilentlyContinue)) { Write-Host 'To use the phone as a gamepad: winget install ViGEm.ViGEmBus, then restart Knit' }
+if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { Write-Host 'To use the phone as a second monitor (with a secondary or virtual display): winget install Gyan.FFmpeg' }
 Write-Host "Knit $(Get-Content "$Dir\VERSION") is installed. Open Knit on your phone and tap this computer to pair."
 if (Test-Path "$Dir\bin\knit.exe") { Write-Host 'In a terminal: knit devices, or knit help for every command.' }

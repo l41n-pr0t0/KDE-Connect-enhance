@@ -410,9 +410,12 @@
     <string name="folder_missing">%1$s을(를) 열 수 없습니다. %2$s에 저장했습니다.</string>
     <string name="update_downloading">다운로드 중 %1$d%%</string>
     <string name="update_not_installed">업데이트를 설치하지 못했습니다</string>
-    <string name="scan_qr">Scan QR code</string>
-    <string name="scan_qr_hint">Point the camera at the QR code shown in Knit on your computer.</string>
-    <string name="qr_camera_needed">Camera permission is needed to scan the pairing QR code.</string>
-    <string name="qr_invalid">That is not a Knit pairing QR code.</string>
-    <string name="qr_connecting">Connecting…</string>
+    <string name="scan_qr">QR 코드 스캔</string>
+    <string name="scan_qr_hint">컴퓨터의 Knit에 표시된 QR 코드에 카메라를 비추세요.</string>
+    <string name="qr_camera_needed">페어링 QR 코드를 스캔하려면 카메라 권한이 필요합니다.</string>
+    <string name="qr_invalid">Knit 페어링 QR 코드가 아닙니다.</string>
+    <string name="qr_connecting">연결 중…</string>
+    <string name="relay_label">릴레이</string>
+    <string name="relay_none">없음</string>
+    <string name="relay_clear">저장된 릴레이를 제거할까요?</string>
 </resources>

@@ -418,9 +418,12 @@
     <string name="folder_missing">Não foi possível abrir %1$s. Salvo em %2$s.</string>
     <string name="update_downloading">Baixando %1$d%%</string>
     <string name="update_not_installed">Não foi possível instalar a atualização</string>
-    <string name="scan_qr">Scan QR code</string>
-    <string name="scan_qr_hint">Point the camera at the QR code shown in Knit on your computer.</string>
-    <string name="qr_camera_needed">Camera permission is needed to scan the pairing QR code.</string>
-    <string name="qr_invalid">That is not a Knit pairing QR code.</string>
-    <string name="qr_connecting">Connecting…</string>
+    <string name="scan_qr">Ler código QR</string>
+    <string name="scan_qr_hint">Aponte a câmera para o código QR exibido no Knit no computador.</string>
+    <string name="qr_camera_needed">A permissão de câmera é necessária para ler o código QR.</string>
+    <string name="qr_invalid">Este não é um código QR de pareamento do Knit.</string>
+    <string name="qr_connecting">Conectando…</string>
+    <string name="relay_label">Retransmissor</string>
+    <string name="relay_none">Nenhum</string>
+    <string name="relay_clear">Remover o retransmissor salvo?</string>
 </resources>

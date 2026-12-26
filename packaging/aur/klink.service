@@ -1,0 +1,15 @@
+[Unit]
+Description=Knit: phone and computer link
+Documentation=https://github.com/l41n-pr0t0/Knit
+After=network-online.target graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/klink --control %t/klink.sock
+# Events go out on the control socket; printed, they would put copied text and contacts in the system log.
+StandardOutput=null
+StandardError=journal
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

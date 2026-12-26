@@ -1,0 +1,75 @@
+# Maintainer: l41n-pr0t0 <https://github.com/l41n-pr0t0>
+pkgname=klink
+pkgver=0.3.0
+pkgrel=1
+pkgdesc="Knit: link an Android phone and this computer (files, clipboard, media, remote input, mirroring)"
+arch=(x86_64 aarch64)
+url="https://github.com/l41n-pr0t0/Knit"
+license=('GPL-2.0-only OR GPL-3.0-only' 'GPL-2.0-or-later' 'OFL-1.1')
+# The window loads the OpenGL, Wayland and X11 libraries at run time, so ldd does not list them.
+depends=(fontconfig glibc hicolor-icon-theme libgcc libglvnd libx11 libxcursor libxi libxkbcommon libxkbcommon-x11 ttf-font wayland)
+makedepends=(cargo)
+optdepends=('android-tools: mirroring over USB and Wi-Fi'
+            'scrcpy: screen mirroring, the phone as a webcam'
+            'sshfs: browse the phone files'
+            'wl-clipboard: clipboard on Wayland'
+            'xclip: clipboard on X11'
+            'wtype: typing from the phone on Wayland'
+            'libnotify: notifications'
+            'libpulse: sound either way'
+            'grim: the screen on the drawing board, outside Plasma'
+            'spectacle: the screen on the drawing board, on Plasma'
+            'gst-plugin-pipewire: phone as a second monitor on Wayland'
+            'gst-plugins-bad: phone as a second monitor on Wayland'
+            'gst-plugins-ugly: H.264 encoder for second monitor'
+            'plasma-workspace: the Plasma panel widget')
+# Both install /usr/bin/knit.
+conflicts=(knit)
+# ring's C code does not link with makepkg's LTO flags.
+options=(!lto)
+install=klink.install
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
+        klink.service)
+sha256sums=('90df51a0c65b2d24c4e08c15e9c9065aacc10b6ba6f13feb1d3364a696285c6c'
+            '9204bb8384c357f7501ab6755325e62bdbabb8e5a7335af5f593e263782f6a58')
+
+prepare() {
+  cd "Knit-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  local crate
+  for crate in klink knit; do
+    cargo fetch --locked --target "$(rustc --print host-tuple)" --manifest-path "desktop/$crate/Cargo.toml"
+  done
+}
+
+build() {
+  cd "Knit-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR="$srcdir/target"
+  local crate
+  for crate in klink knit; do
+    cargo build --release --frozen --manifest-path "desktop/$crate/Cargo.toml"
+  done
+}
+
+check() {
+  cd "Knit-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR="$srcdir/target"
+  cargo test --release --frozen --manifest-path desktop/klink/Cargo.toml
+}
+
+package() {
+  install -Dm755 -t "$pkgdir/usr/bin" target/release/{klink,klink-relay,knit}
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/user" klink.service
+
+  cd "Knit-$pkgver"
+  local id=io.github.l41n_pr0t0.klink
+  install -Dm644 -t "$pkgdir/usr/share/applications" "desktop/$id.desktop"
+  install -Dm644 -t "$pkgdir/usr/share/icons/hicolor/scalable/apps" desktop/klink.svg
+  install -d "$pkgdir/etc/xdg/autostart" "$pkgdir/usr/share/plasma/plasmoids"
+  sed -e 's|^Exec=knit$|Exec=knit --tray|' -e 's|^Name=Knit$|Name=Knit tray|' -e '/^StartupNotify=/d' \
+    "desktop/$id.desktop" > "$pkgdir/etc/xdg/autostart/$id-tray.desktop"
+  cp -r --no-preserve=ownership desktop/widget "$pkgdir/usr/share/plasma/plasmoids/$id"
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" COPYING desktop/knit/assets/OFL-*.txt
+}

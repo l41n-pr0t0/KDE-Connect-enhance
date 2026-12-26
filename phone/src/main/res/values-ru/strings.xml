@@ -422,9 +422,12 @@
     <string name="folder_missing">Не удаётся открыть %1$s. Сохранено в %2$s.</string>
     <string name="update_downloading">Загрузка %1$d%%</string>
     <string name="update_not_installed">Не удалось установить обновление</string>
-    <string name="scan_qr">Scan QR code</string>
-    <string name="scan_qr_hint">Point the camera at the QR code shown in Knit on your computer.</string>
-    <string name="qr_camera_needed">Camera permission is needed to scan the pairing QR code.</string>
-    <string name="qr_invalid">That is not a Knit pairing QR code.</string>
-    <string name="qr_connecting">Connecting…</string>
+    <string name="scan_qr">Сканировать QR-код</string>
+    <string name="scan_qr_hint">Наведите камеру на QR-код в Knit на компьютере.</string>
+    <string name="qr_camera_needed">Для сканирования QR-кода нужно разрешение на камеру.</string>
+    <string name="qr_invalid">Это не QR-код сопряжения Knit.</string>
+    <string name="qr_connecting">Подключение…</string>
+    <string name="relay_label">Ретранслятор</string>
+    <string name="relay_none">Нет</string>
+    <string name="relay_clear">Удалить сохранённый ретранслятор?</string>
 </resources>

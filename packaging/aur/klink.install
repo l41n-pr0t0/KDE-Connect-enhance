@@ -1,0 +1,9 @@
+post_install() {
+  cat <<'MSG'
+==> Start Knit's service as your own user, not root:
+      systemctl --user enable --now klink
+==> With a firewall, open UDP and TCP 1714-1764.
+==> If you used install.sh before, run uninstall.sh first: its copy in ~/.local/bin
+    and ~/.config/systemd/user takes priority over this package. Your pairings are kept.
+MSG
+}

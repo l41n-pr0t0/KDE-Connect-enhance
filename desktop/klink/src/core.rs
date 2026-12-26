@@ -33,6 +33,8 @@ pub enum Command {
     PairQr,
     PairQrCancel,
     PairQrScan(String),
+    RelayStatus,
+    RelayClear,
     Accept(String),
     Reject(String),
     Unpair(String),
@@ -76,6 +78,8 @@ impl Command {
             "pair-qr" => Command::PairQr,
             "pair-qr-cancel" => Command::PairQrCancel,
             "pair-qr-scan" => Command::PairQrScan(need("<uri>")?),
+            "relay-status" => Command::RelayStatus,
+            "relay-clear" => Command::RelayClear,
             "accept" => Command::Accept(need("<device>")?),
             "reject" => Command::Reject(need("<device>")?),
             "unpair" => Command::Unpair(need("<device>")?),
@@ -1266,6 +1270,15 @@ impl Core {
                         emit(format!("error pair-qr could not reach {target_id}"));
                     }
                 });
+            }
+            Command::RelayStatus => match &self.relay_info {
+                Some(r) => emit(format!("relay-state {}", r.address)),
+                None => emit("relay-state none".into()),
+            },
+            Command::RelayClear => {
+                crate::qr::clear_relay(self.config.dir());
+                self.relay_info = None;
+                emit("relay-state none".into());
             }
             Command::Accept(q) => {
                 if let Some(id) = device_of(self, &q) {

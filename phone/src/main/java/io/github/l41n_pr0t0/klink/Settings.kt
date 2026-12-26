@@ -270,6 +270,7 @@ private fun MainSettings(onBack: () -> Unit, device: Device?, open: (String) -> 
             context.startActivity(android.content.Intent(context, QrScanActivity::class.java))
         }
         SettingRow(stringResource(R.string.add_by_ip)) { open("ip") }
+        RelayRow()
 
         Section(stringResource(R.string.plugins_heading))
         val offAll by Features.off.collectAsState()
@@ -296,6 +297,44 @@ private fun MainSettings(onBack: () -> Unit, device: Device?, open: (String) -> 
         )
     }
     if (picker) AccentPicker(onDone = { picker = false })
+}
+
+@Composable
+private fun RelayRow() {
+    var relay by remember { mutableStateOf<String?>(null) }
+    var confirm by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        Link.send("relay-status")
+        Link.events.collect { line ->
+            if (line.startsWith("relay-state ")) {
+                val addr = line.removePrefix("relay-state ").trim()
+                relay = addr.takeIf { it.isNotEmpty() && it != "none" }
+            }
+        }
+    }
+    SettingRow(
+        stringResource(R.string.relay_label),
+        relay ?: stringResource(R.string.relay_none),
+        enabled = relay != null,
+        mono = relay != null,
+    ) { confirm = true }
+    if (confirm) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            containerColor = Raised,
+            title = { Text(stringResource(R.string.relay_clear), color = Fg) },
+            text = { Text(relay.orEmpty(), color = Muted) },
+            confirmButton = {
+                TextButton({
+                    confirm = false
+                    Link.send("relay-clear")
+                }) { Text(stringResource(R.string.delete), color = Accent) }
+            },
+            dismissButton = {
+                TextButton({ confirm = false }) { Text(stringResource(R.string.cancel), color = Fg) }
+            },
+        )
+    }
 }
 
 @Composable

@@ -70,6 +70,10 @@ pub fn save_relay(dir: &Path, info: &RelayInfo) -> io::Result<()> {
     crate::clips::write_private(&dir.join(RELAY_FILE), &bytes)
 }
 
+pub fn clear_relay(dir: &Path) {
+    let _ = std::fs::remove_file(dir.join(RELAY_FILE));
+}
+
 fn is_cgnat(ip: Ipv4Addr) -> bool {
     let [a, b, ..] = ip.octets();
     a == 100 && (64..=127).contains(&b)

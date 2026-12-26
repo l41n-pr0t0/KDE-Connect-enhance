@@ -410,9 +410,12 @@
     <string name="folder_missing">%1$s tidak dapat dibuka. Disimpan di %2$s.</string>
     <string name="update_downloading">Mengunduh %1$d%%</string>
     <string name="update_not_installed">Pembaruan tidak dapat dipasang</string>
-    <string name="scan_qr">Scan QR code</string>
-    <string name="scan_qr_hint">Point the camera at the QR code shown in Knit on your computer.</string>
-    <string name="qr_camera_needed">Camera permission is needed to scan the pairing QR code.</string>
-    <string name="qr_invalid">That is not a Knit pairing QR code.</string>
-    <string name="qr_connecting">Connecting…</string>
+    <string name="scan_qr">Pindai kode QR</string>
+    <string name="scan_qr_hint">Arahkan kamera ke kode QR di Knit pada komputer Anda.</string>
+    <string name="qr_camera_needed">Izin kamera diperlukan untuk memindai kode QR.</string>
+    <string name="qr_invalid">Ini bukan kode QR pasangan Knit.</string>
+    <string name="qr_connecting">Menghubungkan…</string>
+    <string name="relay_label">Relai</string>
+    <string name="relay_none">Tidak ada</string>
+    <string name="relay_clear">Hapus relai yang tersimpan?</string>
 </resources>

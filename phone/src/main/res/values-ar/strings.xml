@@ -430,9 +430,12 @@
     <string name="folder_missing">يتعذّر فتح %1$s. حُفظ في %2$s.</string>
     <string name="update_downloading">جارٍ التنزيل %1$d٪</string>
     <string name="update_not_installed">تعذّر تثبيت التحديث</string>
-    <string name="scan_qr">Scan QR code</string>
-    <string name="scan_qr_hint">Point the camera at the QR code shown in Knit on your computer.</string>
-    <string name="qr_camera_needed">Camera permission is needed to scan the pairing QR code.</string>
-    <string name="qr_invalid">That is not a Knit pairing QR code.</string>
-    <string name="qr_connecting">Connecting…</string>
+    <string name="scan_qr">مسح رمز QR</string>
+    <string name="scan_qr_hint">وجّه الكاميرا نحو رمز QR الظاهر في Knit على الكمبيوتر.</string>
+    <string name="qr_camera_needed">إذن الكاميرا مطلوب لمسح رمز QR للاقتران.</string>
+    <string name="qr_invalid">هذا ليس رمز QR للاقتران في Knit.</string>
+    <string name="qr_connecting">جارٍ الاتصال…</string>
+    <string name="relay_label">المرحل</string>
+    <string name="relay_none">لا يوجد</string>
+    <string name="relay_clear">إزالة المرحل المحفوظ؟</string>
 </resources>

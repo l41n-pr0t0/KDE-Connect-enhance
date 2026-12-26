@@ -1,6 +1,6 @@
 # Privacy policy
 
-For the Knit phone app and the Knit program for the computer. Last updated: 24 December 2026.
+For the Knit phone app and the Knit program for the computer. Last updated: 26 December 2026.
 
 ## In short
 
@@ -55,7 +55,7 @@ As with any connection, each of these sees your IP address.
 
 ## What is stored, and where
 
-**On the phone**, in the app's private storage: settings, paired devices and their addresses, this phone's encryption key, the clipboard history, a copy of your contacts if you allowed them, and temporary copies of what is being sent. Received files go to your Downloads, or the folder you chose.
+**On the phone**, in the app's private storage: settings, paired devices and their addresses, this phone's encryption key, the clipboard history, a copy of your contacts if you allowed them, `relay.json` if you scanned a QR code that includes relay settings (removable in Settings), and temporary copies of what is being sent. Received files go to your Downloads, or the folder you chose.
 
 - **Your Windows password** is kept only if you choose *Fingerprint or face*. It is encrypted with a key held by Android's keystore that needs your fingerprint or face each time, and is left out of backups.
 - **Android's backup.** Knit has no backup of its own. If you use Android's, it includes only Knit's settings, such as the theme, each computer's options and saved addresses. It goes to your own Google account, not to us. Version 0.2.0 and earlier did not limit it, so there it can also include the other private data listed above, except the Windows password.
@@ -81,6 +81,7 @@ Android asks before the ones that matter, and Knit works without them, minus the
 | Notifications | Pairing requests, received files, and showing that Knit is running |
 | Fingerprint or face | Lock, Unlock and kept passwords. Android does the check; Knit never sees your fingerprint or face |
 | Install apps | In versions that install their own updates: only when you tap the update, and Android asks you first |
+| Camera | Optional, requested only when you tap **Scan QR code**. Camera frames are decoded locally on the phone and never saved or uploaded |
 
 Knit does not use your location, and has no access to your text messages or other apps' notifications.
 

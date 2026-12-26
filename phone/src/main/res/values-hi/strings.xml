@@ -414,9 +414,12 @@
     <string name="folder_missing">%1$s नहीं खुल रहा। %2$s में सेव किया गया।</string>
     <string name="update_downloading">डाउनलोड हो रहा है %1$d%%</string>
     <string name="update_not_installed">अपडेट इंस्टॉल नहीं हो सका</string>
-    <string name="scan_qr">Scan QR code</string>
-    <string name="scan_qr_hint">Point the camera at the QR code shown in Knit on your computer.</string>
-    <string name="qr_camera_needed">Camera permission is needed to scan the pairing QR code.</string>
-    <string name="qr_invalid">That is not a Knit pairing QR code.</string>
-    <string name="qr_connecting">Connecting…</string>
+    <string name="scan_qr">QR कोड स्कैन करें</string>
+    <string name="scan_qr_hint">कंप्यूटर पर Knit में दिख रहे QR कोड पर कैमरा रखें।</string>
+    <string name="qr_camera_needed">पेयरिंग QR कोड स्कैन करने के लिए कैमरा अनुमति आवश्यक है।</string>
+    <string name="qr_invalid">यह Knit पेयरिंग QR कोड नहीं है।</string>
+    <string name="qr_connecting">कनेक्ट हो रहा है…</string>
+    <string name="relay_label">रिले</string>
+    <string name="relay_none">कोई नहीं</string>
+    <string name="relay_clear">सहेजा गया रिले हटाएँ?</string>
 </resources>

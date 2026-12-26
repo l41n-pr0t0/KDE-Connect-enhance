@@ -420,6 +420,7 @@ pub fn can_receive(device: &str) -> bool {
     prefs(device).can_receive()
 }
 
+#[cfg_attr(target_os = "android", allow(dead_code))]
 enum Msg {
     /// Copied on this computer.
     Text(String, Option<String>),

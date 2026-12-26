@@ -410,9 +410,12 @@
     <string name="folder_missing">无法打开 %1$s。已保存到 %2$s。</string>
     <string name="update_downloading">正在下载 %1$d%%</string>
     <string name="update_not_installed">无法安装更新</string>
-    <string name="scan_qr">Scan QR code</string>
-    <string name="scan_qr_hint">Point the camera at the QR code shown in Knit on your computer.</string>
-    <string name="qr_camera_needed">Camera permission is needed to scan the pairing QR code.</string>
-    <string name="qr_invalid">That is not a Knit pairing QR code.</string>
-    <string name="qr_connecting">Connecting…</string>
+    <string name="scan_qr">扫描二维码</string>
+    <string name="scan_qr_hint">将摄像头对准电脑上 Knit 显示的二维码。</string>
+    <string name="qr_camera_needed">扫描配对二维码需要相机权限。</string>
+    <string name="qr_invalid">这不是 Knit 配对二维码。</string>
+    <string name="qr_connecting">正在连接…</string>
+    <string name="relay_label">中继</string>
+    <string name="relay_none">无</string>
+    <string name="relay_clear">移除已保存的中继？</string>
 </resources>

@@ -414,9 +414,12 @@
     <string name="folder_missing">%1$s lässt sich nicht öffnen. Gespeichert in %2$s.</string>
     <string name="update_downloading">Wird geladen: %1$d%%</string>
     <string name="update_not_installed">Das Update konnte nicht installiert werden</string>
-    <string name="scan_qr">Scan QR code</string>
-    <string name="scan_qr_hint">Point the camera at the QR code shown in Knit on your computer.</string>
-    <string name="qr_camera_needed">Camera permission is needed to scan the pairing QR code.</string>
-    <string name="qr_invalid">That is not a Knit pairing QR code.</string>
-    <string name="qr_connecting">Connecting…</string>
+    <string name="scan_qr">QR-Code scannen</string>
+    <string name="scan_qr_hint">Richte die Kamera auf den QR-Code in Knit auf deinem Computer.</string>
+    <string name="qr_camera_needed">Für das Scannen des QR-Codes ist die Kameraberechtigung erforderlich.</string>
+    <string name="qr_invalid">Das ist kein Knit-Kopplungs-QR-Code.</string>
+    <string name="qr_connecting">Verbinden…</string>
+    <string name="relay_label">Relay</string>
+    <string name="relay_none">Keines</string>
+    <string name="relay_clear">Gespeichertes Relay entfernen?</string>
 </resources>

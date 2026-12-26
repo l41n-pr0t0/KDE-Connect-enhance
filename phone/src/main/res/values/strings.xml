@@ -419,4 +419,7 @@
     <string name="qr_camera_needed">Camera permission is needed to scan the pairing QR code.</string>
     <string name="qr_invalid">That is not a Knit pairing QR code.</string>
     <string name="qr_connecting">Connecting…</string>
+    <string name="relay_label">Relay</string>
+    <string name="relay_none">None</string>
+    <string name="relay_clear">Remove saved relay?</string>
 </resources>

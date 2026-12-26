@@ -46,6 +46,7 @@ pub fn pointer(np: &NetworkPacket) -> Option<Pointer> {
     Some(Pointer::At { x: n("x", 0.0)?, y: n("y", 0.0)?, button })
 }
 
+#[cfg(any(target_os = "linux", windows))]
 fn state(showing: bool, error: Option<&str>) -> NetworkPacket {
     let mut np = NetworkPacket::new(MONITOR);
     np.set_boolean("showing", showing);

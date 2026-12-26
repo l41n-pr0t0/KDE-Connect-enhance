@@ -263,6 +263,19 @@ private fun HomeScreen(devices: List<Device>, open: String?, onGroup: (String?) 
                     HorizontalDivider(color = Line, thickness = 1.dp, modifier = Modifier.padding(start = 20.dp))
                 }
                 if (nearby.isEmpty() && paired.isEmpty()) item { Searching() }
+                if (paired.isEmpty()) item {
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clickable { context.startActivity(android.content.Intent(context, QrScanActivity::class.java)) }
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Glyph(Icons.COMPUTER, Accent)
+                        Spacer(Modifier.size(16.dp))
+                        Text(stringResource(R.string.scan_qr), color = Accent, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    HorizontalDivider(color = Line, thickness = 1.dp, modifier = Modifier.padding(start = 20.dp))
+                }
             }
             if (paired.none { it.reachable }) {
                 Text(if (coreError.isEmpty()) stringResource(R.string.same_wifi) else stringResource(R.string.core_failed, coreError), color = Muted, fontSize = 13.sp, textAlign = TextAlign.Center,
