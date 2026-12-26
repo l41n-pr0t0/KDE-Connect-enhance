@@ -939,9 +939,9 @@ impl Plugin for ClipsPlugin {
     }
 }
 
-/// Stops the clipboard watcher's helper program.
+/// Stops the clipboard watcher's helper program or message loop.
 pub fn shutdown() {
-    #[cfg(all(unix, not(target_os = "android")))]
+    #[cfg(not(target_os = "android"))]
     watch::stop();
 }
 
@@ -1165,26 +1165,37 @@ mod watch {
         Ok(())
     }
 
-    /// shortcut: polled, one cheap call each time; a clipboard listener needs a window of its own.
+    pub fn stop() {
+        clipboard::stop_listener();
+    }
+
+    /// Event-driven via `AddClipboardFormatListener` on a message-only window; falls back to
+    /// 300ms `sequence()` polling only if registering the listener fails.
     pub fn start(local: Local) {
         let _ = std::thread::Builder::new().name("clipboard".into()).spawn(move || {
             // What was there before is not a new copy.
             let mut seen = clipboard::sequence();
-            loop {
-                std::thread::sleep(Duration::from_millis(300));
+            let mut on_change = || -> bool {
                 let own = OWN.lock().unwrap_or_else(|e| e.into_inner());
                 let now = clipboard::sequence();
                 if now == seen {
-                    continue;
+                    return true;
                 }
                 seen = now;
                 if now == *own || clipboard::is_secret() {
-                    continue;
+                    return true;
                 }
                 let msg = read();
                 drop(own);
-                if msg.is_some_and(|m| !local.send(m)) {
-                    return;
+                msg.is_none_or(|m| local.send(m))
+            };
+            if let Err(e) = clipboard::listen(&mut on_change) {
+                eprintln!("clipboard: {e}; falling back to polling");
+                loop {
+                    std::thread::sleep(Duration::from_millis(300));
+                    if !on_change() {
+                        return;
+                    }
                 }
             }
         });

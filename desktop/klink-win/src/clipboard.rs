@@ -4,15 +4,23 @@
 use std::ffi::OsString;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicIsize, Ordering};
 use std::time::Duration;
 
-use windows::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL};
+use windows::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::DataExchange::{
-    CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardSequenceNumber,
-    IsClipboardFormatAvailable, OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
+    AddClipboardFormatListener, CloseClipboard, EmptyClipboard, GetClipboardData,
+    GetClipboardSequenceNumber, IsClipboardFormatAvailable, OpenClipboard, RegisterClipboardFormatW,
+    RemoveClipboardFormatListener, SetClipboardData,
 };
+use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock};
 use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
+use windows::Win32::UI::WindowsAndMessaging::{
+    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetMessageW, HWND_MESSAGE, MSG,
+    PostMessageW, PostQuitMessage, RegisterClassW, WINDOW_EX_STYLE, WINDOW_STYLE, WM_CLIPBOARDUPDATE,
+    WM_CLOSE, WM_DESTROY, WNDCLASSW,
+};
 use windows::core::{PCWSTR, w};
 
 const CF_UNICODETEXT: u32 = 13;
@@ -187,4 +195,86 @@ pub fn write_text_and_html(text: &str, cf_html: &[u8]) -> Result<u32, String> {
     }
     drop(_guard);
     Ok(sequence())
+}
+
+static LISTENER_HWND: AtomicIsize = AtomicIsize::new(0);
+
+unsafe extern "system" fn listener_wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+    // SAFETY: runs on the listener thread owning `hwnd`; WM_CLOSE triggers clean teardown.
+    unsafe {
+        match msg {
+            WM_CLOSE => {
+                let _ = DestroyWindow(hwnd);
+                LRESULT(0)
+            }
+            WM_DESTROY => {
+                PostQuitMessage(0);
+                LRESULT(0)
+            }
+            _ => DefWindowProcW(hwnd, msg, wp, lp),
+        }
+    }
+}
+
+/// Stops the active `listen` message loop, if one is running.
+pub fn stop_listener() {
+    let raw = LISTENER_HWND.swap(0, Ordering::AcqRel);
+    if raw != 0 {
+        // SAFETY: `raw` was stored from a live message-only window; WM_CLOSE runs teardown on its thread.
+        unsafe {
+            let _ = PostMessageW(Some(HWND(raw as *mut _)), WM_CLOSE, WPARAM(0), LPARAM(0));
+        }
+    }
+}
+
+/// Listens for `WM_CLIPBOARDUPDATE` on a message-only window (zero polling). Calls `on_change`
+/// whenever Windows reports a clipboard update; returning `false` exits cleanly.
+pub fn listen(mut on_change: impl FnMut() -> bool) -> Result<(), String> {
+    // SAFETY: static class name and wndproc; duplicate RegisterClassW is harmless.
+    let hwnd = unsafe {
+        let module = GetModuleHandleW(None).map_err(|e| format!("clipboard listener: {e}"))?;
+        let class = WNDCLASSW {
+            lpfnWndProc: Some(listener_wndproc),
+            hInstance: module.into(),
+            lpszClassName: w!("KnitClipboardListener"),
+            ..Default::default()
+        };
+        RegisterClassW(&class);
+        let hwnd = CreateWindowExW(
+            WINDOW_EX_STYLE(0),
+            w!("KnitClipboardListener"),
+            w!(""),
+            WINDOW_STYLE(0),
+            0,
+            0,
+            0,
+            0,
+            Some(HWND_MESSAGE),
+            None,
+            Some(module.into()),
+            None,
+        )
+        .map_err(|e| format!("clipboard listener: {e}"))?;
+        if let Err(e) = AddClipboardFormatListener(hwnd) {
+            let _ = DestroyWindow(hwnd);
+            return Err(format!("AddClipboardFormatListener: {e}"));
+        }
+        hwnd
+    };
+    LISTENER_HWND.store(hwnd.0 as isize, Ordering::Release);
+    let mut msg = MSG::default();
+    // SAFETY: `msg` is valid and `hwnd` belongs to this thread; exit on WM_QUIT (0) or error (-1).
+    unsafe {
+        while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
+            if msg.message == WM_CLIPBOARDUPDATE && !on_change() {
+                break;
+            }
+            DispatchMessageW(&msg);
+        }
+        let _ = RemoveClipboardFormatListener(hwnd);
+        if LISTENER_HWND.swap(0, Ordering::AcqRel) != 0 {
+            let _ = DestroyWindow(hwnd);
+        }
+    }
+    Ok(())
 }
