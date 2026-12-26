@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Knit — Your phone and your computer, as one</title>
+  <meta name="description" content="Knit is an open-source KDE Connect alternative in Rust connecting Android phones with Linux and Windows computers. Files, clipboard, mirroring, audio streaming, gamepad, and drawing board.">
+  <link rel="canonical" href="https://l41n-pr0t0.github.io/Knit/">
+  <meta property="og:title" content="Knit — Your phone and your computer, as one">
+  <meta property="og:description" content="Knit is an open-source KDE Connect alternative in Rust connecting Android phones with Linux and Windows computers. Files, clipboard, mirroring, audio streaming, gamepad, and drawing board.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://l41n-pr0t0.github.io/Knit/">
+  <meta property="og:image" content="https://l41n-pr0t0.github.io/Knit/assets/demo.gif">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Knit", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Linux, Windows 10, Windows 11, Android 8+", "softwareVersion": "0.3.0", "license": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Knit is an open-source KDE Connect alternative in Rust connecting Android phones with Linux and Windows computers. Files, clipboard, mirroring, audio streaming, gamepad, and drawing board.", "url": "https://l41n-pr0t0.github.io/Knit/", "downloadUrl": "https://github.com/l41n-pr0t0/Knit/releases/tag/v0.3.0", "codeRepository": "https://github.com/l41n-pr0t0/Knit"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://l41n-pr0t0.github.io/Knit/"}]}</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html">
+      <img src="assets/logo.svg" alt="Knit logo">
+      <span>Knit</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="index.html" aria-current="page">Home</a>
+<a href="features.html">Features</a>
+<a href="download.html">Download</a>
+<a href="compatibility.html">Compatibility</a>
+<a href="docs.html">Documentation</a>
+<a href="compare.html">Compare</a>
+<a href="privacy.html">Privacy</a>
+<a href="changelog.html">Changelog</a>
+<a href="community.html">Community</a>
+    </nav>
+    <button type="button" class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <line x1="4" y1="7" x2="20" y2="7"></line>
+        <line x1="4" y1="12" x2="20" y2="12"></line>
+        <line x1="4" y1="17" x2="20" y2="17"></line>
+      </svg>
+    </button>
+  </div>
+</header>
+<div class="mobile-menu" aria-label="Mobile navigation">
+  <a href="index.html" aria-current="page">Home</a>
+<a href="features.html">Features</a>
+<a href="download.html">Download</a>
+<a href="compatibility.html">Compatibility</a>
+<a href="docs.html">Documentation</a>
+<a href="compare.html">Compare</a>
+<a href="privacy.html">Privacy</a>
+<a href="changelog.html">Changelog</a>
+<a href="community.html">Community</a>
+</div>
+<main>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <div class="hero-brand">
+        <img src="assets/logo.svg" alt="Knit logo">
+        <span class="version-pill"><span class="version-dot"></span>Latest release v0.3.0 &middot; Dec 24, 2026</span>
+      </div>
+      <h1>Your phone and your computer, as one.</h1>
+      <p class="lead">Knit is an open-source KDE Connect alternative written in Rust. Move files, sync clipboards, mirror and control your phone, stream audio both ways, draw live on screen, or turn your phone into a gamepad — across Linux, Windows, and Android.</p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="download.html">Download Knit</a>
+        <a class="btn" href="features.html">Explore features</a>
+        <a class="btn btn-quiet" href="https://github.com/l41n-pr0t0/Knit">GitHub repository &rarr;</a>
+      </div>
+      <div class="hero-platforms" aria-label="Supported platforms">
+        <span><img src="assets/icons/os/linux.svg" alt="">Linux</span>
+        <span><img src="assets/icons/os/windows.svg" alt="">Windows 10 &amp; 11</span>
+        <span><img src="assets/icons/os/android.svg" alt="">Android 8+</span>
+      </div>
+      <p class="mono" style="font-size:0.76rem;color:var(--muted);">GPL-2.0 / GPL-3.0 &middot; No account, no cloud, no tracking &middot; macOS &amp; iOS not currently supported</p>
+    </div>
+    <div class="pair-stage reveal">
+      <div class="pair-stage-bar">
+        <span><strong>Paired session</strong> &middot; LAN / TLS v8</span>
+        <span style="color:var(--ok);">Connected</span>
+      </div>
+      <div class="pair-visual">
+        <div class="device-frame">
+          <div class="device-frame-label"><span>Phone</span><span>Android</span></div>
+          <img class="phone-shot" src="assets/screenshots/device.jpg" alt="Knit Android app device screen with quick actions for files, remote input, drawing tablet, presentation, run commands, clipboard, mirror, and camera">
+        </div>
+        <div class="pair-connector" aria-hidden="true"><span class="pair-node"></span></div>
+        <div class="device-frame">
+          <div class="device-frame-label"><span>Drawing board</span><span>Live capture</span></div>
+          <img class="desk-shot" width="718" height="480" src="assets/demo.gif" alt="Drawing on the Knit Android board appears live on the computer screen">
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="demo">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">01 &middot; Product demonstration</span>
+      <h2>Ten workflows across both screens.</h2>
+      <p class="lead">Select any workflow to inspect what runs on the phone and what responds on the computer.</p>
+    </div>
+    <div id="demo-stage" class="demo-layout reveal">
+      <div class="demo-tabs" role="tablist" aria-label="Product demonstrations"></div>
+      <div class="demo-panel" role="tabpanel" aria-live="polite">
+        <p>Enable JavaScript to switch between the ten demonstrations, or explore all screenshots on the <a href="features.html">Features page</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="platforms">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">02 &middot; Platform compatibility</span>
+      <h2>Built for Linux desktops, Windows, and Android.</h2>
+      <p class="lead">Works on KDE Plasma, GNOME, XFCE, Cinnamon, Hyprland, and Sway across Wayland and X11. macOS and iOS are not currently supported.</p>
+    </div>
+    <div class="os-strip reveal">
+      <span class="os-item"><img src="assets/icons/os/fedora.svg" alt="Fedora">Fedora &amp; Atomic</span>
+      <span class="os-item"><img src="assets/icons/os/debian.svg" alt="Debian">Debian</span>
+      <span class="os-item"><img src="assets/icons/os/ubuntu.svg" alt="Ubuntu">Ubuntu</span>
+      <span class="os-item"><img src="assets/icons/os/kali.svg" alt="Kali">Kali</span>
+      <span class="os-item"><img src="assets/icons/os/arch.svg" alt="Arch">Arch</span>
+      <span class="os-item"><img src="assets/icons/os/cachyos.svg" alt="CachyOS">CachyOS</span>
+      <span class="os-item"><img src="assets/icons/os/nixos.svg" alt="NixOS">NixOS</span>
+      <span class="os-item"><img src="assets/icons/os/windows.svg" alt="Windows">Windows 10 | 11</span>
+      <span class="os-item"><img src="assets/icons/os/android.svg" alt="Android">Android 8+</span>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="capabilities">
+  <div class="wrap">
+    <div class="section-head-row">
+      <div class="section-head" style="margin-bottom:0;">
+        <span class="eyebrow">03 &middot; Core capabilities</span>
+        <h2>Fourteen everyday tools, one encrypted link.</h2>
+      </div>
+      <a class="btn" href="features.html">Full feature catalogue &rarr;</a>
+    </div>
+    <div class="feature-index reveal">
+      <div class="feature-item"><img src="assets/icons/send.svg" alt=""><div><h3>File management</h3><p>Transfer files and whole folders both ways, browse phone storage from your file manager, and view computer files from Android.</p></div></div>
+      <div class="feature-item"><img src="assets/icons/clipboard.svg" alt=""><div><h3>Clipboard</h3><p>Shared 50-item history with text, images, rich HTML, sensitive-entry skipping, plus Auto/Manual mode and per-device direction on main.</p></div></div>
+      <div class="feature-item"><img src="assets/icons/browse.svg" alt=""><div><h3>Synchronisation</h3><p>Keep chosen folders identical between phone and computer with Both ways, Send only, or Backup modes and a 30-day trash folder.</p></div></div>
+      <div class="feature-item"><img src="assets/icons/texts.svg" alt=""><div><h3>Communication</h3><p>Incoming call pop-ups on the computer with automatic media pause while you talk.</p></div></div>
+      <div class="feature-item"><img src="assets/icons/media.svg" alt=""><div><h3>Media</h3><p>Playback controls, cover art, song metadata, volume slider, and optional LRCLIB lyrics.</p></div></div>
+      <div class="feature-item"><img src="assets/icons/sound.svg" alt=""><div><h3>Audio</h3><p>Stream computer sound to the phone, phone sound to the computer (Android 10+), or play both in sync.</p></div></div>
+      <div class="feature-item"><img src="assets/icons/remote.svg" alt=""><div><h3>Remote control</h3><p>Touchpad, live keyboard, Type and send box, and TV remote navigation across Wayland, X11, and Windows.</p></div></div>
+      <div class="feature-item"><img src="assets/icons/gamepad.svg" alt=""><div><h3>Gaming</h3><p>Multi-touch virtual controller with dual sticks, triggers, D-pad, ABXY swap, scaling, and haptics (ViGEmBus on Windows).</p></div></div>
+      <div class="feature-item"><img src="assets/icons/drawing.svg" alt=""><div><h3>Productivity</h3><p>Presentation remote with timer and tilt-to-aim laser pointer, plus a multi-page drawing board with shapes, text, and PNG export.</p></div></div>
+      <div class="feature-item"><img src="assets/icons/mirror.svg" alt=""><div><h3>Display</h3><p>USB and wireless screen mirroring with input control via scrcpy, plus the phone as a Linux Wayland second monitor.</p></div></div>
+      <div class="feature-item"><img src="assets/icons/mirror.svg" alt=""><div><h3>Camera</h3><p>Open the phone's front or rear camera in a desktop window over cable or Wi-Fi (Android 12+).</p></div></div>
+      <div class="feature-item"><img src="assets/icons/commands.svg" alt=""><div><h3>Automation</h3><p>Custom reorderable commands with biometric-protected Lock/Unlock and optional Windows lock-screen unlock.</p></div></div>
+      <div class="feature-item"><img src="assets/icons/settings.svg" alt=""><div><h3>Device management</h3><p>Discovery, battery and network status, Find my phone, system tray, device groups, themes, accent colours, and custom app icons.</p></div></div>
+      <div class="feature-item"><img src="assets/icons/look.svg" alt=""><div><h3>Photos &amp; wallpaper</h3><p>Browse phone photos and videos by day inside the desktop window, save originals, and tint the window with your phone wallpaper.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how-it-works">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">04 &middot; How Knit works</span>
+      <h2>Five steps from install to connected.</h2>
+    </div>
+    <div class="steps-list reveal">
+      <div class="step-item"><span class="step-num">STEP 01</span><h3>Install on computer</h3><p>Run the single install command on Linux or Windows.</p></div>
+      <div class="step-item"><span class="step-num">STEP 02</span><h3>Install on Android</h3><p>Download Knit-0.3.0.apk on Android 8 or newer and allow notifications.</p></div>
+      <div class="step-item"><span class="step-num">STEP 03</span><h3>Connect devices</h3><p>Keep both on Wi-Fi, hotspot, Bluetooth, USB, or your own relay.</p></div>
+      <div class="step-item"><span class="step-num">STEP 04</span><h3>Verify the key</h3><p>Confirm the exact six-digit pairing key matches on both screens.</p></div>
+      <div class="step-item"><span class="step-num">STEP 05</span><h3>Start using Knit</h3><p>Toggle plugins per computer and adjust speed, ink, audio, and clipboard rules.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="connections">
+  <div class="wrap split-2">
+    <div class="section-head" style="margin-bottom:0;">
+      <span class="eyebrow">05 &middot; Connection methods</span>
+      <h2>Works on your desk Wi-Fi or across separate networks.</h2>
+      <p class="lead">Knit connects directly over the best available link and switches transparently without dropping your paired session.</p>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Method</th><th>Best for</th><th>Encryption</th></tr></thead>
+        <tbody>
+          <tr><td>Wi-Fi / LAN</td><td>Daily home &amp; office use</td><td><span class="tag tag-ok">TLS</span></td></tr>
+          <tr><td>Phone hotspot</td><td>No router nearby</td><td><span class="tag tag-ok">TLS</span></td></tr>
+          <tr><td>Bluetooth</td><td>Low-power fallback</td><td><span class="tag tag-ok">TLS</span></td></tr>
+          <tr><td>USB cable</td><td>Mirroring, camera, fast setup</td><td><span class="tag tag-ok">adb / TLS</span></td></tr>
+          <tr><td>Custom relay</td><td>Different networks / NAT</td><td><span class="tag tag-ok">End-to-end TLS</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="compare-preview">
+  <div class="wrap">
+    <div class="section-head-row">
+      <div class="section-head" style="margin-bottom:0;">
+        <span class="eyebrow">06 &middot; Knit vs KDE Connect</span>
+        <h2>Where Knit goes further — and where KDE Connect leads.</h2>
+      </div>
+      <a class="btn" href="compare.html">Full comparison &rarr;</a>
+    </div>
+    <div class="table-scroll reveal">
+      <table>
+        <thead><tr><th>Capability</th><th>Knit</th><th>KDE Connect</th></tr></thead>
+        <tbody>
+          <tr><td>Drawing</td><td><span class="tag tag-rose">Full multi-page board</span></td><td>Tablet only</td></tr>
+          <tr><td>Game controller</td><td><span class="tag tag-ok">Yes</span></td><td>No</td></tr>
+          <tr><td>Sound either way &amp; synced</td><td><span class="tag tag-ok">Yes</span></td><td>No</td></tr>
+          <tr><td>Screen mirroring &amp; camera</td><td><span class="tag tag-ok">Yes (USB &amp; Wi-Fi)</span></td><td>No</td></tr>
+          <tr><td>Folder sync &amp; clipboard history</td><td><span class="tag tag-ok">Yes (with images)</span></td><td>No</td></tr>
+          <tr><td>Lyrics &amp; phone photos in window</td><td><span class="tag tag-ok">Yes</span></td><td>No</td></tr>
+          <tr><td>Own relay across networks</td><td><span class="tag tag-ok">Yes</span></td><td>VPN required</td></tr>
+          <tr><td>SMS &amp; phone notifications</td><td>Waiting for app-store release</td><td><span class="tag tag-ok">Yes</span></td></tr>
+          <tr><td>macOS &amp; iOS</td><td>Not currently supported</td><td><span class="tag tag-ok">Yes</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="privacy-overview">
+  <div class="wrap split-2">
+    <div class="thread-rail" style="display:flex;flex-direction:column;gap:0.85rem;">
+      <span class="eyebrow">07 &middot; Privacy &amp; security</span>
+      <h2>No account. No ads. No server run by us.</h2>
+      <p class="lead">Your data travels only between devices you pair, encrypted with TLS. Knit reaches the internet only when you open Lyrics (LRCLIB), press Check for updates (GitHub), or point it at your own relay.</p>
+      <div class="btn-row">
+        <a class="btn" href="privacy.html">Read privacy policy</a>
+        <a class="btn btn-quiet" href="privacy.html#security">Security policy &rarr;</a>
+      </div>
+    </div>
+    <div class="callout">
+      <strong>Important safety rules</strong>
+      <p>Only pair when both screens display the exact same six-digit key. Paired phones can type on and run commands on your computer — unpair lost devices immediately. Report vulnerabilities privately via GitHub Security Advisories, never in public issues.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="quick-download" data-tabs>
+  <div class="wrap">
+    <div class="section-head-row">
+      <div class="section-head" style="margin-bottom:0;">
+        <span class="eyebrow">08 &middot; Download &amp; install</span>
+        <h2>Get Knit v0.3.0.</h2>
+      </div>
+      <a class="btn" href="download.html">All installers &amp; checksums &rarr;</a>
+    </div>
+    <div class="tab-bar" role="tablist" aria-label="Operating system">
+      <button type="button" class="tab-btn" role="tab" data-tab="linux" aria-selected="true"><img src="assets/icons/os/linux.svg" alt="">Linux</button>
+      <button type="button" class="tab-btn" role="tab" data-tab="windows" aria-selected="false"><img src="assets/icons/os/windows.svg" alt="">Windows</button>
+      <button type="button" class="tab-btn" role="tab" data-tab="android" aria-selected="false"><img src="assets/icons/os/android.svg" alt="">Android</button>
+    </div>
+    <div class="tab-panel" role="tabpanel" id="linux" data-panel="linux">
+      <p>Run as your own user (not root). Supports Fedora (and Atomic), Debian, Ubuntu, Kali, Arch, CachyOS, and NixOS.</p>
+      <div class="cmd-block"><div class="cmd-head"><span>Linux · sh</span><button type="button" class="copy-btn">Copy</button></div><pre><code>curl -fsSL https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/install.sh | sh</code></pre><p class="cmd-status" role="status" aria-live="polite" hidden></p></div>
+    </div>
+    <div class="tab-panel" role="tabpanel" id="windows" data-panel="windows" hidden>
+      <p>Windows 10 and 11, in PowerShell as your own user (not administrator). Includes scrcpy and adb.</p>
+      <div class="cmd-block"><div class="cmd-head"><span>Windows · PowerShell</span><button type="button" class="copy-btn">Copy</button></div><pre><code>irm https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/install.ps1 | iex</code></pre><p class="cmd-status" role="status" aria-live="polite" hidden></p></div>
+    </div>
+    <div class="tab-panel" role="tabpanel" id="android" data-panel="android" hidden>
+      <p>Android 8 or later. Download <strong>Knit-0.3.0.apk</strong> (35.4 MB) directly from GitHub Releases and verify its certificate fingerprint.</p>
+      <div class="btn-row" style="margin-top:0.85rem;">
+        <a class="btn btn-primary" href="https://github.com/l41n-pr0t0/Knit/releases/download/v0.3.0/Knit-0.3.0.apk">Download Knit-0.3.0.apk</a>
+        <a class="btn" href="download.html#android">Verify SHA-256 fingerprint</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="docs-changelog">
+  <div class="wrap split-2">
+    <div style="display:flex;flex-direction:column;gap:0.9rem;">
+      <span class="eyebrow">09 &middot; Documentation</span>
+      <h2>Nineteen focused guides.</h2>
+      <p class="lead">Setup steps for Fedora Atomic, NixOS, Hyprland, and Sway, plus mirroring, relays, custom CLI commands, and troubleshooting.</p>
+      <a class="btn" href="docs.html" style="width:fit-content;">Browse documentation &rarr;</a>
+    </div>
+    <div class="thread-rail" style="display:flex;flex-direction:column;gap:0.7rem;">
+      <span class="eyebrow">10 &middot; Latest release</span>
+      <h3>Knit v0.3.0 &mdash; Dec 24, 2026</h3>
+      <p style="font-size:0.94rem;">Windows 10/11 support, folder sync, shared clipboard history with images, phone photos in the desktop window, Linux second monitor, in-app updates, and 26 additional languages.</p>
+      <p class="mono" style="font-size:0.78rem;color:var(--muted);">On main (upcoming): Auto/Manual clipboard mode, per-device direction, lazy images, copied files, Wayland HTML paste, Dark default theme.</p>
+      <a href="changelog.html">View full changelog &rarr;</a>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="faq">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">11 &middot; Frequently asked questions</span>
+      <h2>Quick answers before you open an issue.</h2>
+    </div>
+    <div class="faq-list"><details><summary>What is Knit?</summary><div class="faq-body"><p>Knit is an open-source KDE Connect alternative that links your Android phone with Linux and Windows computers over Wi-Fi, hotspot, Bluetooth, USB, or your own relay. Its desktop service and window are written in Rust.</p></div></details><details><summary>Is Knit free?</summary><div class="faq-body"><p>Yes. Knit is completely free with no subscriptions, paid tiers, ads, or in-app purchases.</p></div></details><details><summary>Is Knit open source?</summary><div class="faq-body"><p>Yes. The source code is licensed under GPL-2.0-only or GPL-3.0-only and published on GitHub at github.com/l41n-pr0t0/Knit.</p></div></details><details><summary>How is Knit different from KDE Connect?</summary><div class="faq-body"><p>Knit speaks the KDE Connect protocol and builds on KDE Connect ideas, while adding a full drawing board, virtual gamepad, two-way audio streaming (including synced playback), screen mirroring and camera via scrcpy, folder sync, clipboard pictures and history, phone photos in the desktop window, and custom themes.</p></div></details><details><summary>Does Knit support Windows?</summary><div class="faq-body"><p>Yes. Windows 10 and 11 support launched in public release v0.3.0 (December 24, 2026). Tested on Windows 11. The gamepad needs ViGEmBus, browsing phone storage as a drive needs SSHFS-Win, and second monitor is Linux only for now.</p></div></details><details><summary>Does Knit support macOS?</summary><div class="faq-body"><p>No. macOS is not currently supported.</p></div></details><details><summary>Does Knit support iPhones?</summary><div class="faq-body"><p>No. iOS is not currently supported. Knit targets Android 8 or later.</p></div></details><details><summary>What Android versions are supported?</summary><div class="faq-body"><p>Android 8.0 and later. Features like phone-to-computer audio playback capture require Android 10+, and wireless camera requires Android 12+.</p></div></details><details><summary>Does it work on Wayland?</summary><div class="faq-body"><p>Yes. Typing uses wtype or uinput, clipboard uses wl-clipboard and wl-clipboard-rs (with multi-MIME HTML support on main), screenshots use spectacle or grim, and second monitor works on Wayland compositors that support virtual screens (tested on KDE Plasma 6).</p></div></details><details><summary>Does it work on X11?</summary><div class="faq-body"><p>Yes. Remote input uses XTest, clipboard uses xclip and XFixes, and drag-and-drop works on X11.</p></div></details><details><summary>Does it require an internet connection?</summary><div class="faq-body"><p>No. Core features work entirely over your local network, hotspot, USB cable, or Bluetooth. The internet is only contacted if you open Lyrics (LRCLIB), press Check for updates (GitHub), or configure a relay.</p></div></details><details><summary>Can devices connect without sharing Wi-Fi?</summary><div class="faq-body"><p>Yes. You can connect via hotspot, Bluetooth, USB cable, direct IP (knit connect &lt;address&gt;, such as over a VPN), or a self-hosted klink-relay.</p></div></details><details><summary>Is an account required?</summary><div class="faq-body"><p>No. There is no account, login, or cloud registration.</p></div></details><details><summary>Is data sent to an external server?</summary><div class="faq-body"><p>No Knit server exists. Data moves directly between your paired devices. External requests happen only for optional LRCLIB lyrics lookups, manual update checks on GitHub, or a relay you configure yourself.</p></div></details><details><summary>Are connections encrypted?</summary><div class="faq-body"><p>Yes. All traffic between paired devices uses TLS. LAN discovery announcements (name, type, random ID) are unencrypted, and legacy wireless adb connections on older Android versions are unencrypted.</p></div></details><details><summary>Can I transfer entire folders?</summary><div class="faq-body"><p>Yes. Both the phone and the desktop app can send complete folders in either direction while preserving directory structure.</p></div></details><details><summary>Can I synchronise folders?</summary><div class="faq-body"><p>Yes. Folder sync keeps a chosen folder on your phone and computer aligned whenever connected, with Both ways, Send only, or Backup (deletes nothing) modes and a 30-day .knit-sync/trash safety folder.</p></div></details><details><summary>Can I use my phone as a gamepad?</summary><div class="faq-body"><p>Yes. On Linux it creates a virtual evdev controller (/dev/uinput) for Steam and any PC game. On Windows it requires ViGEmBus.</p></div></details><details><summary>Can I mirror my phone wirelessly?</summary><div class="faq-body"><p>Yes. After a one-time USB debugging setup, tap Wi-Fi mirror in Knit to mirror and control the phone over Wi-Fi via scrcpy and adb.</p></div></details><details><summary>Can I use my phone as a second monitor?</summary><div class="faq-body"><p>Yes on Linux Wayland compositors that provide virtual displays (tested on KDE Plasma 6). It requires GStreamer with PipeWire and H.264 plugins. Windows second monitor is planned.</p></div></details><details><summary>Why is my phone not appearing?</summary><div class="faq-body"><p>Check that both devices are on the same network (not guest/isolated Wi-Fi), ports 1714–1764 TCP/UDP are allowed in the firewall, and notifications/local network permissions are granted on Android. You can also connect by IP using Add device by IP or knit connect &lt;ip&gt;.</p></div></details><details><summary>Why is pairing failing?</summary><div class="faq-body"><p>Use Knit on both devices (do not pair Knit with the upstream KDE Connect app, because Knit displays a six-digit key while KDE Connect uses alphanumeric characters). Also ensure both device clocks are reasonably accurate for protocol v8 timestamp checks.</p></div></details><details><summary>Why does a feature not work on my distribution?</summary><div class="faq-body"><p>All desktop helper tools are optional: a missing tool disables only its feature. Check the dependency table on the Download page (for example scrcpy, adb, sshfs, wl-clipboard, wtype, or GStreamer PipeWire plugins). On GNOME, wl-paste --watch may be blocked by the compositor.</p></div></details><details><summary>How do I report a bug?</summary><div class="faq-body"><p>Open a public issue on github.com/l41n-pr0t0/Knit/issues with your OS, Knit version, and steps to reproduce. For security problems, use a private GitHub security advisory instead.</p></div></details><details><summary>How do I contribute?</summary><div class="faq-body"><p>Check CONTRIBUTING.md in the repository. Pull requests for bug fixes, docs, translations, and features listed in the open issues are welcome.</p></div></details></div>
+  </div>
+</section>
+
+<section class="section" id="community">
+  <div class="wrap split-2">
+    <div style="display:flex;flex-direction:column;gap:0.85rem;">
+      <span class="eyebrow">12 &middot; Community &amp; open source</span>
+      <h2>Built in the open on GitHub.</h2>
+      <p class="lead">Report bugs, propose features, send pull requests, or review the codebase under GPL-2.0 or GPL-3.0.</p>
+    </div>
+    <div class="btn-row" style="align-self:center;">
+      <a class="btn btn-primary" href="https://github.com/l41n-pr0t0/Knit">Star on GitHub</a>
+      <a class="btn" href="https://github.com/l41n-pr0t0/Knit/issues">Open issues</a>
+      <a class="btn" href="community.html">Contribution guide</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-col thread-rail">
+        <a class="brand" href="index.html" style="margin-bottom:0.65rem;">
+          <img src="assets/logo.svg" alt="Knit logo">
+          <span>Knit</span>
+        </a>
+        <p style="font-size:0.9rem;color:var(--muted);">Your phone and your computer, as one. Open-source KDE Connect alternative built in Rust for Linux, Windows, and Android.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="features.html">Features</a>
+        <a href="download.html">Download</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="compare.html">Knit vs KDE Connect</a>
+        <a href="changelog.html">Changelog</a>
+      </div>
+      <div class="footer-col">
+        <h4>Resources</h4>
+        <a href="docs.html">Documentation</a>
+        <a href="privacy.html">Privacy policy</a>
+        <a href="privacy.html#security">Security policy</a>
+        <a href="community.html">Community &amp; credits</a>
+      </div>
+      <div class="footer-col">
+        <h4>Project</h4>
+        <a href="https://github.com/l41n-pr0t0/Knit">GitHub repository</a>
+        <a href="https://github.com/l41n-pr0t0/Knit/releases">Releases (v0.3.0)</a>
+        <a href="https://github.com/l41n-pr0t0/Knit/issues">Issues &amp; bug reports</a>
+        <a href="https://github.com/l41n-pr0t0/Knit/security/advisories/new">Report vulnerability</a>
+        <a href="https://github.com/l41n-pr0t0/Knit/blob/main/CONTRIBUTING.md">Contributing</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 Harshul Kala &middot; GPL-2.0-only or GPL-3.0-only</span>
+      <span class="mono" style="font-size:0.78rem;">Not affiliated with or endorsed by KDE &middot; Logo by @NavyaTs22</span>
+    </div>
+  </div>
+</footer>
+<script src="app.js" defer></script>
+</body>
+</html>

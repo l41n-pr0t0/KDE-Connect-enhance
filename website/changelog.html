@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Changelog &amp; Roadmap — Knit</title>
+  <meta name="description" content="Release notes for Knit v0.3.0, v0.2.0, v0.1.0, upcoming main branch additions, and roadmap.">
+  <link rel="canonical" href="https://l41n-pr0t0.github.io/Knit/changelog.html">
+  <meta property="og:title" content="Changelog &amp; Roadmap — Knit">
+  <meta property="og:description" content="Release notes for Knit v0.3.0, v0.2.0, v0.1.0, upcoming main branch additions, and roadmap.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://l41n-pr0t0.github.io/Knit/changelog.html">
+  <meta property="og:image" content="https://l41n-pr0t0.github.io/Knit/assets/demo.gif">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Knit", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Linux, Windows 10, Windows 11, Android 8+", "softwareVersion": "0.3.0", "license": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Release notes for Knit v0.3.0, v0.2.0, v0.1.0, upcoming main branch additions, and roadmap.", "url": "https://l41n-pr0t0.github.io/Knit/changelog.html", "downloadUrl": "https://github.com/l41n-pr0t0/Knit/releases/tag/v0.3.0", "codeRepository": "https://github.com/l41n-pr0t0/Knit"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://l41n-pr0t0.github.io/Knit/"}, {"@type": "ListItem", "position": 2, "name": "Changelog & Roadmap", "item": "https://l41n-pr0t0.github.io/Knit/changelog.html"}]}</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html">
+      <img src="assets/logo.svg" alt="Knit logo">
+      <span>Knit</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="index.html">Home</a>
+<a href="features.html">Features</a>
+<a href="download.html">Download</a>
+<a href="compatibility.html">Compatibility</a>
+<a href="docs.html">Documentation</a>
+<a href="compare.html">Compare</a>
+<a href="privacy.html">Privacy</a>
+<a href="changelog.html" aria-current="page">Changelog</a>
+<a href="community.html">Community</a>
+    </nav>
+    <button type="button" class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <line x1="4" y1="7" x2="20" y2="7"></line>
+        <line x1="4" y1="12" x2="20" y2="12"></line>
+        <line x1="4" y1="17" x2="20" y2="17"></line>
+      </svg>
+    </button>
+  </div>
+</header>
+<div class="mobile-menu" aria-label="Mobile navigation">
+  <a href="index.html">Home</a>
+<a href="features.html">Features</a>
+<a href="download.html">Download</a>
+<a href="compatibility.html">Compatibility</a>
+<a href="docs.html">Documentation</a>
+<a href="compare.html">Compare</a>
+<a href="privacy.html">Privacy</a>
+<a href="changelog.html" aria-current="page">Changelog</a>
+<a href="community.html">Community</a>
+</div>
+<main>
+<section class="page-hero">
+  <div class="wrap">
+    <span class="eyebrow">Changelog &amp; roadmap</span>
+    <h1>Every release and what comes next.</h1>
+    <p class="lead">Public releases from GitHub alongside upcoming work already landed on the main branch or planned.</p>
+    
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="release-entry thread-rail">
+      <div class="release-meta">
+        <span class="tag tag-rose" style="width:fit-content;">On main (upcoming)</span>
+        <strong>Next release</strong>
+        <span>Dec 26, 2026</span>
+      </div>
+      <div class="release-body">
+        <ul>
+          <li><strong>Clipboard sync controls:</strong> Auto sync vs Manual mode and per-device direction using live device names, synced between phone and computer.</li>
+          <li><strong>Universal Clipboard upgrades:</strong> rich HTML with native Wayland multi-MIME paste (<code>wl-clipboard-rs</code>), lazy offers for images &gt; 256 KB, copied file offers on Linux (<code>text/uri-list</code>), JPEG/WebP conversion, and Android Quick Settings tile.</li>
+          <li><strong>Dark default theme</strong> on both desktop and Android (replacing pure AMOLED black as the initial default).</li>
+          <li><strong>Pairing request visibility:</strong> desktop replays pending <code>RequestedByPeer</code> requests on connect, focuses/alerts the window, and adds a tray entry.</li>
+          <li>Full translations for all 14 new clipboard strings across 26 locales.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="release-entry">
+      <div class="release-meta">
+        <span class="tag tag-ok" style="width:fit-content;">Latest release</span>
+        <strong>v0.3.0</strong>
+        <span>Dec 24, 2026</span>
+        <a href="https://github.com/l41n-pr0t0/Knit/releases/tag/v0.3.0">GitHub release &rarr;</a>
+      </div>
+      <div class="release-body">
+        <ul>
+          <li><strong>Windows 10 &amp; 11 support:</strong> one-command PowerShell installer with bundled scrcpy/adb, Start menu entry, firewall setup, tray, audio, mirroring, camera, drawing, media, and opt-in Unlock from phone.</li>
+          <li><strong>New Knit desktop window</strong> with Overview, Photos, Clipboard, and Folders tabs, wallpaper backdrop, themes, and accent colours.</li>
+          <li><strong>Folder sync</strong> (Both ways, Send only, Backup + 30-day trash).</li>
+          <li><strong>Clipboard history &amp; images</strong> (50 items, up to 32 MB PNG).</li>
+          <li><strong>Phone photos &amp; videos</strong> inside the desktop window, plus read-only computer files on the phone.</li>
+          <li><strong>Second monitor (Linux Wayland)</strong>, in-app updates, custom Received files folder, groups, wireless camera (Android 12+), and 26 additional languages.</li>
+          <li><strong>Privacy fix:</strong> Linux service no longer logs clipboard/call contents to <code>journalctl</code>; Android backup restricted to settings only.</li>
+        </ul>
+        <p style="font-size:0.9rem;color:var(--muted);">Known limitations: Windows binaries are unsigned; SMS and phone notifications await an app-store release.</p>
+      </div>
+    </div>
+
+    <div class="release-entry">
+      <div class="release-meta">
+        <strong>v0.2.0</strong>
+        <span>Dec 23, 2026</span>
+        <a href="https://github.com/l41n-pr0t0/Knit/releases/tag/v0.2.0">GitHub release &rarr;</a>
+      </div>
+      <div class="release-body">
+        <ul>
+          <li>Full multi-page drawing board with shapes, text, eraser, undo/redo, grid, and PNG export.</li>
+          <li>Two-way audio streaming and synced playback with adjustable delay.</li>
+          <li>Per-device plugins and settings, cross-desktop Linux system tray, Run command reordering, and Fedora Atomic / Debian / Kali / Arch / CachyOS / NixOS installers.</li>
+          <li>Windows groundwork (not released in v0.2.0).</li>
+          <li>Fixes for USB pairing match (#14), friendly player names (#9), and presentation timer/laser handling.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="release-entry">
+      <div class="release-meta">
+        <strong>v0.1.0</strong>
+        <span>Dec 23, 2026</span>
+        <a href="https://github.com/l41n-pr0t0/Knit/releases/tag/v0.1.0">GitHub release &rarr;</a>
+      </div>
+      <div class="release-body">
+        <ul>
+          <li>First public release: files and folders, clipboard, calls, media control with lyrics, sound streaming, remote input, game controller, presentation remote, drawing tablet, run commands, screen mirroring, file browsing, Find my phone, and battery status.</li>
+          <li>Updated app logo by @NavyaTs22 (#12).</li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="padding-top:2.5rem;">
+      <span class="eyebrow">Roadmap</span>
+      <h2 style="margin-top:0.5rem;margin-bottom:1.25rem;">What is completed, in progress, and planned.</h2>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Item</th><th>Status</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>Windows 10/11 desktop app</td><td><span class="tag tag-ok">Shipped (v0.3.0)</span></td><td>Community testing ongoing for calls, Bluetooth, gamepad, SSHFS</td></tr>
+            <tr><td>Clipboard controls, lazy images, copied files</td><td><span class="tag tag-rose">On main</span></td><td>Included in next release</td></tr>
+            <tr><td>SMS &amp; phone notifications</td><td><span class="tag tag-warn">Waiting</span></td><td>Ready in code; waits for an app-store release due to Play Protect</td></tr>
+            <tr><td>QR-code pairing</td><td><span class="tag tag-muted">Planned</span></td><td>Direct connect + TLS fingerprint pinning</td></tr>
+            <tr><td>Second monitor on Windows</td><td><span class="tag tag-muted">Planned</span></td><td>Linux Wayland already ships</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-col thread-rail">
+        <a class="brand" href="index.html" style="margin-bottom:0.65rem;">
+          <img src="assets/logo.svg" alt="Knit logo">
+          <span>Knit</span>
+        </a>
+        <p style="font-size:0.9rem;color:var(--muted);">Your phone and your computer, as one. Open-source KDE Connect alternative built in Rust for Linux, Windows, and Android.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="features.html">Features</a>
+        <a href="download.html">Download</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="compare.html">Knit vs KDE Connect</a>
+        <a href="changelog.html">Changelog</a>
+      </div>
+      <div class="footer-col">
+        <h4>Resources</h4>
+        <a href="docs.html">Documentation</a>
+        <a href="privacy.html">Privacy policy</a>
+        <a href="privacy.html#security">Security policy</a>
+        <a href="community.html">Community &amp; credits</a>
+      </div>
+      <div class="footer-col">
+        <h4>Project</h4>
+        <a href="https://github.com/l41n-pr0t0/Knit">GitHub repository</a>
+        <a href="https://github.com/l41n-pr0t0/Knit/releases">Releases (v0.3.0)</a>
+        <a href="https://github.com/l41n-pr0t0/Knit/issues">Issues &amp; bug reports</a>
+        <a href="https://github.com/l41n-pr0t0/Knit/security/advisories/new">Report vulnerability</a>
+        <a href="https://github.com/l41n-pr0t0/Knit/blob/main/CONTRIBUTING.md">Contributing</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 Harshul Kala &middot; GPL-2.0-only or GPL-3.0-only</span>
+      <span class="mono" style="font-size:0.78rem;">Not affiliated with or endorsed by KDE &middot; Logo by @NavyaTs22</span>
+    </div>
+  </div>
+</footer>
+<script src="app.js" defer></script>
+</body>
+</html>

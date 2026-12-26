@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://l41n-pr0t0.github.io/Knit/sitemap.xml

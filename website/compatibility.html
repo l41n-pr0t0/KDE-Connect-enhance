@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Compatibility — Knit</title>
+  <meta name="description" content="Platform compatibility matrix for Knit across Linux, Windows 10/11, Android 8+, Wayland, X11, KDE Plasma, GNOME, Hyprland, and Sway.">
+  <link rel="canonical" href="https://l41n-pr0t0.github.io/Knit/compatibility.html">
+  <meta property="og:title" content="Compatibility — Knit">
+  <meta property="og:description" content="Platform compatibility matrix for Knit across Linux, Windows 10/11, Android 8+, Wayland, X11, KDE Plasma, GNOME, Hyprland, and Sway.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://l41n-pr0t0.github.io/Knit/compatibility.html">
+  <meta property="og:image" content="https://l41n-pr0t0.github.io/Knit/assets/demo.gif">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Knit", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Linux, Windows 10, Windows 11, Android 8+", "softwareVersion": "0.3.0", "license": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Platform compatibility matrix for Knit across Linux, Windows 10/11, Android 8+, Wayland, X11, KDE Plasma, GNOME, Hyprland, and Sway.", "url": "https://l41n-pr0t0.github.io/Knit/compatibility.html", "downloadUrl": "https://github.com/l41n-pr0t0/Knit/releases/tag/v0.3.0", "codeRepository": "https://github.com/l41n-pr0t0/Knit"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://l41n-pr0t0.github.io/Knit/"}, {"@type": "ListItem", "position": 2, "name": "Compatibility", "item": "https://l41n-pr0t0.github.io/Knit/compatibility.html"}]}</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html">
+      <img src="assets/logo.svg" alt="Knit logo">
+      <span>Knit</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="index.html">Home</a>
+<a href="features.html">Features</a>
+<a href="download.html">Download</a>
+<a href="compatibility.html" aria-current="page">Compatibility</a>
+<a href="docs.html">Documentation</a>
+<a href="compare.html">Compare</a>
+<a href="privacy.html">Privacy</a>
+<a href="changelog.html">Changelog</a>
+<a href="community.html">Community</a>
+    </nav>
+    <button type="button" class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <line x1="4" y1="7" x2="20" y2="7"></line>
+        <line x1="4" y1="12" x2="20" y2="12"></line>
+        <line x1="4" y1="17" x2="20" y2="17"></line>
+      </svg>
+    </button>
+  </div>
+</header>
+<div class="mobile-menu" aria-label="Mobile navigation">
+  <a href="index.html">Home</a>
+<a href="features.html">Features</a>
+<a href="download.html">Download</a>
+<a href="compatibility.html" aria-current="page">Compatibility</a>
+<a href="docs.html">Documentation</a>
+<a href="compare.html">Compare</a>
+<a href="privacy.html">Privacy</a>
+<a href="changelog.html">Changelog</a>
+<a href="community.html">Community</a>
+</div>
+<main>
+<section class="page-hero">
+  <div class="wrap">
+    <span class="eyebrow">Compatibility matrix</span>
+    <h1>Where every feature runs.</h1>
+    <p class="lead">Exact support across Linux, Windows, and Android — including optional dependencies and platform caveats. macOS and iOS are not currently supported.</p>
+    
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Feature</th><th>Linux</th><th>Windows 10 / 11</th><th>Notes / dependencies</th></tr></thead>
+        <tbody>
+          <tr><td>File &amp; folder transfer</td><td><span class="tag tag-ok">Yes</span></td><td><span class="tag tag-ok">Yes</span></td><td>Both ways, queued when offline</td></tr>
+          <tr><td>Clipboard sync &amp; history</td><td><span class="tag tag-ok">Yes</span></td><td><span class="tag tag-ok">Yes</span></td><td>Linux needs wl-clipboard / xclip; GNOME may block watching</td></tr>
+          <tr><td>Folder synchronisation</td><td><span class="tag tag-ok">Yes</span></td><td><span class="tag tag-ok">Yes</span></td><td>30-day .knit-sync/trash safety folder</td></tr>
+          <tr><td>Media controls &amp; volume</td><td><span class="tag tag-ok">Yes</span></td><td><span class="tag tag-ok">Yes</span></td><td>MPRIS on Linux; WinRT on Windows</td></tr>
+          <tr><td>Audio streaming (both ways)</td><td><span class="tag tag-ok">Yes</span></td><td><span class="tag tag-ok">Yes</span></td><td>Phone &rarr; PC needs Android 10+; Linux uses PipeWire/Pulse</td></tr>
+          <tr><td>Screen mirroring</td><td><span class="tag tag-ok">Yes</span></td><td><span class="tag tag-ok">Yes</span></td><td>Uses scrcpy + adb (bundled on Windows)</td></tr>
+          <tr><td>Phone camera</td><td><span class="tag tag-ok">Yes</span></td><td><span class="tag tag-ok">Yes</span></td><td>Wi-Fi camera needs Android 12+</td></tr>
+          <tr><td>Drawing board</td><td><span class="tag tag-ok">Yes</span></td><td><span class="tag tag-ok">Yes</span></td><td>Linux screenshot uses spectacle or grim</td></tr>
+          <tr><td>Remote input &amp; TV remote</td><td><span class="tag tag-ok">Yes</span></td><td><span class="tag tag-ok">Yes</span></td><td>wtype/uinput (Wayland), XTest (X11), SendInput (Windows)</td></tr>
+          <tr><td>Game controller</td><td><span class="tag tag-ok">Yes</span></td><td><span class="tag tag-warn">Requires ViGEmBus</span></td><td>Linux uses /dev/uinput</td></tr>
+          <tr><td>Phone storage as drive</td><td><span class="tag tag-ok">Yes</span></td><td><span class="tag tag-warn">Requires SSHFS-Win</span></td><td>Linux uses fuse-sshfs</td></tr>
+          <tr><td>Second monitor</td><td><span class="tag tag-ok">Yes (Wayland)</span></td><td><span class="tag tag-muted">Not yet available</span></td><td>Tested on KDE Plasma 6; needs GStreamer PipeWire</td></tr>
+          <tr><td>System tray</td><td><span class="tag tag-ok">Yes</span></td><td><span class="tag tag-ok">Yes</span></td><td>Hyprland / Sway start with knit --tray</td></tr>
+          <tr><td>Unlock from phone</td><td><span class="tag tag-ok">Run command</span></td><td><span class="tag tag-warn">Opt-in</span></td><td>Off by default; password never stored on PC</td></tr>
+          <tr><td>SMS &amp; notifications</td><td><span class="tag tag-muted">App-store release</span></td><td><span class="tag tag-muted">App-store release</span></td><td>Held back from GitHub APK due to Play Protect</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="split-2" style="margin-top:2.5rem;">
+      <div>
+        <h3>Desktop environments &amp; display servers</h3>
+        <ul style="color:var(--ink-2);padding-left:1.2rem;">
+          <li>KDE Plasma (Wayland &amp; X11) — primary tested desktop</li>
+          <li>GNOME (AppIndicator extension for tray; clipboard watching may be restricted)</li>
+          <li>XFCE &amp; Cinnamon</li>
+          <li>Hyprland &amp; Sway (start tray via config)</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Unsupported platforms</h3>
+        <ul style="color:var(--ink-2);padding-left:1.2rem;">
+          <li><strong>macOS:</strong> not currently supported.</li>
+          <li><strong>iOS / iPadOS:</strong> not currently supported.</li>
+          <li><strong>Android &lt; 8.0:</strong> not supported.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-col thread-rail">
+        <a class="brand" href="index.html" style="margin-bottom:0.65rem;">
+          <img src="assets/logo.svg" alt="Knit logo">
+          <span>Knit</span>
+        </a>
+        <p style="font-size:0.9rem;color:var(--muted);">Your phone and your computer, as one. Open-source KDE Connect alternative built in Rust for Linux, Windows, and Android.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="features.html">Features</a>
+        <a href="download.html">Download</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="compare.html">Knit vs KDE Connect</a>
+        <a href="changelog.html">Changelog</a>
+      </div>
+      <div class="footer-col">
+        <h4>Resources</h4>
+        <a href="docs.html">Documentation</a>
+        <a href="privacy.html">Privacy policy</a>
+        <a href="privacy.html#security">Security policy</a>
+        <a href="community.html">Community &amp; credits</a>
+      </div>
+      <div class="footer-col">
+        <h4>Project</h4>
+        <a href="https://github.com/l41n-pr0t0/Knit">GitHub repository</a>
+        <a href="https://github.com/l41n-pr0t0/Knit/releases">Releases (v0.3.0)</a>
+        <a href="https://github.com/l41n-pr0t0/Knit/issues">Issues &amp; bug reports</a>
+        <a href="https://github.com/l41n-pr0t0/Knit/security/advisories/new">Report vulnerability</a>
+        <a href="https://github.com/l41n-pr0t0/Knit/blob/main/CONTRIBUTING.md">Contributing</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 Harshul Kala &middot; GPL-2.0-only or GPL-3.0-only</span>
+      <span class="mono" style="font-size:0.78rem;">Not affiliated with or endorsed by KDE &middot; Logo by @NavyaTs22</span>
+    </div>
+  </div>
+</footer>
+<script src="app.js" defer></script>
+</body>
+</html>

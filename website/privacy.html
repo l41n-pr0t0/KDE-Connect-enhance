@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy &amp; Security — Knit</title>
+  <meta name="description" content="Knit&#x27;s privacy policy and security policy: zero accounts, zero tracking, TLS encryption, Android permissions, data deletion, and private vulnerability reporting.">
+  <link rel="canonical" href="https://l41n-pr0t0.github.io/Knit/privacy.html">
+  <meta property="og:title" content="Privacy &amp; Security — Knit">
+  <meta property="og:description" content="Knit&#x27;s privacy policy and security policy: zero accounts, zero tracking, TLS encryption, Android permissions, data deletion, and private vulnerability reporting.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://l41n-pr0t0.github.io/Knit/privacy.html">
+  <meta property="og:image" content="https://l41n-pr0t0.github.io/Knit/assets/demo.gif">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Knit", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Linux, Windows 10, Windows 11, Android 8+", "softwareVersion": "0.3.0", "license": "https://www.gnu.org/licenses/old-licenses/gpl-2.0.html", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Knit's privacy policy and security policy: zero accounts, zero tracking, TLS encryption, Android permissions, data deletion, and private vulnerability reporting.", "url": "https://l41n-pr0t0.github.io/Knit/privacy.html", "downloadUrl": "https://github.com/l41n-pr0t0/Knit/releases/tag/v0.3.0", "codeRepository": "https://github.com/l41n-pr0t0/Knit"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://l41n-pr0t0.github.io/Knit/"}, {"@type": "ListItem", "position": 2, "name": "Privacy & Security", "item": "https://l41n-pr0t0.github.io/Knit/privacy.html"}]}</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html">
+      <img src="assets/logo.svg" alt="Knit logo">
+      <span>Knit</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="index.html">Home</a>
+<a href="features.html">Features</a>
+<a href="download.html">Download</a>
+<a href="compatibility.html">Compatibility</a>
+<a href="docs.html">Documentation</a>
+<a href="compare.html">Compare</a>
+<a href="privacy.html" aria-current="page">Privacy</a>
+<a href="changelog.html">Changelog</a>
+<a href="community.html">Community</a>
+    </nav>
+    <button type="button" class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <line x1="4" y1="7" x2="20" y2="7"></line>
+        <line x1="4" y1="12" x2="20" y2="12"></line>
+        <line x1="4" y1="17" x2="20" y2="17"></line>
+      </svg>
+    </button>
+  </div>
+</header>
+<div class="mobile-menu" aria-label="Mobile navigation">
+  <a href="index.html">Home</a>
+<a href="features.html">Features</a>
+<a href="download.html">Download</a>
+<a href="compatibility.html">Compatibility</a>
+<a href="docs.html">Documentation</a>
+<a href="compare.html">Compare</a>
+<a href="privacy.html" aria-current="page">Privacy</a>
+<a href="changelog.html">Changelog</a>
+<a href="community.html">Community</a>
+</div>
+<main>
+<section class="page-hero">
+  <div class="wrap">
+    <span class="eyebrow">Privacy &amp; security</span>
+    <h1>Private by architecture, not policy promises.</h1>
+    <p class="lead">No accounts, no ads, no analytics, no tracking, and no server operated by the maintainer. Summarized directly from PRIVACY.md and SECURITY.md (updated December 24, 2026).</p>
+    
+  </div>
+</section>
+
+<section class="section" id="privacy">
+  <div class="wrap split-2">
+    <div class="thread-rail" style="display:flex;flex-direction:column;gap:0.8rem;">
+      <span class="eyebrow">Privacy policy</span>
+      <h2>What stays on your devices — and what leaves.</h2>
+      <p style="font-size:0.94rem;">Maintainer: <strong>Harshul Kala</strong>. Official source: <a href="https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/PRIVACY.md">PRIVACY.md on GitHub</a>.</p>
+      <ul style="padding-left:1.2rem;color:var(--ink-2);display:flex;flex-direction:column;gap:0.4rem;">
+        <li><strong>Between paired devices:</strong> files, synced folders, clipboard text/images/history (sensitive skipped by default), photos/wallpaper, browsed folders, call state, contacts, media/audio, mirroring/camera/drawing frames, remote input, commands, optional Windows unlock password, and battery/signal status.</li>
+        <li><strong>Local storage:</strong> Android keeps private settings, keys, clipboard history, and optional keystore-encrypted Windows password (excluded from backup). Linux stores data in <code>~/.config/klink</code> and Windows in <code>%APPDATA%\klink</code>.</li>
+        <li><strong>External services (only when triggered):</strong> <em>LRCLIB</em> (song title &amp; artist when viewing Lyrics), <em>GitHub</em> (manual update checks &amp; downloads), or a <em>relay</em> you configure yourself (sees IPs, IDs, names, timing — cannot decrypt payloads).</li>
+        <li><strong>Unpairing &amp; deletion:</strong> unpairing cuts access and removes kept Windows passwords and wallpapers. Delete clipboard entries directly, run <code>uninstall.sh --purge</code> on Linux, delete <code>%APPDATA%\klink</code> on Windows, or uninstall/clear storage on Android.</li>
+        <li><strong>Exported logs:</strong> Export logs stays local until you share it. Review it before posting publicly, as logs can contain file or device names.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Android permissions explained</h3>
+      <div class="table-scroll" style="margin-top:0.75rem;">
+        <table>
+          <thead><tr><th>Permission</th><th>Why Knit asks</th></tr></thead>
+          <tbody>
+            <tr><td>All files, photos &amp; videos</td><td>Browsing storage, folder sync, photos, wallpaper</td></tr>
+            <tr><td>Contacts</td><td>Caller names &amp; contacts on desktop</td></tr>
+            <tr><td>Phone &amp; call log</td><td>Live incoming call state &amp; signal (past call history is not read)</td></tr>
+            <tr><td>Microphone &amp; screen capture</td><td>Required by Android for phone-to-PC audio playback capture</td></tr>
+            <tr><td>Nearby devices / Wi-Fi</td><td>Finding and reaching paired devices</td></tr>
+            <tr><td>Notifications</td><td>Pairing requests, received files, foreground service</td></tr>
+            <tr><td>Fingerprint or face</td><td>Biometric Lock/Unlock &amp; encrypted Windows password</td></tr>
+            <tr><td>Install apps</td><td>Only when you tap Update in Settings</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:0.85rem;font-size:0.9rem;color:var(--muted);">Knit does not request location, SMS, or access to other apps' notifications in the GitHub release.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="security">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Security policy</span>
+      <h2>Threat model, safe usage, and reporting.</h2>
+      <p class="lead">Knit can type on, run commands on, and unlock a computer, so security reports are prioritized first. Official source: <a href="https://raw.githubusercontent.com/l41n-pr0t0/Knit/main/SECURITY.md">SECURITY.md on GitHub</a>.</p>
+    </div>
+    <div class="split-2">
+      <ul style="padding-left:1.2rem;color:var(--ink-2);display:flex;flex-direction:column;gap:0.5rem;">
+        <li><strong>Pairing verification:</strong> accept only when both screens display the exact same six-digit key.</li>
+        <li><strong>TLS encryption:</strong> all paired traffic is TLS-encrypted. LAN discovery broadcasts (name, type, random ID) are unencrypted.</li>
+        <li><strong>ADB wireless security:</strong> Knit prefers encrypted wireless debugging; older unencrypted adb should only be used on trusted networks.</li>
+        <li><strong>Device trust &amp; commands:</strong> paired phones can control your computer. Unpair lost or sold devices immediately.</li>
+        <li><strong>Unlock Windows:</strong> disabled by default. The computer never stores the password; Android stores it only when fingerprint/face is selected, encrypted via Android Keystore.</li>
+        <li><strong>Verify downloads:</strong> download only from the official GitHub repository and verify the APK certificate SHA-256 fingerprint.</li>
+      </ul>
+      <div class="callout">
+        <strong>Report a vulnerability privately</strong>
+        <p>Do not open a public issue for security bugs. Use GitHub's private security advisory form, accessible only to maintainers. Include your Knit version (only the latest release receives fixes), reproduction steps, and impact.</p>
+        <div class="btn-row" style="margin-top:0.65rem;">
+          <a class="btn btn-primary" href="https://github.com/l41n-pr0t0/Knit/security/advisories/new">Report a vulnerability</a>
+          <a class="btn" href="https://github.com/l41n-pr0t0/Knit/releases/latest">Latest supported release</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-col thread-rail">
+        <a class="brand" href="index.html" style="margin-bottom:0.65rem;">
+          <img src="assets/logo.svg" alt="Knit logo">
+          <span>Knit</span>
+        </a>
+        <p style="font-size:0.9rem;color:var(--muted);">Your phone and your computer, as one. Open-source KDE Connect alternative built in Rust for Linux, Windows, and Android.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Product</h4>
+        <a href="features.html">Features</a>
+        <a href="download.html">Download</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="compare.html">Knit vs KDE Connect</a>
+        <a href="changelog.html">Changelog</a>
+      </div>
+      <div class="footer-col">
+        <h4>Resources</h4>
+        <a href="docs.html">Documentation</a>
+        <a href="privacy.html">Privacy policy</a>
+        <a href="privacy.html#security">Security policy</a>
+        <a href="community.html">Community &amp; credits</a>
+      </div>
+      <div class="footer-col">
+        <h4>Project</h4>
+        <a href="https://github.com/l41n-pr0t0/Knit">GitHub repository</a>
+        <a href="https://github.com/l41n-pr0t0/Knit/releases">Releases (v0.3.0)</a>
+        <a href="https://github.com/l41n-pr0t0/Knit/issues">Issues &amp; bug reports</a>
+        <a href="https://github.com/l41n-pr0t0/Knit/security/advisories/new">Report vulnerability</a>
+        <a href="https://github.com/l41n-pr0t0/Knit/blob/main/CONTRIBUTING.md">Contributing</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; 2026 Harshul Kala &middot; GPL-2.0-only or GPL-3.0-only</span>
+      <span class="mono" style="font-size:0.78rem;">Not affiliated with or endorsed by KDE &middot; Logo by @NavyaTs22</span>
+    </div>
+  </div>
+</footer>
+<script src="app.js" defer></script>
+</body>
+</html>

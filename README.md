@@ -17,9 +17,10 @@
   <img alt="windows" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4">
   <img alt="phone" src="https://img.shields.io/badge/phone-Android-333">
   <img alt="license" src="https://img.shields.io/badge/license-GPL-333">
+  <a href="https://l41n-pr0t0.github.io/Knit/"><img alt="website" src="https://img.shields.io/badge/website-l41n--pr0t0.github.io%2FKnit-C43278"></a>
 </p>
 
-Knit is an open-source alternative to [KDE Connect](https://kdeconnect.kde.org/), heavily inspired by it, and speaks its protocol. It is a separate app, and adds a game controller, a drawing board, sound either way, screen mirroring and more. [How the two compare](#knit-and-kde-connect).
+Knit is an open-source alternative to [KDE Connect](https://kdeconnect.kde.org/), heavily inspired by it, and speaks its protocol. It is a separate app, and adds a game controller, a drawing board, sound either way, screen mirroring and more. **[Official website](https://l41n-pr0t0.github.io/Knit/)** · [How the two compare](#knit-and-kde-connect).
 
 ---
 
