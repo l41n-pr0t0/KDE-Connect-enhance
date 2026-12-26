@@ -352,6 +352,17 @@
     <string name="clip_now">Jetzt in der Zwischenablage dieses Telefons</string>
     <string name="clip_picture">Bild auswählen</string>
     <string name="clip_copy_here">Auf diesem Telefon kopieren</string>
+    <string name="clip_sync_mode">Sync mode</string>
+    <string name="clip_mode_auto">Auto sync</string>
+    <string name="clip_mode_manual">Manual</string>
+    <string name="clip_sync_direction">Sync direction</string>
+    <string name="clip_dir_both">Sync both</string>
+    <string name="clip_dir_from_to">Sync from %1$s to %2$s</string>
+    <string name="clip_rich_text">Rich text</string>
+    <string name="clip_tile_label">Send clipboard</string>
+    <string name="clip_tile_hint">Android lets apps read the clipboard only when open. In Auto sync, opening Knit sends your latest copy automatically. You can also add the Send clipboard tile to Quick Settings.</string>
+    <string name="clip_sent_to">Clipboard sent to %1$s</string>
+    <string name="clip_no_target">No reachable device allowing sync from here</string>
     <string name="nothing_copied">Noch nichts kopiert</string>
     <string name="image">Bild</string>
     <string name="folder_sync">Ordner-Sync</string>

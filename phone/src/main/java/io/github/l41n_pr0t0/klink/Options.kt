@@ -31,6 +31,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -147,7 +149,42 @@ fun FeatureSettingsPage(device: String, key: String, onBack: () -> Unit) {
                     }
                 }
             }
-            "clipboard" -> Switch(device, stringResource(R.string.skip_sensitive), "clip_skip_sensitive", true)
+            "clipboard" -> {
+                LaunchedEffect(device) { Link.send("clip-prefs $device") }
+                val prefsMap by Clips.prefs.collectAsState()
+                val myName by Clips.myName.collectAsState()
+                val peerName = Send.paired.find { it.id == device }?.name?.ifBlank { device } ?: device
+                val pref = prefsMap[device] ?: ClipPrefs()
+                val modes = listOf("auto", "manual")
+                key(pref.mode) {
+                    Choice(
+                        stringResource(R.string.clip_sync_mode),
+                        listOf(stringResource(R.string.clip_mode_auto), stringResource(R.string.clip_mode_manual)),
+                        modes.indexOf(pref.mode).coerceAtLeast(0),
+                    ) { Clips.setPrefs(device, modes[it], pref.direction) }
+                }
+                Heading(stringResource(R.string.clip_sync_direction))
+                val dirs = listOf(
+                    "both" to stringResource(R.string.clip_dir_both),
+                    "send" to stringResource(R.string.clip_dir_from_to, myName, peerName),
+                    "receive" to stringResource(R.string.clip_dir_from_to, peerName, myName),
+                )
+                dirs.forEach { (dirKey, label) ->
+                    val on = pref.direction == dirKey
+                    HorizontalDivider(color = Line, thickness = 1.dp)
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { Clips.setPrefs(device, pref.mode, dirKey) }
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(label, color = if (on) Fg else Muted, fontSize = 16.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, modifier = Modifier.weight(1f))
+                        if (on) Glyph(Icons.CHECK, Accent, 20.dp)
+                    }
+                }
+                Switch(device, stringResource(R.string.skip_sensitive), "clip_skip_sensitive", true)
+                Text(stringResource(R.string.clip_tile_hint), color = Muted, fontSize = 13.sp, lineHeight = 19.sp,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp))
+            }
             "find" -> {
                 var tone by remember { mutableStateOf(Opt.string(device, "find_ringtone")) }
                 val pick = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->

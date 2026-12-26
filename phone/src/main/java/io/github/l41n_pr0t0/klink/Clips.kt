@@ -29,6 +29,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -49,29 +50,91 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** One thing copied before: a text, or an image as a file of the core. */
-data class ClipItem(val key: String, val text: String?, val image: String?)
+/** One thing copied before: a text (with optional HTML), or an image as a file of the core. */
+data class ClipItem(val key: String, val text: String?, val image: String?, val html: String? = null)
+
+/** Per-device clipboard sync preferences mirrored with the Rust core (`clip-prefs`). */
+data class ClipPrefs(val mode: String = "auto", val direction: String = "both") {
+    val canAutoSend: Boolean get() = mode == "auto" && direction != "receive"
+    val canReceive: Boolean get() = direction != "send"
+}
 
 object Clips {
-    /** `clips [{"key":…,"at":…,"text"|"image":…}]`, newest first; null for any other line. */
+    private val myNameState = MutableStateFlow(android.os.Build.MODEL)
+    val myName: StateFlow<String> = myNameState
+
+    private val prefsState = MutableStateFlow<Map<String, ClipPrefs>>(emptyMap())
+    val prefs: StateFlow<Map<String, ClipPrefs>> = prefsState
+
+    @Volatile private var lastAutoText: String? = null
+    @Volatile private var lastAutoHtml: String? = null
+    @Volatile private var lastAutoImage: String? = null
+    @Volatile private var lastWrittenText: String? = null
+    @Volatile private var lastWrittenHtml: String? = null
+    @Volatile private var lastWrittenTime: Long = 0L
+
+    fun prefsFor(device: String): ClipPrefs = prefsState.value[device] ?: ClipPrefs()
+
+    fun setPrefs(device: String, mode: String, direction: String) {
+        prefsState.update { it + (device to ClipPrefs(mode, direction)) }
+        Link.send("clip-prefs $device mode=$mode direction=$direction")
+    }
+
+    fun onEvent(e: Event) {
+        when (e) {
+            is Event.Me -> if (e.name.isNotBlank()) myNameState.value = e.name
+            is Event.ClipPrefsEvent -> prefsState.update { it + (e.id to ClipPrefs(e.mode, e.direction)) }
+            else -> {}
+        }
+    }
+
+    fun noteWrittenText(text: String, html: String?) {
+        lastWrittenText = text
+        lastWrittenHtml = html
+        lastWrittenTime = System.currentTimeMillis()
+        lastAutoText = text
+        lastAutoHtml = html
+    }
+
+    fun noteWrittenImage(path: String) {
+        lastWrittenImageNote = path
+        lastWrittenTime = System.currentTimeMillis()
+    }
+
+    @Volatile private var lastWrittenImageNote: String? = null
+
+    /** `clips [{"key":…,"at":…,"text"|"image":…,"html"?:…}]`, newest first; null for any other line. */
     fun parse(line: String): List<ClipItem>? {
         if (!line.startsWith("clips [")) return null
         val a = runCatching { JSONArray(line.substringAfter(' ')) }.getOrNull() ?: return null
         return (0 until a.length()).map(a::getJSONObject).map { o ->
-            ClipItem(o.getString("key"), if (o.has("text")) o.getString("text") else null, if (o.has("image")) o.getString("image") else null)
+            ClipItem(
+                o.getString("key"),
+                if (o.has("text")) o.getString("text") else null,
+                if (o.has("image")) o.getString("image") else null,
+                if (o.has("html")) o.getString("html") else null,
+            )
         }
     }
 
-    fun setText(context: Context, text: String) =
-        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Knit", text))
+    fun setText(context: Context, text: String, html: String? = null) {
+        noteWrittenText(text, html)
+        val clip = if (!html.isNullOrEmpty()) ClipData.newHtmlText("Knit", text, html) else ClipData.newPlainText("Knit", text)
+        context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+    }
 
     /** Other apps read the image through the FileProvider; Android grants it to the one that pastes. */
     fun setImage(context: Context, file: File) {
+        noteWrittenImage(file.path)
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
         context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newUri(context.contentResolver, "Knit", uri))
     }
@@ -82,8 +145,63 @@ object Clips {
         // Password managers and code apps mark what they copy as sensitive (Android 13+).
         if (Opt.bool(device, "clip_skip_sensitive", true) && clip.description.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) return null
         val item = clip.getItemAt(0)
-        item.uri?.takeIf { clip.description.hasMimeType("image/*") }?.let { return Now(null, it) }
-        return item.coerceToText(context)?.toString()?.takeIf { it.isNotBlank() }?.let { Now(it, null) }
+        item.uri?.takeIf { clip.description.hasMimeType("image/*") }?.let { return Now(null, null, it) }
+        val html = item.htmlText?.takeIf { it.isNotBlank() }
+        return item.coerceToText(context)?.toString()?.takeIf { it.isNotBlank() }?.let { Now(it, html, null) }
+    }
+
+    /** Called when Knit gains window focus: sends current clipboard if any paired reachable device is on Auto sync. */
+    fun autoSync(context: Context) {
+        val targets = Send.paired.filter { it.reachable && prefsFor(it.id).canAutoSend }
+        if (targets.isEmpty()) return
+        // Avoid reading the clipboard (and triggering Android's paste toast) if every target skips sensitive and it's empty.
+        val current = now(context, targets.firstOrNull()?.id) ?: return
+        if (current.text != null) {
+            if (current.text == lastAutoText && current.html == lastAutoHtml) return
+            if (current.text == lastWrittenText && current.html == lastWrittenHtml && System.currentTimeMillis() - lastWrittenTime < 15_000L) return
+            lastAutoText = current.text
+            lastAutoHtml = current.html
+            val htmlPart = current.html?.let { " html=${JSONObject.quote(it)}" } ?: ""
+            Link.send("clip ${JSONObject.quote(current.text)}$htmlPart")
+        } else if (current.image != null) {
+            // Skip echoing back an image we just wrote via FileProvider.
+            if (current.image.authority == "${context.packageName}.files") return
+            val sig = current.image.toString()
+            if (sig == lastAutoImage) return
+            lastAutoImage = sig
+            val app = context.applicationContext
+            Thread {
+                val file = png(app, current.image) ?: return@Thread
+                Link.send("clip-image ${file.path}")
+            }.start()
+        }
+    }
+
+    /** Explicit manual send from the Quick Settings tile or transparent activity. */
+    fun sendNow(context: Context, onDone: (String?) -> Unit) {
+        val targets = Send.paired.filter { it.reachable && prefsFor(it.id).direction != "receive" }
+        if (targets.isEmpty()) { onDone(null); return }
+        val current = now(context, targets.first().id)
+        if (current == null) { onDone(""); return }
+        val app = context.applicationContext
+        if (current.text != null) {
+            lastAutoText = current.text
+            lastAutoHtml = current.html
+            val htmlPart = current.html?.let { " html=${JSONObject.quote(it)}" } ?: ""
+            val arg = "${JSONObject.quote(current.text)}$htmlPart"
+            for (d in targets) Link.send("clip-send ${d.id} $arg")
+            onDone(targets.joinToString(", ") { it.name })
+        } else if (current.image != null) {
+            val sig = current.image.toString()
+            lastAutoImage = sig
+            Thread {
+                val file = png(app, current.image)
+                if (file != null) {
+                    for (d in targets) Link.send("clip-send ${d.id} ${file.path}")
+                    onDone(targets.joinToString(", ") { it.name })
+                } else onDone("")
+            }.start()
+        }
     }
 
     /** An image of another app as the PNG file the computers take; null when it can't be read. */
@@ -119,8 +237,8 @@ object Clips {
     private const val MAX_SIDE = 3000
 }
 
-/** What the clipboard holds: a text or an image. */
-data class Now(val text: String?, val image: Uri?)
+/** What the clipboard holds: a text (with optional HTML) or an image. */
+data class Now(val text: String?, val html: String?, val image: Uri?)
 
 /** One thing picked for a computer's clipboard: [what] is the core's `clip-send` argument. */
 data class ClipPick(val label: String, val what: String) {
@@ -144,6 +262,10 @@ fun ClipsScreen(device: Device, onPick: (ClipPick) -> Unit, onBack: () -> Unit) 
         Link.send("clips")
         Link.events.collect { line ->
             if (line == "clips-changed" || line == "link-up") Link.send("clips") else Clips.parse(line)?.let { items = it }
+            if (line.startsWith("clipboard ") || line.startsWith("clip-image ")) {
+                delay(120)
+                now = Clips.now(context, device.id)
+            }
         }
     }
     val image = stringResource(R.string.image)
@@ -156,16 +278,26 @@ fun ClipsScreen(device: Device, onPick: (ClipPick) -> Unit, onBack: () -> Unit) 
     }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(::pickImage) }
     fun copyHere(c: ClipItem) {
-        if (c.text != null) Clips.setText(context, c.text) else c.image?.let { Clips.setImage(context, File(it)) }
+        if (c.text != null) Clips.setText(context, c.text, c.html) else c.image?.let { Clips.setImage(context, File(it)) }
         now = Clips.now(context, device.id)
         // Android 13 and later show what was copied themselves.
         if (Build.VERSION.SDK_INT < 33 && c.text != null) Toast.makeText(context, context.getString(R.string.text_copied), Toast.LENGTH_SHORT).show()
+    }
+    val prefsMap by Clips.prefs.collectAsState()
+    val myName by Clips.myName.collectAsState()
+    val pref = prefsMap[device.id] ?: ClipPrefs()
+    val modeLabel = stringResource(if (pref.mode == "manual") R.string.clip_mode_manual else R.string.clip_mode_auto)
+    val dirLabel = when (pref.direction) {
+        "send" -> stringResource(R.string.clip_dir_from_to, myName, device.name)
+        "receive" -> stringResource(R.string.clip_dir_from_to, device.name, myName)
+        else -> stringResource(R.string.clip_dir_both)
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         TopBar(stringResource(R.string.clipboard), onBack) {
             if (!items.isNullOrEmpty()) Text(stringResource(R.string.clear), color = Accent, fontSize = 15.sp,
                 modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { Link.send("clip-clear") }.padding(horizontal = 12.dp, vertical = 14.dp))
         }
+        Text("$modeLabel · $dirLabel", color = Accent, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 12.dp))
         Text(stringResource(R.string.clip_pick, device.name), color = Muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
         // The newest copy has its own row at the top.
         val before = items.orEmpty().filter { it.text == null || it.text != now?.text }
@@ -173,8 +305,13 @@ fun ClipsScreen(device: Device, onPick: (ClipPick) -> Unit, onBack: () -> Unit) 
             now?.let { n ->
                 item("now") {
                     Heading(R.string.clip_now)
-                    ClipRow({ if (n.text != null) onPick(ClipPick(n.text.trim(), JSONObject.quote(n.text))) else n.image?.let(::pickImage) }) {
-                        if (n.text != null) ClipText(n.text) else Picture(n.image) { Clips.preview(context, n.image!!) }
+                    ClipRow({
+                        if (n.text != null) {
+                            val htmlPart = n.html?.let { " html=${JSONObject.quote(it)}" } ?: ""
+                            onPick(ClipPick(n.text.trim(), "${JSONObject.quote(n.text)}$htmlPart"))
+                        } else n.image?.let(::pickImage)
+                    }) {
+                        if (n.text != null) ClipText(n.text, n.html != null) else Picture(n.image) { Clips.preview(context, n.image!!) }
                     }
                 }
             }
@@ -189,7 +326,7 @@ fun ClipsScreen(device: Device, onPick: (ClipPick) -> Unit, onBack: () -> Unit) 
                     IconButton(Icons.COPY, stringResource(R.string.clip_copy_here), { copyHere(c) }, Muted)
                     IconButton(Icons.CLOSE, stringResource(R.string.delete), { Link.send("clip-delete ${c.key}") }, Muted)
                 }) {
-                    if (c.text != null) ClipText(c.text) else Picture(c.image) { Clips.preview(c.image.orEmpty()) }
+                    if (c.text != null) ClipText(c.text, c.html != null) else Picture(c.image) { Clips.preview(c.image.orEmpty()) }
                 }
             }
         }
@@ -201,7 +338,12 @@ private fun Heading(text: Int) =
     Text(stringResource(text), color = Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 12.dp, top = 20.dp, bottom = 4.dp))
 
 @Composable
-private fun ClipText(text: String) = Text(text.trim(), color = Fg, fontSize = 16.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+private fun ClipText(text: String, rich: Boolean = false) {
+    Column {
+        Text(text.trim(), color = Fg, fontSize = 16.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        if (rich) Text(stringResource(R.string.clip_rich_text), color = Muted, fontSize = 12.sp)
+    }
+}
 
 @Composable
 private fun ClipRow(onClick: () -> Unit, buttons: @Composable () -> Unit = {}, icon: String? = null, content: @Composable () -> Unit) {

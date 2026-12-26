@@ -348,6 +348,17 @@
     <string name="clip_now">지금 이 휴대전화의 클립보드</string>
     <string name="clip_picture">사진 선택</string>
     <string name="clip_copy_here">이 휴대전화에 복사</string>
+    <string name="clip_sync_mode">Sync mode</string>
+    <string name="clip_mode_auto">Auto sync</string>
+    <string name="clip_mode_manual">Manual</string>
+    <string name="clip_sync_direction">Sync direction</string>
+    <string name="clip_dir_both">Sync both</string>
+    <string name="clip_dir_from_to">Sync from %1$s to %2$s</string>
+    <string name="clip_rich_text">Rich text</string>
+    <string name="clip_tile_label">Send clipboard</string>
+    <string name="clip_tile_hint">Android lets apps read the clipboard only when open. In Auto sync, opening Knit sends your latest copy automatically. You can also add the Send clipboard tile to Quick Settings.</string>
+    <string name="clip_sent_to">Clipboard sent to %1$s</string>
+    <string name="clip_no_target">No reachable device allowing sync from here</string>
     <string name="nothing_copied">아직 복사한 항목이 없습니다</string>
     <string name="image">이미지</string>
     <string name="folder_sync">폴더 동기화</string>

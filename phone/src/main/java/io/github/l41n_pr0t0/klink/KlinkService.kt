@@ -65,11 +65,16 @@ class KlinkService : Service() {
             Link.events.collect { line ->
                 val e = parseEvent(line)
                 everyday.on(e)
+                Clips.onEvent(e)
                 PairNotice.on(this@KlinkService, e)
                 Control.onLine(line); PhoneData.onLine(line); MediaScreen.onLine(line); Features.onLine(line); Board.onLine(line); Sync.onLine(line); Photos.onLine(line); Unlock.onLine(this@KlinkService, line)
                 when (e) {
                     is Event.DeviceLine -> listing += e.device
-                    Event.End -> { Send.paired = listing.filter { it.paired }; listing.clear() }
+                    Event.End -> {
+                        Send.paired = listing.filter { it.paired }
+                        Send.paired.forEach { Link.send("clip-prefs ${it.id}") }
+                        listing.clear()
+                    }
                     is Event.NotificationAction -> Notifications.current?.action(e.key, e.action)
                     is Event.NotificationReply -> Notifications.current?.reply(e.key, e.message)
                     else -> {}

@@ -1435,6 +1435,9 @@ impl App {
     /// The newest `most` things that were copied; two on the overview, all of them in their tab.
     fn clips(&mut self, ui: &mut Ui, most: usize) {
         let few = most < usize::MAX;
+        if !few && let Some(id) = self.current.clone() {
+            self.clip_settings(ui, &id);
+        }
         if self.state.clips.is_empty() {
             if !few {
                 ui.label(egui::RichText::new("What you copy on this computer or the other device shows here.").font(regular(13.0)).color(pal().soft));
@@ -1453,7 +1456,8 @@ impl App {
             for c in list {
                 let thumb = c.image.as_ref().and_then(|f| self.thumb(ui.ctx(), f));
                 let icon = if c.text.as_deref().is_some_and(|t| is_link(t.trim())) { Icon::Link } else { Icon::Text };
-                pictured_row(ui, icon, thumb.as_ref(), &clip_line(&c), "", |ui| {
+                let sub = if c.html.is_some() { "Rich text" } else { "" };
+                pictured_row(ui, icon, thumb.as_ref(), &clip_line(&c), sub, |ui| {
                     if !few && ui.button("✕").on_hover_text("Delete").clicked() {
                         self.send(&format!("clip-delete {}", c.key));
                     }
@@ -1469,6 +1473,53 @@ impl App {
                 });
             }
         });
+    }
+
+    fn clip_settings(&mut self, ui: &mut Ui, id: &str) {
+        let Some(dev_name) = self.state.device(id).map(|d| d.name.clone()) else { return };
+        let me = if self.state.me.is_empty() { "This computer".to_string() } else { self.state.me.clone() };
+        let cur = self.state.clip_prefs.get(id).cloned().unwrap_or_default();
+        let mut mode = cur.mode.clone();
+        let mut dir = cur.direction.clone();
+        caption(ui, "Sync settings");
+        rows(ui, |ui| {
+            let mode_sub = if mode == "manual" {
+                "Nothing syncs automatically; use Send or Copy"
+            } else {
+                "Copies sync automatically while connected"
+            };
+            row(ui, Icon::Refresh, "Sync mode", mode_sub, |ui| {
+                egui::ComboBox::from_id_salt("clip_mode")
+                    .width(140.0)
+                    .selected_text(if mode == "manual" { "Manual" } else { "Auto sync" })
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(&mut mode, "auto".into(), "Auto sync");
+                        ui.selectable_value(&mut mode, "manual".into(), "Manual");
+                    });
+            });
+            let dir_label = |d: &str| match d {
+                "send" => format!("{me} → {dev_name}"),
+                "receive" => format!("{dev_name} → {me}"),
+                _ => "Sync both".into(),
+            };
+            row(ui, Icon::Clip, "Sync direction", "Which device can sync copies to the other", |ui| {
+                egui::ComboBox::from_id_salt("clip_dir")
+                    .width(240.0)
+                    .selected_text(dir_label(&dir))
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(&mut dir, "both".into(), dir_label("both"));
+                        ui.selectable_value(&mut dir, "send".into(), dir_label("send"));
+                        ui.selectable_value(&mut dir, "receive".into(), dir_label("receive"));
+                    });
+            });
+        });
+        if mode != cur.mode || dir != cur.direction {
+            self.send(&format!("clip-prefs {id} mode={mode} direction={dir}"));
+        }
+        if let Some(why) = &self.state.clip_not_watched {
+            ui.add_space(6.0);
+            ui.label(egui::RichText::new(format!("Automatic watching unavailable: {why}")).font(regular(12.0)).color(pal().muted));
+        }
     }
 
     fn recent(&mut self, ui: &mut Ui) {

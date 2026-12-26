@@ -40,8 +40,8 @@ pub enum Command {
     Ping(String, Option<String>),
     /// Where received files go (`downloads`), and another folder for them (`downloads-set <folder>|default`).
     Downloads(Option<String>),
-    /// A local clipboard change, sent to every paired device.
-    Clip(String),
+    /// A local clipboard change, sent to every paired device (text + optional HTML).
+    Clip(String, Option<String>),
     /// A file to a device (`share <device> <path>`).
     ShareFile(String, PathBuf),
     ShareText(String, String),
@@ -89,7 +89,10 @@ impl Command {
                     None => Command::Ping(rest, None),
                 }
             }
-            "clip" => Command::Clip(crate::control::text_arg(&need("<text>")?)),
+            "clip" => {
+                let (text, html) = crate::clips::parse_clip_arg(&need("<text>")?);
+                Command::Clip(text, html)
+            }
             "share" | "share-text" | "share-url" => {
                 let rest = need("<device> <path|text|url>")?;
                 let (dev, what) = rest.split_once(' ').ok_or(format!("usage: {word} <device> <what>"))?;
@@ -239,7 +242,9 @@ pub struct Core {
 
 /// The `onCreate` of the plugins that send something when they load for a paired device.
 fn plugins_loaded(link: &Link, clipboard: &Clipboard) {
-    if let Some(np) = clipboard.connect_packet() {
+    if crate::clips::can_auto_send(&link.device_id)
+        && let Some(np) = clipboard.connect_packet()
+    {
         link.send(&np);
     }
     link.send(&sftp::server_stopped_packet());
@@ -631,6 +636,14 @@ impl Core {
             self.apply(Some(id), out);
             return;
         }
+        let is_clip = matches!(
+            np.r#type.as_str(),
+            plugins::PACKET_TYPE_CLIPBOARD | plugins::PACKET_TYPE_CLIPBOARD_CONNECT
+        );
+        if is_clip && !crate::clips::can_receive(id) {
+            return;
+        }
+        let saved_clipboard = is_clip.then(|| self.clipboard.clone());
         match plugins::packet_received(&np, &mut self.clipboard, now_millis()) {
             Some(PluginEvent::Ping(message)) => emit(format!("ping {id} {}", json(&message))),
             Some(PluginEvent::Battery(b)) => {
@@ -640,12 +653,24 @@ impl Core {
                     b.current_charge, b.is_charging, b.threshold_event
                 ));
             }
-            Some(PluginEvent::Clipboard(content)) => {
-                emit(format!("clipboard {id} {}", json(&content)));
-                crate::clips::note(&content);
-                // Onto this computer's clipboard too, as the desktop app does.
-                if let Err(e) = crate::session::set_clipboard(&content) {
-                    emit(format!("error clipboard {id} {}", json(&e)));
+            Some(PluginEvent::Clipboard { content, html, manual }) => {
+                let pref = crate::clips::prefs(id);
+                if !pref.can_receive() {
+                    if let Some(old) = saved_clipboard {
+                        self.clipboard = old;
+                    }
+                    return;
+                }
+                crate::clips::note_html(&content, html.as_deref());
+                if pref.can_auto_receive() || manual {
+                    let html_field = html.as_deref().map(|h| format!(" html={}", json(h))).unwrap_or_default();
+                    emit(format!("clipboard {id} {}{html_field}", json(&content)));
+                    // Onto this computer's clipboard too, as the desktop app does.
+                    if let Err(e) = crate::session::set_clipboard(&content) {
+                        emit(format!("error clipboard {id} {}", json(&e)));
+                    }
+                } else if let Some(old) = saved_clipboard {
+                    self.clipboard = old;
                 }
             }
             None => {}
@@ -699,7 +724,7 @@ impl Core {
                 emit(format!("share-text {id} {}", json(&text)));
                 // The text is put on the clipboard, and a clipboard change goes to every
                 // paired device, as on Android.
-                self.local_clipboard_change(&text);
+                self.local_clipboard_change(&text, None);
             }
             Received::Url(url) => emit(format!("share-url {id} {}", json(&url))),
             Received::Update { number_of_files, total_payload_size } => {
@@ -727,14 +752,19 @@ impl Core {
         }
     }
 
-    fn local_clipboard_change(&mut self, text: &str) -> Option<usize> {
-        if !self.clipboard.local_change(text, now_millis()) {
+    fn local_clipboard_change(&mut self, text: &str, html: Option<&str>) -> Option<usize> {
+        if !self.clipboard.local_change_html(text, html, now_millis()) {
             return None;
         }
-        crate::clips::note(text);
-        let links = self.paired_links();
+        crate::clips::note_html(text, html);
+        let links: Vec<_> = self
+            .devices
+            .iter()
+            .filter(|(id, d)| d.pairing.state == PairState::Paired && crate::clips::can_auto_send(id))
+            .filter_map(|(_, d)| d.link.clone())
+            .collect();
         for link in &links {
-            link.send(&plugins::clipboard_packet(text));
+            link.send(&plugins::clipboard_packet_with_html(text, html, false));
         }
         Some(links.len())
     }
@@ -904,7 +934,11 @@ impl Core {
                 .iter()
                 .filter(|(id, d)| match device {
                     Some(device) => device == id.as_str(),
-                    None => takes(d) && crate::features::allowed(id, &np.r#type),
+                    None => {
+                        takes(d)
+                            && crate::features::allowed(id, &np.r#type)
+                            && (np.r#type != crate::clips::PACKET_TYPE_IMAGE || crate::clips::can_auto_send(id))
+                    }
                 })
                 .filter(|(_, d)| d.pairing.state == PairState::Paired)
                 .filter_map(|(_, d)| d.link.clone());
@@ -938,8 +972,8 @@ impl Core {
             }
         }
         match out.clip {
-            Some(Clip::Text(text)) => {
-                self.local_clipboard_change(&text);
+            Some(Clip::Text(text, html)) => {
+                self.local_clipboard_change(&text, html.as_deref());
             }
             // The text before it may be copied again, and is not sent on connecting.
             Some(Clip::Image) => self.clipboard.current_content = None,
@@ -1129,8 +1163,8 @@ impl Core {
                     ));
                 }
             }
-            Command::Clip(text) => {
-                if let Some(n) = self.local_clipboard_change(&text) {
+            Command::Clip(text, html) => {
+                if let Some(n) = self.local_clipboard_change(&text, html.as_deref()) {
                     emit(format!("sent clipboard to {n} device(s)"));
                 }
             }
@@ -1214,7 +1248,7 @@ mod tests {
             Ok(Command::Ping("abc".into(), Some("hello there".into())))
         );
         assert_eq!(Command::parse("ping abc\n"), Ok(Command::Ping("abc".into(), None)));
-        assert_eq!(Command::parse("clip  two spaces"), Ok(Command::Clip(" two spaces".into())));
+        assert_eq!(Command::parse("clip  two spaces"), Ok(Command::Clip(" two spaces".into(), None)));
         assert_eq!(
             Command::parse("battery 55 1"),
             Ok(Command::Battery(BatteryInfo { current_charge: 55, is_charging: true, threshold_event: 0 }))

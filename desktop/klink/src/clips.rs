@@ -21,15 +21,110 @@ use crate::more::{Clip, Local, LocalMsg, Out, Plugin, Target, json};
 
 pub const PACKET_TYPE_IMAGE: &str = "kdeconnect.klink.clipboard.image";
 pub const PACKET_TYPE_HISTORY: &str = "kdeconnect.klink.clipboard.history";
+pub const PACKET_TYPE_PREFS: &str = "kdeconnect.klink.clipboard.prefs";
 
 const MAX_ITEMS: usize = 50;
 const MAX_IMAGES: usize = 10;
 const MAX_TOMBSTONES: usize = 200;
 /// Longer texts are shared but not remembered.
 const MAX_TEXT: usize = 16 * 1024;
+const MAX_HTML: usize = 64 * 1024;
 const MAX_IMAGE: u64 = 32 * 1024 * 1024;
 /// A deletion also covers copies stamped this much later, as two devices' clocks differ a little.
 const CLOCK_SLACK: i64 = 120_000;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum SyncMode {
+    #[default]
+    Auto,
+    Manual,
+}
+
+impl SyncMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            SyncMode::Auto => "auto",
+            SyncMode::Manual => "manual",
+        }
+    }
+    fn parse(s: &str) -> Option<Self> {
+        match s {
+            "auto" => Some(SyncMode::Auto),
+            "manual" => Some(SyncMode::Manual),
+            _ => None,
+        }
+    }
+}
+
+/// Direction from *this* device's perspective.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum SyncDir {
+    #[default]
+    Both,
+    /// Only this device -> peer.
+    Send,
+    /// Only peer -> this device.
+    Receive,
+}
+
+impl SyncDir {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            SyncDir::Both => "both",
+            SyncDir::Send => "send",
+            SyncDir::Receive => "receive",
+        }
+    }
+    pub fn flip(self) -> Self {
+        match self {
+            SyncDir::Both => SyncDir::Both,
+            SyncDir::Send => SyncDir::Receive,
+            SyncDir::Receive => SyncDir::Send,
+        }
+    }
+    fn parse(s: &str) -> Option<Self> {
+        match s {
+            "both" => Some(SyncDir::Both),
+            "send" => Some(SyncDir::Send),
+            "receive" => Some(SyncDir::Receive),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct ClipPrefs {
+    #[serde(default)]
+    pub mode: SyncMode,
+    #[serde(default)]
+    pub direction: SyncDir,
+    #[serde(default)]
+    pub at: i64,
+}
+
+impl ClipPrefs {
+    pub fn can_auto_send(self) -> bool {
+        self.mode == SyncMode::Auto && self.direction != SyncDir::Receive
+    }
+    pub fn can_receive(self) -> bool {
+        self.direction != SyncDir::Send
+    }
+    pub fn can_auto_receive(self) -> bool {
+        self.mode == SyncMode::Auto && self.can_receive()
+    }
+    pub fn line(self, device: &str) -> String {
+        format!("clip-prefs {device} mode={} direction={}", self.mode.as_str(), self.direction.as_str())
+    }
+    fn packet(self) -> NetworkPacket {
+        let mut np = NetworkPacket::new(PACKET_TYPE_PREFS);
+        np.set_string("mode", self.mode.as_str());
+        np.set_string("direction", self.direction.as_str());
+        np.set_long("at", self.at);
+        np
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Item {
@@ -38,6 +133,8 @@ pub struct Item {
     pub at: i64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub html: Option<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub gone: bool,
 }
@@ -47,6 +144,8 @@ struct Clips {
     dir: Option<PathBuf>,
     /// Newest first. No text and not gone: an image, in `clips/<key>.png`.
     items: Vec<Item>,
+    /// Per-device sync mode and direction, persisted in `clips-prefs.json`.
+    prefs: std::collections::BTreeMap<String, ClipPrefs>,
     /// What the clipboard holds now, as far as this client knows.
     current: String,
 }
@@ -71,7 +170,23 @@ impl Clips {
             .ok()
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default();
-        Clips { dir: Some(dir.to_path_buf()), items, current: String::new() }
+        let prefs = std::fs::read(dir.join("clips-prefs.json"))
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default();
+        Clips { dir: Some(dir.to_path_buf()), items, prefs, current: String::new() }
+    }
+
+    fn save_prefs(&self) {
+        if let Some(dir) = &self.dir
+            && let Err(e) = write_private(&dir.join("clips-prefs.json"), &serde_json::to_vec(&self.prefs).unwrap_or_default())
+        {
+            eprintln!("clips-prefs.json: {e}");
+        }
+    }
+
+    fn prefs_of(&self, device: &str) -> ClipPrefs {
+        self.prefs.get(device).copied().unwrap_or_default()
     }
 
     fn image(&self, key: &str) -> Option<PathBuf> {
@@ -110,18 +225,27 @@ impl Clips {
     }
 
     /// A text that is now on the clipboard, copied here or on another device.
+    #[cfg(test)]
     fn note(&mut self, text: &str, now: i64) -> bool {
+        self.note_html(text, None, now)
+    }
+
+    fn note_html(&mut self, text: &str, html: Option<&str>, now: i64) -> bool {
         self.current = key_of(text.as_bytes());
         if text.trim().is_empty() || text.len() > MAX_TEXT {
             return false;
         }
-        self.put(Item { key: self.current.clone(), at: now, text: Some(text.into()), gone: false });
+        let html = html
+            .filter(|h| !h.is_empty() && h.len() <= MAX_HTML)
+            .map(str::to_string)
+            .or_else(|| self.items.iter().find(|i| i.key == self.current && !i.gone).and_then(|i| i.html.clone()));
+        self.put(Item { key: self.current.clone(), at: now, text: Some(text.into()), html, gone: false });
         true
     }
 
     fn note_image(&mut self, key: &str, now: i64) {
         self.current = key.into();
-        self.put(Item { key: key.into(), at: now, text: None, gone: false });
+        self.put(Item { key: key.into(), at: now, text: None, html: None, gone: false });
     }
 
     /// Deletes one entry, or all of them; returns the tombstones for the other devices.
@@ -130,7 +254,7 @@ impl Clips {
             .items
             .iter()
             .filter(|i| !i.gone && key.is_none_or(|k| k == i.key))
-            .map(|i| Item { key: i.key.clone(), at: now.max(i.at + 1), text: None, gone: true })
+            .map(|i| Item { key: i.key.clone(), at: now.max(i.at + 1), text: None, html: None, gone: true })
             .collect();
         for g in &gone {
             self.put(g.clone());
@@ -175,7 +299,10 @@ impl Clips {
             .iter()
             .filter(|i| !i.gone)
             .map(|i| match &i.text {
-                Some(t) => serde_json::json!({ "key": i.key, "at": i.at, "text": t }),
+                Some(t) => match &i.html {
+                    Some(h) => serde_json::json!({ "key": i.key, "at": i.at, "text": t, "html": h }),
+                    None => serde_json::json!({ "key": i.key, "at": i.at, "text": t }),
+                },
                 None => serde_json::json!({ "key": i.key, "at": i.at, "image": self.image(&i.key) }),
             })
             .collect();
@@ -207,17 +334,33 @@ pub fn load(dir: &Path) {
 
 /// A text went onto the clipboard, from here or from another device.
 pub fn note(text: &str) {
-    if state().note(text, now()) {
+    note_html(text, None);
+}
+
+pub fn note_html(text: &str, html: Option<&str>) {
+    if state().note_html(text, html, now()) {
         crate::core::emit("clips-changed".into());
     }
 }
 
+pub fn prefs(device: &str) -> ClipPrefs {
+    state().prefs_of(device)
+}
+
+pub fn can_auto_send(device: &str) -> bool {
+    prefs(device).can_auto_send()
+}
+
+pub fn can_receive(device: &str) -> bool {
+    prefs(device).can_receive()
+}
+
 enum Msg {
     /// Copied on this computer.
-    Text(String),
+    Text(String, Option<String>),
     Image(Vec<u8>),
     /// An image from a device, saved in the history's folder.
-    Received(String, String),
+    Received(String, String, bool),
 }
 
 /// Saves an image in the history's folder: returns its key and file.
@@ -245,36 +388,61 @@ fn keep_image(png: &[u8]) -> io::Result<Option<(String, PathBuf)>> {
 /// `clip-send <device> <key | "text" | png file>`: puts one thing on that device's clipboard,
 /// also when it was sent before, and leaves this one's as it is.
 fn send_to(what: &str) -> Result<Out, String> {
-    let text_out = |text: &str| Out {
-        send: vec![crate::plugins::clipboard_packet(text)],
+    let text_out = |text: &str, html: Option<&str>| Out {
+        send: vec![crate::plugins::clipboard_packet_with_html(text, html, true)],
         events: vec!["clips-changed".into()],
         ..Out::default()
     };
     let mut s = state();
     if what.starts_with('"') {
-        let text = crate::control::text_arg(what);
+        let (text, html) = crate::clips::parse_clip_arg(what);
         let current = s.current.clone();
-        s.note(&text, now());
+        s.note_html(&text, html.as_deref(), now());
         s.current = current;
-        return Ok(text_out(&text));
+        return Ok(text_out(&text, html.as_deref()));
     }
     if valid_key(what) {
         let item = s.items.iter().find(|i| i.key == what && !i.gone).ok_or("clip-send: no such entry")?;
         return match (&item.text, s.image(what)) {
-            (Some(text), _) => Ok(text_out(text)),
-            (None, Some(path)) => Ok(Out { clip: None, ..image_out(what, path) }),
+            (Some(text), _) => Ok(text_out(text, item.html.as_deref())),
+            (None, Some(path)) => Ok(Out { clip: None, ..image_out_manual(what, path, true) }),
             (None, None) => Err("no config folder".into()),
         };
     }
     drop(s);
     let (key, path) = std::fs::read(what).and_then(|png| save_image(&png)).map_err(|e| format!("clip-send: {e}"))?;
-    state().put(Item { key: key.clone(), at: now(), text: None, gone: false });
-    Ok(Out { clip: None, ..image_out(&key, path) })
+    state().put(Item { key: key.clone(), at: now(), text: None, html: None, gone: false });
+    Ok(Out { clip: None, ..image_out_manual(&key, path, true) })
+}
+
+/// Parses `"<text>" [html="<html">]` (or raw unquoted text) into `(text, optional html)`.
+pub fn parse_clip_arg(rest: &str) -> (String, Option<String>) {
+    let trimmed = rest.trim_start();
+    if !trimmed.starts_with('"') {
+        return (rest.to_string(), None);
+    }
+    let mut de = serde_json::Deserializer::from_str(trimmed).into_iter::<String>();
+    let Some(Ok(text)) = de.next() else {
+        return (crate::control::text_arg(trimmed), None);
+    };
+    let tail = trimmed[de.byte_offset()..].trim_start();
+    let html = tail
+        .strip_prefix("html=")
+        .map(crate::control::text_arg)
+        .filter(|h| !h.is_empty());
+    (text, html)
 }
 
 fn image_out(key: &str, path: PathBuf) -> Out {
+    image_out_manual(key, path, false)
+}
+
+fn image_out_manual(key: &str, path: PathBuf, manual: bool) -> Out {
     let mut np = NetworkPacket::new(PACKET_TYPE_IMAGE);
     np.set_string("key", key);
+    if manual {
+        np.set_boolean("manual", true);
+    }
     Out { files: vec![(np, path)], clip: Some(Clip::Image), events: vec!["clips-changed".into()], ..Out::default() }
 }
 
@@ -301,19 +469,49 @@ pub fn plugins() -> Vec<Box<dyn Plugin>> {
 
 impl Plugin for ClipsPlugin {
     fn incoming(&self) -> &'static [&'static str] {
-        &[PACKET_TYPE_HISTORY, PACKET_TYPE_IMAGE]
+        &[PACKET_TYPE_HISTORY, PACKET_TYPE_IMAGE, PACKET_TYPE_PREFS]
     }
     fn outgoing(&self) -> &'static [&'static str] {
-        &[PACKET_TYPE_HISTORY, PACKET_TYPE_IMAGE]
+        &[PACKET_TYPE_HISTORY, PACKET_TYPE_IMAGE, PACKET_TYPE_PREFS]
     }
 
-    fn loaded(&mut self, _device: &str) -> Vec<NetworkPacket> {
-        let items: Vec<Item> = state().items.iter().filter(|i| i.gone || i.text.is_some()).cloned().collect();
-        if items.is_empty() { vec![] } else { vec![Clips::packet(&items)] }
+    fn loaded(&mut self, device: &str) -> Vec<NetworkPacket> {
+        let s = state();
+        let pref = s.prefs_of(device);
+        let mut out = Vec::new();
+        if pref.at > 0 {
+            out.push(pref.packet());
+        }
+        if pref.can_auto_send() {
+            let items: Vec<Item> = s.items.iter().filter(|i| i.gone || i.text.is_some()).cloned().collect();
+            if !items.is_empty() {
+                out.push(Clips::packet(&items));
+            }
+        }
+        drop(s);
+        crate::core::emit(pref.line(device));
+        out
     }
 
-    fn packet(&mut self, _device: &str, np: &NetworkPacket) -> Out {
+    fn packet(&mut self, device: &str, np: &NetworkPacket) -> Out {
+        if np.r#type == PACKET_TYPE_PREFS {
+            let Some(mode) = SyncMode::parse(&np.get_string("mode", "")) else { return Out::default() };
+            let Some(dir) = SyncDir::parse(&np.get_string("direction", "")) else { return Out::default() };
+            let at = np.get_long("at", 0).min(now());
+            let mut s = state();
+            let cur = s.prefs_of(device);
+            if at < cur.at {
+                return Out::default();
+            }
+            let updated = ClipPrefs { mode, direction: dir.flip(), at };
+            s.prefs.insert(device.to_string(), updated);
+            s.save_prefs();
+            return Out::event(updated.line(device));
+        }
         if np.r#type != PACKET_TYPE_HISTORY {
+            return Out::default();
+        }
+        if !can_receive(device) {
             return Out::default();
         }
         let theirs = np
@@ -325,15 +523,19 @@ impl Plugin for ClipsPlugin {
 
     fn take_payload(&mut self, device: &str, np: &NetworkPacket, payload: IncomingPayload) -> Option<IncomingPayload> {
         let (key, size) = (np.get_string("key", ""), np.payload_size());
+        let manual = np.get_boolean("manual", false);
         let Some(local) = self.local.clone() else { return Some(payload) };
         if np.r#type != PACKET_TYPE_IMAGE || !valid_key(&key) || size > MAX_IMAGE as i64 {
             return Some(payload);
+        }
+        if !can_receive(device) {
+            return None;
         }
         let device = device.to_string();
         tokio::spawn(async move {
             match receive_image(payload, &key).await {
                 Ok(()) => {
-                    local.send(Msg::Received(device, key));
+                    local.send(Msg::Received(device, key, manual));
                 }
                 Err(e) => crate::core::emit(format!("error clip-image {device}: {e}")),
             }
@@ -346,6 +548,38 @@ impl Plugin for ClipsPlugin {
         let local = |out| Some(Ok((Target::Local, out)));
         match word {
             "clips" => local(Out::event(state().listing())),
+            "clip-prefs" => {
+                let mut parts = rest.split_whitespace();
+                let Some(device) = parts.next() else {
+                    return Some(Err("usage: clip-prefs <device> [mode=auto|manual] [direction=both|send|receive]".into()));
+                };
+                let updates: Vec<&str> = parts.collect();
+                let mut s = state();
+                let mut pref = s.prefs_of(device);
+                if updates.is_empty() {
+                    return local(Out::event(pref.line(device)));
+                }
+                for u in updates {
+                    if let Some(m) = u.strip_prefix("mode=") {
+                        let Some(parsed) = SyncMode::parse(m) else {
+                            return Some(Err(format!("bad mode: {m} (auto or manual)")));
+                        };
+                        pref.mode = parsed;
+                    } else if let Some(d) = u.strip_prefix("direction=") {
+                        let Some(parsed) = SyncDir::parse(d) else {
+                            return Some(Err(format!("bad direction: {d} (both, send or receive)")));
+                        };
+                        pref.direction = parsed;
+                    } else {
+                        return Some(Err("usage: clip-prefs <device> [mode=auto|manual] [direction=both|send|receive]".into()));
+                    }
+                }
+                pref.at = now().max(pref.at + 1);
+                s.prefs.insert(device.to_string(), pref);
+                s.save_prefs();
+                let line = pref.line(device);
+                local(Out { to: vec![(device.to_string(), pref.packet())], events: vec![line], ..Out::default() })
+            }
             "clip-image" => match std::fs::read(rest).and_then(|png| keep_image(&png)) {
                 Ok(Some((key, path))) => Some(Ok((Target::AllPaired, image_out(&key, path)))),
                 Ok(None) => local(Out::default()),
@@ -353,7 +587,7 @@ impl Plugin for ClipsPlugin {
             },
             "clip-send" => {
                 let Some((device, what)) = rest.split_once(' ') else {
-                    return Some(Err("usage: clip-send <device> <key | \"text\" | png file>".into()));
+                    return Some(Err("usage: clip-send <device> <key | \"text\" [html=\"...\"] | png file>".into()));
                 };
                 Some(send_to(what.trim()).map(|out| (Target::Device(device.into()), out)))
             }
@@ -366,19 +600,19 @@ impl Plugin for ClipsPlugin {
                 drop(s);
                 // The phone app sets Android's clipboard itself.
                 let set = |r: Result<(), String>| if cfg!(target_os = "android") { Ok(()) } else { r };
-                match (item.text, path) {
-                    (Some(text), _) => match set(crate::session::set_clipboard(&text)) {
-                        Ok(()) => local(Out { clip: Some(Clip::Text(text)), ..Out::default() }),
+                match (item.text, item.html, path) {
+                    (Some(text), html, _) => match set(crate::session::set_clipboard(&text)) {
+                        Ok(()) => local(Out { clip: Some(Clip::Text(text, html)), ..Out::default() }),
                         Err(e) => Some(Err(e)),
                     },
-                    (None, Some(path)) => match set(crate::session::set_clipboard_image(&path)) {
+                    (None, _, Some(path)) => match set(crate::session::set_clipboard_image(&path)) {
                         Ok(()) => {
                             state().note_image(&item.key, now());
                             Some(Ok((Target::AllPaired, image_out(&item.key, path))))
                         }
                         Err(e) => Some(Err(e)),
                     },
-                    (None, None) => Some(Err("no config folder".into())),
+                    (None, _, None) => Some(Err("no config folder".into())),
                 }
             }
             "clip-delete" | "clip-clear" => {
@@ -394,7 +628,7 @@ impl Plugin for ClipsPlugin {
     }
 
     fn usage(&self) -> &'static [&'static str] {
-        &["clips", "clip-image <png file>", "clip-send <device> <key | \"text\" | png file>", "clip-use <key>", "clip-delete <key>", "clip-clear"]
+        &["clips", "clip-prefs <device> [mode=auto|manual] [direction=both|send|receive]", "clip-image <png file>", "clip-send <device> <key | \"text\" [html=\"...\"] | png file>", "clip-use <key>", "clip-delete <key>", "clip-clear"]
     }
 
     fn start(&mut self, local: Local) {
@@ -405,25 +639,34 @@ impl Plugin for ClipsPlugin {
 
     fn local(&mut self, msg: LocalMsg) -> Out {
         match msg.downcast::<Msg>().map(|m| *m) {
-            Ok(Msg::Text(text)) => Out { clip: Some(Clip::Text(text)), ..Out::default() },
+            Ok(Msg::Text(text, html)) => Out { clip: Some(Clip::Text(text, html)), ..Out::default() },
             Ok(Msg::Image(png)) => match keep_image(&png) {
                 Ok(Some((key, path))) => image_out(&key, path),
                 Ok(None) => Out::default(),
                 Err(e) => Out::event(format!("error clip-image: {e}")),
             },
-            Ok(Msg::Received(device, key)) => {
+            Ok(Msg::Received(device, key, manual)) => {
+                let pref = prefs(&device);
+                if !pref.can_receive() {
+                    return Out::default();
+                }
                 let mut s = state();
                 s.note_image(&key, now());
                 let Some(path) = s.image(&key) else { return Out::default() };
                 drop(s);
-                let mut events =
-                    vec![format!("clip-image {device} {}", json(&path.to_string_lossy())), "clips-changed".into()];
-                if !cfg!(target_os = "android")
-                    && let Err(e) = crate::session::set_clipboard_image(&path)
-                {
-                    events.push(format!("error clip-image {device} {}", json(&e)));
+                let apply = pref.can_auto_receive() || manual;
+                let mut events = vec!["clips-changed".into()];
+                if apply {
+                    events.insert(0, format!("clip-image {device} {}", json(&path.to_string_lossy())));
+                    if !cfg!(target_os = "android")
+                        && let Err(e) = crate::session::set_clipboard_image(&path)
+                    {
+                        events.push(format!("error clip-image {device} {}", json(&e)));
+                    }
+                    Out { events, clip: Some(Clip::Image), ..Out::default() }
+                } else {
+                    Out { events, ..Out::default() }
                 }
-                Out { events, clip: Some(Clip::Image), ..Out::default() }
             }
             Err(_) => Out::default(),
         }
@@ -534,9 +777,17 @@ mod watch {
                 run("xclip", &["-selection", "clipboard", "-o", "-t", t])
             }
         };
-        match super::kind(&String::from_utf8_lossy(&types)) {
+        let type_list = String::from_utf8_lossy(&types);
+        let has_html = type_list.lines().map(str::trim).any(|t| t == "text/html");
+        match super::kind(&type_list) {
             super::Kind::Text => match String::from_utf8(read(if wayland { "text" } else { "UTF8_STRING" })) {
-                Ok(t) if !t.trim().is_empty() && t.len() <= 1024 * 1024 => local.send(Msg::Text(t)),
+                Ok(t) if !t.trim().is_empty() && t.len() <= 1024 * 1024 => {
+                    let html = has_html
+                        .then(|| String::from_utf8(read("text/html")).ok())
+                        .flatten()
+                        .filter(|h| !h.is_empty() && h.len() <= 1024 * 1024);
+                    local.send(Msg::Text(t, html))
+                }
                 _ => true,
             },
             super::Kind::Image => match read("image/png") {
@@ -612,7 +863,7 @@ mod watch {
         let mut c = patiently(Clipboard::new).ok()?;
         // Text first: a spreadsheet offers its cells as a picture too.
         if let Ok(t) = patiently(|| c.get_text()) {
-            return (!t.trim().is_empty() && t.len() <= 1024 * 1024).then_some(Msg::Text(t));
+            return (!t.trim().is_empty() && t.len() <= 1024 * 1024).then_some(Msg::Text(t, None));
         }
         let png = to_png(&patiently(|| c.get_image()).ok()?)?;
         (png.len() as u64 <= MAX_IMAGE).then_some(Msg::Image(png))
@@ -719,7 +970,7 @@ mod tests {
     #[test]
     fn a_peer_cannot_slip_in_bad_entries() {
         let mut c = Clips::default();
-        let item = |key: &str, text: Option<&str>, gone| Item { key: key.into(), at: i64::MAX, text: text.map(Into::into), gone };
+        let item = |key: &str, text: Option<&str>, gone| Item { key: key.into(), at: i64::MAX, text: text.map(Into::into), html: None, gone };
         assert!(!c.merge(vec![item("../../etc/passwd", None, true), item(&key_of(b"a"), Some("b"), false), item(&key_of(b"a"), None, false)], 10));
         assert!(c.merge(vec![item(&key_of(b"a"), Some("a"), false)], 10));
         assert_eq!(c.items[0].at, 10, "a clock far ahead does not pin an entry to the top");
@@ -758,5 +1009,26 @@ mod tests {
         assert_eq!(kind("TARGETS\nUTF8_STRING"), Kind::Text);
         assert_eq!(kind("text/plain\nx-kde-passwordManagerHint"), Kind::Skip);
         assert_eq!(kind("application/x-thing"), Kind::Skip);
+    }
+
+    #[test]
+    fn html_is_preserved_on_plain_echo() {
+        let mut c = Clips::default();
+        assert!(c.note_html("bold", Some("<b>bold</b>"), 1_000));
+        assert!(c.note_html("bold", None, 2_000));
+        assert_eq!(c.items[0].html.as_deref(), Some("<b>bold</b>"));
+    }
+
+    #[test]
+    fn prefs_flip_and_gate_sync() {
+        let send = ClipPrefs { mode: SyncMode::Auto, direction: SyncDir::Send, at: 1 };
+        assert!(send.can_auto_send() && !send.can_receive() && !send.can_auto_receive());
+        let recv = ClipPrefs { direction: send.direction.flip(), ..send };
+        assert_eq!(recv.direction, SyncDir::Receive);
+        assert!(!recv.can_auto_send() && recv.can_receive() && recv.can_auto_receive());
+        let manual = ClipPrefs { mode: SyncMode::Manual, direction: SyncDir::Both, at: 2 };
+        assert!(!manual.can_auto_send() && manual.can_receive() && !manual.can_auto_receive());
+        assert_eq!(parse_clip_arg(r#""hi \"there\"" html="<b>hi</b>""#), ("hi \"there\"".into(), Some("<b>hi</b>".into())));
+        assert_eq!(parse_clip_arg("plain text"), ("plain text".into(), None));
     }
 }

@@ -27,8 +27,8 @@ pub struct PairedDevice {
 /// What a plugin put on this computer's clipboard, or found copied there.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Clip {
-    /// Sent to every paired device, as a copy made here.
-    Text(String),
+    /// Sent to every paired device, as a copy made here (with optional HTML representation).
+    Text(String, Option<String>),
     /// An image: the last text is no longer what the clipboard holds.
     Image,
 }

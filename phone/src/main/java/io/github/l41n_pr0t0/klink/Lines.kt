@@ -14,12 +14,14 @@ data class Device(
 /** One event line from the core, the ones the app acts on. */
 sealed interface Event {
     data class DeviceLine(val device: Device) : Event
+    data class Me(val name: String) : Event
     data object End : Event
     data class PairRequest(val id: String, val key: String, val name: String) : Event
     data class PairRequested(val id: String, val key: String) : Event
     data class Ping(val id: String, val message: String) : Event
-    data class Clipboard(val id: String, val text: String) : Event
+    data class Clipboard(val id: String, val text: String, val html: String? = null) : Event
     data class ClipImage(val id: String, val path: String) : Event
+    data class ClipPrefsEvent(val id: String, val mode: String, val direction: String) : Event
     data class FileReceived(val id: String, val path: String) : Event
     data class SharedText(val id: String, val text: String) : Event
     data class SharedUrl(val id: String, val url: String) : Event
@@ -35,6 +37,9 @@ sealed interface Event {
 }
 
 private val NAME = Regex("""name=("(?:\\.|[^"\\])*")""")
+private val HTML = Regex("""html=("(?:\\.|[^"\\])*")""")
+private val MODE = Regex("""mode=(\S+)""")
+private val DIR = Regex("""direction=(\S+)""")
 private val KEY = Regex("""key=(\S+)""")
 private val BATTERY = Regex("""battery=(\d+)""")
 private val QUOTED = Regex(""""(?:\\.|[^"\\])*"""")
@@ -60,12 +65,18 @@ fun parseEvent(line: String): Event {
                 battery = BATTERY.find(line)?.groupValues?.get(1)?.toInt(),
             )
         ) else Event.Other(line)
+        "me" -> Event.Me(name())
         "end" -> Event.End
         "pair-request" -> Event.PairRequest(w.getOrElse(1) { "" }, key(), name())
         "pair-requested" -> Event.PairRequested(w.getOrElse(1) { "" }, key())
         "ping" -> Event.Ping(w.getOrElse(1) { "" }, line.substringAfter(' ').substringAfter(' ', "").let { if (it.startsWith('"')) unquote(it) else it })
-        "clipboard" -> Event.Clipboard(id, q(0))
+        "clipboard" -> Event.Clipboard(id, q(0), HTML.find(line)?.let { unquote(it.groupValues[1]) })
         "clip-image" -> Event.ClipImage(id, q(0))
+        "clip-prefs" -> Event.ClipPrefsEvent(
+            id,
+            MODE.find(line)?.groupValues?.get(1) ?: "auto",
+            DIR.find(line)?.groupValues?.get(1) ?: "both",
+        )
         "file-received" -> Event.FileReceived(id, q(0))
         "share-text" -> Event.SharedText(id, q(0))
         "share-url" -> Event.SharedUrl(id, q(0))

@@ -89,12 +89,26 @@ pub struct Folder {
     pub mode: String,
 }
 
-/// Something copied before (`clips`): a text, or an image as a file.
+/// Something copied before (`clips`): a text (with optional HTML), or an image as a file.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Clip {
     pub key: String,
     pub text: Option<String>,
+    pub html: Option<String>,
     pub image: Option<String>,
+}
+
+/// Per-device clipboard sync preferences (`clip-prefs`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct ClipPrefs {
+    pub mode: String,
+    pub direction: String,
+}
+
+impl Default for ClipPrefs {
+    fn default() -> Self {
+        Self { mode: "auto".into(), direction: "both".into() }
+    }
 }
 
 /// A photo or video on the phone (`photos`), its small picture as a file here.
@@ -161,6 +175,8 @@ pub struct State {
     pub restart: bool,
     pub folders: Vec<Folder>,
     pub clips: Vec<Clip>,
+    pub clip_prefs: HashMap<String, ClipPrefs>,
+    pub clip_not_watched: Option<String>,
     pub devices: Vec<Device>,
     /// A USB (or adb over Wi-Fi) phone: serial → (the paired device it is, mirroring now).
     pub usb: HashMap<String, (Option<String>, bool)>,
@@ -422,7 +438,7 @@ impl State {
                     None => self.devices.push(d),
                 }
                 if ask {
-                    return vec![format!("features {arg}"), format!("wallpaper {arg}")];
+                    return vec![format!("features {arg}"), format!("wallpaper {arg}"), format!("clip-prefs {arg}")];
                 }
             }
             "me" => self.me = field(&ws, "name").unwrap_or_default(),
@@ -585,8 +601,21 @@ impl State {
             "clips" => {
                 self.clips = objects(line)
                     .iter()
-                    .map(|v| Clip { key: text(v, "key").unwrap_or_default(), text: text(v, "text"), image: text(v, "image") })
+                    .map(|v| Clip {
+                        key: text(v, "key").unwrap_or_default(),
+                        text: text(v, "text"),
+                        html: text(v, "html"),
+                        image: text(v, "image"),
+                    })
                     .collect();
+            }
+            "clip-prefs" => {
+                let mode = field(&ws, "mode").unwrap_or_else(|| "auto".into());
+                let direction = field(&ws, "direction").unwrap_or_else(|| "both".into());
+                self.clip_prefs.insert(arg, ClipPrefs { mode, direction });
+            }
+            "clipboard-not-watched" => {
+                self.clip_not_watched = Some(unquote(&line.split_once(' ').map_or("", |x| x.1)));
             }
             "photos" => {
                 let v: serde_json::Value = line.splitn(3, ' ').nth(2).and_then(|j| serde_json::from_str(j).ok()).unwrap_or_default();
@@ -763,9 +792,11 @@ mod tests {
         let f = &s.folders[0];
         assert_eq!((f.name.as_str(), f.path.as_str(), f.files, f.pending, f.mode.as_str()), ("My \"notes\"", "/x y", 3, 2, "backup"));
         assert_eq!((f.error.clone(), f.devices.clone()), (None, vec!["ba1c".to_string()]));
+        s.apply(r#"clip-prefs ba1c mode=manual direction=send"#);
+        assert_eq!(s.clip_prefs["ba1c"], ClipPrefs { mode: "manual".into(), direction: "send".into() });
         assert_eq!(s.apply("clips-changed"), ["clips"]);
-        s.apply(r#"clips [{"key":"k1","at":2,"text":"a\nb"},{"key":"k2","at":1,"image":"/c/k2.png"}]"#);
-        assert_eq!((s.clips[0].text.as_deref(), s.clips[1].text.as_deref()), (Some("a\nb"), None));
+        s.apply(r#"clips [{"key":"k1","at":2,"text":"a\nb","html":"<b>a</b>"},{"key":"k2","at":1,"image":"/c/k2.png"}]"#);
+        assert_eq!((s.clips[0].text.as_deref(), s.clips[0].html.as_deref(), s.clips[1].text.as_deref()), (Some("a\nb"), Some("<b>a</b>"), None));
         assert_eq!(s.clips[1].image.as_deref(), Some("/c/k2.png"));
 
         // Files going out: the count, the ones that fail, and the word at the end.
@@ -796,7 +827,7 @@ mod tests {
         assert!(!s.is_live("ba1c", Feature::Monitor));
 
         s.apply(r#"device ba1c Paired unreachable v8 name="S24""#);
-        assert_eq!(s.apply(r#"device ba1c Paired reachable v8 name="S24""#), ["features ba1c", "wallpaper ba1c"]);
+        assert_eq!(s.apply(r#"device ba1c Paired reachable v8 name="S24""#), ["features ba1c", "wallpaper ba1c", "clip-prefs ba1c"]);
         assert!(s.apply(r#"device ba1c Paired reachable v8 name="S24""#).is_empty());
         s.apply(r#"features ba1c off=[] missing=["sound","photos"]"#);
         assert!(s.no_photos.contains("ba1c"));

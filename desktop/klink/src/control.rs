@@ -216,7 +216,7 @@ mod tests {
         let (read, mut write) = stream.into_split();
         write.write_all(b"devices\npair\nclip hi\n").await.unwrap();
         assert!(matches!(rx.recv().await, Some(Command::Devices)));
-        assert!(matches!(rx.recv().await, Some(Command::Clip(t)) if t == "hi"));
+        assert!(matches!(rx.recv().await, Some(Command::Clip(t, _)) if t == "hi"));
         let mut lines = BufReader::new(read).lines();
         let mut next =
             async || tokio::time::timeout(Duration::from_secs(5), lines.next_line()).await.unwrap().unwrap();
@@ -245,7 +245,7 @@ mod windows_tests {
         wrong.write_all(b"guess\ndevices\n").await.unwrap();
         let mut right = tokio::net::TcpStream::connect(("127.0.0.1", port)).await.unwrap();
         right.write_all(format!("{token}\nclip hi\n").as_bytes()).await.unwrap();
-        assert!(matches!(rx.recv().await, Some(Command::Clip(t)) if t == "hi"));
+        assert!(matches!(rx.recv().await, Some(Command::Clip(t, _)) if t == "hi"));
         let late = tokio::time::timeout(Duration::from_millis(300), rx.recv()).await;
         assert!(late.is_err(), "the wrong token's command got through");
         let _ = std::fs::remove_file(&path);

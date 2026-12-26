@@ -100,6 +100,11 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() { super.onStart(); started++ }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) Clips.autoSync(this)
+    }
+
     override fun onStop() { started--; super.onStop() }
 
     companion object {

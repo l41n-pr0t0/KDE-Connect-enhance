@@ -66,7 +66,7 @@ class Everyday(private val context: Context, private val downloads: File) {
 
     fun on(e: Event) {
         when (e) {
-            is Event.Clipboard -> main { Clips.setText(context, e.text) }
+            is Event.Clipboard -> main { Clips.setText(context, e.text, e.html) }
             is Event.ClipImage -> main { Clips.setImage(context, File(e.path)) }
             is Event.SharedText -> main {
                 Clips.setText(context, e.text)

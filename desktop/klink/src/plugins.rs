@@ -79,27 +79,38 @@ pub fn ping_packet(message: Option<&str>) -> NetworkPacket {
 #[derive(Debug, Default, Clone)]
 pub struct Clipboard {
     pub current_content: Option<String>,
+    pub current_html: Option<String>,
     pub update_timestamp: i64,
 }
 
 impl Clipboard {
     /// `setText`: a change that came from a peer. Observers are not told.
     pub fn set_text(&mut self, text: &str, now_millis: i64) {
-        if self.current_content.as_deref() == Some(text) {
+        self.set_text_html(text, None, now_millis);
+    }
+
+    pub fn set_text_html(&mut self, text: &str, html: Option<&str>, now_millis: i64) {
+        if self.current_content.as_deref() == Some(text) && self.current_html.as_deref() == html {
             return;
         }
         self.update_timestamp = now_millis;
         self.current_content = Some(text.to_string());
+        self.current_html = html.map(str::to_string);
     }
 
     /// `onPrimaryClipChanged`: a local change. Returns true when observers are told, which
     /// makes every paired device's plugin `propagateClipboard`.
     pub fn local_change(&mut self, text: &str, now_millis: i64) -> bool {
-        if self.current_content.as_deref() == Some(text) {
+        self.local_change_html(text, None, now_millis)
+    }
+
+    pub fn local_change_html(&mut self, text: &str, html: Option<&str>, now_millis: i64) -> bool {
+        if self.current_content.as_deref() == Some(text) && (html.is_none() || self.current_html.as_deref() == html) {
             return false;
         }
         self.update_timestamp = now_millis;
         self.current_content = Some(text.to_string());
+        self.current_html = html.map(str::to_string);
         true
     }
 
@@ -109,14 +120,27 @@ impl Clipboard {
         let mut np = NetworkPacket::new(PACKET_TYPE_CLIPBOARD_CONNECT);
         np.set_long("timestamp", self.update_timestamp);
         np.set_string("content", content);
+        if let Some(html) = &self.current_html {
+            np.set_string("html", html);
+        }
         Some(np)
     }
 }
 
 /// `propagateClipboard`.
 pub fn clipboard_packet(content: &str) -> NetworkPacket {
+    clipboard_packet_with_html(content, None, false)
+}
+
+pub fn clipboard_packet_with_html(content: &str, html: Option<&str>, manual: bool) -> NetworkPacket {
     let mut np = NetworkPacket::new(PACKET_TYPE_CLIPBOARD);
     np.set_string("content", content);
+    if let Some(h) = html.filter(|s| !s.is_empty()) {
+        np.set_string("html", h);
+    }
+    if manual {
+        np.set_boolean("manual", true);
+    }
     np
 }
 
@@ -126,8 +150,8 @@ pub enum PluginEvent {
     /// `PingPlugin` shows a notification with this text.
     Ping(String),
     Battery(BatteryInfo),
-    /// The clipboard was set to this text.
-    Clipboard(String),
+    /// The clipboard was set to this text (with optional HTML and whether it was a manual send).
+    Clipboard { content: String, html: Option<String>, manual: bool },
 }
 
 /// `Device.notifyPluginPacketReceived` for a paired device, over the loaded plugins.
@@ -144,19 +168,22 @@ pub fn packet_received(
         PACKET_TYPE_BATTERY => Some(PluginEvent::Battery(BatteryInfo::from_packet(np))),
         PACKET_TYPE_CLIPBOARD => {
             let content = np.get_string("content", "");
-            clipboard.set_text(&content, now_millis);
-            Some(PluginEvent::Clipboard(content))
+            let html = np.has("html").then(|| np.get_string("html", "")).filter(|s| !s.is_empty());
+            let manual = np.get_boolean("manual", false);
+            clipboard.set_text_html(&content, html.as_deref(), now_millis);
+            Some(PluginEvent::Clipboard { content, html, manual })
         }
         PACKET_TYPE_CLIPBOARD_CONNECT => {
             let content = np.get_string("content", "");
+            let html = np.has("html").then(|| np.get_string("html", "")).filter(|s| !s.is_empty());
             let packet_time = np.get_long("timestamp", -1);
             // A timestamp of 0 means unknown, so nothing changes.
             if packet_time == 0 || packet_time < clipboard.update_timestamp {
                 return None;
             }
             if np.has("content") {
-                clipboard.set_text(&content, now_millis);
-                return Some(PluginEvent::Clipboard(content));
+                clipboard.set_text_html(&content, html.as_deref(), now_millis);
+                return Some(PluginEvent::Clipboard { content, html, manual: false });
             }
             None
         }
@@ -223,7 +250,7 @@ mod tests {
         assert_eq!(packet_received(&connect(None, Some("a")), &mut cb, 100), None);
         assert_eq!(
             packet_received(&connect(Some(5), Some("a")), &mut cb, 100),
-            Some(PluginEvent::Clipboard("a".into()))
+            Some(PluginEvent::Clipboard { content: "a".into(), html: None, manual: false })
         );
         assert_eq!(cb.update_timestamp, 100);
         // Older than our last change: ignored.

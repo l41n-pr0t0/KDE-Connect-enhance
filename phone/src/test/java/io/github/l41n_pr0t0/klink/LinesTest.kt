@@ -41,6 +41,15 @@ class LinesTest {
     @Test
     fun everydayEvents() {
         assertEquals(Event.Clipboard("a78b", "two\nlines"), parseEvent("""clipboard a78b "two\nlines""""))
+        assertEquals(
+            Event.Clipboard("a78b", "bold", "<b>bold</b>"),
+            parseEvent("""clipboard a78b "bold" html="<b>bold</b>""""),
+        )
+        assertEquals(Event.Me("Pixel 9"), parseEvent("""me 1234 name="Pixel 9""""))
+        assertEquals(
+            Event.ClipPrefsEvent("a78b", "manual", "send"),
+            parseEvent("clip-prefs a78b mode=manual direction=send"),
+        )
         assertEquals(Event.FileReceived("a78b", "/dl/Trip/a b.jpg"), parseEvent("""file-received a78b 1 "/dl/Trip/a b.jpg""""))
         assertEquals(Event.SharedUrl("a78b", "https://x.org"), parseEvent("""share-url a78b "https://x.org""""))
         assertEquals(Event.FindMyPhone("a78b"), parseEvent("find-my-phone a78b"))
