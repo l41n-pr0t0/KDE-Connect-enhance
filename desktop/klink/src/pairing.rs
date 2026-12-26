@@ -134,6 +134,14 @@ impl PairingHandler {
     }
 
     pub fn request_pairing(&mut self, host: &mut dyn PairingHost) {
+        self.request_pairing_inner(None, host);
+    }
+
+    pub fn request_pairing_with_token(&mut self, token: &str, host: &mut dyn PairingHost) {
+        self.request_pairing_inner(Some(token), host);
+    }
+
+    fn request_pairing_inner(&mut self, qr_token: Option<&str>, host: &mut dyn PairingHost) {
         host.cancel_timer();
         if self.state == PairState::Paired {
             return;
@@ -151,10 +159,39 @@ impl PairingHandler {
         let mut np = pair_packet(true);
         self.pairing_timestamp = host.now_secs();
         np.set_long("timestamp", self.pairing_timestamp);
+        if let Some(tok) = qr_token {
+            np.set_string("qrToken", tok);
+        }
         if !host.send(np) {
             host.cancel_timer();
             self.state = PairState::NotPaired;
             host.pairing_failed(RUNCOMMAND_NOTREACHABLE);
+        }
+    }
+
+    /// Completes pairing immediately after the caller verified a single-use QR token.
+    pub fn accept_qr_pairing(&mut self, np: &NetworkPacket, host: &mut dyn PairingHost) -> bool {
+        if !np.get_boolean("pair", false) {
+            return false;
+        }
+        if host.protocol_version() >= 8 {
+            let ts = np.get_long("timestamp", -1);
+            if ts == -1 || !timestamp_accepted(ts, host.now_secs()) {
+                return false;
+            }
+            self.pairing_timestamp = ts;
+        }
+        if self.state == PairState::Paired {
+            return true;
+        }
+        host.cancel_timer();
+        if host.send(pair_packet(true)) {
+            self.pairing_done(host);
+            true
+        } else {
+            self.state = PairState::NotPaired;
+            host.pairing_failed(ERROR_NOT_REACHABLE);
+            false
         }
     }
 

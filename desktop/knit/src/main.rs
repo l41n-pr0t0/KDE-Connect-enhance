@@ -235,6 +235,8 @@ enum Use {
 enum Ask {
     /// The address of a device that does not show up by itself.
     Address(String),
+    /// Show a QR code for a phone to scan and pair in one step.
+    Qr,
     /// Which copied thing goes to the phone.
     Clip,
     /// A text or link to send.
@@ -902,9 +904,16 @@ impl App {
                     });
                     ui.add_space(14.0);
                 }
-                if link(ui, "Add by address") {
-                    self.ask = Some(Ask::Address(String::new()));
-                }
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 18.0;
+                    if link(ui, "Pair with QR code") {
+                        self.send("pair-qr");
+                        self.ask = Some(Ask::Qr);
+                    }
+                    if link(ui, "Add by address") {
+                        self.ask = Some(Ask::Address(String::new()));
+                    }
+                });
                 ui.add_space(22.0);
                 caption(ui, "Get Knit");
                 ui.add_space(20.0);
@@ -1229,6 +1238,75 @@ impl App {
                             line = Some(format!("connect {typed}"));
                         }
                     }
+                    Ask::Qr => {
+                        title(ui, "Pair with QR code");
+                        match self.state.qr.clone() {
+                            Some((uri, exp_ms)) => {
+                                let now_ms = std::time::SystemTime::now()
+                                    .duration_since(std::time::UNIX_EPOCH)
+                                    .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX));
+                                let rem = ((exp_ms - now_ms) / 1000).max(0);
+                                let has_relay = uri.contains("&relay=");
+                                ui.label(
+                                    egui::RichText::new(if has_relay {
+                                        "Scan in Knit on your phone (Settings → Scan QR code). Includes your relay — works across Wi-Fi networks."
+                                    } else {
+                                        "Scan in Knit on your phone (Settings → Scan QR code). Works on the same Wi-Fi or VPN."
+                                    })
+                                    .font(regular(13.0))
+                                    .color(pal().muted),
+                                );
+                                if let Ok(code) = qrcode::QrCode::new(uri.as_bytes()) {
+                                    let width = code.width();
+                                    let quiet = 4usize;
+                                    let side = 260.0_f32;
+                                    let cell = side / (width + quiet * 2) as f32;
+                                    ui.ctx().request_repaint_after(Duration::from_secs(1));
+                                    ui.horizontal(|ui| {
+                                        ui.add_space((ui.available_width() - side) * 0.5);
+                                        let (rect, _) = ui.allocate_exact_size(Vec2::splat(side), Sense::hover());
+                                        let painter = ui.painter();
+                                        painter.rect_filled(rect, 8, Color32::from_rgb(248, 248, 250));
+                                        let dark = Color32::from_rgb(22, 22, 26);
+                                        for y in 0..width {
+                                            for x in 0..width {
+                                                if code[(x, y)] == qrcode::Color::Dark {
+                                                    let p0 = pos2(
+                                                        rect.min.x + (x + quiet) as f32 * cell,
+                                                        rect.min.y + (y + quiet) as f32 * cell,
+                                                    );
+                                                    painter.rect_filled(
+                                                        Rect::from_min_size(p0, Vec2::splat(cell + 0.35)),
+                                                        0,
+                                                        dark,
+                                                    );
+                                                }
+                                            }
+                                        }
+                                    });
+                                } else {
+                                    ui.label(egui::RichText::new("Could not draw QR code.").color(pal().muted));
+                                }
+                                let status = if rem > 0 {
+                                    format!("Expires in {}:{:02}", rem / 60, rem % 60)
+                                } else {
+                                    "Expired — press Refresh for a new code.".into()
+                                };
+                                ui.horizontal(|ui| {
+                                    ui.label(egui::RichText::new(status).font(regular(13.0)).color(pal().soft));
+                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                        if ui.add(button("Refresh", rem == 0)).clicked() {
+                                            self.send("pair-qr");
+                                        }
+                                    });
+                                });
+                            }
+                            None => {
+                                ui.label(egui::RichText::new("Generating QR code…").font(regular(13.0)).color(pal().muted));
+                                ui.ctx().request_repaint_after(Duration::from_millis(120));
+                            }
+                        }
+                    }
                     Ask::Clip => {
                         title(ui, "Pick what goes on the phone's clipboard");
                         let list = self.state.clips.clone();
@@ -1270,10 +1348,16 @@ impl App {
                     }
                 }
             });
-        if let Some(line) = line {
+        let is_qr = matches!(ask, Ask::Qr);
+        if is_qr && self.state.just_paired.is_some() {
+            self.state.qr = None;
+        } else if let Some(line) = line {
             self.send(&line);
         } else if !modal.should_close() {
             self.ask = Some(ask);
+        } else if is_qr {
+            self.state.qr = None;
+            self.send("pair-qr-cancel");
         }
     }
 

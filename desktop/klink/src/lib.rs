@@ -35,6 +35,7 @@ pub mod phone;
 pub mod photos;
 pub mod plugins;
 pub mod present;
+pub mod qr;
 pub mod queue;
 pub mod relay;
 pub mod remote;

@@ -30,6 +30,9 @@ pub enum Command {
     /// Connect to a device by address or host name, on any network (`connect <host[:port]>`).
     Connect(String),
     Pair(String),
+    PairQr,
+    PairQrCancel,
+    PairQrScan(String),
     Accept(String),
     Reject(String),
     Unpair(String),
@@ -70,6 +73,9 @@ impl Command {
             "rename" => Command::Rename(crate::control::text_arg(&need("<name>")?)),
             "connect" => Command::Connect(need("<host[:port]>")?),
             "pair" => Command::Pair(need("<device>")?),
+            "pair-qr" => Command::PairQr,
+            "pair-qr-cancel" => Command::PairQrCancel,
+            "pair-qr-scan" => Command::PairQrScan(need("<uri>")?),
             "accept" => Command::Accept(need("<device>")?),
             "reject" => Command::Reject(need("<device>")?),
             "unpair" => Command::Unpair(need("<device>")?),
@@ -229,6 +235,14 @@ pub struct Core {
     provider: Arc<LanLinkProvider>,
     /// What `refresh` also asks of the other backends (relay, Bluetooth).
     refreshers: Vec<Box<dyn Fn() + Send>>,
+    /// Active desktop QR pairing token + expiry (unix ms).
+    qr_token: Option<(String, i64)>,
+    /// Phone-side pending QR scans: device_id -> (cert_fp_hex, token, exp_ms).
+    qr_pending: BTreeMap<String, (String, String, i64)>,
+    /// Configured relay settings (included in QR codes when set on desktop).
+    relay_info: Option<crate::qr::RelayInfo>,
+    /// Starts a relay client dynamically when a scanned QR carries relay settings.
+    relay_starter: Option<Box<dyn Fn(crate::qr::RelayInfo) -> Result<(), String> + Send>>,
     devices: BTreeMap<String, Device>,
     /// Each device's last battery report (charge, charging), shown by `devices` for the panel.
     batteries: BTreeMap<String, (i32, bool)>,
@@ -356,6 +370,10 @@ impl Core {
             timer_tx,
             timer_rx,
             refreshers: Vec::new(),
+            qr_token: None,
+            qr_pending: BTreeMap::new(),
+            relay_info: None,
+            relay_starter: None,
             local_tx,
             local_rx,
         };
@@ -390,6 +408,11 @@ impl Core {
     /// Adds something `refresh` does besides the LAN broadcast.
     pub fn add_refresher(&mut self, f: impl Fn() + Send + 'static) {
         self.refreshers.push(Box::new(f));
+    }
+
+    pub fn set_relay(&mut self, info: Option<crate::qr::RelayInfo>, starter: impl Fn(crate::qr::RelayInfo) -> Result<(), String> + Send + 'static) {
+        self.relay_info = info;
+        self.relay_starter = Some(Box::new(starter));
     }
 
     /// Runs until `quit` or until the command channel closes.
@@ -532,6 +555,9 @@ impl Core {
                     server.set_device_certificate(device.certificate.clone());
                 }
                 device.link = Some(link);
+                let connected_id = id_of(&device.identity);
+                let connected_cert = device.certificate.clone();
+                let connected_state = device.pairing.state;
                 if device.pairing.state == PairState::Paired
                     && !(updated && was_reachable)
                     && let Some(link) = &device.link
@@ -539,6 +565,18 @@ impl Core {
                     plugins_loaded(link, &self.clipboard);
                     let id = id_of(&device.identity);
                     self.more_loaded(&id);
+                }
+                if let Some((fp, tok, exp)) = self.qr_pending.remove(&connected_id) {
+                    if now_millis() > exp + crate::qr::CLOCK_SKEW_MS {
+                        emit(format!("error pair-qr expired {connected_id}"));
+                    } else if crate::qr::cert_fingerprint_hex(&connected_cert) != fp {
+                        if let Some(bad) = self.devices.get_mut(&connected_id).and_then(|d| d.link.take()) {
+                            bad.disconnect();
+                        }
+                        emit(format!("error pair-qr cert-mismatch {connected_id}"));
+                    } else if connected_state != PairState::Paired {
+                        self.with_pairing(&connected_id, |p, host| p.request_pairing_with_token(&tok, host));
+                    }
                 }
             }
             LinkEvent::Lost { device_id, link_id } => {
@@ -603,6 +641,22 @@ impl Core {
             eprintln!("[packet] {id} {}", line.trim_end());
         }
         if np.r#type == PACKET_TYPE_PAIR {
+            let qr_tok = np.get_string("qrToken", "");
+            if np.get_boolean("pair", false)
+                && !qr_tok.is_empty()
+                && let Some((expected, exp)) = self.qr_token.clone()
+                && now_millis() <= exp + crate::qr::CLOCK_SKEW_MS
+                && crate::qr::constant_time_eq(&qr_tok, &expected)
+            {
+                let mut accepted = false;
+                self.with_pairing(id, |p, host| {
+                    accepted = p.accept_qr_pairing(&np, host);
+                });
+                if accepted {
+                    self.qr_token = None;
+                }
+                return;
+            }
             self.with_pairing(id, |p, host| p.packet_received(&np, host));
             return;
         }
@@ -1120,6 +1174,98 @@ impl Core {
                 if let Some(id) = device_of(self, &q) {
                     self.with_pairing(&id, |p, host| p.request_pairing(host));
                 }
+            }
+            Command::PairQr => {
+                let Some(port) = self.provider.tcp_port() else {
+                    emit("error pair-qr no TCP port".into());
+                    return;
+                };
+                let ips = crate::qr::local_ips();
+                if ips.is_empty() && self.relay_info.is_none() {
+                    emit("error pair-qr no local IP address or relay".into());
+                    return;
+                }
+                let token = crate::qr::fresh_token();
+                let expires_at = now_millis() + crate::qr::TOKEN_TTL_MS;
+                let payload = crate::qr::QrPayload {
+                    device_id: self.config.device_id.clone(),
+                    ips,
+                    port,
+                    fingerprint: crate::qr::cert_fingerprint_hex(&self.config.cert_der),
+                    token: token.clone(),
+                    expires_at,
+                    relay: self.relay_info.clone(),
+                };
+                self.qr_token = Some((token, expires_at));
+                emit(format!("pair-qr {} exp={expires_at}", payload.encode()));
+            }
+            Command::PairQrCancel => {
+                self.qr_token = None;
+                emit("ok pair-qr-cancel".into());
+            }
+            Command::PairQrScan(uri) => {
+                let payload = match crate::qr::QrPayload::parse(&uri, now_millis()) {
+                    Ok(p) => p,
+                    Err(e) => {
+                        emit(format!("error pair-qr {e}"));
+                        return;
+                    }
+                };
+                if payload.device_id == self.config.device_id {
+                    emit("error pair-qr cannot pair with self".into());
+                    return;
+                }
+                if let Some(relay) = payload.relay.clone() {
+                    if let Err(e) = crate::qr::save_relay(self.config.dir(), &relay) {
+                        emit(format!("error pair-qr relay save: {e}"));
+                    }
+                    if let Some(start) = &self.relay_starter
+                        && let Err(e) = start(relay.clone())
+                    {
+                        emit(format!("error pair-qr relay: {e}"));
+                    }
+                    self.relay_info = Some(relay);
+                }
+                // Already reachable with matching cert: trigger token pairing immediately.
+                let already = self.devices.get(&payload.device_id).and_then(|d| {
+                    (d.link.as_ref().is_some_and(|l| l.is_open())).then(|| (d.certificate.clone(), d.pairing.state))
+                });
+                if let Some((cert, state)) = already {
+                    if state == PairState::Paired {
+                        emit(format!("paired {}", payload.device_id));
+                        return;
+                    }
+                    if crate::qr::cert_fingerprint_hex(&cert) == payload.fingerprint {
+                        self.with_pairing(&payload.device_id, |p, host| {
+                            p.request_pairing_with_token(&payload.token, host);
+                        });
+                        emit(format!("pair-qr-connecting {}", payload.device_id));
+                        return;
+                    }
+                    emit(format!("error pair-qr cert-mismatch {}", payload.device_id));
+                    return;
+                }
+                self.qr_pending.insert(
+                    payload.device_id.clone(),
+                    (payload.fingerprint, payload.token, payload.expires_at),
+                );
+                let provider = self.provider.clone();
+                let target_id = payload.device_id.clone();
+                let port = payload.port;
+                let ips = payload.ips;
+                tokio::spawn(async move {
+                    let mut any = false;
+                    for ip in ips {
+                        if provider.connect_to(&ip, Some(port), Some(target_id.clone()), true).await.is_ok() {
+                            any = true;
+                        }
+                    }
+                    if any || payload.relay.is_some() {
+                        emit(format!("pair-qr-connecting {target_id}"));
+                    } else {
+                        emit(format!("error pair-qr could not reach {target_id}"));
+                    }
+                });
             }
             Command::Accept(q) => {
                 if let Some(id) = device_of(self, &q) {

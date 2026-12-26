@@ -208,6 +208,8 @@ pub struct State {
     pub pair_request_name: String,
     /// A new incoming pairing request asked the window to come to the front.
     pub pair_focus: bool,
+    /// Active QR pairing code: `(uri, expires_at_unix_ms)`.
+    pub qr: Option<(String, i64)>,
     pub recent: Vec<Session>,
     pub notice: Option<String>,
     /// When it came up; the window takes it down after a while.
@@ -491,8 +493,13 @@ impl State {
             }
             "paired" => {
                 self.end_pairing(&arg);
+                self.qr = None;
                 self.just_paired = Some(arg);
                 return vec!["devices".into()];
+            }
+            "pair-qr" => {
+                let exp = field(&ws, "exp").and_then(|s| s.parse::<i64>().ok()).unwrap_or(0);
+                self.qr = (!arg.is_empty()).then_some((arg, exp));
             }
             "unpaired" => {
                 self.end_pairing(&arg);

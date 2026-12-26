@@ -13,6 +13,7 @@ static START: Once = Once::new();
 static ERROR: Mutex<String> = Mutex::new(String::new());
 
 fn options(config: PathBuf, control: PathBuf, downloads: PathBuf) -> klink::serve::Options {
+    let saved_relay = klink::qr::load_relay(&config);
     klink::serve::Options {
         config,
         name: None,
@@ -26,9 +27,9 @@ fn options(config: PathBuf, control: PathBuf, downloads: PathBuf) -> klink::serv
         accept_remote: klink::lan::RemotePolicy::Paired,
         mdns: true,
         bluetooth: false,
-        relay: None,
-        relay_group: None,
-        relay_key: None,
+        relay: saved_relay.as_ref().map(|r| r.address.clone()),
+        relay_group: saved_relay.as_ref().map(|r| r.group.clone()),
+        relay_key: saved_relay.and_then(|r| r.key),
         control: Some(control),
     }
 }

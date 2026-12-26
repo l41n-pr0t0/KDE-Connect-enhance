@@ -414,4 +414,9 @@
     <string name="folder_missing">%1$s తెరవలేకపోయాం. %2$s లో సేవ్ అయింది.</string>
     <string name="update_downloading">డౌన్‌లోడ్ అవుతోంది %1$d%%</string>
     <string name="update_not_installed">అప్‌డేట్ ఇన్‌స్టాల్ కాలేదు</string>
+    <string name="scan_qr">Scan QR code</string>
+    <string name="scan_qr_hint">Point the camera at the QR code shown in Knit on your computer.</string>
+    <string name="qr_camera_needed">Camera permission is needed to scan the pairing QR code.</string>
+    <string name="qr_invalid">That is not a Knit pairing QR code.</string>
+    <string name="qr_connecting">Connecting…</string>
 </resources>

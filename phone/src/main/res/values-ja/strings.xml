@@ -410,4 +410,9 @@
     <string name="folder_missing">%1$s を開けません。%2$s に保存しました。</string>
     <string name="update_downloading">ダウンロード中 %1$d%%</string>
     <string name="update_not_installed">アップデートをインストールできませんでした</string>
+    <string name="scan_qr">Scan QR code</string>
+    <string name="scan_qr_hint">Point the camera at the QR code shown in Knit on your computer.</string>
+    <string name="qr_camera_needed">Camera permission is needed to scan the pairing QR code.</string>
+    <string name="qr_invalid">That is not a Knit pairing QR code.</string>
+    <string name="qr_connecting">Connecting…</string>
 </resources>
