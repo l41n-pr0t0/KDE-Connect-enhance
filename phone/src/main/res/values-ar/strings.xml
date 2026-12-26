@@ -80,7 +80,7 @@
     <string name="sound_both">كلاهما</string>
     <string name="sound_on_phone">على الهاتف</string>
     <string name="off">متوقف</string>
-    <string name="ring_computer">رنين الكمبيوتر</string>
+    <string name="ring_computer">رنّ الكمبيوتر</string>
     <string name="nothing_playing">لا شيء قيد التشغيل</string>
     <string name="needs_android_10">يتطلب Android 10</string>
     <string name="all_devices">كل الأجهزة</string>
@@ -90,7 +90,7 @@
     <string name="computer_to_phone">الكمبيوتر ← الهاتف</string>
     <string name="phone_to_computer">الهاتف ← الكمبيوتر</string>
     <string name="both_in_sync">كلاهما بالتزامن</string>
-    <string name="computer_delay">تأخير الكمبيوتر  %1$d م.ث</string>
+    <string name="computer_delay">تأخير الكمبيوتر  %1$d مللي ثانية</string>
 
     <!-- Send -->
     <string name="send">إرسال</string>
@@ -99,7 +99,7 @@
     <string name="folder">مجلد</string>
     <string name="clear_selection">مسح التحديد</string>
     <string name="nearby">أجهزة قريبة</string>
-    <string name="look_again">البحث مجددًا</string>
+    <string name="look_again">ابحث مجددًا</string>
     <string name="pair_first">اقرن جهاز كمبيوتر أولًا</string>
     <string name="sending_to">جارٍ الإرسال إلى %1$s</string>
 
@@ -132,7 +132,7 @@
     <string name="right">يمين</string>
     <string name="ok">موافق</string>
     <string name="home">الرئيسية</string>
-    <string name="speak">تحدث</string>
+    <string name="speak">تحدّث</string>
 
     <!-- Gamepad -->
     <string name="controller_layout">تخطيط يد التحكم</string>
@@ -151,7 +151,7 @@
     <string name="fades">يتلاشى</string>
     <string name="stays">يبقى</string>
     <string name="hidden">مخفي</string>
-    <string name="shape_free">حر</string>
+    <string name="shape_free">رسم حر</string>
     <string name="shape_line">خط</string>
     <string name="shape_box">مربع</string>
     <string name="shape_circle">دائرة</string>
@@ -167,7 +167,7 @@
     <string name="text">نص</string>
     <string name="redo">إعادة</string>
     <string name="tap_for_text">انقر حيث تريد وضع النص</string>
-    <string name="tap_for_colour">انقر على لون في شاشة الكمبيوتر</string>
+    <string name="tap_for_colour">انقر لونًا في شاشة الكمبيوتر</string>
     <string name="hint_pen">القلم يرسم · الأصابع تحرّك المؤشر</string>
     <string name="hint_finger">إصبع واحد يرسم · إصبعان للتكبير</string>
     <string name="size_heading">الحجم</string>
@@ -198,7 +198,7 @@
     <string name="link_received">تم استلام رابط</string>
     <string name="file_received">تم استلام %1$s</string>
     <string name="phone_sound_playing">صوت الهاتف على الكمبيوتر</string>
-    <string name="your_computer">الكمبيوتر</string>
+    <string name="your_computer">كمبيوترك</string>
     <string name="looking_for_phone">يبحث %1$s عن هذا الهاتف</string>
 
     <!-- Look -->
@@ -223,7 +223,7 @@
 
     <!-- Media -->
     <string name="layout_cover">الغلاف</string>
-    <string name="layout_lyrics">الكلمات</string>
+    <string name="layout_lyrics">كلمات الأغنية</string>
     <string name="layout_sing">غنِّ معها</string>
     <string name="nothing_is_playing">لا شيء قيد التشغيل</string>
     <string name="looking_for_lyrics">جارٍ البحث عن الكلمات…</string>
@@ -231,10 +231,10 @@
     <string name="shuffle">ترتيب عشوائي</string>
     <string name="play">تشغيل</string>
     <string name="repeat_off">التكرار: متوقف</string>
-    <string name="repeat_track">التكرار: الأغنية</string>
+    <string name="repeat_track">التكرار: المقطع الحالي</string>
     <string name="repeat_playlist">التكرار: قائمة التشغيل</string>
     <string name="position">الموضع</string>
-    <string name="muted">الصوت مكتوم</string>
+    <string name="muted">كتم الصوت</string>
     <string name="volume">مستوى الصوت</string>
 
     <!-- Plugin settings -->
@@ -243,7 +243,7 @@
     <string name="about_presentation">بدّل الشرائح وأشر إلى الشاشة.</string>
     <string name="how_presentation">افتح الشرائح على الكمبيوتر، ثم افتح «العرض التقديمي» هنا. انقر على «التالي» أو استخدم زري الصوت؛ واضغط مطولًا على زر المؤشر وأمِل الهاتف للتوجيه.</string>
     <string name="about_drawing">ارسم على شاشة الكمبيوتر بإصبعك أو بقلم.</string>
-    <string name="how_drawing">الأشكال والنص والألوان في شريط الأدوات. إصبعان للتكبير. يعرض ⋮ شاشة الكمبيوتر هنا ويغيّر الخلفية ويحفظ الرسم في Pictures/Knit.</string>
+    <string name="how_drawing">الأشكال والنص والألوان في شريط الأدوات. إصبعان للتكبير. يعرض ⋮ شاشة الكمبيوتر هنا ويغيّر الخلفية ويحفظ الرسم في Pictures › Knit.</string>
     <string name="about_clipboard">انسخ على جهاز والصق على الآخر.</string>
     <string name="how_clipboard">ما تنسخه على الكمبيوتر يكون جاهزًا للصق هنا. لا يسمح Android لتطبيق Knit بقراءة حافظة هذا الهاتف إلا وهو مفتوح: انقر على «الحافظة» في صفحة الكمبيوتر لإرسالها.</string>
     <string name="about_find">يجعل هذا الهاتف يرن من الكمبيوتر، حتى في الوضع الصامت.</string>
@@ -254,7 +254,7 @@
     <string name="scroll_speed">سرعة التمرير</string>
     <string name="mouse_buttons">أزرار الماوس</string>
     <string name="drag_and_drop">السحب والإفلات</string>
-    <string name="drag_detail">ثبّت إصبعك للإمساك، ثم حرّكه</string>
+    <string name="drag_detail">اضغط مطولًا للإمساك، ثم حرّكه</string>
     <string name="volume_changes_slides">زرا الصوت يبدّلان الشرائح</string>
     <string name="pointer_speed">سرعة المؤشر</string>
     <string name="draw_with">الرسم باستخدام</string>
@@ -282,7 +282,7 @@
     <string name="connections_heading">الاتصالات</string>
     <string name="add_by_ip">إضافة جهاز بعنوان IP</string>
     <string name="plugins_heading">الإضافات</string>
-    <string name="plugins_on">%1$d مفعّلة</string>
+    <string name="plugins_on">مفعّلة: %1$d</string>
     <string name="help_heading">المساعدة</string>
     <string name="export_logs">تصدير السجلات</string>
     <string name="check_updates">التحقق من التحديثات</string>
@@ -305,10 +305,10 @@
     <string name="add">إضافة</string>
     <string name="saved_heading">المحفوظة</string>
     <string name="credits_heading">شكر وتقدير</string>
-    <string name="maintainer">الصيانة والتطوير</string>
+    <string name="maintainer">المشرف والمطوّر</string>
     <string name="app_logo">شعار التطبيق</string>
     <string name="project_heading">المشروع</string>
-    <string name="source_code">الشفرة المصدرية</string>
+    <string name="source_code">الكود المصدري</string>
     <string name="report_bug">الإبلاغ عن خطأ</string>
 
     <!-- What went wrong (Failures.kt) -->
@@ -317,7 +317,7 @@
     <string name="receive_failed">تعذّر استلام %1$s</string>
     <string name="connect_failed">تعذّر الوصول إلى %1$s</string>
     <string name="core_failed">تعذّر بدء Knit: %1$s</string>
-    <string name="failure_clocks_differ">الساعة غير متطابقة بين الجهازين.</string>
+    <string name="failure_clocks_differ">ساعتا الجهازين غير متطابقتين.</string>
     <string name="failure_timed_out">لم يصل رد في الوقت المحدد.</string>
     <string name="failure_canceled_by_peer">ألغى الجهاز الآخر العملية.</string>
     <string name="failure_canceled">تم الإلغاء.</string>
@@ -371,7 +371,7 @@
     <string name="nothing_copied">لم يُنسخ شيء بعد</string>
     <string name="image">صورة</string>
     <string name="folder_sync">مزامنة المجلدات</string>
-    <string name="sync_about">إبقاء مجلد متطابقًا على هذا الهاتف و%1$s</string>
+    <string name="sync_about">حافظ على تطابق مجلد على هذا الهاتف و%1$s</string>
     <string name="add_folder">إضافة مجلد</string>
     <string name="syncing">جارٍ المزامنة</string>
     <string name="stop_syncing">إيقاف مزامنة %1$s؟</string>
@@ -388,7 +388,7 @@
     <!-- Unlocking a Windows computer -->
     <string name="unlock">فتح القفل</string>
     <string name="unlock_title">فتح قفل %1$s</string>
-    <string name="unlock_hint">كلمة مرور Windows وليس رمز PIN. لا يتم عرضها أبدًا.</string>
+    <string name="unlock_hint">كلمة مرور Windows، لا رمز PIN. لا يتم عرضها أبدًا.</string>
     <string name="unlocking">جارٍ فتح القفل…</string>
     <string name="unlock_next">طريقة فتح القفل في المرة القادمة</string>
     <string name="unlock_type">كتابة كلمة المرور</string>
@@ -410,10 +410,10 @@
     <string name="computer_files">ملفات الكمبيوتر</string>
     <string name="folder_empty">هذا المجلد فارغ.</string>
     <string name="copying_file">جارٍ نسخ %1$s</string>
-    <string name="folder_more">تظهر أول %1$d عناصر فقط.</string>
+    <string name="folder_more">يُعرض أول %1$d فقط.</string>
     <string name="received_files">الملفات المستلمة</string>
     <string name="use_folder">استخدام %1$s</string>
     <string name="folder_missing">يتعذّر فتح %1$s. حُفظ في %2$s.</string>
-    <string name="update_downloading">جارٍ التنزيل %1$d%%</string>
+    <string name="update_downloading">جارٍ التنزيل %1$d٪</string>
     <string name="update_not_installed">تعذّر تثبيت التحديث</string>
 </resources>
