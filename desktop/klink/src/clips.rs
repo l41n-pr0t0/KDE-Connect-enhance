@@ -17,9 +17,13 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::lan::IncomingPayload;
-use crate::more::{Clip, Local, LocalMsg, Out, Plugin, Target, json};
+use crate::more::{Clip, Local, LocalMsg, Out, PairedDevice, Plugin, Target, json};
 
 pub const PACKET_TYPE_IMAGE: &str = "kdeconnect.klink.clipboard.image";
+pub const PACKET_TYPE_IMAGE_OFFER: &str = "kdeconnect.klink.clipboard.image.offer";
+pub const PACKET_TYPE_IMAGE_REQUEST: &str = "kdeconnect.klink.clipboard.image.request";
+pub const PACKET_TYPE_FILES_OFFER: &str = "kdeconnect.klink.clipboard.files";
+pub const PACKET_TYPE_FILES_REQUEST: &str = "kdeconnect.klink.clipboard.files.request";
 pub const PACKET_TYPE_HISTORY: &str = "kdeconnect.klink.clipboard.history";
 pub const PACKET_TYPE_PREFS: &str = "kdeconnect.klink.clipboard.prefs";
 
@@ -30,6 +34,9 @@ const MAX_TOMBSTONES: usize = 200;
 const MAX_TEXT: usize = 16 * 1024;
 const MAX_HTML: usize = 64 * 1024;
 const MAX_IMAGE: u64 = 32 * 1024 * 1024;
+/// Images larger than this send metadata first; bytes transfer only when requested.
+const LAZY_IMAGE_BYTES: u64 = 256 * 1024;
+const MAX_CLIP_FILES: usize = 20;
 /// A deletion also covers copies stamped this much later, as two devices' clocks differ a little.
 const CLOCK_SLACK: i64 = 120_000;
 
@@ -127,6 +134,12 @@ impl ClipPrefs {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FileEntry {
+    pub name: String,
+    pub size: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Item {
     pub key: String,
     /// When it was last copied or deleted (unix milliseconds).
@@ -135,6 +148,15 @@ pub struct Item {
     pub text: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub html: Option<String>,
+    /// Size in bytes for images and copied file sets.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<u64>,
+    /// Peer device ID that holds a lazy image or copied file set until fetched.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
+    /// Copied file metadata (local paths live only in memory in `Clips::file_offers`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub files: Option<Vec<FileEntry>>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub gone: bool,
 }
@@ -142,10 +164,12 @@ pub struct Item {
 #[derive(Default)]
 struct Clips {
     dir: Option<PathBuf>,
-    /// Newest first. No text and not gone: an image, in `clips/<key>.png`.
+    /// Newest first. No text, no files and not gone: an image, in `clips/<key>.png` (unless `from` is `Some`).
     items: Vec<Item>,
     /// Per-device sync mode and direction, persisted in `clips-prefs.json`.
     prefs: std::collections::BTreeMap<String, ClipPrefs>,
+    /// Local copied file paths by key (never serialized or sent to peers).
+    file_offers: std::collections::BTreeMap<String, Vec<PathBuf>>,
     /// What the clipboard holds now, as far as this client knows.
     current: String,
 }
@@ -174,7 +198,7 @@ impl Clips {
             .ok()
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default();
-        Clips { dir: Some(dir.to_path_buf()), items, prefs, current: String::new() }
+        Clips { dir: Some(dir.to_path_buf()), items, prefs, file_offers: Default::default(), current: String::new() }
     }
 
     fn save_prefs(&self) {
@@ -201,11 +225,11 @@ impl Clips {
         let (mut live, mut images, mut gone) = (0, 0, 0);
         let mut dropped = Vec::new();
         self.items.retain(|i| {
-            let image = !i.gone && i.text.is_none();
+            let image = !i.gone && i.text.is_none() && i.files.is_none();
             let n = if i.gone { &mut gone } else { &mut live };
             *n += 1;
             let mut keep = *n <= if i.gone { MAX_TOMBSTONES } else { MAX_ITEMS };
-            if image {
+            if image && i.from.is_none() {
                 images += 1;
                 keep &= images <= MAX_IMAGES;
             }
@@ -214,6 +238,9 @@ impl Clips {
             }
             keep
         });
+        for k in &dropped {
+            self.file_offers.remove(k);
+        }
         for path in dropped.iter().filter_map(|k| self.image(k)) {
             let _ = std::fs::remove_file(path);
         }
@@ -239,13 +266,26 @@ impl Clips {
             .filter(|h| !h.is_empty() && h.len() <= MAX_HTML)
             .map(str::to_string)
             .or_else(|| self.items.iter().find(|i| i.key == self.current && !i.gone).and_then(|i| i.html.clone()));
-        self.put(Item { key: self.current.clone(), at: now, text: Some(text.into()), html, gone: false });
+        self.put(Item { key: self.current.clone(), at: now, text: Some(text.into()), html, size: None, from: None, files: None, gone: false });
         true
     }
 
     fn note_image(&mut self, key: &str, now: i64) {
+        self.note_image_meta(key, None, None, now);
+    }
+
+    fn note_image_meta(&mut self, key: &str, size: Option<u64>, from: Option<String>, now: i64) {
         self.current = key.into();
-        self.put(Item { key: key.into(), at: now, text: None, html: None, gone: false });
+        self.put(Item { key: key.into(), at: now, text: None, html: None, size, from, files: None, gone: false });
+    }
+
+    fn note_files(&mut self, key: &str, entries: Vec<FileEntry>, paths: Option<Vec<PathBuf>>, from: Option<String>, now: i64) {
+        let total = entries.iter().map(|f| f.size).sum();
+        if let Some(paths) = paths {
+            self.file_offers.insert(key.into(), paths);
+            self.current = key.into();
+        }
+        self.put(Item { key: key.into(), at: now, text: None, html: None, size: Some(total), from, files: Some(entries), gone: false });
     }
 
     /// Deletes one entry, or all of them; returns the tombstones for the other devices.
@@ -254,7 +294,7 @@ impl Clips {
             .items
             .iter()
             .filter(|i| !i.gone && key.is_none_or(|k| k == i.key))
-            .map(|i| Item { key: i.key.clone(), at: now.max(i.at + 1), text: None, html: None, gone: true })
+            .map(|i| Item { key: i.key.clone(), at: now.max(i.at + 1), text: None, html: None, size: None, from: None, files: None, gone: true })
             .collect();
         for g in &gone {
             self.put(g.clone());
@@ -267,6 +307,9 @@ impl Clips {
         let mut changed = false;
         for mut t in theirs {
             t.at = t.at.min(now);
+            t.from = None;
+            t.files = None;
+            t.size = None;
             let sound = match &t.text {
                 Some(text) => !t.gone && text.len() <= MAX_TEXT && key_of(text.as_bytes()) == t.key,
                 None => t.gone && valid_key(&t.key),
@@ -292,18 +335,39 @@ impl Clips {
         np
     }
 
-    /// What `clips` prints: the entries, newest first, images as a path.
+    /// What `clips` prints: the entries, newest first, images as a path (or pending metadata) and copied files.
     fn listing(&self) -> String {
         let list: Vec<_> = self
             .items
             .iter()
             .filter(|i| !i.gone)
-            .map(|i| match &i.text {
-                Some(t) => match &i.html {
-                    Some(h) => serde_json::json!({ "key": i.key, "at": i.at, "text": t, "html": h }),
-                    None => serde_json::json!({ "key": i.key, "at": i.at, "text": t }),
-                },
-                None => serde_json::json!({ "key": i.key, "at": i.at, "image": self.image(&i.key) }),
+            .map(|i| {
+                if let Some(t) = &i.text {
+                    match &i.html {
+                        Some(h) => serde_json::json!({ "key": i.key, "at": i.at, "text": t, "html": h }),
+                        None => serde_json::json!({ "key": i.key, "at": i.at, "text": t }),
+                    }
+                } else if let Some(files) = &i.files {
+                    serde_json::json!({
+                        "key": i.key,
+                        "at": i.at,
+                        "files": files,
+                        "size": i.size.unwrap_or(0),
+                        "pending": i.from.is_some(),
+                    })
+                } else if i.from.is_some() {
+                    serde_json::json!({
+                        "key": i.key,
+                        "at": i.at,
+                        "size": i.size.unwrap_or(0),
+                        "pending": true,
+                    })
+                } else {
+                    match i.size {
+                        Some(size) => serde_json::json!({ "key": i.key, "at": i.at, "image": self.image(&i.key), "size": size }),
+                        None => serde_json::json!({ "key": i.key, "at": i.at, "image": self.image(&i.key) }),
+                    }
+                }
             })
             .collect();
         format!("clips {}", serde_json::Value::from(list))
@@ -359,8 +423,10 @@ enum Msg {
     /// Copied on this computer.
     Text(String, Option<String>),
     Image(Vec<u8>),
+    /// Local files copied on Linux (`text/uri-list`).
+    Files(Vec<PathBuf>),
     /// An image from a device, saved in the history's folder.
-    Received(String, String, bool),
+    Received(String, String, u64, bool),
 }
 
 /// Saves an image in the history's folder: returns its key and file.
@@ -375,14 +441,15 @@ fn save_image(png: &[u8]) -> io::Result<(String, PathBuf)> {
     Ok((key, path))
 }
 
-/// Keeps an image copied here: returns its key and file, or `None` when it is the current one.
-fn keep_image(png: &[u8]) -> io::Result<Option<(String, PathBuf)>> {
+/// Keeps an image copied here: returns its key, file and size, or `None` when it is the current one.
+fn keep_image(png: &[u8]) -> io::Result<Option<(String, PathBuf, u64)>> {
     if state().current == key_of(png) {
         return Ok(None);
     }
     let (key, path) = save_image(png)?;
-    state().note_image(&key, now());
-    Ok(Some((key, path)))
+    let size = png.len() as u64;
+    state().note_image_meta(&key, Some(size), None, now());
+    Ok(Some((key, path, size)))
 }
 
 /// `clip-send <device> <key | "text" | png file>`: puts one thing on that device's clipboard,
@@ -411,7 +478,8 @@ fn send_to(what: &str) -> Result<Out, String> {
     }
     drop(s);
     let (key, path) = std::fs::read(what).and_then(|png| save_image(&png)).map_err(|e| format!("clip-send: {e}"))?;
-    state().put(Item { key: key.clone(), at: now(), text: None, html: None, gone: false });
+    let size = std::fs::metadata(&path).map_or(0, |m| m.len());
+    state().put(Item { key: key.clone(), at: now(), text: None, html: None, size: Some(size), from: None, files: None, gone: false });
     Ok(Out { clip: None, ..image_out_manual(&key, path, true) })
 }
 
@@ -446,7 +514,33 @@ fn image_out_manual(key: &str, path: PathBuf, manual: bool) -> Out {
     Out { files: vec![(np, path)], clip: Some(Clip::Image), events: vec!["clips-changed".into()], ..Out::default() }
 }
 
-async fn receive_image(payload: IncomingPayload, key: &str) -> io::Result<()> {
+fn image_offer_packet(key: &str, size: u64) -> NetworkPacket {
+    let mut np = NetworkPacket::new(PACKET_TYPE_IMAGE_OFFER);
+    np.set_string("key", key);
+    np.set_long("size", i64::try_from(size).unwrap_or(i64::MAX));
+    np
+}
+
+fn files_offer_packet(key: &str, entries: &[FileEntry]) -> NetworkPacket {
+    let mut np = NetworkPacket::new(PACKET_TYPE_FILES_OFFER);
+    np.set_string("key", key);
+    np.set_json("files", serde_json::to_value(entries).ok());
+    np
+}
+
+fn share_file_packet(path: &Path, count: usize, total: u64) -> NetworkPacket {
+    let mut np = NetworkPacket::new(klink_protocol::share::PACKET_TYPE_SHARE_REQUEST);
+    if let Some(name) = path.file_name() {
+        np.set_string("filename", &name.to_string_lossy());
+    }
+    if count > 1 {
+        np.set_int("numberOfFiles", i32::try_from(count).unwrap_or(i32::MAX));
+        np.set_long("totalPayloadSize", i64::try_from(total).unwrap_or(i64::MAX));
+    }
+    np
+}
+
+async fn receive_image(payload: IncomingPayload, key: &str) -> io::Result<u64> {
     use tokio::io::AsyncReadExt;
     let mut png = Vec::new();
     crate::share::copy_until_closed(&mut payload.take(MAX_IMAGE + 1), &mut png).await?;
@@ -455,12 +549,33 @@ async fn receive_image(payload: IncomingPayload, key: &str) -> io::Result<()> {
     }
     let path = state().image(key).ok_or(io::Error::other("no config folder"))?;
     std::fs::create_dir_all(path.parent().unwrap_or(Path::new(".")))?;
-    write_private(&path, &png)
+    write_private(&path, &png)?;
+    Ok(png.len() as u64)
 }
 
 #[derive(Default)]
 struct ClipsPlugin {
     local: Option<Local>,
+    paired: Vec<String>,
+}
+
+impl ClipsPlugin {
+    fn auto_to(&self, np: NetworkPacket) -> Vec<(String, NetworkPacket)> {
+        self.paired.iter().filter(|id| can_auto_send(id)).map(|id| (id.clone(), np.clone())).collect()
+    }
+
+    fn auto_image_out(&self, key: &str, path: PathBuf, size: u64) -> Out {
+        if size > LAZY_IMAGE_BYTES {
+            Out {
+                to: self.auto_to(image_offer_packet(key, size)),
+                clip: Some(Clip::Image),
+                events: vec!["clips-changed".into()],
+                ..Out::default()
+            }
+        } else {
+            image_out(key, path)
+        }
+    }
 }
 
 pub fn plugins() -> Vec<Box<dyn Plugin>> {
@@ -469,10 +584,30 @@ pub fn plugins() -> Vec<Box<dyn Plugin>> {
 
 impl Plugin for ClipsPlugin {
     fn incoming(&self) -> &'static [&'static str] {
-        &[PACKET_TYPE_HISTORY, PACKET_TYPE_IMAGE, PACKET_TYPE_PREFS]
+        &[
+            PACKET_TYPE_HISTORY,
+            PACKET_TYPE_IMAGE,
+            PACKET_TYPE_IMAGE_OFFER,
+            PACKET_TYPE_IMAGE_REQUEST,
+            PACKET_TYPE_FILES_OFFER,
+            PACKET_TYPE_FILES_REQUEST,
+            PACKET_TYPE_PREFS,
+        ]
     }
     fn outgoing(&self) -> &'static [&'static str] {
-        &[PACKET_TYPE_HISTORY, PACKET_TYPE_IMAGE, PACKET_TYPE_PREFS]
+        &[
+            PACKET_TYPE_HISTORY,
+            PACKET_TYPE_IMAGE,
+            PACKET_TYPE_IMAGE_OFFER,
+            PACKET_TYPE_IMAGE_REQUEST,
+            PACKET_TYPE_FILES_OFFER,
+            PACKET_TYPE_FILES_REQUEST,
+            PACKET_TYPE_PREFS,
+        ]
+    }
+
+    fn devices(&mut self, paired: &[PairedDevice]) {
+        self.paired = paired.iter().map(|d| d.id.clone()).collect();
     }
 
     fn loaded(&mut self, device: &str) -> Vec<NetworkPacket> {
@@ -508,6 +643,81 @@ impl Plugin for ClipsPlugin {
             s.save_prefs();
             return Out::event(updated.line(device));
         }
+        if np.r#type == PACKET_TYPE_IMAGE_OFFER {
+            if !can_receive(device) {
+                return Out::default();
+            }
+            let key = np.get_string("key", "");
+            let size = u64::try_from(np.get_long("size", 0)).unwrap_or(0);
+            if !valid_key(&key) || size == 0 || size > MAX_IMAGE {
+                return Out::default();
+            }
+            let mut s = state();
+            // Already downloaded locally: keep the local copy.
+            if s.items.iter().any(|i| i.key == key && !i.gone && i.from.is_none()) {
+                return Out::default();
+            }
+            s.note_image_meta(&key, Some(size), Some(device.to_string()), now());
+            return Out::event("clips-changed".into());
+        }
+        if np.r#type == PACKET_TYPE_IMAGE_REQUEST {
+            let key = np.get_string("key", "");
+            if !valid_key(&key) || !can_auto_send(device) && !prefs(device).can_receive() && prefs(device).direction == SyncDir::Receive {
+                return Out::default();
+            }
+            if prefs(device).direction == SyncDir::Receive {
+                return Out::default();
+            }
+            let Some(path) = state().image(&key).filter(|p| p.is_file()) else {
+                return Out::default();
+            };
+            let mut reply = NetworkPacket::new(PACKET_TYPE_IMAGE);
+            reply.set_string("key", &key);
+            reply.set_boolean("manual", true);
+            return Out { files: vec![(reply, path)], ..Out::default() };
+        }
+        if np.r#type == PACKET_TYPE_FILES_OFFER {
+            if !can_receive(device) {
+                return Out::default();
+            }
+            let key = np.get_string("key", "");
+            if !valid_key(&key) {
+                return Out::default();
+            }
+            let files: Vec<FileEntry> = np
+                .get_json_array("files")
+                .and_then(|a| serde_json::from_value(serde_json::Value::from(a.to_vec())).ok())
+                .unwrap_or_default();
+            if files.is_empty() || files.len() > MAX_CLIP_FILES {
+                return Out::default();
+            }
+            state().note_files(&key, files, None, Some(device.to_string()), now());
+            return Out::event("clips-changed".into());
+        }
+        if np.r#type == PACKET_TYPE_FILES_REQUEST {
+            if prefs(device).direction == SyncDir::Receive {
+                return Out::default();
+            }
+            let key = np.get_string("key", "");
+            if !valid_key(&key) {
+                return Out::default();
+            }
+            let paths: Vec<PathBuf> = state()
+                .file_offers
+                .get(&key)
+                .into_iter()
+                .flatten()
+                .filter(|p| p.is_file())
+                .cloned()
+                .collect();
+            if paths.is_empty() {
+                return Out::default();
+            }
+            let total: u64 = paths.iter().filter_map(|p| std::fs::metadata(p).ok().map(|m| m.len())).sum();
+            let count = paths.len();
+            let files = paths.into_iter().map(|p| (share_file_packet(&p, count, total), p)).collect();
+            return Out { files, ..Out::default() };
+        }
         if np.r#type != PACKET_TYPE_HISTORY {
             return Out::default();
         }
@@ -534,8 +744,8 @@ impl Plugin for ClipsPlugin {
         let device = device.to_string();
         tokio::spawn(async move {
             match receive_image(payload, &key).await {
-                Ok(()) => {
-                    local.send(Msg::Received(device, key, manual));
+                Ok(size) => {
+                    local.send(Msg::Received(device, key, size, manual));
                 }
                 Err(e) => crate::core::emit(format!("error clip-image {device}: {e}")),
             }
@@ -581,10 +791,23 @@ impl Plugin for ClipsPlugin {
                 local(Out { to: vec![(device.to_string(), pref.packet())], events: vec![line], ..Out::default() })
             }
             "clip-image" => match std::fs::read(rest).and_then(|png| keep_image(&png)) {
-                Ok(Some((key, path))) => Some(Ok((Target::AllPaired, image_out(&key, path)))),
+                Ok(Some((key, path, size))) => Some(Ok((Target::AllPaired, self.auto_image_out(&key, path, size)))),
                 Ok(None) => local(Out::default()),
                 Err(e) => Some(Err(format!("clip-image: {e}"))),
             },
+            "clip-fetch" => {
+                let s = state();
+                let Some(item) = s.items.iter().find(|i| i.key == rest && !i.gone).cloned() else {
+                    return Some(Err("usage: clip-fetch <key>".into()));
+                };
+                let Some(from) = item.from else {
+                    return local(Out::default());
+                };
+                let kind = if item.files.is_some() { PACKET_TYPE_FILES_REQUEST } else { PACKET_TYPE_IMAGE_REQUEST };
+                let mut np = NetworkPacket::new(kind);
+                np.set_string("key", &item.key);
+                local(Out { to: vec![(from, np)], ..Out::default() })
+            }
             "clip-send" => {
                 let Some((device, what)) = rest.split_once(' ') else {
                     return Some(Err("usage: clip-send <device> <key | \"text\" [html=\"...\"] | png file>".into()));
@@ -598,20 +821,30 @@ impl Plugin for ClipsPlugin {
                 };
                 let path = s.image(&item.key);
                 drop(s);
+                // Remote lazy image/files: request it from the owning peer.
+                if let Some(from) = item.from {
+                    let kind = if item.files.is_some() { PACKET_TYPE_FILES_REQUEST } else { PACKET_TYPE_IMAGE_REQUEST };
+                    let mut np = NetworkPacket::new(kind);
+                    np.set_string("key", &item.key);
+                    return local(Out { to: vec![(from, np)], ..Out::default() });
+                }
                 // The phone app sets Android's clipboard itself.
                 let set = |r: Result<(), String>| if cfg!(target_os = "android") { Ok(()) } else { r };
                 match (item.text, item.html, path) {
-                    (Some(text), html, _) => match set(crate::session::set_clipboard(&text)) {
+                    (Some(text), html, _) => match set(crate::session::set_clipboard_html(&text, html.as_deref())) {
                         Ok(()) => local(Out { clip: Some(Clip::Text(text, html)), ..Out::default() }),
                         Err(e) => Some(Err(e)),
                     },
-                    (None, _, Some(path)) => match set(crate::session::set_clipboard_image(&path)) {
+                    (None, _, Some(path)) if item.files.is_none() => match set(crate::session::set_clipboard_image(&path)) {
                         Ok(()) => {
-                            state().note_image(&item.key, now());
-                            Some(Ok((Target::AllPaired, image_out(&item.key, path))))
+                            let size = std::fs::metadata(&path).ok().map(|m| m.len());
+                            state().note_image_meta(&item.key, size, None, now());
+                            Some(Ok((Target::AllPaired, self.auto_image_out(&item.key, path, size.unwrap_or(0)))))
                         }
                         Err(e) => Some(Err(e)),
                     },
+                    (None, _, _) if item.files.is_some() => local(Out::default()),
+                    (None, _, Some(_)) => local(Out::default()),
                     (None, _, None) => Some(Err("no config folder".into())),
                 }
             }
@@ -628,7 +861,7 @@ impl Plugin for ClipsPlugin {
     }
 
     fn usage(&self) -> &'static [&'static str] {
-        &["clips", "clip-prefs <device> [mode=auto|manual] [direction=both|send|receive]", "clip-image <png file>", "clip-send <device> <key | \"text\" [html=\"...\"] | png file>", "clip-use <key>", "clip-delete <key>", "clip-clear"]
+        &["clips", "clip-prefs <device> [mode=auto|manual] [direction=both|send|receive]", "clip-image <png file>", "clip-fetch <key>", "clip-send <device> <key | \"text\" [html=\"...\"] | png file>", "clip-use <key>", "clip-delete <key>", "clip-clear"]
     }
 
     fn start(&mut self, local: Local) {
@@ -641,17 +874,49 @@ impl Plugin for ClipsPlugin {
         match msg.downcast::<Msg>().map(|m| *m) {
             Ok(Msg::Text(text, html)) => Out { clip: Some(Clip::Text(text, html)), ..Out::default() },
             Ok(Msg::Image(png)) => match keep_image(&png) {
-                Ok(Some((key, path))) => image_out(&key, path),
+                Ok(Some((key, path, size))) => self.auto_image_out(&key, path, size),
                 Ok(None) => Out::default(),
                 Err(e) => Out::event(format!("error clip-image: {e}")),
             },
-            Ok(Msg::Received(device, key, manual)) => {
+            Ok(Msg::Files(paths)) => {
+                let mut entries = Vec::new();
+                let mut valid_paths = Vec::new();
+                let mut sig = String::new();
+                for p in paths.into_iter().take(MAX_CLIP_FILES) {
+                    let Ok(meta) = std::fs::metadata(&p) else { continue };
+                    if !meta.is_file() {
+                        continue;
+                    }
+                    let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                    let mtime = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
+                    sig.push_str(&format!("{name}:{}:{mtime};", meta.len()));
+                    entries.push(FileEntry { name, size: meta.len() });
+                    valid_paths.push(p);
+                }
+                if entries.is_empty() {
+                    return Out::default();
+                }
+                let key = key_of(sig.as_bytes());
+                let mut s = state();
+                if s.current == key {
+                    return Out::default();
+                }
+                s.note_files(&key, entries.clone(), Some(valid_paths), None, now());
+                drop(s);
+                Out {
+                    to: self.auto_to(files_offer_packet(&key, &entries)),
+                    clip: Some(Clip::Image),
+                    events: vec!["clips-changed".into()],
+                    ..Out::default()
+                }
+            }
+            Ok(Msg::Received(device, key, size, manual)) => {
                 let pref = prefs(&device);
                 if !pref.can_receive() {
                     return Out::default();
                 }
                 let mut s = state();
-                s.note_image(&key, now());
+                s.note_image_meta(&key, Some(size), None, now());
                 let Some(path) = s.image(&key) else { return Out::default() };
                 drop(s);
                 let apply = pref.can_auto_receive() || manual;
@@ -763,6 +1028,35 @@ mod watch {
         Command::new(program).args(args).stdin(Stdio::null()).stderr(Stdio::null()).output().map_or(vec![], |o| o.stdout)
     }
 
+    /// Converts JPEG or WebP bytes to PNG via magick, convert, or ffmpeg if available.
+    fn to_png(bytes: &[u8]) -> Option<Vec<u8>> {
+        if bytes.is_empty() || bytes.len() as u64 > MAX_IMAGE {
+            return None;
+        }
+        let tools: &[(&str, &[&str])] = &[
+            ("magick", &["-", "png:-"]),
+            ("convert", &["-", "png:-"]),
+            ("ffmpeg", &["-loglevel", "error", "-i", "pipe:0", "-f", "image2pipe", "-vcodec", "png", "pipe:1"]),
+        ];
+        for (prog, args) in tools {
+            let Ok(mut child) = Command::new(prog).args(*args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() else {
+                continue;
+            };
+            if let Some(mut stdin) = child.stdin.take() {
+                use std::io::Write;
+                let _ = stdin.write_all(bytes);
+            }
+            if let Ok(out) = child.wait_with_output()
+                && out.status.success()
+                && out.stdout.starts_with(b"\x89PNG\r\n\x1a\n")
+                && out.stdout.len() as u64 <= MAX_IMAGE
+            {
+                return Some(out.stdout);
+            }
+        }
+        None
+    }
+
     /// Reads what was just copied and hands it on; false once the client is gone.
     fn changed(local: &Local, wayland: bool) -> bool {
         let types = if wayland {
@@ -778,8 +1072,26 @@ mod watch {
             }
         };
         let type_list = String::from_utf8_lossy(&types);
-        let has_html = type_list.lines().map(str::trim).any(|t| t == "text/html");
+        let has_type = |name: &str| type_list.lines().map(str::trim).any(|t| t == name);
+        let has_html = has_type("text/html");
         match super::kind(&type_list) {
+            super::Kind::Files => {
+                let raw = String::from_utf8_lossy(&read("text/uri-list")).into_owned();
+                let paths = super::parse_file_uris(&raw);
+                if !paths.is_empty() {
+                    return local.send(Msg::Files(paths));
+                }
+                // Not local regular files (e.g. an http URL): fall back to text if available.
+                if super::has_plain_text(&type_list) {
+                    if let Ok(t) = String::from_utf8(read(if wayland { "text" } else { "UTF8_STRING" }))
+                        && !t.trim().is_empty()
+                        && t.len() <= 1024 * 1024
+                    {
+                        return local.send(Msg::Text(t, None));
+                    }
+                }
+                true
+            }
             super::Kind::Text => match String::from_utf8(read(if wayland { "text" } else { "UTF8_STRING" })) {
                 Ok(t) if !t.trim().is_empty() && t.len() <= 1024 * 1024 => {
                     let html = has_html
@@ -790,10 +1102,20 @@ mod watch {
                 }
                 _ => true,
             },
-            super::Kind::Image => match read("image/png") {
-                png if png.is_empty() || png.len() as u64 > MAX_IMAGE => true,
-                png => local.send(Msg::Image(png)),
-            },
+            super::Kind::Image => {
+                let png = if has_type("image/png") {
+                    Some(read("image/png")).filter(|p| !p.is_empty() && p.len() as u64 <= MAX_IMAGE)
+                } else {
+                    ["image/jpeg", "image/webp"]
+                        .into_iter()
+                        .find(|t| has_type(t))
+                        .and_then(|t| to_png(&read(t)))
+                };
+                match png {
+                    Some(png) => local.send(Msg::Image(png)),
+                    None => true,
+                }
+            }
             super::Kind::Skip => true,
         }
     }
@@ -907,24 +1229,69 @@ mod watch {
 #[cfg(windows)]
 pub(crate) use watch::{from_png, own_copy};
 
-#[derive(Debug, PartialEq, Eq)]
+/// What to share of a copy, from the formats it is offered in (one per line).
 #[cfg_attr(any(windows, target_os = "android"), allow(dead_code))]
+#[derive(Debug, PartialEq, Eq)]
 enum Kind {
     Text,
     Image,
+    Files,
     Skip,
 }
 
-/// What to share of a copy, from the formats it is offered in (one per line).
 #[cfg_attr(any(windows, target_os = "android"), allow(dead_code))]
+fn has_plain_text(types: &str) -> bool {
+    types
+        .lines()
+        .map(str::trim)
+        .any(|t| t.starts_with("text/plain") || matches!(t, "UTF8_STRING" | "STRING" | "TEXT"))
+}
+
+#[cfg_attr(any(windows, target_os = "android"), allow(dead_code))]
+fn percent_decode(s: &str) -> Option<String> {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            let hi = (bytes[i + 1] as char).to_digit(16)?;
+            let lo = (bytes[i + 2] as char).to_digit(16)?;
+            out.push((hi * 16 + lo) as u8);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
+/// Parses `text/uri-list` lines into existing local regular file paths.
+#[cfg_attr(any(windows, target_os = "android"), allow(dead_code))]
+fn parse_file_uris(raw: &str) -> Vec<PathBuf> {
+    raw.lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .filter_map(|l| l.strip_prefix("file://"))
+        .filter_map(|p| p.strip_prefix("localhost").or(Some(p)))
+        .filter(|p| p.starts_with('/'))
+        .filter_map(percent_decode)
+        .map(PathBuf::from)
+        .filter(|p| p.is_file())
+        .take(MAX_CLIP_FILES)
+        .collect()
+}
+
 fn kind(types: &str) -> Kind {
     let has = |f: &dyn Fn(&str) -> bool| types.lines().map(str::trim).any(f);
     if has(&|t| t == "x-kde-passwordManagerHint") {
         Kind::Skip
-    } else if has(&|t| t.starts_with("text/plain") || matches!(t, "UTF8_STRING" | "STRING" | "TEXT")) {
+    } else if has(&|t| t == "text/uri-list") {
+        Kind::Files
+    } else if has_plain_text(types) {
         // A spreadsheet offers its cells as a picture too: the text is what was meant.
         Kind::Text
-    } else if has(&|t| t == "image/png") {
+    } else if has(&|t| matches!(t, "image/png" | "image/jpeg" | "image/webp")) {
         Kind::Image
     } else {
         Kind::Skip
@@ -970,7 +1337,7 @@ mod tests {
     #[test]
     fn a_peer_cannot_slip_in_bad_entries() {
         let mut c = Clips::default();
-        let item = |key: &str, text: Option<&str>, gone| Item { key: key.into(), at: i64::MAX, text: text.map(Into::into), html: None, gone };
+        let item = |key: &str, text: Option<&str>, gone| Item { key: key.into(), at: i64::MAX, text: text.map(Into::into), html: None, size: None, from: None, files: None, gone };
         assert!(!c.merge(vec![item("../../etc/passwd", None, true), item(&key_of(b"a"), Some("b"), false), item(&key_of(b"a"), None, false)], 10));
         assert!(c.merge(vec![item(&key_of(b"a"), Some("a"), false)], 10));
         assert_eq!(c.items[0].at, 10, "a clock far ahead does not pin an entry to the top");
@@ -1009,6 +1376,35 @@ mod tests {
         assert_eq!(kind("TARGETS\nUTF8_STRING"), Kind::Text);
         assert_eq!(kind("text/plain\nx-kde-passwordManagerHint"), Kind::Skip);
         assert_eq!(kind("application/x-thing"), Kind::Skip);
+        assert_eq!(kind("image/jpeg\n"), Kind::Image);
+        assert_eq!(kind("image/webp\n"), Kind::Image);
+        assert_eq!(kind("text/uri-list\ntext/plain"), Kind::Files);
+        assert_eq!(kind("text/uri-list\nx-kde-passwordManagerHint"), Kind::Skip);
+    }
+
+    #[test]
+    fn parses_file_uris_safely() {
+        let dir = std::env::temp_dir().join(format!("klink-clip-uris-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("my file.txt");
+        std::fs::write(&file, b"hello").unwrap();
+        let encoded = file.to_string_lossy().replace(' ', "%20");
+        let raw = format!("# comment\r\nfile://{encoded}\r\nhttps://example.com/a\r\nfile:///nonexistent\r\n");
+        assert_eq!(parse_file_uris(&raw), vec![file]);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn lazy_image_and_files_listing() {
+        let mut c = Clips::default();
+        let key = key_of(b"big-img");
+        c.note_image_meta(&key, Some(2_000_000), Some("peer1".into()), 100);
+        let list = c.listing();
+        assert!(list.contains("\"pending\":true") && list.contains("\"size\":2000000"));
+        let fkey = key_of(b"files");
+        c.note_files(&fkey, vec![FileEntry { name: "a.pdf".into(), size: 1234 }], None, Some("peer1".into()), 200);
+        let list = c.listing();
+        assert!(list.contains("\"name\":\"a.pdf\"") && list.contains("\"size\":1234"));
     }
 
     #[test]

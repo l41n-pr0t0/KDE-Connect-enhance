@@ -666,7 +666,7 @@ impl Core {
                     let html_field = html.as_deref().map(|h| format!(" html={}", json(h))).unwrap_or_default();
                     emit(format!("clipboard {id} {}{html_field}", json(&content)));
                     // Onto this computer's clipboard too, as the desktop app does.
-                    if let Err(e) = crate::session::set_clipboard(&content) {
+                    if let Err(e) = crate::session::set_clipboard_html(&content, html.as_deref()) {
                         emit(format!("error clipboard {id} {}", json(&e)));
                     }
                 } else if let Some(old) = saved_clipboard {

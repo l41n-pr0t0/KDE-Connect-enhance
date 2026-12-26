@@ -1455,20 +1455,45 @@ impl App {
         rows(ui, |ui| {
             for c in list {
                 let thumb = c.image.as_ref().and_then(|f| self.thumb(ui.ctx(), f));
-                let icon = if c.text.as_deref().is_some_and(|t| is_link(t.trim())) { Icon::Link } else { Icon::Text };
-                let sub = if c.html.is_some() { "Rich text" } else { "" };
-                pictured_row(ui, icon, thumb.as_ref(), &clip_line(&c), sub, |ui| {
+                let icon = if !c.files.is_empty() {
+                    Icon::File
+                } else if c.text.as_deref().is_some_and(|t| is_link(t.trim())) {
+                    Icon::Link
+                } else if c.image.is_some() || c.pending {
+                    Icon::Media
+                } else {
+                    Icon::Text
+                };
+                let sub = if c.pending && !c.files.is_empty() {
+                    format!("{} · Ready to download", human_size(c.size.unwrap_or(0)))
+                } else if !c.files.is_empty() {
+                    human_size(c.size.unwrap_or(0))
+                } else if c.pending {
+                    format!("Image · {}", human_size(c.size.unwrap_or(0)))
+                } else if c.html.is_some() {
+                    "Rich text".into()
+                } else {
+                    String::new()
+                };
+                pictured_row(ui, icon, thumb.as_ref(), &clip_line(&c), &sub, |ui| {
                     if !few && ui.button("✕").on_hover_text("Delete").clicked() {
                         self.send(&format!("clip-delete {}", c.key));
                     }
-                    if ui.add(button("Copy", false)).clicked() {
-                        self.send(&format!("clip-use {}", c.key));
-                    }
-                    if !few
-                        && let Some(id) = current.as_ref()
-                        && ui.add(button("Send", false)).on_hover_text("Put it on the other device's clipboard").clicked()
-                    {
-                        self.send(&format!("clip-send {id} {}", c.key));
+                    if c.pending {
+                        let label = if c.files.is_empty() { "Load" } else { "Download" };
+                        if ui.add(button(label, true)).clicked() {
+                            self.send(&format!("clip-fetch {}", c.key));
+                        }
+                    } else if c.files.is_empty() {
+                        if ui.add(button("Copy", false)).clicked() {
+                            self.send(&format!("clip-use {}", c.key));
+                        }
+                        if !few
+                            && let Some(id) = current.as_ref()
+                            && ui.add(button("Send", false)).on_hover_text("Put it on the other device's clipboard").clicked()
+                        {
+                            self.send(&format!("clip-send {id} {}", c.key));
+                        }
                     }
                 });
             }
@@ -1692,9 +1717,26 @@ fn open_folder(path: &str, parent: bool) {
 
 /// A copied thing in one line.
 fn clip_line(c: &state::Clip) -> String {
+    if !c.files.is_empty() {
+        return if c.files.len() == 1 {
+            c.files[0].name.clone()
+        } else {
+            format!("{} files ({})", c.files.len(), c.files.iter().map(|f| f.name.as_str()).take(3).collect::<Vec<_>>().join(", "))
+        };
+    }
     c.text.as_deref().map_or("Image".into(), |t| {
         t.split_whitespace().take(40).collect::<Vec<_>>().join(" ").chars().take(80).collect()
     })
+}
+
+fn human_size(bytes: u64) -> String {
+    if bytes >= 1024 * 1024 {
+        format!("{:.1} MB", bytes as f64 / (1024.0 * 1024.0))
+    } else if bytes >= 1024 {
+        format!("{} KB", (bytes + 512) / 1024)
+    } else {
+        format!("{bytes} B")
+    }
 }
 
 /// Lays `items` out in equal columns at least `min` wide.

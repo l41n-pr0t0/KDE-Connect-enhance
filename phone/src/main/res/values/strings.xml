@@ -363,6 +363,9 @@
     <string name="clip_tile_hint">Android lets apps read the clipboard only when open. In Auto sync, opening Knit sends your latest copy automatically. You can also add the Send clipboard tile to Quick Settings.</string>
     <string name="clip_sent_to">Clipboard sent to %1$s</string>
     <string name="clip_no_target">No reachable device allowing sync from here</string>
+    <string name="clip_load">Load</string>
+    <string name="clip_download_files">Download</string>
+    <string name="clip_files_count">%1$d files</string>
     <string name="nothing_copied">Nothing copied yet</string>
     <string name="image">Image</string>
     <string name="folder_sync">Folder sync</string>

@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -59,8 +60,19 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** One thing copied before: a text (with optional HTML), or an image as a file of the core. */
-data class ClipItem(val key: String, val text: String?, val image: String?, val html: String? = null)
+/** One copied file metadata entry (`clips`). */
+data class ClipFile(val name: String, val size: Long)
+
+/** One thing copied before: text (with optional HTML), image (local or pending lazy offer), or copied files. */
+data class ClipItem(
+    val key: String,
+    val text: String?,
+    val image: String?,
+    val html: String? = null,
+    val size: Long? = null,
+    val pending: Boolean = false,
+    val files: List<ClipFile> = emptyList(),
+)
 
 /** Per-device clipboard sync preferences mirrored with the Rust core (`clip-prefs`). */
 data class ClipPrefs(val mode: String = "auto", val direction: String = "both") {
@@ -117,11 +129,19 @@ object Clips {
         if (!line.startsWith("clips [")) return null
         val a = runCatching { JSONArray(line.substringAfter(' ')) }.getOrNull() ?: return null
         return (0 until a.length()).map(a::getJSONObject).map { o ->
+            val files = o.optJSONArray("files")?.let { arr ->
+                (0 until arr.length()).map(arr::getJSONObject).map { f ->
+                    ClipFile(f.getString("name"), f.optLong("size", 0L))
+                }
+            }.orEmpty()
             ClipItem(
                 o.getString("key"),
                 if (o.has("text")) o.getString("text") else null,
                 if (o.has("image")) o.getString("image") else null,
                 if (o.has("html")) o.getString("html") else null,
+                if (o.has("size")) o.getLong("size") else null,
+                o.optBoolean("pending", false),
+                files,
             )
         }
     }
@@ -301,7 +321,11 @@ fun ClipsScreen(device: Device, onPick: (ClipPick) -> Unit, onBack: () -> Unit) 
         Text(stringResource(R.string.clip_pick, device.name), color = Muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
         // The newest copy has its own row at the top.
         val before = items.orEmpty().filter { it.text == null || it.text != now?.text }
-        LazyColumn {
+        val listState = rememberLazyListState()
+        LaunchedEffect(now?.text, now?.image) {
+            if (now != null && listState.firstVisibleItemIndex <= 1) listState.scrollToItem(0)
+        }
+        LazyColumn(state = listState) {
             now?.let { n ->
                 item("now") {
                     Heading(R.string.clip_now)
@@ -322,15 +346,47 @@ fun ClipsScreen(device: Device, onPick: (ClipPick) -> Unit, onBack: () -> Unit) 
             }
             if (before.isNotEmpty()) item("before") { Heading(R.string.clipboard_history) }
             items(before, key = { it.key }) { c ->
-                ClipRow({ onPick(ClipPick(c.text?.trim() ?: image, c.key)) }, {
-                    IconButton(Icons.COPY, stringResource(R.string.clip_copy_here), { copyHere(c) }, Muted)
+                val sizeLabel = c.size?.let(::formatSize).orEmpty()
+                val action: () -> Unit = when {
+                    c.pending -> ({ Link.send("clip-fetch ${c.key}") })
+                    c.files.isNotEmpty() -> ({})
+                    else -> ({ onPick(ClipPick(c.text?.trim() ?: image, c.key)) })
+                }
+                ClipRow(action, {
+                    if (c.pending) {
+                        val label = stringResource(if (c.files.isEmpty()) R.string.clip_load else R.string.clip_download_files)
+                        Text(label, color = Accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { Link.send("clip-fetch ${c.key}") }.padding(horizontal = 12.dp, vertical = 10.dp))
+                    } else if (c.files.isEmpty()) {
+                        IconButton(Icons.COPY, stringResource(R.string.clip_copy_here), { copyHere(c) }, Muted)
+                    }
                     IconButton(Icons.CLOSE, stringResource(R.string.delete), { Link.send("clip-delete ${c.key}") }, Muted)
                 }) {
-                    if (c.text != null) ClipText(c.text, c.html != null) else Picture(c.image) { Clips.preview(c.image.orEmpty()) }
+                    when {
+                        c.files.isNotEmpty() -> {
+                            val title = if (c.files.size == 1) c.files[0].name else stringResource(R.string.clip_files_count, c.files.size)
+                            Column {
+                                Text(title, color = Fg, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                if (sizeLabel.isNotEmpty()) Text(sizeLabel, color = Muted, fontSize = 12.sp)
+                            }
+                        }
+                        c.pending -> Column {
+                            Text(image, color = Fg, fontSize = 16.sp)
+                            if (sizeLabel.isNotEmpty()) Text(sizeLabel, color = Muted, fontSize = 12.sp)
+                        }
+                        c.text != null -> ClipText(c.text, c.html != null)
+                        else -> Picture(c.image) { Clips.preview(c.image.orEmpty()) }
+                    }
                 }
             }
         }
     }
+}
+
+private fun formatSize(bytes: Long): String = when {
+    bytes >= 1024L * 1024L -> String.format("%.1f MB", bytes / (1024.0 * 1024.0))
+    bytes >= 1024L -> "${(bytes + 512L) / 1024L} KB"
+    else -> "$bytes B"
 }
 
 @Composable

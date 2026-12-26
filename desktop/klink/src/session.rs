@@ -46,6 +46,12 @@ pub fn watch() {
     });
 }
 
+/// Puts text (with optional HTML representation) on this computer's clipboard (Windows).
+#[cfg(windows)]
+pub fn set_clipboard_html(text: &str, _html: Option<&str>) -> Result<(), String> {
+    set_clipboard(text)
+}
+
 /// Puts text on this computer's clipboard (Windows).
 #[cfg(windows)]
 pub fn set_clipboard(text: &str) -> Result<(), String> {
@@ -65,6 +71,34 @@ pub fn set_clipboard_image(png: &std::path::Path) -> Result<(), String> {
 pub fn set_clipboard_image(png: &std::path::Path) -> Result<(), String> {
     let png = std::fs::read(png).map_err(|e| format!("clipboard: {e}"))?;
     copy(&png, &["--type", "image/png"], &["-t", "image/png"])
+}
+
+/// Puts text (and `text/html` alongside plain text on Wayland) on this computer's clipboard.
+#[cfg(unix)]
+pub fn set_clipboard_html(text: &str, html: Option<&str>) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    if let Some(html) = html.filter(|h| !h.is_empty())
+        && std::env::var_os("WAYLAND_DISPLAY").is_some()
+    {
+        use wl_clipboard_rs::copy::{MimeSource, MimeType, Options, Source};
+        let sources = vec![
+            MimeSource { source: Source::Bytes(text.as_bytes().to_vec().into()), mime_type: MimeType::Text },
+            MimeSource {
+                source: Source::Bytes(html.as_bytes().to_vec().into()),
+                mime_type: MimeType::Specific("text/html".into()),
+            },
+        ];
+        let mut opts = Options::new();
+        opts.foreground(true);
+        if let Ok(prepared) = opts.prepare_copy_multi(sources) {
+            std::thread::spawn(move || {
+                let _ = prepared.serve();
+            });
+            return Ok(());
+        }
+    }
+    let _ = html;
+    set_clipboard(text)
 }
 
 /// Puts text on this computer's clipboard.

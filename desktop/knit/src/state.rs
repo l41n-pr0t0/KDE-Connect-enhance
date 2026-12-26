@@ -89,13 +89,23 @@ pub struct Folder {
     pub mode: String,
 }
 
-/// Something copied before (`clips`): a text (with optional HTML), or an image as a file.
+/// A copied file entry (`clips`).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ClipFile {
+    pub name: String,
+    pub size: u64,
+}
+
+/// Something copied before (`clips`): text (with optional HTML), an image (local or pending lazy offer), or copied files.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Clip {
     pub key: String,
     pub text: Option<String>,
     pub html: Option<String>,
     pub image: Option<String>,
+    pub files: Vec<ClipFile>,
+    pub size: Option<u64>,
+    pub pending: bool,
 }
 
 /// Per-device clipboard sync preferences (`clip-prefs`).
@@ -606,6 +616,17 @@ impl State {
                         text: text(v, "text"),
                         html: text(v, "html"),
                         image: text(v, "image"),
+                        files: v["files"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .map(|f| ClipFile {
+                                name: text(f, "name").unwrap_or_default(),
+                                size: f["size"].as_u64().unwrap_or(0),
+                            })
+                            .collect(),
+                        size: v["size"].as_u64(),
+                        pending: v["pending"] == true,
                     })
                     .collect();
             }

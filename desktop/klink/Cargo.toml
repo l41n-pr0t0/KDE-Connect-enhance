@@ -47,6 +47,10 @@ bluer = { version = "0.17", default-features = false, features = ["bluetoothd", 
 dbus = { version = "0.9", features = ["vendored"], optional = true }
 futures = { version = "0.3", optional = true }
 
+# Linux only: serve multiple MIME types (plain + HTML) on Wayland clipboard.
+[target.'cfg(target_os = "linux")'.dependencies]
+wl-clipboard-rs = { version = "0.9.5", default-features = false }
+
 # Windows, through safe crates (unsafe code is forbidden here; klink-win holds what needs it): input
 # (SendInput), the clipboard, the overlay and sound, gamepads (the ViGEmBus driver).
 [target.'cfg(windows)'.dependencies]
