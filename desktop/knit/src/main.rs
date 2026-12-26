@@ -358,6 +358,10 @@ impl App {
             self.ask = Some(Ask::Command(String::new(), String::new()));
             ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
         }
+        if std::mem::take(&mut self.state.pair_focus) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::RequestUserAttention(egui::UserAttentionType::Informational));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        }
         if let Some(path) = self.state.open.take() {
             open_folder(&path, false);
         }
@@ -1490,7 +1494,12 @@ impl App {
 
     fn pair_dialog(&mut self, ctx: &egui::Context) {
         let Some((id, key)) = self.state.pair_request.clone() else { return };
-        let name = self.state.device(&id).map(|d| d.name.clone()).unwrap_or_default();
+        let name = self
+            .state
+            .device(&id)
+            .map(|d| d.name.clone())
+            .filter(|n| !n.is_empty())
+            .unwrap_or_else(|| self.state.pair_request_name.clone());
         let modal = egui::Modal::new(egui::Id::unique("pair"))
             .backdrop_color(Color32::from_black_alpha(180))
             .frame(sheet().inner_margin(egui::Margin::symmetric(40, 32)))

@@ -179,6 +179,9 @@ pub struct State {
     pub mirror_kind: HashMap<String, Feature>,
     pub laser: HashMap<String, bool>,
     pub pair_request: Option<(String, String)>,
+    pub pair_request_name: String,
+    /// A new incoming pairing request asked the window to come to the front.
+    pub pair_focus: bool,
     pub recent: Vec<Session>,
     pub notice: Option<String>,
     /// When it came up; the window takes it down after a while.
@@ -306,7 +309,10 @@ impl State {
     }
 
     fn end_pairing(&mut self, id: &str) {
-        self.pair_request.take_if(|(d, _)| d == id);
+        if self.pair_request.take_if(|(d, _)| d == id).is_some() {
+            self.pair_request_name.clear();
+            self.pair_focus = false;
+        }
     }
 
     pub fn start(&mut self, id: &str, f: Feature) {
@@ -470,7 +476,14 @@ impl State {
                 return vec!["devices".into()]; // it may still be nearby
             }
             // The phone asks, or this computer asked: the same key to compare.
-            "pair-request" | "pair-requested" => self.pair_request = Some((arg, field(&ws, "key").unwrap_or_default())),
+            "pair-request" | "pair-requested" => {
+                let is_new = self.pair_request.as_ref().is_none_or(|(d, _)| d != &arg);
+                self.pair_request = Some((arg, field(&ws, "key").unwrap_or_default()));
+                self.pair_request_name = field(&ws, "name").unwrap_or_default();
+                if head == "pair-request" && is_new {
+                    self.pair_focus = true;
+                }
+            }
             "pair-failed" => {
                 self.end_pairing(&arg);
                 // Cancelled here: nothing to tell.
@@ -714,6 +727,8 @@ mod tests {
         s.apply(r#"pair-request 77aa key=482913 name="Pixel 8""#);
         s.apply("disconnected ba1c");
         assert_eq!(s.pair_request, Some(("77aa".into(), "482913".into())));
+        assert_eq!(s.pair_request_name, "Pixel 8");
+        assert!(s.pair_focus);
         s.apply("disconnected 77aa");
         assert_eq!(s.pair_request, None);
         // A phone that comes back, or a new one: ask for the list again.

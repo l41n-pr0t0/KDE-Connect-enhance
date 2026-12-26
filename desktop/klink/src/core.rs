@@ -1035,6 +1035,10 @@ impl Core {
                         json(&d.identity.name),
                         d.identity.device_type.name()
                     ));
+                    if d.pairing.state == PairState::RequestedByPeer {
+                        let key = verification_key(&self.config, d).unwrap_or_default();
+                        emit(format!("pair-request {id} key={key} name={}", json(&d.identity.name)));
+                    }
                 }
                 emit("end".into());
             }

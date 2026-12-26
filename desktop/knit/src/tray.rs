@@ -65,6 +65,17 @@ impl ksni::Tray for KnitTray {
     fn menu(&self) -> Vec<MenuItem<Self>> {
         let mut items: Vec<MenuItem<Self>> =
             vec![StandardItem { label: self.state.summary(), enabled: false, ..Default::default() }.into(), MenuItem::Separator];
+        if let Some((id, key)) = &self.state.pair_request {
+            let name = self
+                .state
+                .device(id)
+                .map(|d| d.name.as_str())
+                .filter(|n| !n.is_empty())
+                .unwrap_or(&self.state.pair_request_name);
+            let label = if name.is_empty() { format!("Pair request ({key})") } else { format!("Pair with {name} ({key})") };
+            items.push(StandardItem { label, activate: Box::new(|t: &mut Self| t.open_window()), ..Default::default() }.into());
+            items.push(MenuItem::Separator);
+        }
         if self.state.ringing {
             items.push(
                 StandardItem {
@@ -145,6 +156,9 @@ pub fn run() -> ! {
             open_ring();
         }
         rang = ringing;
+        if handle.update(|t: &mut KnitTray| std::mem::take(&mut t.state.pair_focus)).unwrap_or(false) {
+            let _ = handle.update(|t: &mut KnitTray| t.open_window());
+        }
     }
     std::process::exit(0)
 }
